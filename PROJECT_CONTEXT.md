@@ -355,3 +355,11 @@
 - **`styles/src/99-calc-mobile-fix.css`** (אחרון ב-manifest): ב-`max-width:1050px` ה-`.main-column` נערם אנכית, ו-`.tabs` ו-`.workspace-tools` מקבלים כל אחד שורה מלאה. ב-540px הגופן של הלשוניות 11.5px, ונקודת הצבע מוסתרת. זה מתקן באג שהיה קיים כבר ב-`dev`. הכלל לא חל על מחשב שולחני.
 
 - **v056:** ב-`#invTxForm` ה-`.inv-form-actions` וה-`.inv-preview` נשארים מוצמדים לתחתית הטופס (`position:sticky`). בטלפון השדות בגודל 16px.
+
+## עסקאות בחלקים, סגירת פוזיציה ונוסחאות בהשקעות — 2026-11-29 (v059, ענף `dev`)
+- **חלקים (legs) במנוע:** כל מכירה בתוך עסקה נרשמת ב־`trade.legs` (`97-portfolio-engine.js`): `gain` = תמורת המכירה (אחרי עמלה) פחות העלות הממוצעת של מה שנמכר, `startDate` = הקנייה הראשונה מאז המכירה הקודמת (סווינג), `closesTrade`. סכום ה־`gain` של החלקים שווה ל־`realized` של העסקה. ב־`summary`: `legs`, `legWins`, `legLosses`, `legWinRate`, `multiLegTrades`. הגדרת העסקה עצמה (מקנייה ראשונה עד כמות אפס) לא השתנתה.
+- **בלוג:** `ui.logMode='legs'` (טבלת `legsTable`, סינון `ui.legFilter`, נשמר ב־`UI_KEEP`), עמודת "חלקים" (`legBadge`) וטבלת חלקים בתוך עסקה פתוחה בטבלה (`legsList`).
+- **סגירת פוזיציה:** `draft.type='close'` בטופס הפעולה (לשונית שישית). `buildTx` הופך אותו ל־`sell`. `closePicker` מציג את `calc.holdings`, ו־`fillClose` ממלא כמות מלאה ומחיר אחרון. `data-act="close-pos"` בשורת עסקה פתוחה ובשורת אחזקה.
+- **רשימת סימולים:** שדה הסימול הוא combobox (`#invSym`, `#invAcList`): `knownSymbols` מהלוג וה־instruments, `acItems` מסנן (מתחיל ב־ קודם, אחר כך מכיל או שם), `renderAc` מצייר בלי לבנות את הטופס. ה־`datalist` הישן כבר לא מחובר לשדה (הטופס נבנה מחדש בכל הקלדה, ולכן הרשימה של הדפדפן לא נפתחה).
+- **נוסחאות:** `InvestFormula(key,{FX,fxEq,fxNum})` ב־`98-investments.js`; `fillFormulaPop` ב־`98-formula-help.js` משתמש בו למפתחות `inv:*`. כפתור `?` דרך `help(key)` וה־`kpi(...,fx)`.
+- **Fear & Greed:** בלוק 059 בסוף `99-market-strip.css` פורס את האריח ב־grid (שעון, כותרת, ערך, דירוג), ו־`drawFng` שם `data-band` לצבע הדירוג. עד 058 הכול היה ממוקם אבסולוטית, והערך עלה על הדירוג באריח של 200px.

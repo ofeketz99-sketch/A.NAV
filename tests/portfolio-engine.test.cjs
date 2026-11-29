@@ -180,3 +180,32 @@ test('opening holding in dollars needs the dollar rate to enter the shekel capit
  assert.equal(withRate.openingIlsMissing,false);
  assert.equal(withRate.openingCapital.USD,10000);
 });
+
+test('swings inside one trade: every sale is a leg with its own result',()=>{
+ // buy 10 @50 (fee 7.5) → avg 50.75; sell 4 @60 → win; buy 6 @58 → swing starts again; sell 4 @49 → loss; sell 8 @62 → win, closes.
+ const r=run(state([buy('2026-03-01','LEGS',10,50),sell('2026-03-10','LEGS',4,60),buy('2026-04-01','LEGS',6,58),
+  sell('2026-04-05','LEGS',4,49),sell('2026-04-20','LEGS',8,62)]));
+ assert.equal(r.trades.length,1);
+ const t=r.trades[0];
+ assert.equal(t.legs.length,3);
+ assert.equal(t.legs.map(l=>l.gain>0).join(),'true,false,true');
+ assert.equal(t.legWins,2);assert.equal(t.legLosses,1);
+ // Leg dates: the first swing starts with the trade, the second with the re-buy; the third continues it.
+ assert.equal(t.legs.map(l=>l.startDate).join(),'2026-03-01,2026-04-01,2026-04-01');
+ assert.equal(t.legs[1].days,4);
+ assert.equal(t.legs[2].closesTrade,true);
+ // The legs' gains add up to the trade's realized result.
+ assert.equal(t.legs.reduce((s,l)=>s+l.gain,0),t.realized);
+ assert.equal(r.summary.legs,3);assert.equal(r.summary.legWins,2);
+ assert.equal(Math.round(r.summary.legWinRate),67);
+ assert.equal(r.summary.multiLegTrades,1);
+ // First leg: 4 × 60 − 7.5 proceeds, cost 4/10 of 507.5.
+ assert.equal(t.legs[0].gain,(24000-750)-20300);
+});
+
+test('a single round trip is a trade with one leg',()=>{
+ const r=run(state([buy('2026-02-02','ONE',5,10),sell('2026-02-04','ONE',5,12)]));
+ assert.equal(r.trades[0].legs.length,1);
+ assert.equal(r.trades[0].legs[0].gain,r.trades[0].net);
+ assert.equal(r.summary.multiLegTrades,0);
+});

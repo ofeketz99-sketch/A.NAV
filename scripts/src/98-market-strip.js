@@ -75,6 +75,7 @@
       drawDial(now);
       tile.title='Fear & Greed '+Math.round(now)+' · '+lbl.textContent+(source==='crypto'?' · crypto index':' · CNN');
       tile.classList.toggle('mk-crypto',source==='crypto');
+      tile.dataset.band=now<25?'xfear':now<45?'fear':now<55?'neutral':now<75?'greed':'xgreed';
       tile.classList.remove('mk-offline');
     }
     let lastSpx=null;

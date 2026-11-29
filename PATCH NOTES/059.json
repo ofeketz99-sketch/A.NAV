@@ -1,0 +1,17 @@
+{
+  "version": 59,
+  "date": "2026-11-29",
+  "branch": "dev",
+  "title": "Trades in parts, closing positions, symbol dropdown and investment formulas",
+  "changes": [
+    "Every sale inside a trade is now a leg (swing) with its own result: profit or loss against the average cost of what was sold. A trade can be viewed whole or by its parts",
+    "Trade log: a new view \"לפי חלקים (סווינגים)\" lists every leg with win/loss, filters for wins, losses and multi-part trades, and a parts column with coloured dots in the trades table",
+    "New KPI \"הצלחה לפי חלקים\" beside the whole-trade win rate; an opened trade shows its parts table",
+    "New action dialog: a \"סגירת פוזיציה\" tab lists the open positions; picking one fills a sale of the full quantity at the last price (half and full buttons, editable)",
+    "A \"סגירה\" button on every open trade row and holdings row opens the same tab for that position",
+    "The symbol field has a dropdown of symbols already in the log (name, quantity held, last activity), with arrow keys, Enter and Escape; in a sale it lists only held symbols",
+    "A ? formula card beside the investment figures: net profit, win rate, legs win rate, fees, holding days, portfolio value, unrealized profit, net deposits, profit and cumulative return",
+    "Fear & Greed tile rebuilt on a grid: the value and the rating no longer overlap, and the rating is a coloured pill by band"
+  ],
+  "backup": "backups/2026-11-29T12-00-00Z-pre-invest-059/"
+}

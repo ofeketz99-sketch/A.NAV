@@ -120,12 +120,16 @@
         if(tx.type==='buy'){
           if(!p.trade){
             p.trade={id:'tr-'+tx.id,symbol:tx.symbol,currency:ins.currency,market:ins.market,txIds:[],startDate:tx.date,endDate:null,status:'open',
-              buys:0,sells:0,boughtQty:0,soldQty:0,buyCost:0,sellProceeds:0,fees:0,realized:0,maxQty:0,plan:tx.tradePlan||null};
+              buys:0,sells:0,boughtQty:0,soldQty:0,buyCost:0,sellProceeds:0,fees:0,realized:0,maxQty:0,plan:tx.tradePlan||null,legs:[],segStart:tx.date};
             trades.push(p.trade);
           }
           p.qty=q8(p.qty+tx.qty);p.cost+=gross+fee;p.fees+=fee;
           if(ins.currency==='USD'){if(tx.fxRate)p.costIls+=Math.round((gross+fee)*tx.fxRate);else p.ilsKnown=false;}
-          const t=p.trade;t.txIds.push(tx.id);t.buys++;t.boughtQty=q8(t.boughtQty+tx.qty);t.buyCost+=gross+fee;t.fees+=fee;t.maxQty=Math.max(t.maxQty,p.qty);
+          const t=p.trade;
+          // A buy after a sale starts a new swing (leg); consecutive sales share the leg's start.
+          if(t.legs.length&&t.lastWasSell)t.segStart=tx.date;
+          t.lastWasSell=false;
+          t.txIds.push(tx.id);t.buys++;t.boughtQty=q8(t.boughtQty+tx.qty);t.buyCost+=gross+fee;t.fees+=fee;t.maxQty=Math.max(t.maxQty,p.qty);
           txInfo[tx.id].tradeId=t.id;
         }else{
           if(tx.qty>p.qty+EPS){issues.push({txId:tx.id,code:'oversell',held:p.qty,message:'מכירה של '+tx.qty+' '+tx.symbol+' כשמוחזקות רק '+p.qty});cash[ins.currency]-=flows[0][1];txInfo[tx.id].cash=[];txInfo[tx.id].ignored=true;continue;}
@@ -141,7 +145,12 @@
           }
           p.cost-=removed;p.qty=closing?0:q8(p.qty-tx.qty);
           const t=p.trade;
-          if(t){t.txIds.push(tx.id);t.sells++;t.soldQty=q8(t.soldQty+tx.qty);t.sellProceeds+=proceeds;t.fees+=fee;t.realized+=gain;txInfo[tx.id].tradeId=t.id;}
+          if(t){t.txIds.push(tx.id);t.sells++;t.soldQty=q8(t.soldQty+tx.qty);t.sellProceeds+=proceeds;t.fees+=fee;t.realized+=gain;txInfo[tx.id].tradeId=t.id;
+            // Each sale is one leg of the trade: its result is measured against the average cost of what was sold.
+            t.legs.push({id:'lg-'+tx.id,txId:tx.id,tradeId:t.id,symbol:t.symbol,currency:t.currency,market:t.market,n:t.legs.length+1,
+              startDate:t.segStart,endDate:tx.date,days:dayDiff(t.segStart,tx.date),qty:tx.qty,price:tx.price,avgCost:tx.qty?removed/100/tx.qty:null,
+              cost:removed,proceeds,fee,gain,returnPct:removed?gain/removed*100:null,closesTrade:closing});
+            t.lastWasSell=true;}
           txInfo[tx.id].realized=gain;
           if(p.qty===0){
             if(t){t.status='closed';t.endDate=tx.date;}
@@ -151,6 +160,8 @@
       }
       // Trade metrics: net = everything received − everything paid, after fees (the Excel "שינוי נטו", fees always included).
       for(const t of trades){
+        delete t.segStart;delete t.lastWasSell;
+        t.legWins=t.legs.filter(l=>l.gain>0).length;t.legLosses=t.legs.filter(l=>l.gain<0).length;
         t.net=t.status==='closed'?t.sellProceeds-t.buyCost:null;
         t.days=dayDiff(t.startDate,t.endDate||today);
         t.gross=t.net===null?null:t.net+t.fees;
@@ -180,8 +191,12 @@
         return {closed:c.length,wins:c.filter(t=>t.net>0).length,net:c.reduce((s,t)=>s+t.net,0),
           fees:all.reduce((s,t)=>s+t.fees,0),buyVolume:all.reduce((s,t)=>s+t.buyCost,0),sellVolume:all.reduce((s,t)=>s+t.sellProceeds,0)};
       };
+      const legs=trades.flatMap(t=>t.legs);
       const summary={
         trades:trades.length,open:trades.length-closed.length,closed:closed.length,
+        legs:legs.length,legWins:legs.filter(l=>l.gain>0).length,legLosses:legs.filter(l=>l.gain<0).length,
+        legWinRate:legs.length?legs.filter(l=>l.gain>0).length/legs.length*100:null,
+        multiLegTrades:trades.filter(t=>t.legs.length>1).length,
         symbols:new Set(trades.map(t=>t.symbol)).size,
         winRate:closed.length?closed.filter(t=>t.net>0).length/closed.length*100:null,
         avgDaysClosed:closed.length?closed.reduce((s,t)=>s+t.days,0)/closed.length:null,

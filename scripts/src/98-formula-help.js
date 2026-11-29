@@ -228,10 +228,13 @@
     return btn.closest('.stat')?.querySelector('.stat-label-text')?.textContent||'';
   }
   function fillFormulaPop(btn){
-    const spec=formulaSpec(btn.dataset.formula);
+    const key=btn.dataset.formula||'';
+    // Investment figures bring their own spec (98-investments.js); the typesetting helpers are shared.
+    const ext=key.startsWith('inv:')&&typeof InvestFormula==='function'?InvestFormula(key.slice(4),{FX,fxEq,fxNum}):null;
+    const spec=ext||formulaSpec(key);
     const accent=getComputedStyle(q('financeApp')).getPropertyValue('--accent').trim();
     if(accent)formulaPop.style.setProperty('--fp-accent',accent);
-    formulaPop.innerHTML=`<div class="fp-kicker">איך זה מחושב</div><div class="fp-title">${escapeHtml(formulaTitle(btn))}</div>`+
+    formulaPop.innerHTML=`<div class="fp-kicker">איך זה מחושב</div><div class="fp-title">${escapeHtml(ext?ext.title:formulaTitle(btn))}</div>`+
       `<div class="fp-eq">${spec.lines.join('')}</div>`+
       (spec.legend.length?`<div class="fp-where">כאשר, בנתונים הנוכחיים:</div><dl class="fp-legend">${spec.legend.map(([t,v,h])=>`<dt>${t}</dt><dd>${h?`<small>${h}</small>`:''}${v}</dd>`).join('')}</dl>`:'')+
       (spec.note?`<p class="fp-note">${spec.note}</p>`:'');
