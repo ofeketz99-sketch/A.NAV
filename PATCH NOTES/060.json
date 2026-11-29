@@ -1,0 +1,13 @@
+{
+  "version": 60,
+  "date": "2026-11-29",
+  "branch": "dev",
+  "title": "Trades in the same stock shown together",
+  "changes": [
+    "New log view \"לפי מניה\": one row per stock with all its trades summed (number of trades, period, invested, net, return, win dots per trade, parts)",
+    "Opening a stock row lists its trades in date order, and each trade still opens to its parts and actions",
+    "In the whole-trades view, a stock with more than one trade gets a tag \"עסקה 1 מתוך 2\" that jumps to the stock view with that stock open",
+    "A trade still starts at a buy with nothing held and ends when the quantity is back to zero; the stock view groups those trades, it does not merge them"
+  ],
+  "backup": "backups/2026-11-29T14-00-00Z-pre-symbol-groups-060/"
+}

@@ -191,6 +191,19 @@
         return {closed:c.length,wins:c.filter(t=>t.net>0).length,net:c.reduce((s,t)=>s+t.net,0),
           fees:all.reduce((s,t)=>s+t.fees,0),buyVolume:all.reduce((s,t)=>s+t.buyCost,0),sellVolume:all.reduce((s,t)=>s+t.sellProceeds,0)};
       };
+      // All trades in the same symbol, as one history: separate trades (flat in between) stay separate, and are also summed here.
+      const bySymbol=[];
+      for(const t of trades){
+        let g=bySymbol.find(x=>x.symbol===t.symbol);
+        if(!g){g={symbol:t.symbol,currency:t.currency,market:t.market,tradeIds:[],trades:0,closed:0,wins:0,losses:0,open:0,net:0,realized:0,buyCost:0,fees:0,legs:0,legWins:0,firstDate:t.startDate,lastDate:t.endDate||today};bySymbol.push(g);}
+        g.tradeIds.push(t.id);g.trades++;g.legs+=t.legs.length;g.legWins+=t.legWins;g.fees+=t.fees;g.realized+=t.realized;
+        if(t.status==='closed'){g.closed++;g.net+=t.net;g.buyCost+=t.buyCost;if(t.net>0)g.wins++;else if(t.net<0)g.losses++;}else g.open++;
+        if(t.startDate<g.firstDate)g.firstDate=t.startDate;const end=t.endDate||today;if(end>g.lastDate)g.lastDate=end;
+      }
+      for(const g of bySymbol){
+        g.returnPct=g.buyCost?g.net/g.buyCost*100:null;
+        g.tradeIds.forEach((id,i)=>{const t=trades.find(x=>x.id===id);t.symbolTrade=i+1;t.symbolTrades=g.trades;});
+      }
       const legs=trades.flatMap(t=>t.legs);
       const summary={
         trades:trades.length,open:trades.length-closed.length,closed:closed.length,
@@ -202,7 +215,7 @@
         avgDaysClosed:closed.length?closed.reduce((s,t)=>s+t.days,0)/closed.length:null,
         byCurrency:{USD:byCur('USD'),ILS:byCur('ILS')}
       };
-      return {state,today,cash,cashIls,netDeposits,holdings,trades,issues,txInfo,summary,totalIls,missingPrices:missing,usdIls:Number.isFinite(usdIls)?usdIls:null,
+      return {state,today,cash,cashIls,netDeposits,holdings,trades,bySymbol,issues,txInfo,summary,totalIls,missingPrices:missing,usdIls:Number.isFinite(usdIls)?usdIls:null,
         openingCapital,openingIlsMissing:state.transactions.some(t=>t.opening&&instrumentOf(state,t.symbol).currency==='USD'&&!t.fxRate),
         performance:performance(state.snapshots,depositEvents)};
     }

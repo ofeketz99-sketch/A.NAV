@@ -363,3 +363,7 @@
 - **רשימת סימולים:** שדה הסימול הוא combobox (`#invSym`, `#invAcList`): `knownSymbols` מהלוג וה־instruments, `acItems` מסנן (מתחיל ב־ קודם, אחר כך מכיל או שם), `renderAc` מצייר בלי לבנות את הטופס. ה־`datalist` הישן כבר לא מחובר לשדה (הטופס נבנה מחדש בכל הקלדה, ולכן הרשימה של הדפדפן לא נפתחה).
 - **נוסחאות:** `InvestFormula(key,{FX,fxEq,fxNum})` ב־`98-investments.js`; `fillFormulaPop` ב־`98-formula-help.js` משתמש בו למפתחות `inv:*`. כפתור `?` דרך `help(key)` וה־`kpi(...,fx)`.
 - **Fear & Greed:** בלוק 059 בסוף `99-market-strip.css` פורס את האריח ב־grid (שעון, כותרת, ערך, דירוג), ו־`drawFng` שם `data-band` לצבע הדירוג. עד 058 הכול היה ממוקם אבסולוטית, והערך עלה על הדירוג באריח של 200px.
+
+## עסקאות באותה מניה יחד — 2026-11-29 (v060, ענף `dev`)
+- **במנוע:** `compute` מחזיר `bySymbol` (לכל סימול: `tradeIds`, `trades`, `closed`, `wins`, `losses`, `open`, `net` של הסגורות, `buyCost`, `returnPct`, `legs`, `legWins`, `firstDate`, `lastDate`), ולכל עסקה `symbolTrade`/`symbolTrades` (מספרה מתוך העסקאות באותו סימול). הגדרת העסקה לא השתנתה: עסקאות נפרדות נשארות נפרדות, והקיבוץ רק מציג ומסכם אותן.
+- **בלוג:** `ui.logMode='symbols'` (`symbolsTable`, פתיחה לפי `ui.openSym`), ובתוכו `tradesTable(ids)` עם אותן עסקאות בסדר כרונולוגי. בטבלת העסקאות `data-act="sym-group"` (תווית "עסקה N מתוך M") עובר לתצוגה הזו ופותח את המניה.

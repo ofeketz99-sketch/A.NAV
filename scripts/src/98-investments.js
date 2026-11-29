@@ -15,7 +15,7 @@
     let pf=E.normalize(readJson(PF_KEY));
     let mk=normalizeMarket(readJson(MK_KEY));
     let calc=null;
-    const ui={logMode:'trades',filter:'all',legFilter:'all',search:'',sort:{key:'startDate',dir:-1},open:new Set(),range:'all',holdBy:'symbol',customDays:63,pattern:''};
+    const ui={logMode:'trades',filter:'all',legFilter:'all',openSym:new Set(),search:'',sort:{key:'startDate',dir:-1},open:new Set(),range:'all',holdBy:'symbol',customDays:63,pattern:''};
     // Remember view choices (not data) between visits.
     const UI_KEY='anav.ui.v1',UI_KEEP=['logMode','filter','legFilter','sort','range','holdBy','customDays','perfSource','pattern'];
     try{const s=JSON.parse(localStorage.getItem(UI_KEY)||'null');if(s)for(const k of UI_KEEP)if(s[k]!==undefined)ui[k]=s[k];}catch(_){}
@@ -89,26 +89,26 @@
         '</div>';
       h+=tradeBars();
       h+='<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="תצוגה">'+
-        chip('logMode','trades','עסקאות שלמות')+chip('logMode','legs','לפי חלקים (סווינגים)')+chip('logMode','actions','כל הפעולות')+'</div>'+
+        chip('logMode','trades','עסקאות שלמות')+chip('logMode','symbols','לפי מניה')+chip('logMode','legs','לפי חלקים (סווינגים)')+chip('logMode','actions','כל הפעולות')+'</div>'+
         (ui.logMode==='trades'?'<div class="inv-chips" role="group" aria-label="סינון">'+chip('filter','all','הכול')+chip('filter','open','פתוחות')+chip('filter','closed','סגורות')+chip('filter','win','ברווח')+chip('filter','loss','בהפסד')+'</div>':'')+
         (ui.logMode==='legs'?'<div class="inv-chips" role="group" aria-label="סינון">'+chip('legFilter','all','הכול')+chip('legFilter','win','ברווח')+chip('legFilter','loss','בהפסד')+chip('legFilter','multi','רק עסקאות בכמה חלקים')+'</div>':'')+
         '<input type="search" class="inv-search" id="invSearch" placeholder="חיפוש סימול או הערה" value="'+esc(ui.search)+'" aria-label="חיפוש"></div>';
-      h+=ui.logMode==='trades'?tradesTable():ui.logMode==='legs'?legsTable():actionsTable(pf.transactions);
+      h+=ui.logMode==='trades'?tradesTable():ui.logMode==='symbols'?symbolsTable():ui.logMode==='legs'?legsTable():actionsTable(pf.transactions);
       if(calc.issues.length)h='<div class="inv-alert" role="alert">'+calc.issues.map(x=>esc(x.message)).join('<br>')+' · הפעולה לא נכללה בחישוב. כדאי לתקן אותה.</div>'+h;
       box.innerHTML=h;
     }
     function chip(key,val,label){return '<button type="button" class="inv-chip" data-act="ui" data-key="'+key+'" data-val="'+val+'" aria-pressed="'+(ui[key]===val)+'">'+label+'</button>';}
     function matches(text){const s=ui.search.trim().toLowerCase();return !s||text.toLowerCase().includes(s);}
-    function tradesTable(){
+    function tradesTable(only){
       const byId=Object.fromEntries(pf.transactions.map(t=>[t.id,t]));
-      let rows=calc.trades.filter(t=>{
+      let rows=only?calc.trades.filter(t=>only.includes(t.id)):calc.trades.filter(t=>{
         if(ui.filter==='open'&&t.status!=='open')return false;
         if(ui.filter==='closed'&&t.status!=='closed')return false;
         if(ui.filter==='win'&&!(t.net>0))return false;
         if(ui.filter==='loss'&&!(t.net<0))return false;
         return matches(t.symbol+' '+t.txIds.map(id=>byId[id]?.note||'').join(' '));
       });
-      const {key,dir}=ui.sort;
+      const {key,dir}=only?{key:'startDate',dir:1}:ui.sort;
       rows=rows.slice().sort((a,b)=>{const x=a[key],y=b[key];if(x===y)return 0;if(x===null||x===undefined)return 1;if(y===null||y===undefined)return -1;return (x<y?-1:1)*dir;});
       if(!rows.length)return '<p class="inv-none">אין עסקאות שמתאימות לסינון.</p>';
       const th=(k,l)=>'<th scope="col"><button type="button" data-act="sort" data-key="'+k+'" aria-sort="'+(key===k?(dir>0?'ascending':'descending'):'none')+'">'+l+(key===k?(dir>0?' ▲':' ▼'):'')+'</button></th>';
@@ -116,7 +116,8 @@
         th('buyCost','השקעה')+th('sellProceeds','תמורה')+th('fees','עמלות')+th('net','נטו')+th('returnPct','תשואה')+th('legWins','חלקים')+'<th scope="col"><span class="inv-sr">פעולות</span></th></tr></thead><tbody>';
       for(const t of rows){
         const isOpen=ui.open.has(t.id);
-        h+='<tr class="inv-trade'+(isOpen?' is-open':'')+'" data-act="toggle" data-id="'+t.id+'" tabindex="0" aria-expanded="'+isOpen+'"><td><span class="inv-caret" aria-hidden="true"></span>'+sym(t.symbol)+' <small class="inv-tag">'+E.MARKETS[t.market].label+'</small></td>'+
+        h+='<tr class="inv-trade'+(isOpen?' is-open':'')+'" data-act="toggle" data-id="'+t.id+'" tabindex="0" aria-expanded="'+isOpen+'"><td><span class="inv-caret" aria-hidden="true"></span>'+sym(t.symbol)+' <small class="inv-tag">'+E.MARKETS[t.market].label+'</small>'+
+          (t.symbolTrades>1&&!only?' <button type="button" class="inv-sym-link" data-act="sym-group" data-symbol="'+esc(t.symbol)+'" title="כל העסקאות ב־'+esc(t.symbol)+' יחד">עסקה '+t.symbolTrade+' מתוך '+t.symbolTrades+'</button>':'')+'</td>'+
           '<td><span class="inv-status inv-'+t.status+'">'+(t.status==='open'?'פתוחה':'סגורה')+'</span></td><td>'+date(t.startDate)+'</td><td>'+date(t.endDate)+'</td>'+
           '<td>'+num(t.days)+(t.status==='open'?' <small class="inv-muted">עד היום</small>':'')+'</td><td>'+money(t.buyCost,t.currency)+'</td><td>'+money(t.sells?t.sellProceeds:null,t.currency)+'</td>'+
           '<td>'+money(t.fees,t.currency)+'</td><td>'+(t.status==='closed'?money(t.net,t.currency,{signed:true}):'<small class="inv-muted" title="רווח ממומש עד עכשיו לפי עלות ממוצעת">ממומש '+money(t.realized,t.currency,{signed:true})+'</small>')+'</td><td>'+pct(t.returnPct,{signed:true})+'</td>'+
@@ -124,6 +125,26 @@
         if(isOpen)h+='<tr class="inv-sub"><td colspan="12"><div class="inv-sub-tools"><button type="button" class="invest-btn inv-sub-btn" data-act="analyze" data-id="'+t.id+'">ניתוח העסקה ותוכנית המסחר</button>'+
           (t.status==='open'?'<button type="button" class="invest-btn inv-sub-btn" data-act="close-pos" data-symbol="'+esc(t.symbol)+'">סגירת הפוזיציה</button>':'')+'</div>'+
           (t.legs.length?legsList(t):'')+actionsTable(t.txIds.map(id=>byId[id]).filter(Boolean),true)+'</td></tr>';
+      }
+      return h+'</tbody></table></div>';
+    }
+    // All trades in one symbol together: one row per symbol (summed), opening to its trades, each with its legs.
+    function symbolsTable(){
+      const s0=ui.search.trim().toUpperCase();
+      let rows=calc.bySymbol.filter(g=>!s0||g.symbol.includes(s0));
+      if(!rows.length)return '<p class="inv-none">אין מניות שמתאימות לחיפוש.</p>';
+      rows=rows.slice().sort((a,b)=>a.lastDate<b.lastDate?1:a.lastDate>b.lastDate?-1:a.symbol.localeCompare(b.symbol));
+      let h='<div class="inv-table-wrap"><table class="inv-table inv-sym-table"><thead><tr><th>נייר</th><th>עסקאות</th><th>תקופה</th><th>השקעה בסגורות</th><th>נטו בסגורות</th><th>תשואה</th><th>תוצאות העסקאות</th><th>חלקים</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>';
+      for(const g of rows){
+        const isOpen=ui.openSym.has(g.symbol),list=g.tradeIds.map(id=>calc.trades.find(t=>t.id===id));
+        const openReal=list.filter(t=>t.status==='open').reduce((a,t)=>a+t.realized,0);
+        const dots=list.map(t=>'<i class="inv-leg-dot '+(t.status==='open'?'is-open':t.net>0?'is-win':t.net<0?'is-loss':'is-flat')+'" title="'+t.startDate+(t.status==='open'?' · פתוחה':' · '+NF[t.currency].format(t.net/100))+'"></i>').join('');
+        h+='<tr class="inv-trade inv-sym-row'+(isOpen?' is-open':'')+'" data-act="sym-toggle" data-symbol="'+esc(g.symbol)+'" tabindex="0" aria-expanded="'+isOpen+'"><td><span class="inv-caret" aria-hidden="true"></span>'+sym(g.symbol)+' <small class="inv-tag">'+E.MARKETS[g.market].label+'</small></td>'+
+          '<td><b>'+g.trades+'</b>'+(g.open?' <span class="inv-status inv-open">'+g.open+' פתוחה</span>':'')+'</td><td>'+date(g.firstDate)+' – '+date(g.lastDate)+'</td>'+
+          '<td>'+money(g.closed?g.buyCost:null,g.currency)+'</td><td>'+(g.closed?money(g.net,g.currency,{signed:true}):'<small class="inv-muted">אין סגורות</small>')+(openReal?'<br><small class="inv-muted">ממומש בפתוחה '+money(openReal,g.currency,{signed:true})+'</small>':'')+'</td>'+
+          '<td>'+pct(g.returnPct,{signed:true})+'</td><td><span class="inv-legs"><b>'+g.wins+'/'+g.closed+'</b>'+dots+'</span></td><td>'+g.legWins+'/'+g.legs+' ברווח</td>'+
+          '<td class="inv-row-tools">'+(g.open?'<button type="button" class="inv-close-btn" data-act="close-pos" data-symbol="'+esc(g.symbol)+'">סגירה</button>':'')+'</td></tr>';
+        if(isOpen)h+='<tr class="inv-sub"><td colspan="9"><div class="inv-legs-head"><b>'+g.trades+' עסקאות ב־'+sym(g.symbol)+'</b><span>כל עסקה מתחילה בקנייה כשאין אחזקה ונגמרת כשהכמות חוזרת לאפס. לחיצה על עסקה מציגה את החלקים והפעולות שלה.</span></div>'+tradesTable(g.tradeIds)+'</td></tr>';
       }
       return h+'</tbody></table></div>';
     }
@@ -662,6 +683,9 @@
       else if(act==='holdby'){ui.holdBy=el.dataset.val;renderHoldings();}
       else if(act==='instrument')openInstrument(el.dataset.symbol);
       else if(act==='analyze')openTrade(el.dataset.id);
+      else if(act==='sym-toggle'){const k=el.dataset.symbol;ui.openSym.has(k)?ui.openSym.delete(k):ui.openSym.add(k);renderLog();}
+      else if(act==='sym-group'){e.stopPropagation();const k=el.dataset.symbol;ui.logMode='symbols';ui.openSym.add(k);renderLog();saveUi();
+        q('investBody-log').querySelector('.inv-sym-row[data-symbol="'+k+'"]')?.scrollIntoView({block:'center'});}
       else if(act==='close-pos'){e.stopPropagation();openTx('close',null,{symbol:el.dataset.symbol});}
       else if(act==='hist-load')loadHistory();
       else if(act==='pattern'){ui.pattern=el.dataset.val;renderAnalysis();}
@@ -669,7 +693,7 @@
     });
     root.addEventListener('click',()=>saveUi());
     root.addEventListener('change',()=>saveUi());
-    root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-act="toggle"],tr[data-act="analyze"]')){e.preventDefault();e.target.click();}});
+    root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-act="toggle"],tr[data-act="analyze"],tr[data-act="sym-toggle"]')){e.preventDefault();e.target.click();}});
     root.addEventListener('input',e=>{if(e.target.id==='invSearch'){ui.search=e.target.value;const pos=e.target.selectionStart;renderLog();const s=q('invSearch');s.focus();s.setSelectionRange(pos,pos);}});
     root.addEventListener('change',e=>{
       const el=e.target;

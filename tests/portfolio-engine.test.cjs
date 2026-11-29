@@ -209,3 +209,18 @@ test('a single round trip is a trade with one leg',()=>{
  assert.equal(r.trades[0].legs[0].gain,r.trades[0].net);
  assert.equal(r.summary.multiLegTrades,0);
 });
+
+test('two separate trades in the same symbol stay separate and are summed by symbol',()=>{
+ const r=run(state([buy('2026-01-05','HOOD',17,116.83),sell('2026-01-16','HOOD',17,108.55),
+  buy('2026-03-16','HOOD',4,75),sell('2026-06-15','HOOD',2,98.25),sell('2026-06-17','HOOD',1,108),buy('2026-08-03','HOOD',13,82),sell('2026-09-03','HOOD',4,122.89),sell('2026-10-28','HOOD',10,95),
+  buy('2026-02-03','ANET',15,140),sell('2026-02-20','ANET',15,148)]));
+ const hood=r.trades.filter(t=>t.symbol==='HOOD');
+ assert.equal(hood.length,2);
+ assert.equal(hood.map(t=>t.symbolTrade+'/'+t.symbolTrades).join(),'1/2,2/2');
+ const g=r.bySymbol.find(x=>x.symbol==='HOOD');
+ assert.equal(g.trades,2);assert.equal(g.closed,2);assert.equal(g.wins,1);assert.equal(g.losses,1);
+ assert.equal(g.net,hood[0].net+hood[1].net);
+ assert.equal(g.legs,5);
+ assert.equal(g.firstDate,'2026-01-05');assert.equal(g.lastDate,'2026-10-28');
+ assert.equal(r.bySymbol.find(x=>x.symbol==='ANET').trades,1);
+});
