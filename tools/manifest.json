@@ -47,6 +47,7 @@
     "98-area-shell",
     "98-investments",
     "98-dashboards",
+    "98-formula-help",
     "99-startup"
   ],
   "css": [
@@ -97,6 +98,7 @@
     "99-market-strip",
     "99-brand-icon",
     "99-area-shell",
+    "99-formula-help",
     "99-investments",
     "99-calc-mobile-fix"
   ]

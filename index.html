@@ -11,7 +11,7 @@
   <!-- Optional webfont: falls back to installed Hebrew fonts when offline. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles/app.css">
 </head>
 <body>
@@ -71,19 +71,19 @@
         </section>
         <section class="results" aria-live="polite" aria-atomic="false">
           <div class="hero-result">
-            <div class="hero-copy"><div class="hero-top"><div class="hero-title-wrap"><div class="hero-label" id="heroLabel"></div><div class="hero-tag" id="heroTag" hidden></div></div><span class="hero-status" id="heroStatus" data-tone="info" hidden>מידע</span></div><div class="hero-number" id="heroNumber"></div><div class="hero-description" id="heroDesc"></div></div>
+            <div class="hero-copy"><div class="hero-top"><div class="hero-title-wrap"><div class="hero-label-row"><div class="hero-label" id="heroLabel"></div><button type="button" class="formula-help on-dark" data-formula="hero" aria-label="איך מחושבת התוצאה הראשית" aria-expanded="false">?</button></div><div class="hero-tag" id="heroTag" hidden></div></div><span class="hero-status" id="heroStatus" data-tone="info" hidden>מידע</span></div><div class="hero-number" id="heroNumber"></div><div class="hero-description" id="heroDesc"></div></div>
             <div class="hero-secondary" id="heroSecondary" aria-label="מדד נוסף והשוואה לנקודת איפוס">
               <div class="hero-secondary-main">
-                <div class="hero-secondary-label" id="heroSecondaryLabel"></div>
+                <div class="hero-label-row"><div class="hero-secondary-label" id="heroSecondaryLabel"></div><button type="button" class="formula-help on-dark" data-formula="secondary" aria-label="איך מחושב המדד הנוסף" aria-expanded="false">?</button></div>
                 <div class="hero-secondary-number" id="heroSecondaryNumber" dir="ltr"></div>
                 <div class="hero-secondary-description" id="heroSecondaryDesc"></div>
               </div>
               <div class="hero-baseline" id="heroBaseline">
-                <div class="hero-baseline-label">שינוי מהבסיס</div>
+                <div class="hero-label-row"><div class="hero-baseline-label">שינוי מהבסיס</div><button type="button" class="formula-help on-dark" data-formula="baseline" aria-label="איך מחושב השינוי מהבסיס" aria-expanded="false">?</button></div>
                 <div class="hero-baseline-delta" id="heroBaselineDelta" dir="ltr"></div>
               </div>
             </div>
-            <div class="hero-meter" id="heroMeter" role="img" aria-label="מדד יחסי מתעדכן" data-state="normal">
+            <div class="hero-meter" id="heroMeter" role="group" aria-label="מדד יחסי מתעדכן" data-state="normal">
               <svg class="meter-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
                 <circle class="meter-outer-hairline" cx="60" cy="60" r="58" fill="none"/>
                 <path class="meter-ticks-minor" d="M 65.59 6.79 L 65.82 4.61 M 71.12 7.67 L 71.58 5.52 M 76.53 9.12 L 77.21 7.03 M 81.76 11.13 L 82.66 9.12 M 91.45 16.72 L 92.74 14.94 M 95.80 20.24 L 97.27 18.61 M 99.76 24.20 L 101.39 22.73 M 103.28 28.55 L 105.06 27.26 M 108.87 38.24 L 110.88 37.34 M 110.88 43.47 L 112.97 42.79 M 112.33 48.88 L 114.48 48.42 M 113.21 54.41 L 115.39 54.18 M 113.21 65.59 L 115.39 65.82 M 112.33 71.12 L 114.48 71.58 M 110.88 76.53 L 112.97 77.21 M 108.87 81.76 L 110.88 82.66 M 103.28 91.45 L 105.06 92.74 M 99.76 95.80 L 101.39 97.27 M 95.80 99.76 L 97.27 101.39 M 91.45 103.28 L 92.74 105.06 M 81.76 108.87 L 82.66 110.88 M 76.53 110.88 L 77.21 112.97 M 71.12 112.33 L 71.58 114.48 M 65.59 113.21 L 65.82 115.39 M 54.41 113.21 L 54.18 115.39 M 48.88 112.33 L 48.42 114.48 M 43.47 110.88 L 42.79 112.97 M 38.24 108.87 L 37.34 110.88 M 28.55 103.28 L 27.26 105.06 M 24.20 99.76 L 22.73 101.39 M 20.24 95.80 L 18.61 97.27 M 16.72 91.45 L 14.94 92.74 M 11.13 81.76 L 9.12 82.66 M 9.12 76.53 L 7.03 77.21 M 7.67 71.12 L 5.52 71.58 M 6.79 65.59 L 4.61 65.82 M 6.79 54.41 L 4.61 54.18 M 7.67 48.88 L 5.52 48.42 M 9.12 43.47 L 7.03 42.79 M 11.13 38.24 L 9.12 37.34 M 16.72 28.55 L 14.94 27.26 M 20.24 24.20 L 18.61 22.73 M 24.20 20.24 L 22.73 18.61 M 28.55 16.72 L 27.26 14.94 M 38.24 11.13 L 37.34 9.12 M 43.47 9.12 L 42.79 7.03 M 48.88 7.67 L 48.42 5.52 M 54.41 6.79 L 54.18 4.61"/>
@@ -98,6 +98,7 @@
                 <circle class="meter-track meter-track-tertiary" id="meterTrackTertiary" cx="60" cy="60" r="47" fill="none" stroke-width="5.2" stroke-dasharray="295.309709" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
                 <circle class="meter-progress meter-progress-tertiary" id="meterProgressTertiary" cx="60" cy="60" r="47" fill="none" stroke-width="5.2" stroke-dasharray="295.309709" stroke-dashoffset="295.309709" transform="rotate(-90 60 60)"/>
               </svg>
+              <button type="button" class="formula-help on-dark meter-formula" data-formula="meter" aria-label="איך מחושב האחוז שבטבעת" aria-expanded="false">?</button>
               <div class="meter-center" aria-hidden="true"><strong id="meterNumber" dir="ltr">0%</strong><span class="meter-divider"></span></div><small class="meter-label" id="meterLabel">שיעור מימון</small>
             </div>
           </div>

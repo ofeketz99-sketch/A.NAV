@@ -3326,6 +3326,63 @@ html.splash-run .splash-word .splash-dot{
   .area-switch button{padding:0 8px;font-size:11px}
 }
 @media print{.area-switch{display:none!important}}
+    /* Formula explainers: a quiet "?" beside every computed result, opening a typeset formula card. */
+    .hero-label-row {display:flex;align-items:center;gap:7px;min-width:0;}
+    .hero-label-row > div {min-width:0;}
+    .formula-help {position:relative;display:inline-grid;place-items:center;flex:0 0 auto;width:16px;height:16px;min-width:16px;padding:0;margin:0;
+      border:1px solid #cdbfad;border-radius:50%;background:transparent;color:#8a7967;font-family:inherit;font-size:9.5px;font-weight:700;line-height:1;
+      vertical-align:.12em;cursor:help!important;opacity:.62;box-shadow:none!important;transform:none!important;
+      transition:opacity .18s ease,background-color .18s ease,border-color .18s ease,color .18s ease;}
+    .formula-help::before {content:"";position:absolute;inset:-7px;border-radius:50%;}
+    .stat-label .formula-help {margin-inline-start:6px;}
+    .stat:hover .formula-help,.hero-result:hover .formula-help,.formula-help:focus-visible,.formula-help.is-active {opacity:1;}
+    .formula-help:hover,.formula-help:focus-visible,.formula-help.is-active {background:var(--accent-soft);border-color:var(--accent);color:var(--accent);outline:none;}
+    .formula-help.on-dark {border-color:rgba(255,250,240,.36);color:rgba(255,250,240,.8);}
+    .formula-help.on-dark:hover,.formula-help.on-dark:focus-visible,.formula-help.on-dark.is-active {background:rgba(255,250,240,.16);border-color:rgba(255,250,240,.88);color:#fffaf0;}
+    .meter-formula {position:absolute;top:-2px;inset-inline-end:-6px;z-index:4;}
+    @media (hover:none),(pointer:coarse) {.formula-help {opacity:.9;}}
+
+    .formula-pop {position:fixed;z-index:400;top:0;left:0;width:min(392px,calc(100vw - 20px));padding:14px 16px 13px;
+      background:#fffdf9;color:#2b2621;border:1px solid #dccfbe;border-radius:14px;direction:rtl;text-align:right;
+      box-shadow:0 22px 48px #2a1e1230,0 2px 6px #2a1e1214;pointer-events:none;opacity:0;transform:translateY(5px) scale(.985);
+      transform-origin:top center;transition:opacity .16s ease,transform .22s cubic-bezier(.2,1,.32,1);font-family:'Segoe UI',Arial,'Noto Sans Hebrew',sans-serif;}
+    .formula-pop.is-above {transform-origin:bottom center;}
+    .formula-pop.is-open {opacity:1;transform:none;}
+    .formula-pop.is-pinned {pointer-events:auto;}
+    .formula-pop[hidden] {display:none;}
+    .fp-kicker {display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--fp-accent,#8a7967);}
+    .fp-kicker::before {content:"";width:16px;height:1.5px;border-radius:2px;background:currentColor;opacity:.75;}
+    .fp-title {font-size:14.5px;font-weight:750;letter-spacing:-.2px;margin:4px 0 10px;color:#231e19;}
+    .fp-eq {display:flex;flex-direction:column;gap:11px;padding:13px 13px 12px;background:#f7f2ea;border:1px solid #ebe1d3;border-radius:10px;
+      font-family:'Frank Ruhl Libre','David Libre','David','Times New Roman',Georgia,serif;font-size:16px;color:#231e19;overflow-x:auto;}
+    .fx-line {display:flex;flex-wrap:wrap;align-items:center;gap:.32em;row-gap:.55em;line-height:1.25;}
+    .fx-lhs {font-weight:700;color:var(--fp-accent,#5b4b3a);white-space:nowrap;}
+    .fx-v {white-space:nowrap;}
+    .fx-g {display:inline-flex;align-items:center;gap:.32em;white-space:nowrap;}
+    .fx-pg {display:inline-flex;align-items:center;gap:.08em;}
+    .fx-w {white-space:nowrap;font-size:.86em;color:#6f6255;}
+    .fx-n {direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:lining-nums;}
+    .fx-o {color:#a08d78;}
+    .fx-frac {display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;font-size:.93em;}
+    .fx-top,.fx-bot {display:flex;align-items:center;justify-content:center;gap:.28em;padding:0 .25em;}
+    .fx-top {padding-bottom:.24em;}
+    .fx-bot {border-top:1.2px solid currentColor;padding-top:.26em;}
+    .fx-par {color:#8f7d6a;font-weight:400;font-size:1.12em;line-height:1;}
+    .fx-pow {display:inline-flex;align-items:flex-start;gap:.08em;}
+    .fx-sup {display:inline-flex;align-items:center;gap:.18em;font-size:.72em;line-height:1;margin-top:-.5em;color:#4a4036;}
+    .fx-sup .fx-frac {font-size:.9em;}
+    .fx-sum {display:inline-flex;flex-direction:column;align-items:center;line-height:1;margin-inline-end:.1em;}
+    .fx-sigma {font-size:1.55em;line-height:.95;}
+    .fx-under {font-size:.56em;color:#8a7967;white-space:nowrap;margin-top:.1em;}
+    .fx-bar {color:#8f7d6a;font-size:1.15em;line-height:1;}
+    .fp-where {margin:11px 0 5px;font-size:10.5px;font-weight:700;color:#9a8b7b;}
+    .fp-legend {display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0;font-size:11.5px;line-height:1.5;}
+    .fp-legend dt {color:#6f6356;font-weight:650;white-space:nowrap;font-family:'Frank Ruhl Libre','David Libre','Times New Roman',serif;font-size:12.5px;}
+    .fp-legend dd {margin:0;text-align:left;color:#2b2621;font-variant-numeric:tabular-nums;}
+    .fp-legend dd small {color:#9a8d7f;font-size:10.5px;margin-inline-end:6px;}
+    .fp-note {margin:10px 0 0;padding-top:9px;border-top:1px solid #efe6da;font-size:11px;line-height:1.65;color:#83786b;}
+    @media (max-width:540px) {.formula-pop {padding:12px 13px 11px;}.fp-eq {font-size:15px;padding:11px;}}
+    @media (prefers-reduced-motion:reduce) {.formula-pop {transition:none;}}
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
 .invest-app{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60}

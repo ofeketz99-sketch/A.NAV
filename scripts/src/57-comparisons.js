@@ -51,7 +51,6 @@
     q('heroSecondaryLabel').textContent=metric.label;
     q('heroSecondaryNumber').textContent=metric.value;
     q('heroSecondaryDesc').textContent=metric.detail;
-    q('heroSecondary').title=metric.label+': '+metric.value+'. '+metric.detail;
     const current=headlineValue(active,states[active],contributions[active]||[]);
     const original=headlineValue(active,resetBaseline(active));
     const difference=current-original;
@@ -60,7 +59,7 @@
     const baseline=q('heroBaselineDelta');
     baseline.textContent=delta;
     baseline.classList.toggle('is-equal',nearlyEqual);
-    q('heroBaseline').title='תרחיש הבסיס מבוסס על ערכי האיפוס שהגדרת לסליידרים · תוצאה בסיסית: '+money(original)+' · תוצאה נוכחית: '+money(current)+' · הפרש: '+money(difference);
+    q('heroBaseline').dataset.info='תרחיש הבסיס מבוסס על ערכי האיפוס שהגדרת לסליידרים · תוצאה בסיסית: '+money(original)+' · תוצאה נוכחית: '+money(current)+' · הפרש: '+money(difference);
     q('heroBaseline').setAttribute('aria-label','הפרש מתרחיש בסיס נבחר: '+(nearlyEqual?'ללא שינוי':money(difference)));
   }
 

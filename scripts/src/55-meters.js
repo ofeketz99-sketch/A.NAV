@@ -74,7 +74,7 @@
     meterLabel.textContent=m.label;
     const multiHint=active==='index'&&raw>100?' כל טבעת מלאה מייצגת 100%.':'';
     meter.setAttribute('aria-label',m.label+': '+pct(raw)+'. '+m.detail+multiHint);
-    meter.title=m.detail+' · '+pct(raw)+(active==='index'&&raw>100?' · כל טבעת מלאה מייצגת 100%':'');
+    // The detail is shown in the formula card (98-formula-help); a native title would cover it.
     setMeterRings(target);
     meter.dataset.state=active==='budget'&&raw>100?'alert':active==='savings'&&raw>=100?'complete':'normal';
     if(meterFrame)cancelAnimationFrame(meterFrame);

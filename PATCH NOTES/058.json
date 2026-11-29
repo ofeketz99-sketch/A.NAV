@@ -1,0 +1,14 @@
+{
+  "version": 58,
+  "date": "2026-11-29",
+  "branch": "dev",
+  "title": "Formula explainers beside computed results",
+  "changes": [
+    "Added a small ? button beside every computed result in the five calculators: headline, secondary metric, change from baseline, ring meter and the four stat cards",
+    "Hover, keyboard focus or tap opens a typeset card with the formula in plain Hebrew (fractions, powers, sums), the current values plugged into it and a short note",
+    "The ? inside a stat card does not open the card's detail dialog; clicking the card itself still does",
+    "Removed native title tooltips on the meter, secondary metric and baseline delta, whose detail now appears in the formula card",
+    "Loaded Frank Ruhl Libre from Google Fonts for the formula typesetting, with serif fallbacks"
+  ],
+  "backup": "backups/2026-11-29T00-00-00Z-pre-formula-help-058/"
+}
