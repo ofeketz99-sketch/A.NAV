@@ -1,7 +1,7 @@
 # A.NAV השקעות: מצב, המלצות והמשך
 
 עודכן: 2026-11-25. ענף: `feature/investments` (גרסאות 047–056 מעל `dev`). לא נדחף ל-GitHub ולא נפרס.
-מסמכים נוספים: [`PLAN.md`](PLAN.md) (תוכנית ושלבים), [`EXCEL_MAPPING.md`](EXCEL_MAPPING.md) (ניתוח האקסל), [`MARKET_DATA.md`](MARKET_DATA.md) (ספקי נתונים).
+מסמכים נוספים: [`PLAN.md`](PLAN.md) (תוכנית ושלבים), [`EXCEL_MAPPING.md`](EXCEL_MAPPING.md) (ניתוח האקסל), [`BROKER_IMPORT.md`](BROKER_IMPORT.md) (ייבוא מכל ברוקר, v058), [`MARKET_DATA.md`](MARKET_DATA.md) (ספקי נתונים).
 
 ---
 

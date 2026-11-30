@@ -3514,6 +3514,25 @@ html.splash-run .splash-word .splash-dot{
 .inv-imp-notes{margin:0;padding:9px 13px 9px 13px;list-style:none;display:grid;gap:4px;border-radius:10px;background:#fbf4e6;border:1px solid #efdfbf;font-size:12px;color:#6b5320}
 .inv-imp-notes li::before{content:"ⓘ ";color:#b08a3c}
 .inv-imp-table{max-height:min(46vh,420px)}
+/* v058: column matching for broker files */
+.inv-imp-body>.inv-imp-map,.inv-imp-body>.inv-imp-table{flex-shrink:0}
+.inv-imp-map{border:1px solid var(--inv-line,#e4dacd);border-radius:12px;background:#fffdf9}
+.inv-imp-map>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 13px;cursor:pointer;list-style:none}
+.inv-imp-map>summary::-webkit-details-marker{display:none}
+.inv-imp-map>summary::before{content:"▸";color:var(--accent);font-size:11px;transition:transform .18s ease}
+.inv-imp-map[open]>summary::before{transform:rotate(90deg)}
+.inv-imp-map>summary strong{font-size:13px;color:#2b2621}
+.inv-imp-map>summary span{font-size:11.5px;color:#776c60}
+.inv-imp-map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;padding:0 13px 10px;max-height:min(30vh,260px);overflow:auto}
+.inv-imp-col{display:flex;flex-direction:column;gap:3px;min-width:0;padding:7px 8px;border:1px solid #eee5d9;border-radius:9px;background:#fff}
+.inv-imp-col.is-on{border-color:color-mix(in srgb,var(--accent) 45%,#eee5d9);background:color-mix(in srgb,var(--accent) 5%,#fff)}
+.inv-imp-col-h{font-size:12px;font-weight:700;color:#3b342d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-imp-col small{font-size:10.5px;color:#8a7f72;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-imp-col select,.inv-imp-map-opts select{font:inherit;font-size:12px;padding:4px 6px;border:1px solid #ddd2c4;border-radius:7px;background:#fffdf9;color:#2b2621;min-width:0}
+.inv-imp-map-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:9px 13px;border-top:1px solid #eee7dd;font-size:12px;color:#5b5146}
+.inv-imp-map-opts label{display:flex;align-items:center;gap:6px}
+.inv-imp-map-opts .inv-ghost{margin-inline-start:auto;padding:6px 11px}
+@media (max-width:540px){.inv-imp-map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inv-imp-col select,.inv-imp-map-opts select{font-size:16px}}
 .inv-imp-foot{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid #eee7dd}
 .inv-imp-foot>span{margin-inline-end:auto;font-size:12.5px;font-weight:650;color:#3d4a46}
 .inv-imp-foot .tool-primary:disabled{opacity:.45;cursor:not-allowed;filter:none}

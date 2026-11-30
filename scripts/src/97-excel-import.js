@@ -58,6 +58,14 @@
       }
       return {sheets};
     }
+    // Any file the user picks: .xlsx goes through the zip reader, text files (CSV, HTML table, Excel 2003 XML)
+    // through BrokerImport. The old binary .xls cannot be read in a browser without a library.
+    async function readFile(name,buffer){
+      const u=new Uint8Array(buffer);
+      if(u[0]===0x50&&u[1]===0x4b)return readWorkbook(await unzip(buffer));
+      if(u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0)throw Error('זה קובץ ‎.xls בפורמט הישן, שהדפדפן לא יכול לקרוא. פתחו אותו באקסל ושמרו כ־xlsx או CSV');
+      return BrokerImport.readText(name,u);
+    }
     // ---------- recognising sheets by header ----------
     const norm=s=>String(s??'').replace(/["'״׳`]/g,'').replace(/\\/g,'/').replace(/\s+/g,' ').trim();
     const KINDS={
@@ -101,16 +109,41 @@
     }
     const r2=v=>Math.round(v*100)/100;
     // ---------- planning: every row gets a status before anything is saved ----------
-    function plan(state,workbook,market){
+    // opts.mappings: {sheetName: mapping} the user chose in the preview; opts.saved: {signature: mapping} kept
+    // from an earlier import of a file with the same columns.
+    function plan(state,workbook,market,opts){
       const haveQuote=s=>!!market?.quotes?.[s],haveFx=!!market?.fx?.USDILS;
       const existingKeys=new Set(state.transactions.map(t=>t.importKey).filter(Boolean));
       const sig=t=>[t.type,t.date,t.symbol||'',t.qty??'',t.price??'',t.amount??'',t.currency||''].join('|');
       const existingSig=new Set(state.transactions.filter(t=>!t.importKey).map(sig));
+      const allSig=new Set(state.transactions.map(sig));
       const snapByDate=Object.fromEntries(state.snapshots.map(s=>[s.date,s]));
       const result={sheets:[],instruments:{}};
+      const bseen={};
       for(const sheet of workbook.sheets){
-        const d=detect(sheet);
-        if(!d){result.sheets.push({name:sheet.name,kind:null,rows:[],notes:['לא זוהה כגיליון נתונים. לא ייובא.']});continue;}
+        const chosen=opts?.mappings?.[sheet.name];
+        const d=chosen?null:detect(sheet);
+        if(!d){
+          // Not in the layout of the site's own workbook: read it as a broker log.
+          let a=BrokerImport.analyze(sheet,chosen||null),reused=false;
+          const saved=!chosen&&a&&opts?.saved?.[a.signature];
+          if(saved){const b=BrokerImport.analyze(sheet,{...saved,headerRow:a.mapping.headerRow});if(b&&BrokerImport.kindOf(b.mapping.roles)){a=b;a.ok=true;reused=true;}}
+          if(!a||!(chosen?BrokerImport.kindOf(a.mapping.roles):a.ok)){
+            result.sheets.push({name:sheet.name,kind:null,rows:[],notes:['לא זוהה כגיליון נתונים. לא ייובא.'],proposal:a&&a.columns.length?a:null,manual:!!chosen});continue;
+          }
+          const conv=BrokerImport.convert(a,{fees:state.settings.fees,instruments:state.instruments});
+          const out={name:sheet.name,kind:'broker',label:a.kind==='cash'?'תנועות כספיות מהברוקר':'לוג ברוקר',rows:conv.rows,analysis:a,manual:!!chosen,
+            notes:[chosen?'העמודות לפי הבחירה שלך.':reused?'הוחלה התאמת העמודות שבחרת בייבוא קודם של קובץ באותו מבנה.':'הקובץ זוהה אוטומטית'+(a.proof?' (כמות × מחיר תואמים לסכום ברוב השורות)':'')+'. בדקו בהתאמת העמודות שכל עמודה הובנה נכון.',...conv.notes]};
+          for(const row of out.rows){
+            const tx=row.record;if(!tx)continue;
+            const parts=tx.symbol&&tx.qty!==undefined?[tx.date,tx.type,tx.symbol,tx.qty,tx.price,tx.fee]:[tx.date,tx.type,tx.currency,tx.amount,tx.symbol||''];
+            const base='broker|'+parts.join('|');bseen[base]=(bseen[base]||0)+1;tx.importKey=base+'#'+bseen[base];
+            if(row.instrument&&!state.instruments[tx.symbol]&&!result.instruments[tx.symbol])result.instruments[tx.symbol]=row.instrument;
+            if(existingKeys.has(tx.importKey)){row.status='dup';row.message='יובא כבר בעבר';}
+            else if(allSig.has(sig(tx))){row.status='dup';row.message='קיימת כבר פעולה זהה';}
+          }
+          result.sheets.push(out);continue;
+        }
         const out={name:sheet.name,kind:d.kind,label:KINDS[d.kind].label,rows:[],notes:[]};
         const seen={};
         const keyOf=(parts)=>{const base=sheet.name+'|'+d.kind+'|'+parts.join('|');seen[base]=(seen[base]||0)+1;return base+'#'+seen[base];};
@@ -234,7 +267,7 @@
         if(!sh.kind||!take(sh))continue;
         for(const row of sh.rows){
           if(row.status!=='new'||!row.record)continue;
-          if(sh.kind==='trades'||sh.kind==='cashflows')tx.push(row.record);
+          if(sh.kind==='trades'||sh.kind==='cashflows'||sh.kind==='broker')tx.push(row.record);
           else if(sh.kind==='equity')snaps.push(row.record);
           else if(row.record.fx)fx=row.record.rate;else quotes[row.record.symbol]=row.record.price;
         }
@@ -245,5 +278,5 @@
       return {state:{...state,instruments,transactions:[...state.transactions,...tx],snapshots:[...state.snapshots,...snaps]},quotes,fx,counts:{transactions:tx.length,snapshots:snaps.length,prices:Object.keys(quotes).length+(fx?1:0)}};
     }
     function counts(sheet){const c={new:0,dup:0,error:0,conflict:0,skip:0};for(const r of sheet.rows)c[r.status]=(c[r.status]||0)+1;return c;}
-    return {unzip,readWorkbook,detect,parseDate,symbolOf,plan,revalidate,merge,counts,KINDS};
+    return {unzip,readWorkbook,readFile,detect,parseDate,symbolOf,plan,revalidate,merge,counts,KINDS};
   })();

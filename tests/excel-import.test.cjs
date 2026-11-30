@@ -4,7 +4,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),zlib=require('node:zlib');
 const read=f=>fs.readFileSync(path.join(__dirname,'..','scripts/src',f),'utf8');
 const ctx=vm.createContext({Date,Math,Number,String,Object,Array,Set,JSON,TextDecoder,Uint8Array,DataView,Blob,Response,DecompressionStream,Error,RegExp});
-vm.runInContext(read('97-portfolio-engine.js')+read('97-excel-import.js')+'\nthis.E=PortfolioEngine;this.X=ExcelImport;',ctx);
+vm.runInContext(read('97-portfolio-engine.js')+read('97-broker-import.js')+read('97-excel-import.js')+'\nthis.E=PortfolioEngine;this.X=ExcelImport;',ctx);
 const {E,X}=ctx;
 
 // Build sheet XML from rows of values (numbers stay numbers, strings are inline).

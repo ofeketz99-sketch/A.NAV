@@ -1,0 +1,16 @@
+{
+  "version": 58,
+  "date": "2026-11-29",
+  "branch": "dev",
+  "title": "Import trade logs from any broker",
+  "changes": [
+    "Import now reads trade logs the site has never seen: Israeli brokers in Hebrew, Interactive Brokers statements and US or international broker exports",
+    "Accepted files: xlsx, CSV/TSV in any delimiter (UTF-8, UTF-16 or Windows-1255), an HTML table saved as .xls, and Excel 2003 XML",
+    "Columns are found from header words in Hebrew and English and checked against the values: dates, buy and sell words, and quantity x price matching the amount",
+    "Tel Aviv prices in agorot are converted using the row amount; a missing fee is worked out from the amount or taken from the default",
+    "Deposits, withdrawals, dividends, tax and fees in the same log become cash movements; options, forex, share transfers and corporate actions are skipped with a reason",
+    "New column matching panel in the import preview: every column, the date order and the agorot setting can be changed, and the choice is remembered for the next file in the same layout",
+    "Everything runs in the browser; the file is not sent anywhere"
+  ],
+  "backup": "backups/2026-11-28T20-36-00Z-broker-import/"
+}

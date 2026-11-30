@@ -74,7 +74,7 @@
 
     function renderLog(){
       const box=q('investBody-log'),s=calc.summary;
-      if(!pf.transactions.length){box.innerHTML=empty(ICON.log,'עדיין אין פעולות','כל קנייה ומכירה שתרשום כאן הופכת אוטומטית לעסקה, לאחזקה ולתנועת מזומן. אין צורך בנוסחאות.','<div class="inv-quick"><button type="button" class="invest-btn invest-primary" data-act="add" data-type="buy">+ רישום קנייה ראשונה</button><button type="button" class="invest-btn" data-act="import">ייבוא מהאקסל שלי</button></div>');return;}
+      if(!pf.transactions.length){box.innerHTML=empty(ICON.log,'עדיין אין פעולות','כל קנייה ומכירה שתרשום כאן הופכת אוטומטית לעסקה, לאחזקה ולתנועת מזומן. אין צורך בנוסחאות.','<div class="inv-quick"><button type="button" class="invest-btn invest-primary" data-act="add" data-type="buy">+ רישום קנייה ראשונה</button><button type="button" class="invest-btn" data-act="import">ייבוא מאקסל או מהברוקר</button></div>');return;}
       const u=s.byCurrency.USD,i=s.byCurrency.ILS;
       const net={USD:u.net,ILS:i.net},fees={USD:u.fees,ILS:i.fees};
       let h='<div class="invest-kpis">'+
@@ -688,50 +688,88 @@
 
     // ---------- Excel import: preview first, then one confirmed write with undo ----------
     document.body.insertAdjacentHTML('beforeend','<div class="tool-overlay inv-overlay" id="invImpOverlay" hidden><section class="tool-dialog inv-dialog inv-import" role="dialog" aria-modal="true" aria-labelledby="invImpTitle">'+
-      '<header class="tool-head"><div><h2 id="invImpTitle">ייבוא מאקסל</h2><p id="invImpSub"></p></div><button type="button" class="tool-close" data-imp-close aria-label="סגירה">×</button></header>'+
+      '<header class="tool-head"><div><h2 id="invImpTitle">ייבוא קובץ</h2><p id="invImpSub"></p></div><button type="button" class="tool-close" data-imp-close aria-label="סגירה">×</button></header>'+
       '<div class="tool-content inv-imp-body" id="invImpBody"></div>'+
       '<footer class="inv-imp-foot"><span id="invImpSum" aria-live="polite"></span><button type="button" class="inv-ghost" data-imp-close>ביטול</button><button type="button" class="tool-primary" id="invImpGo">ייבוא</button></footer></section></div>');
     const STATUS={new:['חדש','inv-st-new'],dup:['קיים','inv-st-dup'],error:['שגיאה','inv-st-err'],conflict:['התנגשות','inv-st-warn'],skip:['דילוג','inv-st-dup']};
     let imp=null;
+    // Column choices for broker files, remembered per file layout (header signature) in this browser only.
+    const MAPS_KEY='anav.importMaps.v1';
+    const savedMaps=()=>{const m=readJson(MAPS_KEY);return m&&typeof m==='object'?m:{};};
     q('invImportFile').addEventListener('change',async e=>{
       const file=e.target.files[0];e.target.value='';if(!file)return;
+      toast('קורא את '+file.name+'…');
+      await new Promise(r=>setTimeout(r,30));
       try{await openImport(file.name,await file.arrayBuffer());}
       catch(err){toast('לא הצלחתי לקרוא את הקובץ: '+(err.message||err));}
     });
     async function openImport(name,buffer){
       opener=document.activeElement;
-      const wb=ExcelImport.readWorkbook(await ExcelImport.unzip(buffer));
-      imp={file:name,plan:ExcelImport.plan(pf,wb,mk),active:0,filter:'all'};
-      imp.active=Math.max(0,imp.plan.sheets.findIndex(s=>s.kind));
+      const wb=await ExcelImport.readFile(name,buffer);
+      imp={file:name,wb,overrides:{},plan:ExcelImport.plan(pf,wb,mk,{saved:savedMaps()}),active:0,filter:'all'};
+      imp.active=Math.max(0,imp.plan.sheets.findIndex(s=>s.kind),imp.plan.sheets.some(s=>s.kind)?0:imp.plan.sheets.findIndex(s=>s.proposal));
       renderImport();q('invImpOverlay').hidden=false;document.body.classList.add('schedule-open');q('invImpGo').focus();
+    }
+    // Re-read the whole file with the user's column choices; sheets the user left out stay out.
+    function replan(focusSel){
+      const off=new Set(imp.plan.sheets.filter(s=>s.include===false).map(s=>s.name)),scroll=q('invImpBody').scrollTop;
+      imp.plan=ExcelImport.plan(pf,imp.wb,mk,{mappings:imp.overrides,saved:savedMaps()});
+      for(const s of imp.plan.sheets)if(off.has(s.name))s.include=false;
+      if(off.size)ExcelImport.revalidate(pf,imp.plan);
+      renderImport();q('invImpBody').scrollTop=scroll;
+      if(focusSel)q('invImpBody').querySelector(focusSel)?.focus();
+    }
+    const TX_LABEL={buy:'קנייה',sell:'מכירה',deposit:'הפקדה',withdrawal:'משיכה',dividend:'דיבידנד',fee:'עמלה / מס'};
+    const colName=i=>{let s='';for(let n=i+1;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;};
+    function mapPanel(sh){
+      const a=sh.analysis||sh.proposal,m=a.mapping,R=BrokerImport.ROLES;
+      const sel=(attr,val,list)=>'<select '+attr+'>'+list.map(([k,l])=>'<option value="'+k+'"'+(k===val?' selected':'')+'>'+l+'</option>').join('')+'</select>';
+      const roleList=[['','לא בשימוש'],...BrokerImport.ROLE_ORDER.map(k=>[k,R[k].label])];
+      // Open when the user has to act (not recognised, or already editing); a recognised file shows one summary line.
+      const open=imp.mapOpen??(!sh.kind||sh.manual);
+      const used=BrokerImport.ROLE_ORDER.filter(k=>m.roles[k]!==undefined).map(k=>R[k].label);
+      return '<details class="inv-imp-map"'+(open?' open':'')+'><summary><strong>'+(sh.kind?'התאמת עמודות':'הגיליון לא זוהה אוטומטית')+'</strong><span>'+
+        (!sh.kind?'אם זה לוג עסקאות או תנועות, בחרו מה יש בכל עמודה. צריך לפחות תאריך, נייר, כמות ומחיר או סכום.':open?'כך האתר הבין את הקובץ. אפשר לשנות כל עמודה, והתצוגה מתעדכנת מיד.':'זוהו: '+esc(used.join(', '))+' · לחצו כדי לבדוק או לשנות')+'</span></summary>'+
+        '<div class="inv-imp-map-grid">'+a.columns.map(c=>{const role=BrokerImport.roleOf(m.roles,c.index);
+          return '<label class="inv-imp-col'+(role?' is-on':'')+'"><span class="inv-imp-col-h">'+esc(c.header||'עמודה '+colName(c.index))+'</span><small dir="auto">'+esc(c.samples.join(' · ')||'ריקה')+'</small>'+
+            sel('data-imp-role="'+c.index+'" aria-label="תפקיד העמודה '+esc(c.header||colName(c.index))+'"',role,roleList)+'</label>';}).join('')+'</div>'+
+        '<div class="inv-imp-map-opts"><label>סדר התאריכים '+sel('data-imp-opt="dateOrder"',m.dateOrder,[['dmy','יום/חודש/שנה'],['mdy','חודש/יום/שנה']])+'</label>'+
+        '<label>שערים של ת״א '+sel('data-imp-opt="agorot"',m.agorot,[['auto','זיהוי לפי הסכום'],['yes','באגורות'],['no','בשקלים']])+'</label>'+
+        (sh.manual?'<button type="button" class="inv-ghost" data-imp-reset>חזרה לזיהוי האוטומטי</button>':'')+'</div></details>';
     }
     function impCell(sh,r){
       const x=r.excel||{},rec=r.record||{};
       if(sh.kind==='trades')return [rec.date?date(rec.date):esc(x.date),esc(x.type),rec.symbol?sym(rec.symbol):esc(x.symbol),num(x.qty),num(x.price),rec.fee!==undefined?num(rec.fee):DASH];
+      if(sh.kind==='broker'){
+        const kind=rec.type?TX_LABEL[rec.type]:esc(x.type),who=rec.symbol?sym(rec.symbol):esc(x.symbol);
+        if(rec.amount!==undefined)return [date(rec.date),kind,who,'',num(rec.amount,2)+' '+(rec.currency==='USD'?'$':'₪'),''];
+        return [rec.date||x.iso?date(rec.date||x.iso):esc(x.date),kind,who,num(rec.qty??x.qty),num(rec.price??x.price,4),rec.fee!==undefined?num(rec.fee):DASH];
+      }
       if(sh.kind==='cashflows')return [rec.date?date(rec.date):esc(x.date),esc(x.type),'',num(x.amount),'',''];
       if(sh.kind==='equity')return [rec.date?date(rec.date):esc(x.date),'','',num(x.value,2),'',''];
       return ['',rec.fx?'שער דולר':'מחיר',esc(x.symbol),num(x.price,4),'',''];
     }
     function renderImport(){
       const P=imp.plan,sheets=P.sheets;
-      q('invImpSub').textContent=imp.file+' · שום דבר לא נשמר עד שלוחצים "ייבוא", ואפשר לבטל גם אחרי.';
+      q('invImpSub').textContent=imp.file+' · הקובץ נקרא רק בדפדפן הזה. שום דבר לא נשמר עד שלוחצים "ייבוא", ואפשר לבטל גם אחרי.';
       let h='<div class="inv-imp-sheets" role="list">';
       sheets.forEach((sh,i)=>{
         const c=ExcelImport.counts(sh),on=sh.include!==false;
         const chips=sh.kind?'<span class="inv-imp-counts">'+(c.new?'<i class="inv-st-new">'+c.new+' חדשות</i>':'')+(c.dup?'<i class="inv-st-dup">'+c.dup+' קיימות</i>':'')+(c.conflict?'<i class="inv-st-warn">'+c.conflict+' התנגשויות</i>':'')+(c.error?'<i class="inv-st-err">'+c.error+' שגיאות</i>':'')+(c.skip?'<i class="inv-st-dup">'+c.skip+' דילוג</i>':'')+'</span>':'';
         h+='<div class="inv-imp-sheet'+(i===imp.active?' is-active':'')+(sh.kind?'':' is-off')+(on?'':' is-excluded')+'" role="listitem">'+
           (sh.kind?'<label class="inv-imp-check" title="לכלול בייבוא"><input type="checkbox" data-imp-include="'+i+'"'+(on?' checked':'')+'><span class="inv-sr">לייבא את '+esc(sh.name)+'</span></label>':'')+
-          '<button type="button" class="inv-imp-sheet-btn" data-imp-sheet="'+i+'"'+(sh.kind?'':' disabled')+'><strong>'+esc(sh.name)+'</strong><small>'+(sh.kind?sh.label:'לא זוהה, לא ייובא')+'</small>'+chips+'</button></div>';
+          '<button type="button" class="inv-imp-sheet-btn" data-imp-sheet="'+i+'"'+(sh.kind||sh.proposal?'':' disabled')+'><strong>'+esc(sh.name)+'</strong><small>'+(sh.kind?sh.label:sh.proposal?'לא זוהה · אפשר להתאים עמודות':'לא זוהה, לא ייובא')+'</small>'+chips+'</button></div>';
       });
       h+='</div>';
       const sh=sheets[imp.active];
+      if(sh&&(sh.kind==='broker'||(!sh.kind&&sh.proposal)))h+=mapPanel(sh);
       if(sh&&sh.kind){
         if(sh.notes.length)h+='<ul class="inv-imp-notes">'+sh.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>';
         const c=ExcelImport.counts(sh);
         h+='<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="סינון שורות">'+
           [['all','הכול ('+sh.rows.length+')'],['new','חדשות ('+c.new+')'],['problem','לבדיקה ('+(c.error+c.conflict)+')'],['dup','קיימות ('+(c.dup+c.skip)+')']].map(([k,l])=>'<button type="button" class="inv-chip" data-imp-filter="'+k+'" aria-pressed="'+(imp.filter===k)+'">'+l+'</button>').join('')+'</div></div>';
         const rows=sh.rows.filter(r=>imp.filter==='all'||(imp.filter==='new'&&r.status==='new')||(imp.filter==='problem'&&(r.status==='error'||r.status==='conflict'))||(imp.filter==='dup'&&(r.status==='dup'||r.status==='skip')));
-        const heads=sh.kind==='trades'?['תאריך','סוג','נייר','כמות','מחיר','עמלה']:sh.kind==='cashflows'?['תאריך','סוג','','סכום','','']:sh.kind==='equity'?['תאריך','','','שווי','','']:['','','נייר','מחיר','',''];
+        const heads=sh.kind==='trades'?['תאריך','סוג','נייר','כמות','מחיר','עמלה']:sh.kind==='broker'?['תאריך','סוג','נייר','כמות','מחיר / סכום','עמלה']:sh.kind==='cashflows'?['תאריך','סוג','','סכום','','']:sh.kind==='equity'?['תאריך','','','שווי','','']:['','','נייר','מחיר','',''];
         h+=rows.length?'<div class="inv-table-wrap inv-imp-table"><table class="inv-table"><thead><tr><th>שורה</th>'+heads.map(x=>'<th>'+x+'</th>').join('')+'<th>מצב</th><th>הערה</th></tr></thead><tbody>'+
           rows.slice(0,400).map(r=>{const st=STATUS[r.status]||STATUS.skip;return '<tr><td>'+num(r.row)+'</td>'+impCell(sh,r).map(x=>'<td>'+(x||'')+'</td>').join('')+'<td><span class="inv-st '+st[1]+'">'+st[0]+'</span></td><td class="inv-note">'+esc([r.message,r.note].filter(Boolean).join(' · '))+'</td></tr>';}).join('')+
           '</tbody></table></div>'+(rows.length>400?'<p class="inv-none">מוצגות 400 השורות הראשונות מתוך '+rows.length+'.</p>':''):'<p class="inv-none">אין שורות בסינון הזה.</p>';
@@ -743,13 +781,28 @@
       q('invImpGo').disabled=!parts.length;
     }
     q('invImpOverlay').addEventListener('click',e=>{
-      const s=e.target.closest('[data-imp-sheet]');if(s){imp.active=+s.dataset.impSheet;imp.filter='all';renderImport();return;}
+      const s=e.target.closest('[data-imp-sheet]');if(s){imp.active=+s.dataset.impSheet;imp.filter='all';imp.mapOpen=undefined;renderImport();return;}
       const f=e.target.closest('[data-imp-filter]');if(f){imp.filter=f.dataset.impFilter;renderImport();return;}
+      const sm=e.target.closest('.inv-imp-map>summary');if(sm){imp.mapOpen=!sm.parentElement.open;return;}
+      if(e.target.closest('[data-imp-reset]')){delete imp.overrides[imp.plan.sheets[imp.active].name];replan();return;}
       if(e.target.closest('[data-imp-close]'))closeImport();
     });
     q('invImpOverlay').addEventListener('change',e=>{
-      const i=e.target.dataset.impInclude;if(i===undefined)return;
-      imp.plan.sheets[+i].include=e.target.checked;ExcelImport.revalidate(pf,imp.plan);renderImport();
+      const sh=imp.plan.sheets[imp.active],t=e.target;
+      if(t.dataset.impRole!==undefined||t.dataset.impOpt!==undefined){
+        const m=(sh.analysis||sh.proposal).mapping,roles=JSON.parse(JSON.stringify(m.roles||{})),next={headerRow:m.headerRow,roles,dateOrder:m.dateOrder,agorot:m.agorot};
+        if(t.dataset.impOpt!==undefined)next[t.dataset.impOpt]=t.value;
+        else{
+          const ci=+t.dataset.impRole,role=t.value;
+          for(const k of Object.keys(roles)){if(Array.isArray(roles[k])){roles[k]=roles[k].filter(x=>x!==ci);if(!roles[k].length)delete roles[k];}else if(roles[k]===ci)delete roles[k];}
+          if(role==='fee')(roles.fee||(roles.fee=[])).push(ci);else if(role)roles[role]=ci;
+        }
+        imp.overrides[sh.name]=next;
+        replan(t.dataset.impRole!==undefined?'[data-imp-role="'+t.dataset.impRole+'"]':'[data-imp-opt="'+t.dataset.impOpt+'"]');
+        return;
+      }
+      const i=t.dataset.impInclude;if(i===undefined)return;
+      imp.plan.sheets[+i].include=t.checked;ExcelImport.revalidate(pf,imp.plan);renderImport();
     });
     q('invImpOverlay').addEventListener('pointerdown',e=>{if(e.target===q('invImpOverlay'))closeImport();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!q('invImpOverlay').hidden){e.preventDefault();closeImport();}});
@@ -758,6 +811,11 @@
       if(!imp)return;
       const m=ExcelImport.merge(pf,imp.plan),before={pf,mk:JSON.parse(JSON.stringify(mk))};
       try{localStorage.setItem(PREV_KEY,JSON.stringify({savedAt:new Date().toISOString(),reason:'import',portfolio:pf,market:mk}));}catch(_){}
+      // Remember the columns the user fixed, so the next export from the same broker opens ready.
+      const fixed=imp.plan.sheets.filter(s=>s.kind==='broker'&&s.manual&&s.include!==false);
+      if(fixed.length){const maps=savedMaps();for(const s of fixed){const x=s.analysis.mapping;maps[s.analysis.signature]={roles:x.roles,dateOrder:x.dateOrder,agorot:x.agorot};}
+        const keys=Object.keys(maps);for(const k of keys.slice(0,Math.max(0,keys.length-30)))delete maps[k];
+        try{localStorage.setItem(MAPS_KEY,JSON.stringify(maps));}catch(_){}}
       pf=E.normalize(m.state);
       // Prices from the sheet never replace a price already entered on the site.
       for(const [sy,price] of Object.entries(m.quotes))if(!mk.quotes[sy])mk.quotes[sy]={price,asOf:'',source:'excel'};
