@@ -2780,7 +2780,7 @@
       const tile=q(id);
       if(!Number.isFinite(price)||!Number.isFinite(pct)){tile.classList.add('mk-offline');return;}
       tile.querySelector('.mk-val').textContent=prefix+price.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
-      tile.querySelector('.mk-chg').textContent=(pct>=0?'▲ ':'▼ ')+Math.abs(pct).toFixed(2)+'%';
+      tile.querySelector('.mk-chg').innerHTML='<i class="inv-tri'+(pct>=0?' is-up':'')+'" aria-hidden="true"></i>'+Math.abs(pct).toFixed(2)+'%';
       tile.classList.remove('mk-offline','mk-up','mk-down');
       tile.classList.add(pct>=0?'mk-up':'mk-down');
     }
@@ -3979,6 +3979,40 @@
     },true);
     render();
   })();
+  // Details card for the investment charts: the interface's own card instead of the browser's black-and-white title box.
+  // Any .inv-tip-target with data-tip (HTML already escaped by the chart) shows it on hover, focus or touch.
+  // [data-tip-mark] inside it is what the card points at; the hover area itself may be a much larger transparent column.
+  const ChartTip=(()=>{
+    const text=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    // Building blocks, so that every chart writes the same card.
+    const card=(title,rows,hint)=>'<div class="inv-tip-title">'+title+'</div>'+
+      '<dl>'+rows.filter(Boolean).map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+(hint?'<small>'+hint+'</small>':'');
+    const attr=html=>' data-tip="'+text(html)+'"';
+    const tip=document.createElement('div');
+    tip.className='inv-tip';tip.id='invTip';tip.setAttribute('role','tooltip');tip.hidden=true;
+    document.body.appendChild(tip);
+    let anchor=null;
+    function hide(){anchor=null;tip.hidden=true;}
+    function place(){
+      const r=(anchor.querySelector('[data-tip-mark]')||anchor).getBoundingClientRect();
+      const w=tip.offsetWidth,h=tip.offsetHeight,pad=8,gap=10,above=r.top-gap-h>=pad;
+      tip.style.left=Math.round(Math.min(Math.max(pad,r.left+r.width/2-w/2),Math.max(pad,innerWidth-w-pad)))+'px';
+      tip.style.top=Math.round(above?r.top-gap-h:Math.min(r.bottom+gap,innerHeight-h-pad))+'px';
+    }
+    function show(el){
+      if(anchor===el&&!tip.hidden)return;
+      anchor=el;tip.innerHTML=el.dataset.tip;tip.hidden=false;place();
+    }
+    const at=e=>e.target.closest?.('.inv-tip-target[data-tip]');
+    document.addEventListener('pointerover',e=>{const el=at(e);if(el)show(el);else if(anchor)hide();});
+    document.addEventListener('pointerout',e=>{if(anchor&&!e.relatedTarget)hide();});
+    document.addEventListener('focusin',e=>{const el=at(e);if(el&&el.matches(':focus-visible'))show(el);});
+    document.addEventListener('focusout',e=>{if(at(e))hide();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tip.hidden)hide();});
+    window.addEventListener('scroll',()=>{if(anchor)hide();},{capture:true,passive:true});
+    window.addEventListener('resize',hide);
+    return {hide,card,attr};
+  })();
 
   // Investments workspace: the Excel workflow as screens. Every number on screen comes from PortfolioEngine.compute(),
   // so the log, holdings, cash, charts and the Excel export always agree.
@@ -4092,7 +4126,7 @@
       const {key,dir}=only?{key:'startDate',dir:1}:ui.sort;
       rows=rows.slice().sort((a,b)=>{const x=a[key],y=b[key];if(x===y)return 0;if(x===null||x===undefined)return 1;if(y===null||y===undefined)return -1;return (x<y?-1:1)*dir;});
       if(!rows.length)return '<p class="inv-none">אין עסקאות שמתאימות לסינון.</p>';
-      const th=(k,l)=>'<th scope="col"><button type="button" data-act="sort" data-key="'+k+'" aria-sort="'+(key===k?(dir>0?'ascending':'descending'):'none')+'">'+l+(key===k?(dir>0?' ▲':' ▼'):'')+'</button></th>';
+      const th=(k,l)=>'<th scope="col"><button type="button" data-act="sort" data-key="'+k+'" aria-sort="'+(key===k?(dir>0?'ascending':'descending'):'none')+'">'+l+(key===k?'<i class="inv-tri'+(dir>0?' is-up':'')+'" aria-hidden="true"></i>':'')+'</button></th>';
       let h='<div class="inv-table-wrap"><table class="inv-table"><thead><tr>'+th('symbol','נייר')+th('status','מצב')+th('startDate','פתיחה')+th('endDate','סגירה')+th('days','ימים')+
         th('buyCost','השקעה')+th('sellProceeds','תמורה')+th('fees','עמלות')+th('net','נטו')+th('returnPct','תשואה')+th('legWins','חלקים')+'<th scope="col"><span class="inv-sr">פעולות</span></th></tr></thead><tbody>';
       for(const t of rows){
@@ -4177,9 +4211,14 @@
       if(closed.length<2)return '';
       const W=Math.max(320,(q('investBody-log').clientWidth||800)-2),H=120,pad=6,max=Math.max(...closed.map(t=>Math.abs(t.net)))||1;
       const bw=Math.min(28,(W-pad*2)/closed.length*0.7),gap=(W-pad*2)/closed.length,mid=H/2;
+      // The bar keeps its true size; the whole column around it is what reacts to the pointer.
       const bars=closed.map((t,i)=>{const hgt=Math.max(1.5,Math.abs(t.net)/max*(mid-10));const x=pad+gap*(i+.5)-bw/2;
-        return '<rect x="'+x.toFixed(1)+'" y="'+(t.net>=0?mid-hgt:mid).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="2" class="'+(t.net>=0?'inv-bar-pos':'inv-bar-neg')+'" data-act="toggle" data-id="'+t.id+'"><title>'+esc(t.symbol)+' · '+NF.USD.format(t.net/100)+' · '+t.endDate+'</title></rect>';}).join('');
-      return '<figure class="inv-chart inv-bars"><figcaption>רווח נטו לכל עסקה סגורה ($), מהישנה (משמאל) לחדשה · לחיצה על עמודה פותחת את העסקה</figcaption><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="רווח נטו לפי עסקה" dir="ltr"><line x1="0" x2="'+W+'" y1="'+mid+'" y2="'+mid+'" class="inv-axis"/>'+bars+'</svg></figure>';
+        const tip=ChartTip.card(sym(t.symbol)+'<span class="inv-result '+(t.net>0?'is-win':t.net<0?'is-loss':'')+'">'+(t.net>0?'רווח':t.net<0?'הפסד':'ללא שינוי')+'</span>',[
+          ['נטו',money(t.net,'USD',{signed:true})],['תשואה',pct(t.returnPct,{signed:true})],['פתיחה',date(t.startDate)],['סגירה',date(t.endDate)],['ימי החזקה',num(t.days)]],'לחיצה מציגה את העסקה בלוג');
+        return '<g class="inv-bar-hit inv-tip-target" role="button" tabindex="'+(i?-1:0)+'" aria-label="'+esc(t.symbol)+' '+NF.USD.format(t.net/100)+', הצגה בלוג" data-act="reveal" data-id="'+t.id+'"'+ChartTip.attr(tip)+'>'+
+          '<rect class="inv-hit" x="'+(pad+gap*i).toFixed(2)+'" y="0" width="'+gap.toFixed(2)+'" height="'+H+'"/>'+
+          '<rect data-tip-mark x="'+x.toFixed(1)+'" y="'+(t.net>=0?mid-hgt:mid).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="2" class="'+(t.net>=0?'inv-bar-pos':'inv-bar-neg')+'"/></g>';}).join('');
+      return '<figure class="inv-chart inv-bars"><figcaption>רווח נטו לכל עסקה סגורה ($), מהישנה (משמאל) לחדשה · לחיצה על עמודה מציגה את העסקה בלוג</figcaption><svg viewBox="0 0 '+W+' '+H+'" role="group" aria-label="רווח נטו לפי עסקה" dir="ltr"><line x1="0" x2="'+W+'" y1="'+mid+'" y2="'+mid+'" class="inv-axis"/>'+bars+'</svg></figure>';
     }
 
     function renderHoldings(){
@@ -4238,7 +4277,7 @@
           :'M'+pt(R,a)+' A'+R+' '+R+' 0 '+large+' 1 '+pt(R,a2)+' L'+pt(r,a2)+' A'+r+' '+r+' 0 '+large+' 0 '+pt(r,a)+'Z';
         a=a2;return {d,col,label:p.label,frac};
       });
-      return '<figure class="inv-chart inv-donut"><figcaption>'+title+'</figcaption><div class="inv-donut-row"><svg viewBox="0 0 140 140" role="img" aria-label="'+title+'">'+arcs.map(x=>'<path d="'+x.d+'" fill="'+x.col+'" fill-rule="evenodd"><title>'+esc(x.label)+' '+(x.frac*100).toFixed(1)+'%</title></path>').join('')+'</svg>'+
+      return '<figure class="inv-chart inv-donut"><figcaption>'+title+'</figcaption><div class="inv-donut-row"><svg viewBox="0 0 140 140" role="img" aria-label="'+title+'">'+arcs.map(x=>'<path d="'+x.d+'" fill="'+x.col+'" fill-rule="evenodd" class="inv-tip-target"'+ChartTip.attr(ChartTip.card(esc(x.label),[['חלק',pct(x.frac*100,{d:1})]]))+'/>').join('')+'</svg>'+
         '<ul class="inv-legend">'+arcs.map(x=>'<li><i style="background:'+x.col+'"></i><bdi dir="ltr">'+esc(x.label)+'</bdi><b>'+(x.frac*100).toFixed(1)+'%</b></li>').join('')+'</ul></div></figure>';
     }
 
@@ -4278,13 +4317,22 @@
       const dates=[rows[0],rows[Math.floor(rows.length/2)],rows[rows.length-1]];
       const dmax=Math.max(.5,...rows.map(r=>Math.abs(r.daily||0)));
       const bw=Math.max(1,Math.min(10,(W-L-R)/rows.length*.7)),bmid=H+B/2;
-      const bars=rows.filter(r=>r.daily!==null).map(r=>{const hh=Math.abs(r.daily)/dmax*(B/2-6);return '<rect x="'+(X(r.date)-bw/2).toFixed(1)+'" y="'+(r.daily>=0?bmid-hh:bmid).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.8,hh).toFixed(1)+'" class="'+(r.daily>=0?'inv-bar-pos':'inv-bar-neg')+'"><title>'+r.date+' · '+r.daily.toFixed(2)+'%</title></rect>';}).join('');
+      const bars=rows.filter(r=>r.daily!==null).map(r=>{const hh=Math.abs(r.daily)/dmax*(B/2-6);return '<rect x="'+(X(r.date)-bw/2).toFixed(1)+'" y="'+(r.daily>=0?bmid-hh:bmid).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.8,hh).toFixed(1)+'" class="'+(r.daily>=0?'inv-bar-pos':'inv-bar-neg')+'"/>';}).join('');
       return '<figure class="inv-chart inv-equity"><figcaption><span><i class="inv-key inv-key-value"></i>שווי החשבון</span><span><i class="inv-key inv-key-dep"></i>הפקדות נטו</span><span><i class="inv-key inv-key-bar"></i>שינוי מהרישום הקודם %</span></figcaption>'+
         '<svg viewBox="0 0 '+W+' '+(H+B)+'" role="img" aria-label="שווי החשבון מול הפקדות נטו" dir="ltr">'+
         ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="inv-grid"/><text x="'+(L-6)+'" y="'+(Y(v)+3).toFixed(1)+'" class="inv-tick" text-anchor="end">'+compact(v,'ILS')+'</text>').join('')+
         dates.map((r,i)=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(H-6)+'" class="inv-tick" text-anchor="'+['start','middle','end'][i]+'">'+r.date.slice(8,10)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
         '<path d="'+path('netDeposits')+'" class="inv-line-dep"/><path d="'+path('value')+'" class="inv-line-value"/>'+
-        '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+bmid+'" y2="'+bmid+'" class="inv-axis"/>'+bars+'</svg></figure>';
+        '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+bmid+'" y2="'+bmid+'" class="inv-axis"/>'+bars+
+        dayHits(rows,X,Y,L,W-R,H+B,r=>[['שווי',money(r.value,'ILS')],['הפקדות נטו',money(r.netDeposits,'ILS')],r.daily===null?null:['שינוי מהרישום הקודם',pct(r.daily,{signed:true})]])+'</svg></figure>';
+    }
+
+    // One transparent column per day, reaching halfway to its neighbours, so a hair-thin bar is still easy to read.
+    function dayHits(rows,X,Y,x0,x1,h,cells){
+      return rows.map((r,i)=>{const x=X(r.date),a=i?(X(rows[i-1].date)+x)/2:x0,b=i<rows.length-1?(x+X(rows[i+1].date))/2:x1;
+        const dot=Number.isFinite(r.value)?'<circle data-tip-mark class="inv-day-dot" cx="'+x.toFixed(1)+'" cy="'+Y(r.value).toFixed(1)+'" r="4"/>':'';
+        return '<g class="inv-day inv-tip-target"'+ChartTip.attr(ChartTip.card(date(r.date),cells(r)))+'><rect class="inv-hit" x="'+a.toFixed(2)+'" y="0" width="'+Math.max(.5,b-a).toFixed(2)+'" height="'+h+'"/>'+
+          '<line class="inv-day-line" x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="0" y2="'+h+'"/>'+dot+'</g>';}).join('');
     }
 
     // Negative dollar cash almost always means currency conversions were not recorded (the Excel has none).
@@ -4621,7 +4669,7 @@
         spec.note='העלות היא שיטת עלות ממוצעת וכוללת עמלות קנייה. הרווח הופך ל"ממומש" רק במכירה.';
       }else if(key==='deposits'){
         spec.title='הפקדות נטו';
-        L(fxEq('הפקדות נטו',FX.sum(FX.v('הפקדות'),'')+M+FX.sum(FX.v('משיכות'),'')));
+        L(fxEq('הפקדות נטו',FX.sum(FX.v('הפקדה'),'כל ההפקדות')+M+FX.sum(FX.v('משיכה'),'כל המשיכות')));
         D('בשקלים',money(calc.netDeposits.ILS,'ILS'));
       }else if(key==='profit'){
         spec.title='רווח / הפסד כספי';
@@ -4631,7 +4679,7 @@
       }else if(key==='twr'){
         spec.title='תשואה מצטברת';
         L(fxEq('שינוי',FX.frac(FX.v('שווי')+M+FX.v('הפקדות מאז הרישום הקודם'),FX.v('שווי קודם'))+M+FX.n('1')),
-          fxEq('מצטברת',FX.par(FX.par(FX.n('1')+P+FX.v('שינוי ₁'))+X+FX.par(FX.n('1')+P+FX.v('שינוי ₂'))+X+FX.w('…'))+M+FX.n('1')));
+          fxEq('מצטברת',FX.par(FX.par(FX.n('1')+P+FX.v('שינוי<sub>1</sub>'))+X+FX.par(FX.n('1')+P+FX.v('שינוי<sub>2</sub>'))+X+FX.w('…'))+M+FX.n('1')));
         D('רישומים',fxNum(String(calc.performance.rows.length)));
         spec.note='שרשור השינויים בין הרישומים (Time-Weighted Return): הפקדה או משיכה לא נספרות כרווח או כהפסד.';
       }else return null;
@@ -4646,8 +4694,8 @@
       else if(act==='edit')openTx(null,el.dataset.id);
       else if(act==='dup'){const t=pf.transactions.find(x=>x.id===el.dataset.id);if(t){const {id,importKey,source,tradePlan,opening,...rest}=t;openTx(t.type,null,{...rest,date:E.todayIso(),note:'',market:t.symbol?E.instrumentOf(pf,t.symbol).market:undefined});}}
       else if(act==='delete')removeTx(el.dataset.id);
-      else if(act==='toggle'){const id=el.dataset.id;ui.open.has(id)?ui.open.delete(id):ui.open.add(id);if(ui.logMode!=='trades')ui.logMode='trades';renderLog();
-        if(el.tagName==='rect'){activateView('log');q('investBody-log').querySelector('[data-id="'+id+'"].inv-trade')?.scrollIntoView({block:'center'});}}
+      else if(act==='toggle'){const id=el.dataset.id;ui.open.has(id)?ui.open.delete(id):ui.open.add(id);if(ui.logMode!=='trades')ui.logMode='trades';renderLog();}
+      else if(act==='reveal')revealTrade(el.dataset.id);
       else if(act==='ui'){ui[el.dataset.key]=el.dataset.val;refresh();}
       else if(act==='sort'){const k=el.dataset.key;ui.sort=ui.sort.key===k?{key:k,dir:-ui.sort.dir}:{key:k,dir:k==='symbol'?1:-1};renderLog();}
       else if(act==='del-snap'){const id=el.dataset.id,i=pf.snapshots.findIndex(s=>s.id===id),rem=pf.snapshots[i];if(i<0)return;pf={...pf,snapshots:pf.snapshots.filter(s=>s.id!==id)};persist();refresh();
@@ -4674,7 +4722,12 @@
     });
     root.addEventListener('click',()=>saveUi());
     root.addEventListener('change',()=>saveUi());
-    root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-act="toggle"],tr[data-act="analyze"],tr[data-act="sym-toggle"]')){e.preventDefault();e.target.click();}});
+    root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-act="toggle"],tr[data-act="analyze"],tr[data-act="sym-toggle"]')){e.preventDefault();e.target.click();}
+      const bar=e.target.closest?.('.inv-bar-hit[data-act]');if(!bar)return;
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();revealTrade(bar.dataset.id);saveUi();return;}
+      const list=[...bar.parentNode.querySelectorAll('.inv-bar-hit')],k=list.indexOf(bar);
+      const to={ArrowRight:list[k+1],ArrowLeft:list[k-1],Home:list[0],End:list[list.length-1]}[e.key];
+      if(to){e.preventDefault();bar.setAttribute('tabindex','-1');to.setAttribute('tabindex','0');to.focus();}});
     root.addEventListener('input',e=>{if(e.target.id==='invSearch'){ui.search=e.target.value;const pos=e.target.selectionStart;renderLog();const s=q('invSearch');s.focus();s.setSelectionRange(pos,pos);}});
     root.addEventListener('change',e=>{
       const el=e.target;
@@ -4704,6 +4757,17 @@
     document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('.invest-menu'))setMenu(false);});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){setMenu(false);menuBtn.focus();}});
     function activateView(v){q('investTab-'+v)?.click();}
+    // Show a trade in the log: opened, scrolled to and marked. A filter or search that hides it is cleared first.
+    function revealTrade(id){
+      const row=()=>q('investBody-log').querySelector('tr.inv-trade[data-id="'+id+'"]');
+      activateView('log');ChartTip.hide();
+      ui.logMode='trades';ui.open.add(id);renderLog();
+      if(!row()){ui.filter='all';ui.search='';renderLog();}
+      const tr=row();if(!tr)return;
+      tr.classList.add('is-found');
+      tr.focus({preventScroll:true});
+      tr.scrollIntoView({block:'start',inline:'nearest',behavior:motionAllowed()?'smooth':'auto'});
+    }
     // Charts measure their container; redraw when a view becomes visible or the window size changes.
     window.addEventListener('anav:invest-view',e=>{if(calc)refresh();if(e.detail?.area==='invest')autoPrices();});
 
@@ -4816,13 +4880,15 @@
       const dates=[rows[0],rows[Math.floor(rows.length/2)],rows[rows.length-1]];
       const dmax=Math.max(.5,...rows.map(r=>Math.abs(r.daily||0)));
       const bw=Math.max(1,Math.min(8,(W-L-R)/rows.length*.7)),bmid=H+B/2;
-      const bars=rows.filter(r=>r.daily!==null).map(r=>{const hh=Math.abs(r.daily)/dmax*(B/2-6);return '<rect x="'+(X(r.date)-bw/2).toFixed(1)+'" y="'+(r.daily>=0?bmid-hh:bmid).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.8,hh).toFixed(1)+'" class="'+(r.daily>=0?'inv-bar-pos':'inv-bar-neg')+'"><title>'+r.date+' · '+r.daily.toFixed(2)+'%</title></rect>';}).join('');
-      const dots=snaps.filter(s=>Date.parse(s.date)>=t0&&Date.parse(s.date)<=t1).map(s=>'<circle cx="'+X(s.date).toFixed(1)+'" cy="'+Y(s.value).toFixed(1)+'" r="2.6" class="inv-dot-broker"><title>ברוקר '+s.date+' · '+NF.ILS.format(s.value/100)+'</title></circle>').join('');
+      const bars=rows.filter(r=>r.daily!==null).map(r=>{const hh=Math.abs(r.daily)/dmax*(B/2-6);return '<rect x="'+(X(r.date)-bw/2).toFixed(1)+'" y="'+(r.daily>=0?bmid-hh:bmid).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.8,hh).toFixed(1)+'" class="'+(r.daily>=0?'inv-bar-pos':'inv-bar-neg')+'"/>';}).join('');
+      const dots=snaps.filter(s=>Date.parse(s.date)>=t0&&Date.parse(s.date)<=t1).map(s=>'<circle cx="'+X(s.date).toFixed(1)+'" cy="'+Y(s.value).toFixed(1)+'" r="2.6" class="inv-dot-broker"/>').join('');
+      const broker=Object.fromEntries(snaps.map(s=>[s.date,s.value]));
       return '<figure class="inv-chart inv-equity"><figcaption><span><i class="inv-key inv-key-value"></i>שווי מחושב</span><span><i class="inv-key inv-key-broker"></i>רישום ברוקר</span><span><i class="inv-key inv-key-bar"></i>שינוי יומי %</span></figcaption>'+
         '<svg viewBox="0 0 '+W+' '+(H+B)+'" role="img" aria-label="שווי התיק המחושב לאורך זמן" dir="ltr">'+
         ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="inv-grid"/><text x="'+(L-6)+'" y="'+(Y(v)+3).toFixed(1)+'" class="inv-tick" text-anchor="end">'+compact(v,'ILS')+'</text>').join('')+
         dates.map((r,i)=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(H-6)+'" class="inv-tick" text-anchor="'+['start','middle','end'][i]+'">'+r.date.slice(8,10)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
-        '<path d="'+path+'" class="inv-line-value"/>'+dots+'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+bmid+'" y2="'+bmid+'" class="inv-axis"/>'+bars+'</svg></figure>';
+        '<path d="'+path+'" class="inv-line-value"/>'+dots+'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+bmid+'" y2="'+bmid+'" class="inv-axis"/>'+bars+
+        dayHits(rows,X,Y,L,W-R,H+B,r=>[['שווי מחושב',money(r.value,'ILS')],broker[r.date]===undefined?null:['רישום ברוקר',money(broker[r.date],'ILS')],r.daily===null?null:['שינוי יומי',pct(r.daily,{signed:true})]])+'</svg></figure>';
     }
     // Dollar rate on each trade date (ECB), for shekel profit with the split between stock and dollar.
     async function ecbRates(dates){
@@ -5114,11 +5180,12 @@
       const line=V.map((b,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(b[4]).toFixed(1)).join(' ');
       const hs0=X(Math.max(0,i0-s)),hs1=X(Math.min(V.length-1,i1-1-s));
       const mk=(x,kind)=>{const cx=X(idx(x.date)),cy=Y(x.price),d=kind==='buy'?'M'+cx+' '+(cy-1)+' l-6 11 h12 z':'M'+cx+' '+(cy+1)+' l-6 -11 h12 z';
-        return '<path d="'+d+'" class="inv-mk-'+kind+'"><title>'+TYPE_LABEL[kind]+' '+x.qty+' × '+x.price+' · '+x.date+'</title></path>';};
+        return '<g class="inv-tip-target"'+ChartTip.attr(ChartTip.card('<span class="inv-type inv-type-'+kind+'">'+TYPE_LABEL[kind]+'</span>'+date(x.date),[['כמות',num(x.qty)],['מחיר',money(E.cents(x.price),t.currency)]]))+'>'+
+          '<circle class="inv-hit" cx="'+cx+'" cy="'+(cy+(kind==='buy'?5:-5))+'" r="14"/><path data-tip-mark d="'+d+'" class="inv-mk-'+kind+'"/></g>';};
       const lvl=(v,cls,label)=>v>0?'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="'+cls+'"/><text x="'+(W-R+4)+'" y="'+(Y(v)+3).toFixed(1)+'" class="inv-tick">'+label+' '+v+'</text>':'';
       const ticks=[lo,lo+span/2,hi].map(v=>'<text x="'+(W-R+4)+'" y="'+(Y(v)+3).toFixed(1)+'" class="inv-tick">'+(+v.toFixed(v<10?2:1))+'</text>').join('');
       const dl=[0,Math.floor((V.length-1)/2),V.length-1].map((k,j)=>'<text x="'+X(k).toFixed(1)+'" y="'+(HH-6)+'" class="inv-tick" text-anchor="'+['start','middle','end'][j]+'">'+V[k][0].slice(8,10)+'/'+V[k][0].slice(5,7)+'/'+V[k][0].slice(2,4)+'</text>').join('');
-      return '<figure class="inv-chart inv-ta-chart"><figcaption><span><i class="inv-key inv-key-value"></i>סגירה יומית</span><span><i class="inv-key inv-key-hold"></i>תקופת ההחזקה</span><span>▲ קנייה ▼ מכירה</span>'+(p.target?'<span><i class="inv-key inv-key-target"></i>יעד</span>':'')+(p.stop?'<span><i class="inv-key inv-key-stop"></i>סטופ</span>':'')+'</figcaption>'+
+      return '<figure class="inv-chart inv-ta-chart"><figcaption><span><i class="inv-key inv-key-value"></i>סגירה יומית</span><span><i class="inv-key inv-key-hold"></i>תקופת ההחזקה</span><span><i class="inv-tri is-up is-buy" aria-hidden="true"></i>קנייה <i class="inv-tri is-sell" aria-hidden="true"></i>מכירה</span>'+(p.target?'<span><i class="inv-key inv-key-target"></i>יעד</span>':'')+(p.stop?'<span><i class="inv-key inv-key-stop"></i>סטופ</span>':'')+'</figcaption>'+
         '<svg viewBox="0 0 '+W+' '+HH+'" role="img" aria-label="גרף מחיר עם כניסות ויציאות" dir="ltr"><rect x="'+hs0.toFixed(1)+'" y="'+T+'" width="'+Math.max(2,hs1-hs0).toFixed(1)+'" height="'+(HH-T-Bm)+'" class="inv-hold"/>'+
         ticks+dl+lvl(p.target,'inv-lv-target','יעד')+lvl(p.stop,'inv-lv-stop','סטופ')+'<path d="'+line+'" class="inv-line-value"/>'+txs.map(x=>mk(x,x.type)).join('')+'</svg></figure>';
     }
@@ -5244,9 +5311,11 @@
     const fmt=(v,unit)=>v===null||v===undefined||!Number.isFinite(v)?F.DASH:unit==='ILS'||unit==='USD'?F.money(Math.round(v),unit,{signed:false}):unit==='pct'?F.pct(v):unit==='days'?F.num(Math.round(v*10)/10):F.num(Math.round(v*100)/100);
     const plain=(v,unit)=>!Number.isFinite(v)?'—':unit==='ILS'||unit==='USD'?(v<0?'−':'')+(unit==='USD'?'$':'₪')+Math.abs(v/100).toLocaleString('en-US',{maximumFractionDigits:0}):unit==='pct'?v.toFixed(1)+'%':(Math.round(v*10)/10).toLocaleString('en-US');
     const short=(v,unit)=>unit==='ILS'||unit==='USD'?F.compact(v,unit):unit==='pct'?(v>=0?'':'−')+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%':Math.abs(v)>=1e4?(v/1e3).toFixed(0)+'K':String(Math.round(v*10)/10);
-    const xLabel=(x,grain)=>{if(!x)return '';if(grain==='month')return x.slice(5,7)+'/'+x.slice(2,4);if(grain==='year'||grain==='quarter')return x;if(/^\d{4}-\d{2}-\d{2}$/.test(x))return x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(2,4);return x;};
+    const xLabel=(x,grain)=>{if(!x)return '';if(grain==='month'&&/^\d{4}-\d{2}/.test(x))return x.slice(5,7)+'/'+x.slice(2,4);if(grain==='year'||grain==='quarter')return x;if(/^\d{4}-\d{2}-\d{2}$/.test(x))return x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(2,4);return x;};
     const ids=p=>p.ids&&p.ids.length?' data-ids="'+F.esc(p.ids.join(','))+'"':'';
-    const title=(t)=>'<title>'+F.esc(t)+'</title>';
+    // Details card of a mark (ChartTip). The mark keeps its size; a transparent shape around it takes the pointer.
+    const tipOf=(head,rows)=>ChartTip.attr(ChartTip.card(F.esc(head),rows.map(([k,v])=>[F.esc(k),'<bdi class="inv-num">'+F.esc(v)+'</bdi>'])));
+    const tipG=(p,tip,hit,mark)=>'<g class="inv-ch-hit inv-tip-target"'+ids(p)+tip+'>'+hit+mark+'</g>';
     // ---------- renderers (SVG with inline colours) ----------
     function render1(cfg,w){
       const d=datasets(),r=C.compute(cfg,d,rangeOf());
@@ -5285,14 +5354,16 @@
           const col=single?(y>=0?POS:NEG):COLORS[(j+(cfg.color||0))%COLORS.length];
           let y0,y1;if(stacked){if(y>=0){y0=Y(p,0);y1=Y(p+y,0);p+=y;}else{y0=Y(m,0);y1=Y(m+y,0);m+=y;}}else{y0=Y(Math.max(rg[s.axis][0],0),s.axis);y1=Y(y,s.axis);}
           const xx=stacked?X(i)-bw/2:X(i)-bw*per/2+bw*j;
-          g+='<rect x="'+xx.toFixed(1)+'" y="'+Math.min(y0,y1).toFixed(1)+'" width="'+(bw-1).toFixed(1)+'" height="'+Math.max(1,Math.abs(y1-y0)).toFixed(1)+'" rx="2" fill="'+col+'" class="inv-ch-hit"'+ids(pt)+'>'+title(xLabel(x,r.grain)+' · '+s.name+': '+plain(y,s.unit))+'</rect>';});});
+          const hw=per===1?slot:bw,hx=per===1?X(i)-slot/2:xx;
+          g+=tipG(pt,tipOf(xLabel(x,r.grain),[[s.name,plain(y,s.unit)]]),stacked?'':'<rect class="inv-hit" fill="none" x="'+hx.toFixed(2)+'" y="'+T+'" width="'+hw.toFixed(2)+'" height="'+(H-T-B)+'"/>',
+            '<rect data-tip-mark="" x="'+xx.toFixed(1)+'" y="'+Math.min(y0,y1).toFixed(1)+'" width="'+(bw-1).toFixed(1)+'" height="'+Math.max(1,Math.abs(y1-y0)).toFixed(1)+'" rx="2" fill="'+col+'"/>');});});
       }else{
         r.series.forEach((s,j)=>{const col=COLORS[(j+(cfg.color||0))%COLORS.length];let path='',pen=false,area='';
           s.points.forEach((pt,i)=>{if(!Number.isFinite(pt.y)){pen=false;return;}path+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(pt.y,s.axis).toFixed(1)+' ';pen=true;});
           if(cfg.type==='area'){const first=s.points.findIndex(p=>Number.isFinite(p.y)),last=s.points.length-1-[...s.points].reverse().findIndex(p=>Number.isFinite(p.y));
             if(first>=0)area='<path d="'+path+'L'+X(last).toFixed(1)+' '+(H-B)+' L'+X(first).toFixed(1)+' '+(H-B)+' Z" fill="'+col+'" fill-opacity=".14"/>';}
           g+=area+'<path d="'+path+'" fill="none" stroke="'+col+'" stroke-width="2.2" stroke-linejoin="round"'+(s.axis===1?' stroke-dasharray="6 4"':'')+'/>';
-          s.points.forEach((pt,i)=>{if(Number.isFinite(pt.y)&&(n<=60||cfg.labels))g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(pt.y,s.axis).toFixed(1)+'" r="'+(n>60?1.5:3)+'" fill="'+col+'" class="inv-ch-hit"'+ids(pt)+'>'+title(xLabel(xs[i],r.grain)+' · '+s.name+': '+plain(pt.y,s.unit))+'</circle>';});});
+          s.points.forEach((pt,i)=>{if(Number.isFinite(pt.y)&&(n<=60||cfg.labels)){const at='cx="'+X(i).toFixed(1)+'" cy="'+Y(pt.y,s.axis).toFixed(1)+'"';g+=tipG(pt,tipOf(xLabel(xs[i],r.grain),[[s.name,plain(pt.y,s.unit)]]),'<circle class="inv-hit" fill="none" '+at+' r="'+Math.max(4,Math.min(11,slot/2)).toFixed(1)+'"/>','<circle data-tip-mark="" '+at+' r="'+(n>60?1.5:3)+'" fill="'+col+'"/>');}});});
       }
       if(cfg.labels&&n<=24)r.series.forEach((s,j)=>s.points.forEach((pt,i)=>{if(Number.isFinite(pt.y))g+='<text x="'+X(i).toFixed(1)+'" y="'+(Y(pt.y,s.axis)-5).toFixed(1)+'" text-anchor="middle" font-size="9.5" fill="'+INK+'">'+short(pt.y,s.unit)+'</text>';}));
       return '<svg viewBox="0 0 '+Wd+' '+H+'" xmlns="http://www.w3.org/2000/svg" font-family="Heebo, Arial, sans-serif" role="img" dir="ltr">'+g+'</svg>'+legend(r,cfg)+unitNote(r);
@@ -5304,7 +5375,7 @@
       let a=-Math.PI/2,g='';const R1=64,r1=40,c=72;const pt=(rad,ang)=>(c+rad*Math.cos(ang)).toFixed(2)+' '+(c+rad*Math.sin(ang)).toFixed(2);
       const items=pts.map((p,i)=>{const fr=p.y/tot,a2=a+fr*Math.PI*2,lg=fr>.5?1:0,col=COLORS[(i+(cfg.color||0))%COLORS.length];
         const d=fr>.9999?'M'+pt(R1,0)+'A'+R1+' '+R1+' 0 1 1 '+pt(R1,Math.PI)+'A'+R1+' '+R1+' 0 1 1 '+pt(R1,0)+'M'+pt(r1,0)+'A'+r1+' '+r1+' 0 1 0 '+pt(r1,Math.PI)+'A'+r1+' '+r1+' 0 1 0 '+pt(r1,0)+'Z':'M'+pt(R1,a)+'A'+R1+' '+R1+' 0 '+lg+' 1 '+pt(R1,a2)+'L'+pt(r1,a2)+'A'+r1+' '+r1+' 0 '+lg+' 0 '+pt(r1,a)+'Z';
-        a=a2;g+='<path d="'+d+'" fill="'+col+'" fill-rule="evenodd" class="inv-ch-hit"'+ids(p)+'>'+title(p.x+': '+plain(p.y,s.unit)+' · '+(fr*100).toFixed(1)+'%')+'</path>';return {p,fr,col};});
+        a=a2;g+='<path d="'+d+'" fill="'+col+'" fill-rule="evenodd" class="inv-ch-hit inv-tip-target"'+ids(p)+tipOf(p.x,[['ערך',plain(p.y,s.unit)],['חלק',(fr*100).toFixed(1)+'%']])+'/>';return {p,fr,col};});
       return '<div class="inv-donut-row"><svg viewBox="0 0 144 144" xmlns="http://www.w3.org/2000/svg" role="img" style="width:136px;flex:none">'+g+'</svg><ul class="inv-legend">'+items.map(x=>'<li class="inv-ch-hit"'+ids(x.p)+'><i style="background:'+x.col+'"></i><bdi>'+F.esc(x.p.x)+'</bdi><b>'+(x.fr*100).toFixed(1)+'%</b></li>').join('')+'</ul></div>'+unitNote({units:[s.unit]});
     }
     function scatter(r,w){
@@ -5314,14 +5385,14 @@
       const X=v=>L+(v-xr[0])/(xr[1]-xr[0])*(Wd-L-R),Y=v=>T+(1-(v-yr[0])/(yr[1]-yr[0]))*(H-T-B);
       let g='<line x1="'+L+'" x2="'+(Wd-R)+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="'+AXIS+'"/>';
       for(let k=0;k<=3;k++){const v=yr[0]+(yr[1]-yr[0])*k/3;g+='<text x="'+(L-6)+'" y="'+(Y(v)+3).toFixed(1)+'" text-anchor="end" font-size="10" fill="#8b7f71">'+short(v,r.yMetric.f.unit)+'</text>';const xv=xr[0]+(xr[1]-xr[0])*k/3;g+='<text x="'+X(xv).toFixed(1)+'" y="'+(H-12)+'" text-anchor="middle" font-size="10" fill="#8b7f71">'+short(xv,r.xMetric.f.unit)+'</text>';}
-      for(const p of P)g+='<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="4" fill="'+(p.y>=0?POS:NEG)+'" fill-opacity=".75" class="inv-ch-hit"'+ids(p)+'>'+title(p.label+': '+plain(p.x,r.xMetric.f.unit)+' · '+plain(p.y,r.yMetric.f.unit))+'</circle>';
-      return '<svg viewBox="0 0 '+Wd+' '+H+'" xmlns="http://www.w3.org/2000/svg" font-family="Heebo, Arial, sans-serif" role="img" dir="ltr">'+g+'<text x="'+(Wd-R)+'" y="'+(H-1)+'" text-anchor="end" font-size="10" fill="'+INK+'">'+F.esc(r.xMetric.f.label)+' →</text></svg><small class="inv-ch-units">ציר אופקי: '+F.esc(r.xMetric.f.label)+' · ציר אנכי: '+F.esc(r.yMetric.f.label)+'</small>';
+      for(const p of P){const at='cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'"';g+=tipG(p,tipOf(p.label,[[r.xMetric.f.label,plain(p.x,r.xMetric.f.unit)],[r.yMetric.f.label,plain(p.y,r.yMetric.f.unit)]]),'<circle class="inv-hit" fill="none" '+at+' r="9"/>','<circle data-tip-mark="" '+at+' r="4" fill="'+(p.y>=0?POS:NEG)+'" fill-opacity=".75"/>');}
+      return '<svg viewBox="0 0 '+Wd+' '+H+'" xmlns="http://www.w3.org/2000/svg" font-family="Heebo, Arial, sans-serif" role="img" dir="ltr">'+g+'<text x="'+(Wd-R)+'" y="'+(H-1)+'" text-anchor="end" font-size="10" fill="'+INK+'">'+F.esc(r.xMetric.f.label)+'</text></svg><small class="inv-ch-units">ציר אופקי: '+F.esc(r.xMetric.f.label)+' · ציר אנכי: '+F.esc(r.yMetric.f.label)+'</small>';
     }
     function heat(r){
       const s=r.series,vals=s.flatMap(x=>x.points.map(p=>p.y)).filter(Number.isFinite),mx=Math.max(1e-9,...vals.map(Math.abs));
       const cell=v=>{if(!Number.isFinite(v))return '#f4efe8';const a=Math.min(1,Math.abs(v)/mx);return v>=0?'rgba(46,122,79,'+(0.12+a*0.75).toFixed(2)+')':'rgba(178,74,60,'+(0.12+a*0.75).toFixed(2)+')';};
       return '<div class="inv-table-wrap"><table class="inv-table inv-heat"><thead><tr><th></th>'+r.xs.map(x=>'<th>'+F.esc(xLabel(x,r.grain))+'</th>').join('')+'</tr></thead><tbody>'+
-        s.map(row=>'<tr><td>'+F.esc(row.group||row.name)+'</td>'+row.points.map(p=>'<td class="inv-ch-hit" style="background:'+cell(p.y)+'"'+ids(p)+' title="'+F.esc(plain(p.y,row.unit))+'">'+(Number.isFinite(p.y)?short(p.y,row.unit):'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+        s.map(row=>'<tr><td>'+F.esc(row.group||row.name)+'</td>'+row.points.map(p=>'<td class="inv-ch-hit inv-tip-target" style="background:'+cell(p.y)+'"'+ids(p)+tipOf(row.group||row.name,[['ערך',plain(p.y,row.unit)]])+'>'+(Number.isFinite(p.y)?short(p.y,row.unit):'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
     }
     function table(r){
       if(r.kind==='single')return '<div class="inv-table-wrap"><table class="inv-table"><tbody>'+r.series.map(s=>'<tr><td>'+F.esc(s.name)+'</td><td>'+fmt(s.points[0].y,s.unit)+'</td></tr>').join('')+'</tbody></table></div>';
@@ -5347,7 +5418,7 @@
     }
     function widget(w,i,n){
       return '<section class="inv-widget inv-w-'+w.size+'" data-w="'+w.id+'"><header><h3>'+F.esc(w.cfg.title||'גרף')+'</h3><div class="inv-w-tools">'+
-        '<button type="button" data-bd="move" data-dir="-1" title="הזזה אחורה"'+(i===0?' disabled':'')+'>→</button><button type="button" data-bd="move" data-dir="1" title="הזזה קדימה"'+(i===n-1?' disabled':'')+'>←</button>'+
+        '<button type="button" data-bd="move" data-dir="-1" title="הזזה אחורה"'+(i===0?' disabled':'')+'><i class="inv-tri is-start" aria-hidden="true"></i><span class="inv-sr">הזזה אחורה</span></button><button type="button" data-bd="move" data-dir="1" title="הזזה קדימה"'+(i===n-1?' disabled':'')+'><i class="inv-tri is-end" aria-hidden="true"></i><span class="inv-sr">הזזה קדימה</span></button>'+
         '<button type="button" data-bd="size" title="שינוי גודל">'+({s:'S',m:'M',l:'L'}[w.size])+'</button><button type="button" data-bd="edit">עריכה</button>'+
         '<button type="button" data-bd="svg" title="ייצוא SVG">SVG</button><button type="button" data-bd="png" title="ייצוא PNG">PNG</button><button type="button" data-bd="remove" title="הסרה מהלוח">×</button></div></header>'+
         '<div class="inv-w-body"></div></section>';
@@ -5454,7 +5525,8 @@
       const vb=el.viewBox.baseVal,stamp=new Date().toISOString().slice(0,16).replace('T',' ');
       const clone=el.cloneNode(true);clone.setAttribute('width',vb.width);clone.setAttribute('height',vb.height+34);clone.setAttribute('viewBox','0 -34 '+vb.width+' '+(vb.height+34));
       clone.insertAdjacentHTML('afterbegin','<rect x="0" y="-34" width="'+vb.width+'" height="'+(vb.height+34)+'" fill="#fffdf9"/><text x="'+(vb.width-8)+'" y="-14" text-anchor="end" font-size="13" font-weight="700" fill="#2b2621" direction="rtl">'+F.esc(w.cfg.title||'')+'</text><text x="8" y="-14" font-size="10" fill="#8b7f71">A.NAV · '+stamp+'</text>');
-      clone.querySelectorAll('title').forEach(t=>t.remove());
+      clone.querySelectorAll('title,.inv-hit').forEach(t=>t.remove());
+      clone.querySelectorAll('[data-tip]').forEach(t=>t.removeAttribute('data-tip'));
       const svg=new XMLSerializer().serializeToString(clone),name=(w.cfg.title||'chart').replace(/[\\/:*?"<>|]+/g,'-')+' '+stamp.slice(0,10);
       const dl=(blob,ext)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.'+ext;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
       if(kind==='svg'){dl(new Blob([svg],{type:'image/svg+xml'}),'svg');return;}
@@ -5496,10 +5568,11 @@
     g:x=>`<span class="fx-g">${x}</span>`,
     par:x=>`<span class="fx-pg"><span class="fx-par">(</span><span class="fx-g">${x}</span><span class="fx-par">)</span></span>`,
     pow:(b,e)=>`<span class="fx-pow"><span class="fx-g">${b}</span><span class="fx-sup">${e}</span></span>`,
-    sum:(body,under)=>`<span class="fx-sum"><span class="fx-sigma">∑</span><span class="fx-under">${under}</span></span>${body}`,
+    // The sigma, its range and what it sums stay together. Drawn, because the interface font has no sigma glyph.
+    sum:(body,under)=>`<span class="fx-g fx-sumg"><span class="fx-sum"><svg class="fx-sigma" viewBox="0 0 20 24" role="img" aria-label="סכום"><path d="M17.5 6V2.5H3L11 12 3 21.5h14.5V18"/></svg>${under?`<span class="fx-under">${under}</span>`:''}</span>${body}</span>`,
     abs:x=>`<span class="fx-pg"><span class="fx-bar">|</span><span class="fx-g">${x}</span><span class="fx-bar">|</span></span>`
   };
-  const fxEq=(lhs,rhs)=>`<div class="fx-line"><span class="fx-lhs">${lhs}</span>${FX.o('=')}${rhs}</div>`;
+  const fxEq=(lhs,rhs)=>`<div class="fx-line"><span class="fx-lhs">${lhs}</span><span class="fx-o fx-is">=</span><span class="fx-rhs">${rhs}</span></div>`;
   const fxNum=t=>`<bdi dir="ltr">${t}</bdi>`;
   const fxPct3=x=>(Number.isFinite(x)?x:0).toFixed(3)+'%';
   const fxPct=x=>Number((Number.isFinite(x)?x:0).toFixed(3)).toLocaleString('en-US',{maximumFractionDigits:3})+'%';
@@ -5682,7 +5755,7 @@
     // Budget
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
     const expenses=s.housing+s.bills+s.living+s.spending+annual/12,left=s.income-expenses-s.savings;
-    const expenseLine=()=>fxEq('הוצאות',FX.v('דיור')+PLUS+FX.v('חשבונות')+PLUS+FX.v('מחיה')+PLUS+FX.v('בזבוזים')+FX.g(PLUS+FX.frac(FX.v('הוצאות שנתיות'),FX.n('12'))));
+    const expenseLine=()=>fxEq('הוצאות',FX.v('דיור')+PLUS+FX.v('חשבונות')+PLUS+FX.v('מחיה')+PLUS+FX.v('בזבוזים')+PLUS+FX.frac(FX.v('הוצאות שנתיות'),FX.n('12')));
     const expenseLegend=()=>{for(const [term,id] of [['דיור','housing'],['חשבונות','bills'],['מחיה','living'],['בזבוזים','spending']])D(term,fxNum(money(s[id])),escapeHtml(fieldName('budget',id)));D('הוצאות שנתיות',fxNum(money(annual)));};
     if(slot==='hero'){
       L(fxEq(left>=0?'יתרה פנויה':'גירעון',FX.v('הכנסה')+MINUS+FX.v('הוצאות')+MINUS+FX.v('חיסכון')),expenseLine());
@@ -5722,8 +5795,28 @@
     if(accent)formulaPop.style.setProperty('--fp-accent',accent);
     formulaPop.innerHTML=`<div class="fp-kicker">איך זה מחושב</div><div class="fp-title">${escapeHtml(ext?ext.title:formulaTitle(btn))}</div>`+
       `<div class="fp-eq">${spec.lines.join('')}</div>`+
-      (spec.legend.length?`<div class="fp-where">כאשר, בנתונים הנוכחיים:</div><dl class="fp-legend">${spec.legend.map(([t,v,h])=>`<dt>${t}</dt><dd>${h?`<small>${h}</small>`:''}${v}</dd>`).join('')}</dl>`:'')+
+      (spec.legend.length?`<div class="fp-where">כאשר, בנתונים הנוכחיים:</div><dl class="fp-legend">${spec.legend.map(([t,v,h])=>`<dt>${t}${h&&h!==t?` <small>${h}</small>`:''}</dt><dd>${v}</dd>`).join('')}</dl>`:'')+
       (spec.note?`<p class="fp-note">${spec.note}</p>`:'');
+  }
+  // A long formula may break only before + or −, so an operator never hangs at the end of a line.
+  function groupTerms(){
+    formulaPop.querySelectorAll('.fx-rhs').forEach(rhs=>{
+      let term=null;
+      for(const node of [...rhs.children]){
+        if(!term||(node.classList.contains('fx-o')&&/^[+−]$/.test(node.textContent))){term=document.createElement('span');term.className='fx-term';rhs.appendChild(term);}
+        term.appendChild(node);
+      }
+    });
+  }
+  // The card grows with its formula; where the screen is narrower, the text shrinks a little, then terms wrap.
+  function fitFormula(){
+    const eq=formulaPop.querySelector('.fp-eq');if(!eq)return;
+    const fits=()=>eq.scrollWidth<=eq.clientWidth+1;
+    eq.classList.remove('is-wrap');eq.style.fontSize='';
+    if(fits())return;
+    eq.style.fontSize='14px';if(fits())return;
+    eq.classList.add('is-wrap');eq.style.fontSize='15px';
+    for(let size=14;!fits()&&size>=11;size--)eq.style.fontSize=size+'px';
   }
   function placeFormulaPop(){
     if(!formulaAnchor||!formulaAnchor.isConnected)return;
@@ -5740,11 +5833,11 @@
     clearTimeout(formulaHideTimer);
     if(formulaAnchor&&formulaAnchor!==btn){formulaAnchor.classList.remove('is-active');formulaAnchor.setAttribute('aria-expanded','false');formulaAnchor.removeAttribute('aria-describedby');}
     formulaAnchor=btn;formulaKey=btn.dataset.formula;formulaPinned=pinned;
-    try{fillFormulaPop(btn);}catch(err){formulaPop.innerHTML='<div class="fp-title">לא ניתן להציג את הנוסחה כרגע</div>';}
+    try{fillFormulaPop(btn);groupTerms();}catch(err){formulaPop.innerHTML='<div class="fp-title">לא ניתן להציג את הנוסחה כרגע</div>';}
     btn.classList.add('is-active');btn.setAttribute('aria-expanded','true');btn.setAttribute('aria-describedby','formulaPop');
     formulaPop.classList.toggle('is-pinned',pinned);
     const wasHidden=formulaPop.hidden;
-    formulaPop.hidden=false;placeFormulaPop();
+    formulaPop.hidden=false;fitFormula();placeFormulaPop();
     if(wasHidden){formulaPop.classList.remove('is-open');void formulaPop.offsetWidth;}
     formulaPop.classList.add('is-open');
   }
@@ -5787,7 +5880,7 @@
   },true);
   document.addEventListener('pointerdown',e=>{if(formulaPinned&&!e.target.closest?.('.formula-help,.formula-pop'))closeFormula();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!formulaPop.hidden){const a=formulaAnchor;closeFormula();a?.focus?.({preventScroll:true});}});
-  window.addEventListener('resize',()=>{if(!formulaPop.hidden)placeFormulaPop();});
+  window.addEventListener('resize',()=>{if(!formulaPop.hidden){fitFormula();placeFormulaPop();}});
   window.addEventListener('scroll',()=>{if(!formulaPop.hidden){if(formulaPinned)placeFormulaPop();else closeFormula();}},{capture:true,passive:true});
   // Double click a slider, including its surrounding track, restores its factory default.
   controlList.addEventListener('dblclick',e=>{

@@ -92,8 +92,7 @@
 .inv-tick{font-size:10.5px;fill:#8b7f71;font-family:inherit}
 .inv-bar-pos{fill:color-mix(in srgb,var(--inv-pos) 78%,#fff)}
 .inv-bar-neg{fill:color-mix(in srgb,var(--inv-neg) 78%,#fff)}
-.inv-bars rect{cursor:pointer}
-.inv-bars rect:hover{opacity:.8}
+.inv-bar-hit{cursor:pointer;outline:none}
 .inv-line-value{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round}
 .inv-line-dep{fill:none;stroke:#b39b7c;stroke-width:1.6;stroke-dasharray:5 4}
 .inv-key{display:inline-block;width:16px;height:3px;border-radius:2px;margin-inline-end:5px;vertical-align:middle}
@@ -340,3 +339,33 @@
 .inv-leg-dot.is-open{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
 .inv-sym-row td:first-child{white-space:nowrap}
 .inv-sym-table .inv-sub>td>.inv-legs-head{padding:4px 2px 8px}
+
+/* 061: chart details card, full-height hover columns, trade shown in the log, triangles drawn instead of missing glyphs */
+.inv-hit{fill:transparent!important;pointer-events:all}
+.inv-bar-hit:hover .inv-hit,.inv-bar-hit:focus-visible .inv-hit{fill:color-mix(in srgb,var(--accent) 8%,transparent)!important}
+.inv-bar-hit:hover [data-tip-mark],.inv-bar-hit:focus-visible [data-tip-mark]{stroke:#2b2621;stroke-opacity:.45;stroke-width:1}
+.inv-day-line,.inv-day-dot{visibility:hidden;pointer-events:none}
+.inv-day-line{stroke:var(--accent);stroke-opacity:.35;stroke-width:1}
+.inv-day-dot{fill:var(--accent);stroke:#fffdf9;stroke-width:1.5}
+.inv-day:hover .inv-day-line,.inv-day:hover .inv-day-dot{visibility:visible}
+.inv-tip{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-muted:#776c60;--inv-ink:#2b2621;
+  position:fixed;z-index:390;top:0;left:0;min-width:150px;max-width:min(320px,calc(100vw - 16px));padding:10px 13px 9px;box-sizing:border-box;direction:rtl;text-align:right;pointer-events:none;
+  background:#fffdf9;color:var(--inv-ink);border:1px solid #dccfbe;border-radius:12px;box-shadow:0 16px 34px #2a1e122b,0 2px 6px #2a1e1214;font-size:12px;line-height:1.5}
+.inv-tip[hidden]{display:none}
+.inv-tip-title{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:13px;font-weight:700;margin-bottom:5px}
+.inv-tip dl{display:grid;grid-template-columns:auto minmax(max-content,1fr);gap:3px 18px;margin:0}
+.inv-tip dt{color:var(--inv-muted)}
+.inv-tip dd{margin:0;text-align:left;font-weight:600;font-variant-numeric:tabular-nums}
+.inv-tip small{display:block;margin-top:7px;padding-top:6px;border-top:1px solid #efe6da;font-size:10.5px;color:var(--inv-muted)}
+.inv-trade{scroll-margin-top:72px}
+.inv-trade.is-found>td{animation:inv-found 2.4s ease-out}
+@keyframes inv-found{0%,45%{background-color:color-mix(in srgb,var(--accent) 24%,#fffdf9)}}
+.inv-tri{display:inline-block;width:0;height:0;border-inline:4px solid transparent;border-top:5px solid currentColor;margin-inline:5px 0;vertical-align:2px}
+.inv-tri.is-up{border-top:0;border-bottom:5px solid currentColor}
+.inv-tri.is-start,.inv-tri.is-end{border-inline:0 solid transparent;border-block:4px solid transparent;margin:0;vertical-align:0}
+.inv-tri.is-start{border-left:6px solid currentColor}
+.inv-tri.is-end{border-right:6px solid currentColor}
+.inv-tri.is-buy{border-bottom-color:#2e7a4f;margin-inline:0 4px}
+.inv-tri.is-sell{border-top-color:#b24a3c;margin-inline:8px 4px}
+.mk-chg .inv-tri{margin-inline:0 4px;vertical-align:1px}
+@media (prefers-reduced-motion:reduce){.inv-trade.is-found>td{animation:none;background-color:color-mix(in srgb,var(--accent) 14%,#fffdf9)}}

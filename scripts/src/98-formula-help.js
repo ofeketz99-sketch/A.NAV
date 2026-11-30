@@ -10,10 +10,11 @@
     g:x=>`<span class="fx-g">${x}</span>`,
     par:x=>`<span class="fx-pg"><span class="fx-par">(</span><span class="fx-g">${x}</span><span class="fx-par">)</span></span>`,
     pow:(b,e)=>`<span class="fx-pow"><span class="fx-g">${b}</span><span class="fx-sup">${e}</span></span>`,
-    sum:(body,under)=>`<span class="fx-sum"><span class="fx-sigma">∑</span><span class="fx-under">${under}</span></span>${body}`,
+    // The sigma, its range and what it sums stay together. Drawn, because the interface font has no sigma glyph.
+    sum:(body,under)=>`<span class="fx-g fx-sumg"><span class="fx-sum"><svg class="fx-sigma" viewBox="0 0 20 24" role="img" aria-label="סכום"><path d="M17.5 6V2.5H3L11 12 3 21.5h14.5V18"/></svg>${under?`<span class="fx-under">${under}</span>`:''}</span>${body}</span>`,
     abs:x=>`<span class="fx-pg"><span class="fx-bar">|</span><span class="fx-g">${x}</span><span class="fx-bar">|</span></span>`
   };
-  const fxEq=(lhs,rhs)=>`<div class="fx-line"><span class="fx-lhs">${lhs}</span>${FX.o('=')}${rhs}</div>`;
+  const fxEq=(lhs,rhs)=>`<div class="fx-line"><span class="fx-lhs">${lhs}</span><span class="fx-o fx-is">=</span><span class="fx-rhs">${rhs}</span></div>`;
   const fxNum=t=>`<bdi dir="ltr">${t}</bdi>`;
   const fxPct3=x=>(Number.isFinite(x)?x:0).toFixed(3)+'%';
   const fxPct=x=>Number((Number.isFinite(x)?x:0).toFixed(3)).toLocaleString('en-US',{maximumFractionDigits:3})+'%';
@@ -196,7 +197,7 @@
     // Budget
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
     const expenses=s.housing+s.bills+s.living+s.spending+annual/12,left=s.income-expenses-s.savings;
-    const expenseLine=()=>fxEq('הוצאות',FX.v('דיור')+PLUS+FX.v('חשבונות')+PLUS+FX.v('מחיה')+PLUS+FX.v('בזבוזים')+FX.g(PLUS+FX.frac(FX.v('הוצאות שנתיות'),FX.n('12'))));
+    const expenseLine=()=>fxEq('הוצאות',FX.v('דיור')+PLUS+FX.v('חשבונות')+PLUS+FX.v('מחיה')+PLUS+FX.v('בזבוזים')+PLUS+FX.frac(FX.v('הוצאות שנתיות'),FX.n('12')));
     const expenseLegend=()=>{for(const [term,id] of [['דיור','housing'],['חשבונות','bills'],['מחיה','living'],['בזבוזים','spending']])D(term,fxNum(money(s[id])),escapeHtml(fieldName('budget',id)));D('הוצאות שנתיות',fxNum(money(annual)));};
     if(slot==='hero'){
       L(fxEq(left>=0?'יתרה פנויה':'גירעון',FX.v('הכנסה')+MINUS+FX.v('הוצאות')+MINUS+FX.v('חיסכון')),expenseLine());
@@ -236,8 +237,28 @@
     if(accent)formulaPop.style.setProperty('--fp-accent',accent);
     formulaPop.innerHTML=`<div class="fp-kicker">איך זה מחושב</div><div class="fp-title">${escapeHtml(ext?ext.title:formulaTitle(btn))}</div>`+
       `<div class="fp-eq">${spec.lines.join('')}</div>`+
-      (spec.legend.length?`<div class="fp-where">כאשר, בנתונים הנוכחיים:</div><dl class="fp-legend">${spec.legend.map(([t,v,h])=>`<dt>${t}</dt><dd>${h?`<small>${h}</small>`:''}${v}</dd>`).join('')}</dl>`:'')+
+      (spec.legend.length?`<div class="fp-where">כאשר, בנתונים הנוכחיים:</div><dl class="fp-legend">${spec.legend.map(([t,v,h])=>`<dt>${t}${h&&h!==t?` <small>${h}</small>`:''}</dt><dd>${v}</dd>`).join('')}</dl>`:'')+
       (spec.note?`<p class="fp-note">${spec.note}</p>`:'');
+  }
+  // A long formula may break only before + or −, so an operator never hangs at the end of a line.
+  function groupTerms(){
+    formulaPop.querySelectorAll('.fx-rhs').forEach(rhs=>{
+      let term=null;
+      for(const node of [...rhs.children]){
+        if(!term||(node.classList.contains('fx-o')&&/^[+−]$/.test(node.textContent))){term=document.createElement('span');term.className='fx-term';rhs.appendChild(term);}
+        term.appendChild(node);
+      }
+    });
+  }
+  // The card grows with its formula; where the screen is narrower, the text shrinks a little, then terms wrap.
+  function fitFormula(){
+    const eq=formulaPop.querySelector('.fp-eq');if(!eq)return;
+    const fits=()=>eq.scrollWidth<=eq.clientWidth+1;
+    eq.classList.remove('is-wrap');eq.style.fontSize='';
+    if(fits())return;
+    eq.style.fontSize='14px';if(fits())return;
+    eq.classList.add('is-wrap');eq.style.fontSize='15px';
+    for(let size=14;!fits()&&size>=11;size--)eq.style.fontSize=size+'px';
   }
   function placeFormulaPop(){
     if(!formulaAnchor||!formulaAnchor.isConnected)return;
@@ -254,11 +275,11 @@
     clearTimeout(formulaHideTimer);
     if(formulaAnchor&&formulaAnchor!==btn){formulaAnchor.classList.remove('is-active');formulaAnchor.setAttribute('aria-expanded','false');formulaAnchor.removeAttribute('aria-describedby');}
     formulaAnchor=btn;formulaKey=btn.dataset.formula;formulaPinned=pinned;
-    try{fillFormulaPop(btn);}catch(err){formulaPop.innerHTML='<div class="fp-title">לא ניתן להציג את הנוסחה כרגע</div>';}
+    try{fillFormulaPop(btn);groupTerms();}catch(err){formulaPop.innerHTML='<div class="fp-title">לא ניתן להציג את הנוסחה כרגע</div>';}
     btn.classList.add('is-active');btn.setAttribute('aria-expanded','true');btn.setAttribute('aria-describedby','formulaPop');
     formulaPop.classList.toggle('is-pinned',pinned);
     const wasHidden=formulaPop.hidden;
-    formulaPop.hidden=false;placeFormulaPop();
+    formulaPop.hidden=false;fitFormula();placeFormulaPop();
     if(wasHidden){formulaPop.classList.remove('is-open');void formulaPop.offsetWidth;}
     formulaPop.classList.add('is-open');
   }
@@ -301,5 +322,5 @@
   },true);
   document.addEventListener('pointerdown',e=>{if(formulaPinned&&!e.target.closest?.('.formula-help,.formula-pop'))closeFormula();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!formulaPop.hidden){const a=formulaAnchor;closeFormula();a?.focus?.({preventScroll:true});}});
-  window.addEventListener('resize',()=>{if(!formulaPop.hidden)placeFormulaPop();});
+  window.addEventListener('resize',()=>{if(!formulaPop.hidden){fitFormula();placeFormulaPop();}});
   window.addEventListener('scroll',()=>{if(!formulaPop.hidden){if(formulaPinned)placeFormulaPop();else closeFormula();}},{capture:true,passive:true});
