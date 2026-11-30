@@ -12,7 +12,10 @@
     const E=PortfolioEngine;
     const PF_KEY='anav.portfolio.v1',MK_KEY='anav.market.v1',PREV_KEY='anav.portfolio.prev';
     const readJson=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_){return null;}};
-    let pf=E.normalize(readJson(PF_KEY));
+    // Reading window.localStorage itself can throw when the browser blocks storage.
+    const browserStorage=(()=>{try{return localStorage;}catch(_){return {length:0,key:()=>null,getItem:()=>null,setItem(){throw Error('storage unavailable');}};}})();
+    const store=PortfolioStore.create({storage:browserStorage,key:PF_KEY,normalize:E.normalize});
+    let pf=store.load().state;
     let mk=normalizeMarket(readJson(MK_KEY));
     let calc=null;
     const ui={logMode:'trades',filter:'all',legFilter:'all',openSym:new Set(),search:'',sort:{key:'startDate',dir:-1},open:new Set(),range:'all',holdBy:'symbol',customDays:63,pattern:''};
@@ -31,8 +34,31 @@
       return m;
     }
     function persist(){
-      try{localStorage.setItem(PF_KEY,JSON.stringify(pf));localStorage.setItem(MK_KEY,JSON.stringify(mk));return true;}
-      catch(_){toast('השמירה בדפדפן נכשלה. כדאי להוריד גיבוי.');return false;}
+      const r=store.save(pf);
+      if(r.ok)pf=r.state; // may include records another tab saved meanwhile
+      let marketOk=true;
+      try{localStorage.setItem(MK_KEY,JSON.stringify(mk));}catch(_){marketOk=false;}
+      if(!r.ok||!marketOk)saveFailed(r.reason);
+      return r.ok&&marketOk;
+    }
+    // Shown after the caller's own message, so "saved" never hides a save that failed.
+    function saveFailed(reason){
+      setTimeout(()=>toast(reason==='blocked'?'לא נשמר: יש נתונים פגומים שאין מקום להעתיק. צריך להוריד אותם קודם.':'השמירה בדפדפן נכשלה. כדאי להוריד גיבוי.'),0);
+    }
+    const NOTICE_KEY='anav.portfolio.damaged-seen';
+    function storeNotice(){
+      const keys=store.copies(),blocked=store.isBlocked();
+      if(!blocked&&(!keys.length||keys[keys.length-1]===store.read(NOTICE_KEY)))return '';
+      return '<div class="inv-alert inv-store-notice" role="alert">'+(blocked
+        ?'נתוני התיק השמורים פגומים, ואין בדפדפן מקום לשמור להם עותק. שום דבר לא יישמר עד שהם יורדו לקובץ.'
+        :'חלק מנתוני התיק השמורים לא נקראו. העותק המקורי נשמר בדפדפן ולא נמחק. אפשר להוריד אותו, או לשחזר מגיבוי.')+
+        ' <button type="button" class="invest-btn" data-act="damaged-download">הורדת הנתונים המקוריים</button>'+
+        (blocked?'':' <button type="button" class="invest-btn" data-act="damaged-seen">הבנתי</button>')+'</div>';
+    }
+    function placeNotice(){
+      const n=storeNotice();
+      root.querySelectorAll('.inv-store-notice').forEach(x=>x.remove());
+      if(n)root.querySelectorAll('.invest-view .invest-body').forEach(b=>b.insertAdjacentHTML('beforebegin',n)); // outside the body, which each view redraws
     }
 
     // ---------- formatting ----------
@@ -71,6 +97,7 @@
       calc=E.compute(pf,mk);
       renderLog();renderHoldings();renderPerformance();renderCash();renderAnalysis();
       for(const f of refreshHooks)try{f();}catch(e){console.error(e);}
+      placeNotice();
       const list=q('invSymbols');if(list)list.innerHTML=Object.keys(pf.instruments).sort().map(s=>'<option value="'+esc(s)+'">').join('');
     }
     function curTotals(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join(' · ')||money(0,'USD');}
@@ -674,6 +701,11 @@
       else if(act==='import')q('invImportFile').click();
       else if(act==='export-xlsx')exportXlsx();
       else if(act==='backup')downloadBackup();
+      else if(act==='damaged-download'){
+        const keys=store.copies(),raw=store.isBlocked()?store.raw():store.read(keys[keys.length-1]);
+        if(raw!==null){download('anav-portfolio-damaged-'+E.todayIso()+'.txt',new Blob([raw],{type:'text/plain'}));if(store.isBlocked()){store.unblock();refresh();}}
+      }
+      else if(act==='damaged-seen'){const keys=store.copies();try{localStorage.setItem(NOTICE_KEY,keys[keys.length-1]||'');}catch(_){}placeNotice();}
       else if(act==='restore')q('invRestoreFile').click();
       else if(act==='settings')openSettings();
       else if(act==='prices')refreshPrices(true);
@@ -725,6 +757,15 @@
     function activateView(v){q('investTab-'+v)?.click();}
     // Charts measure their container; redraw when a view becomes visible or the window size changes.
     window.addEventListener('anav:invest-view',e=>{if(calc)refresh();if(e.detail?.area==='invest')autoPrices();});
+
+    // ---------- another tab saved ----------
+    window.addEventListener('storage',e=>{
+      if(e.key===MK_KEY&&e.newValue){mk=normalizeMarket(readJson(MK_KEY));if(calc)refresh();return;}
+      if(e.key!==PF_KEY)return;
+      const next=store.sync(pf);if(!next)return;
+      pf=next;q('invToast').hidden=true; // an open "undo" was made for the older state
+      if(calc)refresh();
+    });
 
     // ---------- market prices ----------
     const ago=iso=>{const t=Date.parse(iso);if(!Number.isFinite(t))return '';const m=Math.round((Date.now()-t)/6e4);

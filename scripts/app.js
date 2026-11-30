@@ -3160,6 +3160,111 @@
     }
     return {SCHEMA,MARKETS,TYPES,defaults,normalize,normalizePlan,compute,validate,heldOn,cashFlows,instrumentOf,ordered,cleanSymbol,isDate,todayIso,uid,cents,dayDiff};
   })();
+  // Portfolio storage. Two rules: a save never drops records another tab wrote, and unreadable data is never overwritten
+  // before a copy of the exact text is kept. No DOM here; tests run it with a fake storage.
+  const PortfolioStore=(()=>{
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    // Three-way merge of lists of records with ids. Deleting wins only over a record the other side left unchanged.
+    function mergeList(base,mine,theirs){
+      const by=list=>new Map(list.map(x=>[x.id,x])),B=by(base),M=by(mine),T=by(theirs),out=[];
+      for(const m of mine){
+        const b=B.get(m.id),t=T.get(m.id);
+        if(!b){out.push(m);continue;}                              // new here
+        if(!t){if(!same(m,b))out.push(m);continue;}                // deleted there; kept only if edited here
+        out.push(same(m,b)?t:m);                                   // edited here wins, otherwise take theirs
+      }
+      for(const t of theirs){
+        if(M.has(t.id))continue;
+        const b=B.get(t.id);
+        if(!b||!same(t,b))out.push(t);                             // new there, or deleted here but edited there
+      }
+      return out;
+    }
+    function mergeMap(base,mine,theirs){
+      const out={};
+      for(const k of new Set([...Object.keys(mine),...Object.keys(theirs)])){
+        const b=base[k],m=mine[k],t=theirs[k];
+        const pick=same(m,b)?t:same(t,b)?m:(m===undefined?t:m);
+        if(pick!==undefined)out[k]=pick;
+      }
+      return out;
+    }
+    function merge(base,mine,theirs){
+      const snaps=mergeList(base.snapshots,mine.snapshots,theirs.snapshots),byDate=new Map();
+      for(const s of snaps)if(!byDate.has(s.date))byDate.set(s.date,s); // one account value per date; ours comes first
+      return {...mine,settings:{...mine.settings,fees:mergeMap(base.settings.fees,mine.settings.fees,theirs.settings.fees)},
+        instruments:mergeMap(base.instruments,mine.instruments,theirs.instruments),
+        transactions:mergeList(base.transactions,mine.transactions,theirs.transactions),snapshots:[...byDate.values()]};
+    }
+    function create({storage,key,normalize,now=()=>new Date().toISOString()}){
+      const PREFIX=key+'.damaged.';
+      let lastRaw=null,base=normalize(null),blocked=false;
+      // Same shape and field order as a record read back from storage, so only real edits count as edits.
+      const clean=x=>normalize(JSON.parse(JSON.stringify(x)));
+      const count=x=>Array.isArray(x)?x.length:0;
+      const get=k=>{try{return storage.getItem(k);}catch(_){return null;}};
+      function copies(){
+        const out=[];
+        try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith(PREFIX))out.push(k);}}catch(_){}
+        return out.sort();
+      }
+      // Keeps the exact text. The same text is kept once.
+      function keep(raw){
+        try{
+          for(const k of copies())if(storage.getItem(k)===raw)return true;
+          const at=PREFIX+now();let k=at,n=1;
+          while(storage.getItem(k)!==null)k=at+'-'+(++n);
+          storage.setItem(k,raw);return storage.getItem(k)===raw;
+        }catch(_){return false;}
+      }
+      function parse(raw){
+        if(raw===null)return {status:'empty',state:normalize(null),ids:false};
+        let data=null;
+        try{data=JSON.parse(raw);}catch(_){return {status:'damaged'};}
+        const badList=v=>v!==undefined&&!Array.isArray(v);
+        if(!data||typeof data!=='object'||Array.isArray(data)||badList(data.transactions)||badList(data.snapshots))return {status:'damaged'};
+        let state;try{state=normalize(data);}catch(_){return {status:'damaged'};}
+        const dropped=count(data.transactions)-state.transactions.length+count(data.snapshots)-state.snapshots.length;
+        const ids=[...(data.transactions||[]),...(data.snapshots||[])].some(x=>x&&!x.id);
+        return {status:dropped>0?'partial':'ok',state,dropped,ids};
+      }
+      function load(){
+        const raw=get(key),p=parse(raw);
+        lastRaw=raw;blocked=false;
+        if(p.status==='damaged'||p.status==='partial')blocked=!keep(raw);
+        const state=p.state||normalize(null);
+        base=clean(state);
+        if(p.ids&&!blocked)save(state); // records from very old data get their ids once, so tabs agree on them
+        return {state,status:p.status,dropped:p.dropped||0,blocked};
+      }
+      function save(state){
+        if(blocked)return {ok:false,reason:'blocked',state};
+        const raw=get(key);
+        let next=state,merged=false;
+        if(raw!==lastRaw&&raw!==null){
+          const p=parse(raw);
+          if((p.status==='damaged'||p.status==='partial')&&!keep(raw)){blocked=true;return {ok:false,reason:'blocked',state};}
+          if(p.state){next=merge(base,clean(state),p.state);merged=true;}
+        }
+        const text=JSON.stringify(next);
+        if(text!==raw){try{storage.setItem(key,text);}catch(_){return {ok:false,reason:'write',state};}}
+        lastRaw=text;base=clean(next);
+        return {ok:true,merged,state:next};
+      }
+      // Another tab wrote. Returns the state to show, or null when there is nothing new.
+      function sync(state){
+        const raw=get(key);
+        if(raw===null||raw===lastRaw||blocked)return null;
+        const p=parse(raw);
+        if(!p.state)return null;                                   // the next save keeps a copy of it
+        const next=merge(base,clean(state),p.state);
+        lastRaw=raw;base=clean(p.state);
+        return next;
+      }
+      return {load,save,sync,copies,read:get,raw:()=>get(key),isBlocked:()=>blocked,unblock:()=>{blocked=false;}};
+    }
+    return {create,merge};
+  })();
 
   // Excel import: reads the user's workbook (no libraries), recognises sheets by their headers and turns rows into
   // transactions, broker snapshots and prices. Nothing is written until the user confirms the preview.
@@ -3993,7 +4098,10 @@
     const E=PortfolioEngine;
     const PF_KEY='anav.portfolio.v1',MK_KEY='anav.market.v1',PREV_KEY='anav.portfolio.prev';
     const readJson=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_){return null;}};
-    let pf=E.normalize(readJson(PF_KEY));
+    // Reading window.localStorage itself can throw when the browser blocks storage.
+    const browserStorage=(()=>{try{return localStorage;}catch(_){return {length:0,key:()=>null,getItem:()=>null,setItem(){throw Error('storage unavailable');}};}})();
+    const store=PortfolioStore.create({storage:browserStorage,key:PF_KEY,normalize:E.normalize});
+    let pf=store.load().state;
     let mk=normalizeMarket(readJson(MK_KEY));
     let calc=null;
     const ui={logMode:'trades',filter:'all',legFilter:'all',openSym:new Set(),search:'',sort:{key:'startDate',dir:-1},open:new Set(),range:'all',holdBy:'symbol',customDays:63,pattern:''};
@@ -4012,8 +4120,31 @@
       return m;
     }
     function persist(){
-      try{localStorage.setItem(PF_KEY,JSON.stringify(pf));localStorage.setItem(MK_KEY,JSON.stringify(mk));return true;}
-      catch(_){toast('השמירה בדפדפן נכשלה. כדאי להוריד גיבוי.');return false;}
+      const r=store.save(pf);
+      if(r.ok)pf=r.state; // may include records another tab saved meanwhile
+      let marketOk=true;
+      try{localStorage.setItem(MK_KEY,JSON.stringify(mk));}catch(_){marketOk=false;}
+      if(!r.ok||!marketOk)saveFailed(r.reason);
+      return r.ok&&marketOk;
+    }
+    // Shown after the caller's own message, so "saved" never hides a save that failed.
+    function saveFailed(reason){
+      setTimeout(()=>toast(reason==='blocked'?'לא נשמר: יש נתונים פגומים שאין מקום להעתיק. צריך להוריד אותם קודם.':'השמירה בדפדפן נכשלה. כדאי להוריד גיבוי.'),0);
+    }
+    const NOTICE_KEY='anav.portfolio.damaged-seen';
+    function storeNotice(){
+      const keys=store.copies(),blocked=store.isBlocked();
+      if(!blocked&&(!keys.length||keys[keys.length-1]===store.read(NOTICE_KEY)))return '';
+      return '<div class="inv-alert inv-store-notice" role="alert">'+(blocked
+        ?'נתוני התיק השמורים פגומים, ואין בדפדפן מקום לשמור להם עותק. שום דבר לא יישמר עד שהם יורדו לקובץ.'
+        :'חלק מנתוני התיק השמורים לא נקראו. העותק המקורי נשמר בדפדפן ולא נמחק. אפשר להוריד אותו, או לשחזר מגיבוי.')+
+        ' <button type="button" class="invest-btn" data-act="damaged-download">הורדת הנתונים המקוריים</button>'+
+        (blocked?'':' <button type="button" class="invest-btn" data-act="damaged-seen">הבנתי</button>')+'</div>';
+    }
+    function placeNotice(){
+      const n=storeNotice();
+      root.querySelectorAll('.inv-store-notice').forEach(x=>x.remove());
+      if(n)root.querySelectorAll('.invest-view .invest-body').forEach(b=>b.insertAdjacentHTML('beforebegin',n)); // outside the body, which each view redraws
     }
 
     // ---------- formatting ----------
@@ -4052,6 +4183,7 @@
       calc=E.compute(pf,mk);
       renderLog();renderHoldings();renderPerformance();renderCash();renderAnalysis();
       for(const f of refreshHooks)try{f();}catch(e){console.error(e);}
+      placeNotice();
       const list=q('invSymbols');if(list)list.innerHTML=Object.keys(pf.instruments).sort().map(s=>'<option value="'+esc(s)+'">').join('');
     }
     function curTotals(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join(' · ')||money(0,'USD');}
@@ -4655,6 +4787,11 @@
       else if(act==='import')q('invImportFile').click();
       else if(act==='export-xlsx')exportXlsx();
       else if(act==='backup')downloadBackup();
+      else if(act==='damaged-download'){
+        const keys=store.copies(),raw=store.isBlocked()?store.raw():store.read(keys[keys.length-1]);
+        if(raw!==null){download('anav-portfolio-damaged-'+E.todayIso()+'.txt',new Blob([raw],{type:'text/plain'}));if(store.isBlocked()){store.unblock();refresh();}}
+      }
+      else if(act==='damaged-seen'){const keys=store.copies();try{localStorage.setItem(NOTICE_KEY,keys[keys.length-1]||'');}catch(_){}placeNotice();}
       else if(act==='restore')q('invRestoreFile').click();
       else if(act==='settings')openSettings();
       else if(act==='prices')refreshPrices(true);
@@ -4706,6 +4843,15 @@
     function activateView(v){q('investTab-'+v)?.click();}
     // Charts measure their container; redraw when a view becomes visible or the window size changes.
     window.addEventListener('anav:invest-view',e=>{if(calc)refresh();if(e.detail?.area==='invest')autoPrices();});
+
+    // ---------- another tab saved ----------
+    window.addEventListener('storage',e=>{
+      if(e.key===MK_KEY&&e.newValue){mk=normalizeMarket(readJson(MK_KEY));if(calc)refresh();return;}
+      if(e.key!==PF_KEY)return;
+      const next=store.sync(pf);if(!next)return;
+      pf=next;q('invToast').hidden=true; // an open "undo" was made for the older state
+      if(calc)refresh();
+    });
 
     // ---------- market prices ----------
     const ago=iso=>{const t=Date.parse(iso);if(!Number.isFinite(t))return '';const m=Math.round((Date.now()-t)/6e4);

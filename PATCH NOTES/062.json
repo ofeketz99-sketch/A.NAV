@@ -1,0 +1,14 @@
+{
+  "version": 62,
+  "date": "2026-11-30",
+  "branch": "dev",
+  "title": "Investments data is safe across tabs and when damaged",
+  "changes": [
+    "Two open tabs: saving in one no longer removes trades recorded in the other. Both tabs show the combined records",
+    "Deleting a record in one tab stays deleted; a record edited in one tab and deleted in the other is kept",
+    "Stored portfolio data that cannot be read is copied exactly before anything is saved over it, with a notice and a download button",
+    "If the browser has no room for that copy, nothing is saved until the data is downloaded",
+    "A save that failed is reported instead of showing a saved message"
+  ],
+  "backup": "backups/2026-11-30T20-11-22Z-pre-data-safety-062/"
+}
