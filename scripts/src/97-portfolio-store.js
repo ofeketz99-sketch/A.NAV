@@ -34,12 +34,18 @@
         instruments:mergeMap(base.instruments,mine.instruments,theirs.instruments),
         transactions:mergeList(base.transactions,mine.transactions,theirs.transactions),snapshots:[...byDate.values()]};
     }
-    function create({storage,key,normalize,now=()=>new Date().toISOString()}){
+    // What is stored: how to merge two versions, and how to tell that text was read in full. The portfolio is the default;
+    // the budget passes its own.
+    const size=x=>Array.isArray(x)?x.length:0;
+    const PORTFOLIO={merge,
+      valid:d=>[d.transactions,d.snapshots].every(v=>v===undefined||Array.isArray(v)),
+      count:d=>size(d.transactions)+size(d.snapshots),
+      missingIds:d=>[...(d.transactions||[]),...(d.snapshots||[])].some(x=>x&&!x.id)};
+    function create({storage,key,normalize,kind=PORTFOLIO,now=()=>new Date().toISOString()}){
       const PREFIX=key+'.damaged.';
       let lastRaw=null,base=normalize(null),blocked=false;
       // Same shape and field order as a record read back from storage, so only real edits count as edits.
       const clean=x=>normalize(JSON.parse(JSON.stringify(x)));
-      const count=x=>Array.isArray(x)?x.length:0;
       const get=k=>{try{return storage.getItem(k);}catch(_){return null;}};
       function copies(){
         const out=[];
@@ -59,11 +65,10 @@
         if(raw===null)return {status:'empty',state:normalize(null),ids:false};
         let data=null;
         try{data=JSON.parse(raw);}catch(_){return {status:'damaged'};}
-        const badList=v=>v!==undefined&&!Array.isArray(v);
-        if(!data||typeof data!=='object'||Array.isArray(data)||badList(data.transactions)||badList(data.snapshots))return {status:'damaged'};
+        if(!data||typeof data!=='object'||Array.isArray(data)||!kind.valid(data))return {status:'damaged'};
         let state;try{state=normalize(data);}catch(_){return {status:'damaged'};}
-        const dropped=count(data.transactions)-state.transactions.length+count(data.snapshots)-state.snapshots.length;
-        const ids=[...(data.transactions||[]),...(data.snapshots||[])].some(x=>x&&!x.id);
+        const dropped=kind.count(data)-kind.count(state);
+        const ids=kind.missingIds(data);
         return {status:dropped>0?'partial':'ok',state,dropped,ids};
       }
       function load(){
@@ -82,7 +87,7 @@
         if(raw!==lastRaw&&raw!==null){
           const p=parse(raw);
           if((p.status==='damaged'||p.status==='partial')&&!keep(raw)){blocked=true;return {ok:false,reason:'blocked',state};}
-          if(p.state){next=merge(base,clean(state),p.state);merged=true;}
+          if(p.state){next=kind.merge(base,clean(state),p.state);merged=true;}
         }
         const text=JSON.stringify(next);
         if(text!==raw){try{storage.setItem(key,text);}catch(_){return {ok:false,reason:'write',state};}}
@@ -95,11 +100,11 @@
         if(raw===null||raw===lastRaw||blocked)return null;
         const p=parse(raw);
         if(!p.state)return null;                                   // the next save keeps a copy of it
-        const next=merge(base,clean(state),p.state);
+        const next=kind.merge(base,clean(state),p.state);
         lastRaw=raw;base=clean(p.state);
         return next;
       }
       return {load,save,sync,copies,read:get,raw:()=>get(key),isBlocked:()=>blocked,unblock:()=>{blocked=false;}};
     }
-    return {create,merge};
+    return {create,merge,mergeList,mergeMap};
   })();

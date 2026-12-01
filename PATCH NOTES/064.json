@@ -1,0 +1,20 @@
+{
+  "version": 64,
+  "date": "2026-12-01",
+  "branch": "dev",
+  "title": "Budget area: import the card statement and see the month as in the Excel",
+  "changes": [
+    "Third area beside calculators and investments: ניהול תקציב, with its own colour and four views (the month, fixed charges and instalments, months, automatic labels). The calculators are unchanged",
+    "Import of Isracard statements (xlsx), several files at once: a preview checks each file against the total printed in it, shows charges that are still pending, and when a month has several downloads takes only the newest",
+    "The month: the same totals and columns as the Excel, computed per charge, with the amount colours and the largest charges up to 40% marked; filters, search, sorting and bulk labelling",
+    "Automatic labels: the user's own choices per shop, what can be read from the user's budget workbook, and public words; trips, refunds and transfers wait for approval. A change can apply to the shop or to one charge only",
+    "Half of a charge, or a charge left out of the totals; a newer file of the month keeps labels, approvals and shares",
+    "Fixed charges with price changes and what did not appear this month, instalments and what is left of them, and a comparison of all months with the missing ones named",
+    "Excel export (a summary and a sheet per month), JSON backup and restore, and undo after imports, deletes and bulk changes",
+    "The Excel reader accepts files that write every XML tag with a prefix, as the card company's do",
+    "The safe store (two tabs, damaged text) now also serves the budget; stored keys and formats of the other areas did not change",
+    "Phone: the header drops the saved-in-browser label, which the three area buttons would cover",
+    "Before publishing: an unknown category in an older budget sheet is recognised by its sub-label, and the repeated-trade test uses made-up trades."
+  ],
+  "backup": "backups/2026-12-01T10-22-46Z-pre-budget-064/"
+}

@@ -1373,7 +1373,7 @@
 
     InvestAPI={get pf(){return pf;},get calc(){return calc;},get hist(){return hist;},get mk(){return mk;},E,
       fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
-      daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()})};
+      daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download};
     refresh();
     if(!root.hidden)setTimeout(autoPrices,600);
   })();

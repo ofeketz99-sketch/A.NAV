@@ -4,9 +4,10 @@
 
 /* Investments accent: !important wins over the inline per-tab accent that applyTabAccent writes. */
 #financeApp.shell[data-area="invest"]{--accent:#2f6461!important;--accent-soft:#dcebe8!important;--ambient:#2f6461!important}
-#financeApp[data-area="invest"]>.screen-views,
-#financeApp[data-area="invest"]>.content-layout,
-#financeApp[data-area="invest"]>.mobile-summary{display:none!important}
+#financeApp.shell[data-area="budget"]{--accent:#76495b!important;--accent-soft:#efdee5!important;--ambient:#76495b!important}
+#financeApp:is([data-area="invest"],[data-area="budget"])>.screen-views,
+#financeApp:is([data-area="invest"],[data-area="budget"])>.content-layout,
+#financeApp:is([data-area="invest"],[data-area="budget"])>.mobile-summary{display:none!important}
 
 /* 1 · Area switch, next to the logo in both areas so nothing shifts. */
 .frame-identity{min-width:0}

@@ -5,6 +5,11 @@
   const ExcelImport=(()=>{
     const E=PortfolioEngine;
     // ---------- unzip (.xlsx is a zip; entries are stored or deflated) ----------
+    // Some programs (the card company's site) write every tag with a prefix: <x:row> instead of <row>.
+    function plain(xml){
+      const m=xml.slice(0,600).match(/<([A-Za-z]\w*):(?:workbook|worksheet|sst|styleSheet)[\s>]/);
+      return m?xml.replace(new RegExp('<(/?)'+m[1]+':','g'),'<$1'):xml;
+    }
     async function unzip(buffer){
       const u=new Uint8Array(buffer),dv=new DataView(u.buffer,u.byteOffset,u.byteLength),dec=new TextDecoder();
       let eocd=-1;for(let i=u.length-22;i>=Math.max(0,u.length-66000);i--)if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}
@@ -22,7 +27,7 @@
           if(typeof DecompressionStream!=='function')throw Error('הדפדפן לא תומך בפתיחת הקובץ. נסה דפדפן עדכני');
           bytes=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
         }else continue;
-        out[name]=dec.decode(bytes);
+        out[name]=plain(dec.decode(bytes));
       }
       return out;
     }

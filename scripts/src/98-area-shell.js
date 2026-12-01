@@ -1,39 +1,50 @@
 
-  // Top-level areas: the existing calculators and the investments workspace share one frame (logo, header, footer).
+  // Top-level areas (calculators / investments / budget) share one frame (logo, header, footer).
   // The calculator DOM stays mounted while hidden, so its ids, state and storage are untouched by switching.
-  // The investments accent comes from CSS (!important beats the inline per-tab accent), so applyTabAccent can keep running.
+  // Each area's accent comes from CSS (!important beats the inline per-tab accent), so applyTabAccent can keep running.
   (function(){
-    const switcher=q('areaSwitch'),investApp=q('investApp'),investTabs=q('investTabs');
-    if(!switcher||!investApp||!investTabs)return;
+    const switcher=q('areaSwitch');
+    if(!switcher)return;
     const AREA_KEY='anav.shell.v1';
-    const INVEST_COLOR='#2f6461';
-    const areas=['calc','invest'];
-    const views=['log','holdings','performance','cash','analysis','boards'];
-    let area='calc',view='log';
+    // saved: the field of the stored state that holds the area's open view. attr/data: how its tabs name a view.
+    const AREAS={
+      invest:{root:q('investApp'),tabs:q('investTabs'),attr:'[data-invest-view]',data:'investView',saved:'view',color:'#2f6461',views:['log','holdings','performance','cash','analysis','boards']},
+      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#76495b',views:['month','fixed','months','labels']}
+    };
+    for(const k of Object.keys(AREAS))if(!AREAS[k].root||!AREAS[k].tabs)delete AREAS[k];
+    if(!AREAS.invest)return;
+    const areas=['calc',...Object.keys(AREAS)];
+    let area='calc';
+    const open={};
+    for(const [k,a] of Object.entries(AREAS))open[k]=a.views[0];
     try{
       const saved=JSON.parse(localStorage.getItem(AREA_KEY)||'null');
       if(saved&&typeof saved==='object'){
         if(areas.includes(saved.area))area=saved.area;
-        if(views.includes(saved.view))view=saved.view;
+        for(const [k,a] of Object.entries(AREAS))if(a.views.includes(saved[a.saved]))open[k]=saved[a.saved];
       }
     }catch(_){}
-    const persist=()=>{try{localStorage.setItem(AREA_KEY,JSON.stringify({area,view}));}catch(_){}};
+    const persist=()=>{try{localStorage.setItem(AREA_KEY,JSON.stringify(Object.assign({area},...Object.entries(AREAS).map(([k,a])=>({[a.saved]:open[k]})))));}catch(_){}};
     const areaButtons=[...switcher.querySelectorAll('[data-area-target]')];
-    const viewButtons=[...investTabs.querySelectorAll('[data-invest-view]')];
+    for(const a of Object.values(AREAS))a.buttons=[...a.tabs.querySelectorAll(a.attr)];
     function selectTabs(buttons,attr,value){
       buttons.forEach(b=>{const on=b.dataset[attr]===value;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
     }
     function render(){
       app.dataset.area=area;
-      const invest=area==='invest';
-      investApp.hidden=!invest;
       // Hidden calculator controls leave the keyboard order too.
-      for(const id of ['contentLayout','screenViews'])q(id).inert=invest;
+      for(const id of ['contentLayout','screenViews'])q(id).inert=area!=='calc';
       selectTabs(areaButtons,'areaTarget',area);
-      selectTabs(viewButtons,'investView',view);
-      investApp.querySelectorAll('.invest-view').forEach(panel=>{panel.hidden=panel.dataset.view!==view;});
+      for(const [k,a] of Object.entries(AREAS)){
+        a.root.hidden=area!==k;
+        selectTabs(a.buttons,a.data,open[k]);
+        a.root.querySelectorAll('.invest-view').forEach(panel=>{panel.hidden=panel.dataset.view!==open[k];});
+      }
       // Views that draw charts measure themselves once visible.
-      if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('anav:invest-view',{detail:{area,view}}));
+      if(typeof CustomEvent==='function'){
+        window.dispatchEvent(new CustomEvent('anav:invest-view',{detail:{area,view:open.invest}}));
+        if(AREAS.budget)window.dispatchEvent(new CustomEvent('anav:budget-view',{detail:{area,view:open.budget}}));
+      }
     }
     function enter(el){
       if(!motionAllowed())return;
@@ -43,18 +54,19 @@
       if(next===area||!areas.includes(next))return;
       const from=switcher.querySelector('[data-area-target="'+area+'"]'),to=switcher.querySelector('[data-area-target="'+next+'"]');
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
-      const prevColor=area==='invest'?INVEST_COLOR:app.style.getPropertyValue('--ambient');
+      const prevColor=AREAS[area]?AREAS[area].color:app.style.getPropertyValue('--ambient');
       area=next;render();persist();
       playNavMotion(dir,prevColor);
       if(area==='calc'){
         // Charts rendered while hidden have no geometry; redo layout now that the calculators are visible again.
         applyViewportLayout();renderResults();enter(q('contentLayout'));
-      }else enter(investApp.querySelector('.invest-stage'));
+      }else enter(AREAS[area].root.querySelector('.invest-stage'));
     }
-    function setView(next){
-      if(next===view||!views.includes(next))return;
-      view=next;render();persist();
-      enter(investApp.querySelector('.invest-view:not([hidden])'));
+    function setView(k,next){
+      const a=AREAS[k];
+      if(next===open[k]||!a.views.includes(next))return;
+      open[k]=next;render();persist();
+      enter(a.root.querySelector('.invest-view:not([hidden])'));
     }
     // Arrow keys move between tabs (RTL: left is "next"), Home/End jump to the ends.
     function tabKeys(buttons,choose){
@@ -71,12 +83,16 @@
       };
     }
     switcher.addEventListener('click',e=>{const b=e.target.closest('[data-area-target]');if(b)setArea(b.dataset.areaTarget);});
-    investTabs.addEventListener('click',e=>{const b=e.target.closest('[data-invest-view]');if(b)setView(b.dataset.investView);});
     switcher.addEventListener('keydown',tabKeys(areaButtons,b=>setArea(b.dataset.areaTarget)));
-    investTabs.addEventListener('keydown',tabKeys(viewButtons,b=>setView(b.dataset.investView)));
-    // Ctrl+Z belongs to the calculators; it must not undo hidden calculator edits while the investments area is open.
+    for(const [k,a] of Object.entries(AREAS)){
+      a.tabs.addEventListener('click',e=>{const b=e.target.closest(a.attr);if(b)setView(k,b.dataset[a.data]);});
+      a.tabs.addEventListener('keydown',tabKeys(a.buttons,b=>setView(k,b.dataset[a.data])));
+    }
+    // Another module opens a view of its own area (a month chosen in the months list).
+    window.addEventListener('anav:open-view',e=>{const d=e.detail||{};if(AREAS[d.area])setView(d.area,d.view);});
+    // Ctrl+Z belongs to the calculators; it must not undo hidden calculator edits while another area is open.
     window.addEventListener('keydown',e=>{
-      if(area==='invest'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')e.stopImmediatePropagation();
+      if(area!=='calc'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')e.stopImmediatePropagation();
     },true);
     render();
   })();

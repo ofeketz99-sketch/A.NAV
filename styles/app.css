@@ -3249,9 +3249,10 @@ html.splash-run .splash-word .splash-dot{
 
 /* Investments accent: !important wins over the inline per-tab accent that applyTabAccent writes. */
 #financeApp.shell[data-area="invest"]{--accent:#2f6461!important;--accent-soft:#dcebe8!important;--ambient:#2f6461!important}
-#financeApp[data-area="invest"]>.screen-views,
-#financeApp[data-area="invest"]>.content-layout,
-#financeApp[data-area="invest"]>.mobile-summary{display:none!important}
+#financeApp.shell[data-area="budget"]{--accent:#76495b!important;--accent-soft:#efdee5!important;--ambient:#76495b!important}
+#financeApp:is([data-area="invest"],[data-area="budget"])>.screen-views,
+#financeApp:is([data-area="invest"],[data-area="budget"])>.content-layout,
+#financeApp:is([data-area="invest"],[data-area="budget"])>.mobile-summary{display:none!important}
 
 /* 1 · Area switch, next to the logo in both areas so nothing shifts. */
 .frame-identity{min-width:0}
@@ -3798,6 +3799,129 @@ html.splash-run .splash-word .splash-dot{
   #financeApp .tabs-bar .tab{font-size:11.5px!important;font-weight:650;padding:6px 2px!important}
   #financeApp .tabs-bar .tab::before{display:none!important}
 }
+
+/* A.NAV 064 — budget area: month summary, charge table, import dialog. Built on the investments surfaces. */
+.budget-app,.bud-overlay{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60;--bud-warn:#8a5a12;--bud-warn-bg:#fbecd2;--bud-bad-bg:#fbefec;--bud-good-bg:#e3eee2}
+.inv-overlay.bud-overlay{--accent:#76495b;--accent-soft:#efdee5}
+.bud-month{height:31px;padding:0 10px;border:1px solid #d9d0c3;border-radius:8px;background:#fffaf4;color:#4f463c;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+.bud-month[hidden]{display:none}
+.bud-month:focus-visible,.budget-app select:focus-visible,.budget-app button:focus-visible,.budget-app input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* 1 · Summary, in the order of the Excel. */
+.bud-kpis{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:9px}
+.bud-kpi{padding:10px 12px;text-align:start;font:inherit;min-width:0}
+button.bud-kpi{cursor:pointer}
+.bud-kpi strong{font-size:20px;white-space:nowrap}
+.bud-kpi small{line-height:1.4}
+.bud-kpi strong .inv-num,.bud-kpi small .inv-num{color:inherit;font-weight:inherit}
+button.bud-kpi:hover{border-color:var(--accent)}
+button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.bud-kpi.bud-total{grid-column:span 2}
+.bud-kpi.bud-total strong{font-size:29px}
+.bud-kpi.is-high{background:var(--bud-bad-bg);border-color:#e6b9ae}.bud-kpi.is-high strong{color:var(--inv-neg)}
+.bud-kpi.is-mid{background:var(--bud-warn-bg);border-color:#ecd3a3}.bud-kpi.is-mid strong{color:var(--bud-warn)}
+.bud-kpi.is-low{background:var(--bud-good-bg);border-color:#bcd6ba}.bud-kpi.is-low strong{color:var(--inv-pos)}
+
+/* 2 · Charges beside categories. */
+.bud-cols{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:14px;align-items:start}
+.bud-cols>*{min-width:0}
+.bud-main{display:flex;flex-direction:column;gap:9px}
+.bud-side{display:grid;gap:12px}
+.bud-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px 13px;border:1px solid var(--inv-line);border-radius:12px;background:#fffdf9}
+.bud-card h3{margin:0;font-size:13.5px;font-weight:750;color:#4f2f3c}
+.bud-wrap{max-height:max(330px,calc(100dvh - 482px))}
+#budgetView-labels .bud-wrap{max-height:max(330px,calc(100dvh - 290px))}
+.bud-table td{padding:5px 8px}
+.bud-table th:not(:has(button)){padding:8px}
+.bud-table th>button{padding:8px}
+.inv-table.bud-table td:first-child,.inv-table.bud-table th:first-child{position:static}
+.inv-table.bud-table th:first-child{position:sticky}
+.bud-table tbody tr:hover{background:color-mix(in srgb,var(--accent-soft) 28%,#fffdf9)}
+.inv-table td.bud-shop{white-space:normal;min-width:150px;max-width:250px}
+.bud-shop b{display:block;font-weight:650;overflow-wrap:anywhere}
+.bud-shop small{display:block;font-size:11px;color:var(--inv-muted);line-height:1.45}
+.bud-amt{min-width:98px;font-weight:650}
+.bud-amt small{display:block;font-size:11px;font-weight:500;color:#5f554a}
+.bud-table tr.is-top .bud-amt>.inv-num{font-weight:800}
+.bud-table tr.is-top .bud-amt>.inv-num::after,.bud-dot{content:"";display:inline-block;width:6px;height:6px;margin-inline-start:6px;border-radius:50%;background:var(--accent);vertical-align:middle}
+.bud-table tr.is-off td:not(:last-child){opacity:.45}
+.bud-table tr.is-off .bud-amt .inv-num{text-decoration:line-through}
+.bud-table td select{height:29px;max-width:124px;padding:0 4px;border:1px solid transparent;border-radius:7px;background:transparent;font:inherit;color:var(--inv-ink);text-overflow:ellipsis;cursor:pointer}
+.bud-table td select:hover,.bud-table td select:focus{border-color:#d3c5b4;background:#fff}
+.bud-table td select.is-lux{background:var(--bud-bad-bg);color:#8a3a2b}
+.bud-table td select.is-empty{border-color:#e0b678;background:var(--bud-warn-bg)}
+.bud-how{display:inline-block;padding:1px 7px;border-radius:6px;background:#efe9e0;color:#5b5146;font-size:11px;font-weight:700;white-space:nowrap}
+.bud-how.ok{background:var(--bud-good-bg);color:#2b5c3d}
+.bud-how.rev{background:var(--bud-warn-bg);color:var(--bud-warn)}
+.bud-how.up{background:#f6e0dc;color:#8f3529}
+.bud-tools{text-align:end}
+.bud-tools button{display:inline-grid;place-items:center;width:27px;height:26px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#6a5f53;font:inherit;font-size:12.5px;cursor:pointer;vertical-align:middle}
+.bud-tools button:hover{background:#f1ebe3;border-color:#d9cbbb}
+.bud-tools button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:750}
+.bud-tools svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bud-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:7px 10px;border:1px solid #cfb3bf;border-radius:10px;background:var(--accent-soft);font-size:12.5px}
+.bud-bulk select{height:31px;padding:0 6px;border:1px solid #cfb3bf;border-radius:7px;background:#fff;font:inherit;font-size:12.5px}
+.inv-table td.bud-none{padding:22px;text-align:center;color:var(--inv-muted);position:static}
+.bud-cat{display:grid;grid-template-columns:1fr auto;gap:3px 8px;width:100%;padding:3px 4px;border:0;border-radius:7px;background:transparent;font:inherit;font-size:12.5px;text-align:start;color:var(--inv-ink);cursor:pointer}
+.bud-cat:hover{background:#f6f0e8}
+.bud-cat[aria-pressed="true"]{background:var(--accent-soft)}
+.bud-cat b,.bud-sub b{font-weight:650}
+.bud-cat i{grid-column:1/-1;height:8px;position:relative;background:#efe8de}
+.bud-cat i::after,.bud-bar i::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:var(--w);border-radius:4px 0 0 4px;background:var(--accent)}
+.bud-sub{display:flex;justify-content:space-between;gap:8px;padding-inline:14px 4px;font-size:12px;color:var(--inv-muted)}
+.bud-limits>summary{font-size:13px;font-weight:700;color:#4f2f3c;cursor:pointer}
+.bud-set{margin-top:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px}
+.bud-set input{width:84px;height:29px;padding:0 8px;border:1px solid #ddd2c4;border-radius:7px;background:#fff;font:inherit;font-size:12.5px;direction:ltr;text-align:right}
+
+/* 3 · Fixed charges and months. */
+.bud-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;align-items:start}
+.bud-bars{gap:3px}
+.bud-bar{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;width:100%;padding:5px 4px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:12.5px;text-align:start;color:var(--inv-ink);cursor:pointer}
+.bud-bar:hover{background:#f6f0e8}
+.bud-bar span small{margin-inline-start:6px;font-size:11px;color:var(--inv-muted)}
+.bud-bar i{position:relative;height:18px;background:#f4eee5}
+.bud-bar i u{position:absolute;z-index:1;inset-block:-4px;width:2px;background:#2b2621;box-shadow:0 0 0 1.5px #fffdf9}
+.bud-bar b{font-weight:700}
+.bud-sum td{background:#f7f2eb}
+
+/* 4 · Import dialog. */
+.bud-import{width:min(720px,100%);max-height:min(820px,calc(100dvh - 28px))}
+.bud-imp-body{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;scrollbar-width:thin!important}
+.bud-drop{display:flex;flex-direction:column;align-items:center;gap:7px;padding:20px 16px;border:1.5px dashed #c3ab9a;border-radius:13px;background:#fffaf4;text-align:center;font-size:12.5px;color:#6a5f53}
+.bud-drop strong{font-size:14px;color:#2b2621}
+.bud-drop.is-over{border-color:var(--accent);background:var(--accent-soft)}
+.bud-files{display:flex;flex-direction:column;gap:10px}
+.bud-file{display:flex;flex-direction:column;gap:7px;padding:11px 14px;border:1px solid var(--inv-line);border-radius:12px;background:#fffdf9;font-size:12.5px;color:var(--inv-ink)}
+.bud-file.is-bad{border-color:#e6b9ae;background:var(--bud-bad-bg)}
+.bud-file header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.bud-file header b{font-size:13.5px}
+.bud-file p{margin:0;line-height:1.5;overflow-wrap:anywhere}
+.bud-file dl{display:grid;grid-template-columns:1fr auto auto;gap:3px 18px;margin:0}
+.bud-file dd{margin:0}
+.bud-check{display:flex;gap:7px;align-items:center;cursor:pointer}
+
+@media (max-width:1280px){.bud-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.bud-kpi.bud-total{grid-column:span 3}}
+@media (max-width:1400px){.bud-table td{padding:5px 5px}.bud-table th>button,.bud-table th:not(:has(button)){padding:8px 5px}.bud-table td select{max-width:108px;padding:0}.inv-table td.bud-shop{min-width:130px}.bud-cols{grid-template-columns:minmax(0,1fr) 232px}}
+@media (max-width:1180px){.bud-cols{grid-template-columns:minmax(0,1fr)}.bud-side{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));align-items:start}}
+@media (max-width:1050px){
+  .budget-app .invest-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .bud-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .bud-kpi strong{font-size:18px}
+  .bud-kpi.bud-total,.bud-kpi:last-child{grid-column:span 2}
+  .bud-wrap{max-height:none}
+  .bud-bar{grid-template-columns:84px minmax(0,1fr) 74px}
+  .bud-bar span small{display:block;margin:0}
+}
+@media (max-width:540px){
+  .budget-app .invest-tools{width:100%;flex-wrap:wrap}
+  .bud-month,.budget-app .inv-search,.bud-set input{font-size:16px}
+  /* Three areas need the whole header row; the footer already says where the data is kept. */
+  .frame-state{display:none}
+  .bud-table .bud-amt{min-width:0}
+  .inv-table.bud-table td.bud-shop{min-width:108px;max-width:118px}
+  .area-switch button{padding:0 6px}
+}
+@media print{#budgetTools,.bud-tools,.bud-bulk{display:none!important}.bud-wrap{max-height:none}}
 
 /* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
 

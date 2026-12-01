@@ -1,5 +1,5 @@
 'use strict';
-// Top-level areas (calculators / investments): wiring in the HTML and manifest, and switching behaviour.
+// Top-level areas (calculators / investments / budget): wiring in the HTML and manifest, and switching behaviour.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const manifest=require('../tools/manifest.json');
@@ -41,7 +41,7 @@ test('modules load inside the app closure in dependency order, before startup',(
  assert.ok(at('98-area-shell')>-1&&at('98-area-shell')<at('98-investments')&&at('98-investments')<at('99-startup'));
  const css=manifest.css,ci=n=>css.indexOf(n);
  assert.ok(ci('99-area-shell')>-1&&ci('99-area-shell')<ci('99-investments'),'investments styles load after the area shell');
- assert.ok(ci('99-investments')>=css.length-3,'investments styles come at the end of the cascade');
+ assert.ok(ci('99-investments')>=css.length-4,'investments styles come at the end of the cascade');
 });
 
 // Minimal fake DOM for running the module on its own.
@@ -52,15 +52,18 @@ function el(extra={}){
   closest(sel){return this._closest?.(sel)??null;},focus(){}},extra);
 }
 function setup(saved){
- const areaBtns=['calc','invest'].map((a,i)=>el({dataset:{areaTarget:a},rect:{left:100-i*50}}));
+ const areaBtns=['calc','invest','budget'].map((a,i)=>el({dataset:{areaTarget:a},rect:{left:100-i*50}}));
  const viewBtns=views.map(v=>el({dataset:{investView:v}}));
  const panels=views.map(v=>el({dataset:{view:v}}));
  const stage=el();
- for(const b of [...areaBtns,...viewBtns])b._closest=()=>b;
+ const budViews=['month','fixed','months','labels'],budBtns=budViews.map(v=>el({dataset:{budgetView:v}})),budPanels=budViews.map(v=>el({dataset:{view:v}})),budStage=el();
+ for(const b of [...areaBtns,...viewBtns,...budBtns])b._closest=()=>b;
+ const budgetTabs=el({querySelectorAll:()=>budBtns});
+ const budgetApp=el({hidden:true,querySelectorAll:()=>budPanels,querySelector:s=>s==='.invest-stage'?budStage:budPanels.find(p=>!p.hidden)});
  const switcher=el({querySelectorAll:()=>areaBtns,querySelector:s=>areaBtns.find(b=>s.includes('"'+b.dataset.areaTarget+'"'))});
  const tabs=el({querySelectorAll:()=>viewBtns});
  const investApp=el({hidden:true,querySelectorAll:()=>panels,querySelector:s=>s==='.invest-stage'?stage:panels.find(p=>!p.hidden)});
- const nodes={areaSwitch:switcher,investApp,investTabs:tabs,contentLayout:el(),screenViews:el()};
+ const nodes={areaSwitch:switcher,investApp,investTabs:tabs,budgetApp,budgetTabs,contentLayout:el(),screenViews:el()};
  const app=el({style:{getPropertyValue:()=>'#3f4f8f'}});
  const store=new Map(saved?[['anav.shell.v1',JSON.stringify(saved)]]:[]);
  const calls={motion:[],layout:0,render:0};
@@ -71,7 +74,8 @@ function setup(saved){
   motionAllowed:()=>true,playNavMotion:(d,c)=>calls.motion.push([d,c]),
   applyViewportLayout:()=>calls.layout++,renderResults:()=>calls.render++};
  vm.runInNewContext(source,ctx);
- return {areaBtns,viewBtns,panels,nodes,app,store,calls,winListeners,
+ return {areaBtns,viewBtns,panels,budPanels,nodes,
+  clickBudget:v=>budgetTabs.listeners.click({target:budBtns.find(b=>b.dataset.budgetView===v)}),app,store,calls,winListeners,
   clickArea:a=>switcher.listeners.click({target:areaBtns.find(b=>b.dataset.areaTarget===a)}),
   clickView:v=>tabs.listeners.click({target:viewBtns.find(b=>b.dataset.investView===v)})};
 }
@@ -90,7 +94,7 @@ test('switching areas hides the calculators, persists, and redraws them on retur
  assert.equal(s.app.dataset.area,'invest');
  assert.equal(s.nodes.investApp.hidden,false);
  assert.equal(s.nodes.contentLayout.inert,true);
- assert.deepEqual(JSON.parse(s.store.get('anav.shell.v1')),{area:'invest',view:'log'});
+ assert.deepEqual(JSON.parse(s.store.get('anav.shell.v1')),{area:'invest',view:'log',budgetView:'month'});
  assert.deepEqual(s.calls.motion[0],[-1,'#3f4f8f']);
  s.clickArea('calc');
  assert.equal(s.nodes.contentLayout.inert,false);
@@ -124,4 +128,17 @@ test('Ctrl+Z is blocked from the hidden calculators only while investments is op
  s.clickArea('invest');
  s.winListeners.keydown(key);
  assert.equal(stopped,1);
+});
+
+test('the budget area: own colour and views, the other areas hidden, and older saved state still works',()=>{
+ const s=setup({area:'invest',view:'cash'});
+ assert.equal(s.app.dataset.area,'invest','state saved before the budget area existed');
+ s.clickArea('budget');
+ assert.equal(s.app.dataset.area,'budget');assert.equal(s.nodes.budgetApp.hidden,false);assert.equal(s.nodes.investApp.hidden,true);assert.equal(s.nodes.contentLayout.inert,true);
+ assert.equal(s.calls.motion[0][1],'#2f6461');
+ s.clickBudget('months');
+ assert.deepEqual(s.budPanels.map(p=>p.hidden),[true,true,false,true]);
+ assert.deepEqual(JSON.parse(s.store.get('anav.shell.v1')),{area:'budget',view:'cash',budgetView:'months'});
+ let stopped=0;s.winListeners.keydown({ctrlKey:true,key:'z',stopImmediatePropagation:()=>stopped++});assert.equal(stopped,1);
+ s.clickArea('calc');assert.equal(s.calls.motion[1][1],'#76495b');assert.equal(s.nodes.budgetApp.hidden,true);
 });

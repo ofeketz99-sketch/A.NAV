@@ -46,10 +46,13 @@
     "97-daily-performance",
     "97-period",
     "97-chart-data",
+    "97-budget-engine",
+    "97-budget-import",
     "98-area-shell",
     "98-chart-tip",
     "98-investments",
     "98-dashboards",
+    "98-budget",
     "98-formula-help",
     "99-startup"
   ],
@@ -104,6 +107,7 @@
     "99-formula-help",
     "99-investments",
     "99-calc-mobile-fix",
+    "99-budget",
     "99-fit-and-tips"
   ]
 }

@@ -211,16 +211,16 @@ test('a single round trip is a trade with one leg',()=>{
 });
 
 test('two separate trades in the same symbol stay separate and are summed by symbol',()=>{
- const r=run(state([buy('2026-01-05','HOOD',17,116.83),sell('2026-01-16','HOOD',17,108.55),
-  buy('2026-03-16','HOOD',4,75),sell('2026-06-15','HOOD',2,98.25),sell('2026-06-17','HOOD',1,108),buy('2026-08-03','HOOD',13,82),sell('2026-09-03','HOOD',4,122.89),sell('2026-10-28','HOOD',10,95),
-  buy('2026-02-03','ANET',15,140),sell('2026-02-20','ANET',15,148)]));
- const hood=r.trades.filter(t=>t.symbol==='HOOD');
- assert.equal(hood.length,2);
- assert.equal(hood.map(t=>t.symbolTrade+'/'+t.symbolTrades).join(),'1/2,2/2');
- const g=r.bySymbol.find(x=>x.symbol==='HOOD');
+ const r=run(state([buy('2026-01-07','TWO',10,50),sell('2026-01-14','TWO',10,45),
+  buy('2026-03-04','TWO',6,20),sell('2026-05-06','TWO',3,30),sell('2026-05-07','TWO',1,31),buy('2026-07-08','TWO',8,25),sell('2026-08-12','TWO',4,40),sell('2026-10-14','TWO',6,30),
+  buy('2026-02-04','OTHER',5,60),sell('2026-02-18','OTHER',5,66)]));
+ const two=r.trades.filter(t=>t.symbol==='TWO');
+ assert.equal(two.length,2);
+ assert.equal(two.map(t=>t.symbolTrade+'/'+t.symbolTrades).join(),'1/2,2/2');
+ const g=r.bySymbol.find(x=>x.symbol==='TWO');
  assert.equal(g.trades,2);assert.equal(g.closed,2);assert.equal(g.wins,1);assert.equal(g.losses,1);
- assert.equal(g.net,hood[0].net+hood[1].net);
+ assert.equal(g.net,two[0].net+two[1].net);
  assert.equal(g.legs,5);
- assert.equal(g.firstDate,'2026-01-05');assert.equal(g.lastDate,'2026-10-28');
- assert.equal(r.bySymbol.find(x=>x.symbol==='ANET').trades,1);
+ assert.equal(g.firstDate,'2026-01-07');assert.equal(g.lastDate,'2026-10-14');
+ assert.equal(r.bySymbol.find(x=>x.symbol==='OTHER').trades,1);
 });
