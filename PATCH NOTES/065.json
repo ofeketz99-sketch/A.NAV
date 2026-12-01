@@ -1,0 +1,18 @@
+{
+  "version": 65,
+  "date": "2026-12-01",
+  "branch": "dev",
+  "title": "The user edits the categories, the remembered shops and words",
+  "changes": [
+    "The labels tab (סיווגים) has three lists: categories, shops and words. Each can be edited and every edit can be undone or reversed.",
+    "Categories and sub-categories: add, rename, remove, reorder, choose the default need, and mark a category as describing one charge only, so it is not learned for the shop.",
+    "Removing something in use asks where its charges go: another category, or back to be labelled.",
+    "A category and a sub-category have a fixed id. A rename touches no charge, works in all months, and the Excel is understood with the old and the new name. Data saved by version 064 is valid as it is.",
+    "Remembered shops can be changed in place; the charges that follow them change too, and a charge labelled otherwise by hand stays.",
+    "New: words. Every shop whose name contains the word gets its label. A remembered shop and the Excel come first; a word comes before the site's general rules.",
+    "The category lists in the month table open the editing screen. Summary tiles, filters, charts and the exported Excel use the present names.",
+    "Two tabs: a label given in one tab to a category removed in the other follows the category to where it went.",
+    "The import window and the empty screen say that several months can be chosen together."
+  ],
+  "backup": "backups/2026-12-01T14-41-56Z-pre-categories-065"
+}

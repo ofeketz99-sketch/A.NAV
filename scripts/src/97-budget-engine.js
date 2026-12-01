@@ -25,8 +25,22 @@
       'ביגוד':{need:'מותרות',subs:[]},'קניות מותרות':{need:'מותרות',subs:[]},
       'קיזוז':{need:'אחר',subs:[]},'טיול - מקוזז':{need:'מותרות',subs:[]},'טיול - לא מקוזז':{need:'מותרות',subs:[]}
     };
-    // A trip or an offset describes one charge, not the shop, so it is never remembered for the shop.
-    const oneTime=cat=>/^(טיול|קיזוז)/.test(cat||'');
+    // The list the user edits starts from TREE. A category and a sub-category keep their id for good (the first ones use their
+    // original name), so a rename touches no charge. once: it describes one charge (a trip, an offset), not the shop, so it is
+    // never remembered for the shop. A removed id points to where its charges went ('' = nowhere).
+    const freshTree=()=>Object.entries(TREE).map(([id,c])=>({id,name:id,need:c.need,once:/^(טיול|קיזוז)/.test(id),subs:c.subs.map(s=>({id:s,name:s})),gone:{}}));
+    const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
+    function catalog(state){
+      const list=state?.tree||freshTree(),gone=state?.gone||{},by=new Map(list.map(c=>[c.id,c]));
+      const get=id=>{for(let k=id,i=0;k&&i<99;i++){if(by.has(k))return by.get(k);k=own(gone,k);}return null;};
+      const sub=(c,id)=>{for(let k=id,i=0;c&&k&&i<99;i++){const s=c.subs.find(x=>x.id===k);if(s)return s;k=own(c.gone,k);}return null;};
+      return {list,get,sub,
+        name:id=>get(id)?.name||'',subName:(c,id)=>sub(get(c),id)?.name||'',once:id=>!!get(id)?.once,
+        // By what is written in a sheet: the present name first, then the original one.
+        match:n=>list.find(c=>c.name===n)||get(n),matchSub:(c,n)=>c?.subs.find(s=>s.name===n)||sub(c,n),
+        fit:v=>{const c=get(v.cat);if(!c)return null;const s=sub(c,v.sub)?.id||'';return c.id===v.cat&&s===v.sub?v:{...v,cat:c.id,sub:s};}};
+    }
+    const FIRST=catalog(null);
     const RULES=[
       [/דמי כרטיס/,'קיזוז','','שוטף'],
       [/העברה ?בBIT|PAYBOX|פייבוקס/i,'קיזוז','','שוטף'],
@@ -41,26 +55,29 @@
       [/STEAM|IKEA|איקאה|KSP|AMAZON|ALIEXPRESS|ALIPAY|EBAY|IHERB|סינמה/i,'קניות מותרות','','חדפ'],
       [/BOOKING|RENTALCARS|AIRBNB|EL ?AL|אל על|HOTEL|ישראייר|ארקיע|WIZZ|RYANAIR/i,'טיול - לא מקוזז','','חדפ']
     ];
-    // how: excel = this very charge was labelled in the workbook; learned = same shop; rule = a public word; old = an older
-    // vocabulary; none. Only the first two are certain.
+    // how: excel = this very charge was labelled in the workbook; learned = same shop; word = a word the user chose; rule = a
+    // public word; old = an older vocabulary; none. Only the first three are certain.
     function suggest(r,learned){
-      const k=shop(r.name),L=learned?.shops?.[k];
-      const done=(cat,sub,type,how,need)=>({cat,sub:TREE[cat]?.subs.includes(sub)?sub:'',type,need:need||TREE[cat]?.need||'',how});
+      const k=shop(r.name),L=learned?.shops?.[k],C=learned?.cats||FIRST;let d;
+      // null when the category was removed without a replacement: the next rule gets its turn.
+      const done=(cat,sub,type,how,need)=>{const c=C.get(cat);return c?{cat:c.id,sub:C.sub(c,sub)?.id||'',type,need:need||c.need||'',how}:null;};
       const x=learned?.exact?.[r.date+'|'+r.cents+'|'+k];
-      if(x)return done(x.cat,x.sub,x.type,'excel',x.need);
-      if(r.cents<0)return done('קיזוז','','חדפ','rule');
-      if(L&&L.firm)return done(L.cat,L.sub,L.type,'learned',L.need);
-      if(r.abroad)return done('טיול - לא מקוזז','','חדפ','rule');
+      if(x&&(d=done(x.cat,x.sub,x.type,'excel',x.need)))return d;
+      if(r.cents<0&&(d=done('קיזוז','','חדפ','rule')))return d;
+      if(L&&L.firm&&(d=done(L.cat,L.sub,L.type,'learned',L.need)))return d;
+      // The longest of the user's words that is part of the name.
+      if(r.cents>=0)for(const w of learned?.wordList||[])if(k.includes(w)){const v=learned.words[w];if((d=done(v.cat,v.sub,v.type,'word',v.need)))return d;}
+      if(r.abroad&&(d=done('טיול - לא מקוזז','','חדפ','rule')))return d;
       const n=clean(r.name);
       // A petrol station is fuel only when the sum is a tank, otherwise it is its shop.
-      if(/דלק|^פז |סונול|דור אלון|^אלון|^תחנת /.test(n))return r.cents>=8000?done('רכב','דלק','שוטף','rule'):done(FOOD,'השלמות','שוטף','rule');
-      for(const [re,cat,sub,type] of RULES)if(re.test(n)||re.test(k))return done(cat,sub,r.inst&&cat!=='שירותים'?'חדפ':type,'rule');
-      if(L)return done(L.cat,L.sub,L.type,'old',L.need);
-      return {cat:'',sub:'',need:'',type:r.standing?'שוטף':'חדפ',how:'none'};
+      if(/דלק|^פז |סונול|דור אלון|^אלון|^תחנת /.test(n)&&(d=r.cents>=8000?done('רכב','דלק','שוטף','rule'):done(FOOD,'השלמות','שוטף','rule')))return d;
+      for(const [re,cat,sub,type] of RULES)if((re.test(n)||re.test(k))&&(d=done(cat,sub,r.inst&&cat!=='שירותים'?'חדפ':type,'rule')))return d;
+      if(L&&(d=done(L.cat,L.sub,L.type,'old',L.need)))return d;
+      return {cat:'',sub:'',type:r.standing?'שוטף':'חדפ',need:'',how:'none'};
     }
     // Ready without a look: certain labels, and rules that are not a trip or money passed between people.
-    const ready=(r,s)=>s.how==='excel'||s.how==='learned'||(s.how==='rule'&&!/^טיול/.test(s.cat)&&!(s.cat==='קיזוז'&&r.cents>0));
-    const label=(r,learned)=>{const s=suggest(r,learned);return {...r,...s,ok:ready(r,s)};};
+    const ready=(r,s,C)=>['excel','learned','word'].includes(s.how)||(s.how==='rule'&&(r.cents<=0||!(C||FIRST).once(s.cat)));
+    const label=(r,learned)=>{const s=suggest(r,learned);return {...r,...s,ok:ready(r,s,learned?.cats)};};
 
     // ---------- months ----------
     // Rows of one statement, each with an id that stays the same when a newer file of the month is read.
@@ -94,7 +111,8 @@
       const meta={issuer:st.issuer,final:st.final,asOf:st.asOf,chargeDate:st.chargeDate};
       return {...m,state:{...state,months:{...state.months,[st.period]:{cards:{...month.cards,[st.card]:meta},rows:[...rest,...m.rows]}}}};
     }
-    const learnedOf=state=>({exact:state.history?.exact||{},shops:{...(state.history?.shops||{}),...state.shops}});
+    const learnedOf=state=>({exact:state.history?.exact||{},shops:{...(state.history?.shops||{}),...state.shops},words:state.words||{},
+      wordList:Object.keys(state.words||{}).sort((a,b)=>b.length-a.length||(a<b?-1:1)),cats:catalog(state)});
     // New knowledge (a workbook was read, a shop was forgotten): every row the user did not label gets a fresh suggestion.
     function relabel(state){
       const L=learnedOf(state),months={};
@@ -106,10 +124,10 @@
       let row=null;
       for(const m of Object.values(state.months))row=row||m.rows.find(r=>r.id===id);
       if(!row)return {state,row:null,changed:0};
-      const r={...row,...patch};
-      if('cat' in patch){r.need=TREE[r.cat]?.need||'';if(!TREE[r.cat]?.subs.includes(r.sub))r.sub='';}
+      const r={...row,...patch},C=catalog(state),c=C.get(r.cat);
+      if('cat' in patch){r.need=c?.need||'';r.sub=C.sub(c,r.sub)?.id||'';}
       r.how='mine';r.ok=!!r.cat;
-      const k=shop(r.name),spread=!only&&r.cat&&!oneTime(r.cat);let changed=0;
+      const k=shop(r.name),spread=!only&&r.cat&&!C.once(r.cat);let changed=0;
       const same={cat:r.cat,sub:r.sub,type:r.type,need:r.need};
       const months={};
       for(const [key,m] of Object.entries(state.months))months[key]={...m,rows:m.rows.map(o=>{
@@ -118,6 +136,104 @@
         changed++;return {...o,...same,how:'learned',ok:true};
       })};
       return {state:{...state,months,shops:spread?{...state.shops,[k]:{...same,firm:true}}:state.shops},row:r,changed,spread:!!spread};
+    }
+
+    // ---------- editing the list ----------
+    // Every label there is: charges, remembered shops, words, and what the workbook taught. f returns the new label or null.
+    function mapLabels(state,f){
+      const obj=o=>{const out={};for(const [k,v] of Object.entries(o||{})){const n=f(v,false);if(n)out[k]=n;}return out;},months={};
+      for(const [k,m] of Object.entries(state.months))months[k]={...m,rows:m.rows.map(r=>r.cat?f(r,true)||{...r,cat:'',sub:'',need:'',how:'none',ok:false}:r)};
+      return {...state,months,shops:obj(state.shops),words:obj(state.words),history:state.history?{...state.history,exact:obj(state.history.exact),shops:obj(state.history.shops)}:null};
+    }
+    const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    const LIMIT={cats:60,subs:40,name:40};
+    function nameError(list,name,self){
+      if(!name)return 'צריך לכתוב שם';
+      if(name.length>LIMIT.name)return 'השם ארוך מדי';
+      if(/^ללא( קטגוריה)?$/.test(name))return 'השם הזה שמור';
+      return list.some(x=>x.id!==self&&x.name.toUpperCase()===name.toUpperCase())?'השם כבר קיים':'';
+    }
+    const setCat=(state,id,f)=>({...state,tree:state.tree.map(c=>c.id===id?f(c):c)});
+    function addCat(state,raw){
+      const name=clean(raw),error=nameError(state.tree,name)||(state.tree.length>=LIMIT.cats?'יש יותר מדי קטגוריות':'');if(error)return {error};
+      // A first category that was removed comes back as itself, so the general rules know it again.
+      const back=own(TREE,name)&&!state.tree.some(c=>c.id===name)?freshTree().find(c=>c.id===name):null;
+      const c=back||{id:newId('c-'),name,need:'צורך',once:false,subs:[],gone:{}},gone={...state.gone};delete gone[c.id];
+      return {state:{...state,tree:[...state.tree,c],gone},id:c.id};
+    }
+    // A new need becomes the need of the labels that had the old one; a charge that was set otherwise keeps its own.
+    function editCat(state,id,patch){
+      const c=state.tree.find(x=>x.id===id);if(!c)return {error:'הקטגוריה לא נמצאה'};
+      const p={...patch};let changed=0,s=state;
+      if('name' in p){p.name=clean(p.name);const error=nameError(state.tree,p.name,id);if(error)return {error};}
+      if('need' in p&&!NEEDS.includes(p.need))return {error:'ערך לא תקין'};
+      if('need' in p&&p.need!==c.need)s=mapLabels(s,(v,row)=>{if(v.cat!==id||v.need!==c.need)return v;if(row)changed++;return {...v,need:p.need};});
+      return {state:setCat(s,id,x=>({...x,...p})),changed};
+    }
+    function moveCat(state,id,by){
+      const tree=[...state.tree],i=tree.findIndex(c=>c.id===id),j=i+by;
+      if(i<0||j<0||j>=tree.length)return {state};
+      [tree[i],tree[j]]=[tree[j],tree[i]];return {state:{...state,tree}};
+    }
+    // Its charges go to another category, where a sub-category of the same name is kept, or wait for a label.
+    function removeCat(state,id,to){
+      const c=state.tree.find(x=>x.id===id),t=to?state.tree.find(x=>x.id===to&&x.id!==id):null;
+      if(!c||(to&&!t))return {error:'הקטגוריה לא נמצאה'};
+      if(state.tree.length<2)return {error:'צריכה להישאר לפחות קטגוריה אחת'};
+      let changed=0;
+      const s=mapLabels(state,(v,row)=>{
+        if(v.cat!==id)return v;if(row)changed++;if(!t)return null;
+        const name=c.subs.find(x=>x.id===v.sub)?.name;return {...v,cat:t.id,sub:(name&&t.subs.find(x=>x.name===name)?.id)||''};
+      });
+      return {state:{...s,tree:s.tree.filter(x=>x.id!==id),gone:{...s.gone,[id]:t?t.id:''}},changed};
+    }
+    function addSub(state,id,raw){
+      const c=state.tree.find(x=>x.id===id),name=clean(raw);if(!c)return {error:'הקטגוריה לא נמצאה'};
+      const error=nameError(c.subs,name)||(c.subs.length>=LIMIT.subs?'יש יותר מדי תת קטגוריות':'');if(error)return {error};
+      const back=own(TREE,id)?.subs.includes(name)&&!c.subs.some(s=>s.id===name),s={id:back?name:newId('s-'),name},gone={...c.gone};delete gone[s.id];
+      return {state:setCat(state,id,x=>({...x,subs:[...x.subs,s],gone})),id:s.id};
+    }
+    function renameSub(state,id,sub,raw){
+      const c=state.tree.find(x=>x.id===id),name=clean(raw);if(!c)return {error:'הקטגוריה לא נמצאה'};
+      const error=nameError(c.subs,name,sub);if(error)return {error};
+      return {state:setCat(state,id,x=>({...x,subs:x.subs.map(s=>s.id===sub?{...s,name}:s)}))};
+    }
+    function removeSub(state,id,sub,to){
+      const c=state.tree.find(x=>x.id===id);if(!c||(to&&!c.subs.some(s=>s.id===to&&to!==sub)))return {error:'תת הקטגוריה לא נמצאה'};
+      let changed=0;
+      const s=mapLabels(state,(v,row)=>{if(v.cat!==id||v.sub!==sub)return v;if(row)changed++;return {...v,sub:to||''};});
+      return {state:setCat(s,id,x=>({...x,subs:x.subs.filter(y=>y.id!==sub),gone:{...x.gone,[sub]:to||''}})),changed};
+    }
+    function relabelled(C,old,patch){
+      const v={cat:old?.cat||'',sub:old?.sub||'',type:old?.type||'שוטף',need:old?.need||'',...patch},c=C.get(v.cat);if(!c)return null;
+      return {cat:c.id,sub:C.sub(c,v.sub)?.id||'',type:TYPES.includes(v.type)?v.type:'שוטף',need:'cat' in patch||!NEEDS.includes(v.need)?c.need:v.need};
+    }
+    // The remembered label of a shop. Charges that follow it change with it; a charge labelled otherwise by hand stays.
+    function setShop(state,k,patch){
+      const old=learnedOf(state).shops[k];if(!old)return {error:'בית העסק לא נמצא'};
+      const v=relabelled(catalog(state),old,patch);if(!v)return {error:'ערך לא תקין'};
+      let changed=0;const months={},alike=r=>['cat','sub','type','need'].every(f=>r[f]===old[f]);
+      for(const [key,m] of Object.entries(state.months))months[key]={...m,rows:m.rows.map(r=>{
+        if(shop(r.name)!==k||r.how==='excel'||r.cents<=0||(r.how==='mine'&&!alike(r)))return r;
+        changed++;return {...r,...v,how:r.how==='mine'?'mine':'learned',ok:true};
+      })};
+      return {state:{...state,months,shops:{...state.shops,[k]:{...v,firm:true}}},changed};
+    }
+    // Words: any shop whose name contains the word. A remembered shop and the workbook come first.
+    function setWord(state,raw,patch){
+      const w=shop(raw);if(w.length<2)return {error:'צריך לפחות שתי אותיות'};
+      const v=relabelled(catalog(state),own(state.words,w),patch);if(!v)return {error:'צריך לבחור קטגוריה'};
+      return {state:relabel({...state,words:{...state.words,[w]:v}}),word:w};
+    }
+    function dropWord(state,w){const words={...state.words};delete words[w];return {state:relabel({...state,words})};}
+    const wordHits=(state,w)=>Object.values(state.months).reduce((n,m)=>n+m.rows.filter(r=>r.how==='word'&&shop(r.name).includes(w)).length,0);
+    // How much each category and sub-category is used.
+    function usage(state){
+      const out={},at=id=>out[id]=out[id]||{rows:0,shops:0,subs:{}};
+      for(const m of Object.values(state.months))for(const r of m.rows)if(r.cat){const u=at(r.cat);u.rows++;if(r.sub)u.subs[r.sub]=(u.subs[r.sub]||0)+1;}
+      const L=learnedOf(state);
+      for(const v of [...Object.values(L.shops),...Object.values(L.words)]){const u=at(v.cat);u.shops++;if(v.sub)u.subs[v.sub]=(u.subs[v.sub]||0)+1;}
+      return out;
     }
 
     // ---------- summaries ----------
@@ -142,13 +258,14 @@
     }
     // Charges that come back every month. The card company also marks single online purchases as standing orders,
     // so one month is enough only for a known service in the shown month.
-    function recurring(months,now){
+    function recurring(months,now,cats){
+      const service=(cats||FIRST).get('שירותים')?.id;
       const keys=Object.keys(months).sort(),g={};
       for(const k of keys)for(const r of months[k].rows)if(r.share!==0&&r.cents>0&&!r.inst&&r.sec!=='pending')(g[shop(r.name)]=g[shop(r.name)]||[]).push({...r,month:k});
       const out=[];
       for(const list of Object.values(g)){
         const at=new Set(list.map(r=>r.month));
-        if(!list.some(r=>r.standing)||!(at.size>1||(list[0].month===now&&list[0].cat==='שירותים')))continue;
+        if(!list.some(r=>r.standing)||!(at.size>1||(list[0].month===now&&list[0].cat===service)))continue;
         list.sort((a,b)=>a.month<b.month?-1:a.month>b.month?1:a.date<b.date?-1:1);
         const last=list[list.length-1],prev=[...list].reverse().find(r=>r.month<last.month)||null;
         out.push({name:last.name,last,prev,months:at.size,change:prev?last.cents-prev.cents:0,missing:!at.has(now)&&last.month<now});
@@ -165,41 +282,62 @@
     // ---------- stored state ----------
     const SETTINGS={small:100,low:3000,high:4000,top:40};
     const str=(v,n)=>String(v??'').slice(0,n);
-    function normLabel(v){
-      if(!v||typeof v!=='object'||!TREE[v.cat])return null;
-      return {cat:v.cat,sub:TREE[v.cat].subs.includes(v.sub)?v.sub:'',type:TYPES.includes(v.type)?v.type:'שוטף',need:NEEDS.includes(v.need)?v.need:TREE[v.cat].need};
+    function normLabel(v,C){
+      const c=v&&typeof v==='object'?C.get(v.cat):null;if(!c)return null;
+      return {cat:c.id,sub:C.sub(c,v.sub)?.id||'',type:TYPES.includes(v.type)?v.type:'שוטף',need:NEEDS.includes(v.need)?v.need:c.need};
     }
-    function normRow(r,month){
+    function normGone(o,present){
+      const out={};
+      if(o&&typeof o==='object'&&!Array.isArray(o))for(const [k,v] of Object.entries(o))if(!present.has(k))out[str(k,60)]=typeof v==='string'?str(v,60):'';
+      return out;
+    }
+    function normTree(list){
+      if(!Array.isArray(list))return freshTree();
+      const out=[],ids=new Set(),text=v=>clean(str(v,LIMIT.name));
+      for(const c of list.slice(0,LIMIT.cats)){
+        const id=str(c?.id,60),name=text(c?.name);if(!id||!name||ids.has(id))continue;ids.add(id);
+        const subs=[],seen=new Set();
+        for(const s of Array.isArray(c.subs)?c.subs.slice(0,LIMIT.subs):[]){const sid=str(s?.id,60),n=text(s?.name);if(sid&&n&&!seen.has(sid)){seen.add(sid);subs.push({id:sid,name:n});}}
+        out.push({id,name,need:NEEDS.includes(c.need)?c.need:'צורך',once:!!c.once,subs,gone:normGone(c.gone,seen)});
+      }
+      return out.length?out:freshTree();
+    }
+    function normRow(r,C){
       if(!r||typeof r!=='object'||!isDate(r.date)||!Number.isInteger(r.cents)||!r.id)return null;
-      const cat=TREE[r.cat]?r.cat:'',i=r.inst;
+      const c=C.get(r.cat),cat=c?.id||'',i=r.inst;
       return {id:str(r.id,200),date:r.date,name:str(r.name,160),cents:r.cents,orig:Number.isFinite(r.orig)?r.orig:null,origCur:str(r.origCur,6),voucher:str(r.voucher,40),
         inst:i&&Number.isInteger(i.n)&&Number.isInteger(i.of)&&i.n>0&&i.of>=i.n?{n:i.n,of:i.of}:null,
         credit:!!r.credit,standing:!!r.standing,abroad:!!r.abroad,online:!!r.online,discount:str(r.discount,20),chargedOn:isDate(r.chargedOn)?r.chargedOn:null,
         sec:['regular','immediate','pending'].includes(r.sec)?r.sec:'regular',card:str(r.card,12),share:[0,.5,1].includes(r.share)?r.share:1,
-        cat,sub:cat&&TREE[cat].subs.includes(r.sub)?r.sub:'',need:NEEDS.includes(r.need)?r.need:'',type:TYPES.includes(r.type)?r.type:'חדפ',
-        how:['excel','learned','mine','rule','old','none'].includes(r.how)?r.how:'none',ok:!!r.ok&&!!cat};
+        cat,sub:C.sub(c,r.sub)?.id||'',need:NEEDS.includes(r.need)?r.need:'',type:TYPES.includes(r.type)?r.type:'חדפ',
+        how:['excel','learned','word','mine','rule','old','none'].includes(r.how)?r.how:'none',ok:!!r.ok&&!!cat};
     }
     function normalize(raw){
-      const s={schema:1,settings:{...SETTINGS},months:{},shops:{},history:null};
+      const s={schema:1,settings:{...SETTINGS},tree:freshTree(),gone:{},months:{},shops:{},words:{},history:null};
       if(!raw||typeof raw!=='object')return s;
       for(const k of Object.keys(SETTINGS)){const v=raw.settings?.[k];if(Number.isFinite(v)&&v>=0&&v<=1e7)s.settings[k]=v;}
+      s.tree=normTree(raw.tree);s.gone=normGone(raw.gone,new Set(s.tree.map(c=>c.id)));
+      const C=catalog(s);
       for(const [k,m] of Object.entries(raw.months||{})){
         if(!isMonth(k)||!m||!Array.isArray(m.rows))continue;
         const rows=[],ids=new Set();
-        for(const r of m.rows){const n=normRow(r,k);if(n&&!ids.has(n.id)){ids.add(n.id);rows.push(n);}}
+        for(const r of m.rows){const n=normRow(r,C);if(n&&!ids.has(n.id)){ids.add(n.id);rows.push(n);}}
         const cards={};for(const [c,v] of Object.entries(m.cards||{}))if(v&&typeof v==='object')cards[str(c,12)]={issuer:str(v.issuer,40),final:v.final!==false,asOf:isDate(v.asOf)?v.asOf:'',chargeDate:isDate(v.chargeDate)?v.chargeDate:''};
         s.months[k]={cards,rows};
       }
-      for(const [k,v] of Object.entries(raw.shops||{})){const l=normLabel(v);if(l)s.shops[str(k,160)]={...l,firm:true};}
+      for(const [k,v] of Object.entries(raw.shops||{})){const l=normLabel(v,C);if(l)s.shops[str(k,160)]={...l,firm:true};}
+      for(const [k,v] of Object.entries(raw.words||{})){const l=normLabel(v,C),w=shop(str(k,80));if(l&&w.length>1)s.words[w]=l;}
       const h=raw.history;
       if(h&&typeof h==='object'){
         const exact={},shops={};
-        for(const [k,v] of Object.entries(h.exact||{})){const l=normLabel(v);if(l)exact[str(k,200)]=l;}
-        for(const [k,v] of Object.entries(h.shops||{})){const l=normLabel(v);if(l)shops[str(k,160)]={...l,firm:!!v.firm,d:isDate(v.d)?v.d:''};}
+        for(const [k,v] of Object.entries(h.exact||{})){const l=normLabel(v,C);if(l)exact[str(k,200)]=l;}
+        for(const [k,v] of Object.entries(h.shops||{})){const l=normLabel(v,C);if(l)shops[str(k,160)]={...l,firm:!!v.firm,d:isDate(v.d)?v.d:''};}
         s.history={exact,shops,rows:Number.isInteger(h.rows)?h.rows:0,sheets:Number.isInteger(h.sheets)?h.sheets:0};
       }
       return s;
     }
+    // Categories the user added: losing one while reading must be noticed like losing a charge.
+    const countCats=raw=>Array.isArray(raw?.tree)?raw.tree.filter(c=>String(c?.id||'').startsWith('c-')).length:0;
     const countRows=raw=>Object.values(raw?.months||{}).reduce((n,m)=>n+(Array.isArray(m?.rows)?m.rows.length:0),0);
     // For PortfolioStore: two tabs, three-way merge. Rows of a month merge by id, everything else by key.
     function merge(base,here,there,tools){
@@ -212,7 +350,15 @@
         months[k]={cards:tools.mergeMap(b?.cards||{},h.cards,t.cards),rows:tools.mergeList(b?.rows||[],h.rows,t.rows)};
       }
       const pick=(b,h,t)=>JSON.stringify(h)===JSON.stringify(b)?t:h;
-      return {schema:1,settings:tools.mergeMap(base.settings,here.settings,there.settings),months,shops:tools.mergeMap(base.shops,here.shops,there.shops),history:pick(base.history,here.history,there.history)};
+      const order=x=>x.tree.map(c=>c.id).join('|');
+      let tree=tools.mergeList(base.tree,here.tree,there.tree);
+      // The order is this tab's, unless only the other tab changed it.
+      if(order(here)===order(base)){const at=new Map(there.tree.map((c,i)=>[c.id,i]));tree=[...tree].sort((a,b)=>(at.get(a.id)??99)-(at.get(b.id)??99));}
+      if(!tree.length)tree=freshTree();
+      const gone=tools.mergeMap(base.gone,here.gone,there.gone);for(const c of tree)delete gone[c.id];
+      const out={schema:1,settings:tools.mergeMap(base.settings,here.settings,there.settings),tree,gone,months,shops:tools.mergeMap(base.shops,here.shops,there.shops),words:tools.mergeMap(base.words,here.words,there.words),history:pick(base.history,here.history,there.history)};
+      // One tab may have labelled with what the other one removed.
+      return mapLabels(out,catalog(out).fit);
     }
-    return {MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,oneTime,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,mine,summary,recurring,installments,gaps,normalize,normLabel,countRows,merge};
+    return {MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,installments,gaps,normalize,normLabel,countRows,countCats,merge};
   })();

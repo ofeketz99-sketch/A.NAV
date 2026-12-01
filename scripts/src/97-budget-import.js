@@ -56,33 +56,34 @@
     // ---------- the user's budget workbook: what each charge and shop was labelled ----------
     const F=B.FOOD,OLD={'כלב':'כלב','אוכל':F,'קניות':F,'סופר':F,'השלמות':F,'דלק':'רכב','רכב':'רכב','שירותים':'שירותים'};
     // Older sheets used another vocabulary. Returns null when the old label does not say enough.
-    function canon(cat,sub){
-      cat=clean(cat);sub=clean(sub);
-      if(B.TREE[cat])return sub==='הפלגה'&&cat!=='הפלגה'?{cat:'הפלגה',sub:''}:{cat,sub:B.TREE[cat].subs.includes(sub)?sub:''};
-      if(sub==='הפלגה')return {cat:'הפלגה',sub:''};
-      if(cat==='פינוק')return /אוכל בחוץ/.test(sub)?{cat:'אוכל בחוץ',sub:''}:/מותרות/.test(sub)?{cat:'קניות מותרות',sub:''}:null;
+    function canon(cat,sub,cats){
+      const C=cats||B.catalog(null);cat=clean(cat);sub=clean(sub);
+      const to=(id,s)=>{const c=C.get(id);return c?{cat:c.id,sub:C.sub(c,s)?.id||''}:null;};
+      const c=cat&&C.match(cat);
+      if(c)return sub==='הפלגה'&&c.id!=='הפלגה'&&C.get('הפלגה')?to('הפלגה',''):{cat:c.id,sub:C.matchSub(c,sub)?.id||''};
+      if(sub==='הפלגה')return to('הפלגה','');
+      if(cat==='פינוק')return /אוכל בחוץ/.test(sub)?to('אוכל בחוץ',''):/מותרות/.test(sub)?to('קניות מותרות',''):null;
       // A dog's own name may serve as the category; the sub-label then says what it is.
-      const c=OLD[cat]||(/כלב/.test(sub)?'כלב':'');if(!c)return null;
-      const s=cat==='דלק'||sub==='דלק'?'דלק':c==='כלב'?(/טיפול/.test(sub)?'טיפולים':'מוצרים לכלב'):c===F?(cat==='השלמות'?'השלמות':/לבית/.test(sub)?'קניות לבית':/עבודה/.test(sub)?'מוצרי עבודה':B.GROCERY):'';
-      return {cat:c,sub:B.TREE[c].subs.includes(s)?s:''};
+      const o=OLD[cat]||(/כלב/.test(sub)?'כלב':'');if(!o)return null;
+      return to(o,cat==='דלק'||sub==='דלק'?'דלק':o==='כלב'?(/טיפול/.test(sub)?'טיפולים':'מוצרים לכלב'):o===F?(cat==='השלמות'?'השלמות':/לבית/.test(sub)?'קניות לבית':/עבודה/.test(sub)?'מוצרי עבודה':B.GROCERY):'');
     }
-    function history(sheets){
-      const out={exact:{},shops:{},rows:0,sheets:0};
+    function history(sheets,state){
+      const C=B.catalog(state),out={exact:{},shops:{},rows:0,sheets:0};
       for(const sh of sheets){
         const hr=sh.rows.findIndex(r=>r.some(v=>clean(v)==='בית עסק')&&r.some(v=>clean(v)==='סכום בשקלים'));if(hr<0)continue;
         const H={};sh.rows[hr].forEach((v,i)=>{const t=clean(v);if(t&&H[t]===undefined)H[t]=i;});
         const at=(r,h)=>H[h]===undefined?'':clean(r[H[h]]),body=sh.rows.slice(hr+1).filter(r=>date(r[H['תאריך']])&&at(r,'בית עסק'));
         // A sheet that already uses the current tree outranks older vocabularies.
         const cats=body.map(r=>at(r,'קטגוריה')).filter(Boolean);
-        const firm=cats.length>0&&cats.filter(c=>B.TREE[c]).length>=cats.length*.9&&H['מותרות או צורך']!==undefined;
+        const firm=cats.length>0&&cats.filter(c=>C.match(c)).length>=cats.length*.9&&H['מותרות או צורך']!==undefined;
         let used=0;
         for(const r of body){
-          const d=date(r[H['תאריך']]),name=at(r,'בית עסק'),a=num(r[H['סכום בשקלים']]),c=canon(at(r,'קטגוריה'),at(r,'תת קטגוריה'));
+          const d=date(r[H['תאריך']]),name=at(r,'בית עסק'),a=num(r[H['סכום בשקלים']]),c=canon(at(r,'קטגוריה'),at(r,'תת קטגוריה'),C);
           if(a===null||!c)continue;
           const type=at(r,'שוטף\\חד"פ'),need=at(r,'מותרות או צורך'),k=B.shop(name);
-          const val={cat:c.cat,sub:c.sub,type:B.TYPES.includes(type)?type:'שוטף',need:B.NEEDS.includes(need)?need:B.TREE[c.cat].need};used++;
+          const val={cat:c.cat,sub:c.sub,type:B.TYPES.includes(type)?type:'שוטף',need:B.NEEDS.includes(need)?need:C.get(c.cat).need};used++;
           if(firm)out.exact[d+'|'+B.cents(a)+'|'+k]=val;
-          if(B.oneTime(c.cat)&&!/BIT/.test(k))continue;
+          if(C.once(c.cat)&&!/BIT/.test(k))continue;
           const old=out.shops[k];
           if(!old||(firm&&!old.firm)||(firm===old.firm&&d>=old.d))out.shops[k]={...val,d,firm};
         }
@@ -98,7 +99,7 @@
         try{
           const s=statement(f.sheets);
           if(s)statements.push({file:f.name,s,pending:false,skip:''});
-          else{const h=history(f.sheets);if(h)hist=h;else bad.push({file:f.name,message:'לא זוהה כפירוט עסקאות של ישראכרט או כאקסל "פיננסים"'});}
+          else{const h=history(f.sheets,state);if(h)hist=h;else bad.push({file:f.name,message:'לא זוהה כפירוט עסקאות של ישראכרט או כאקסל "פיננסים"'});}
         }catch(e){bad.push({file:f.name,message:e.message||'לא ניתן לקרוא'});}
       }
       const key=p=>p.s.period+'|'+p.s.card;

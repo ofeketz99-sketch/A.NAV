@@ -163,6 +163,79 @@ test('stored state: round trip, and bad records are dropped without breaking the
   const n=B.normalize(bad);assert.equal(month(n).length,10);assert.deepEqual(Object.keys(n.months),['2026-03']);assert.deepEqual(plain(n.shops),{});assert.equal(n.settings.high,4000);
 });
 
+test('the category list is stored, and old data without one keeps every label',async()=>{
+  const st=B.addStatement(empty(),await parse()).state,old=JSON.parse(JSON.stringify(st));delete old.tree;delete old.gone;delete old.words;
+  assert.deepEqual(plain(B.normalize(old)),plain(st));
+  assert.equal(st.tree.length,Object.keys(B.TREE).length);
+  const bad=JSON.parse(JSON.stringify(st));bad.tree.push({id:'',name:'x'},{id:'c-1',name:'  '},null,{id:st.tree[0].id,name:'כפול'});
+  assert.equal(B.normalize(bad).tree.length,st.tree.length);
+  assert.equal(B.normalize({tree:[]}).tree.length,st.tree.length,'never without categories');
+});
+test('a rename touches no charge and is understood by the rules and by sheets with either name',async()=>{
+  const before=B.addStatement(empty(),await parse()).state,st=B.editCat(before,B.FOOD,{name:'מכולת הבית'}).state,C=B.catalog(st);
+  assert.deepEqual(plain(st.months),plain(before.months));assert.equal(C.name(byName(month(st),'סופר לדוגמה').cat),'מכולת הבית');
+  assert.equal(byName(B.addStatement(st,await parse({month:'מאי 2026'})).state.months['2026-04'].rows,'סופר לדוגמה').cat,B.FOOD);
+  for(const n of [B.FOOD,'מכולת הבית'])assert.equal(I.canon(n,'השלמות',C).cat,B.FOOD);
+  const taken=B.addCat(B.editCat(st,'רכב',{name:'תחבורה'}).state,'רכב');assert.notEqual(taken.id,'רכב','the old name is free, as another category');
+  assert.equal(I.canon('רכב','',B.catalog(taken.state)).cat,taken.id);
+  assert.match(B.editCat(st,'רכב',{name:'מכולת הבית'}).error,/כבר קיים/);assert.match(B.addCat(st,'  ').error,/שם/);assert.match(B.addCat(st,'ללא קטגוריה').error,/שמור/);
+  const r=B.renameSub(st,'שירותים','מינויים','מנויים').state;assert.equal(B.catalog(r).subName('שירותים','מינויים'),'מנויים');
+});
+test('a removed category hands over its charges, shops and rules, or leaves them to be labelled',async()=>{
+  let st=B.addStatement(empty(),await parse()).state;
+  st=B.setLabel(st,byName(month(st),'קיוסק דמיון').id,{cat:B.FOOD}).state;
+  const n=month(st).filter(r=>r.cat===B.FOOD).length,total=B.summary(month(st),st.settings).total;
+  const to=B.removeCat(st,B.FOOD,'אוכל בחוץ');assert.equal(to.changed,n);
+  assert.equal(to.state.shops['קיוסק דמיון'].cat,'אוכל בחוץ');assert.equal(month(to.state).some(r=>r.cat===B.FOOD),false);
+  assert.equal(B.summary(month(to.state),st.settings).total,total);
+  assert.equal(byName(B.addStatement(to.state,await parse({month:'מאי 2026'})).state.months['2026-04'].rows,'סופר לדוגמה').cat,'אוכל בחוץ','the general rule follows');
+  const none=B.removeCat(st,B.FOOD,'').state,r=byName(month(none),'סופר לדוגמה');
+  assert.deepEqual([r.cat,r.ok,r.how],['',false,'none']);assert.equal(none.shops['קיוסק דמיון'],undefined);
+  assert.equal(byName(month(B.relabel(none)),'סופר לדוגמה').cat,'','a rule without a category is skipped');
+  assert.deepEqual(plain(B.normalize(JSON.parse(JSON.stringify(to.state)))),plain(to.state));
+  const back=B.addCat(none,B.FOOD);assert.equal(back.id,B.FOOD);assert.equal(byName(month(B.relabel(back.state)),'סופר לדוגמה').cat,B.FOOD);
+  let one=st;for(const c of one.tree.slice(1))one=B.removeCat(one,c.id,'').state;assert.match(B.removeCat(one,one.tree[0].id,'').error,/לפחות/);
+});
+test('what waits for a look: a trip and money between people, not a charge of zero',()=>{
+  const C=B.catalog(B.normalize(null)),s=cat=>({how:'rule',cat});
+  assert.deepEqual([[0,'קיזוז'],[500,'קיזוז'],[-500,'קיזוז'],[500,'טיול - לא מקוזז'],[500,'רכב']].map(([c,k])=>B.ready({cents:c},s(k),C)),[true,false,true,false,true]);
+});
+test('sub-categories: add, remove with and without a replacement',async()=>{
+  let st=B.addStatement(empty(),await parse()).state;
+  const a=B.addSub(st,'שירותים','בידור');st=a.state;assert.match(B.addSub(st,'שירותים','בידור').error,/קיים/);
+  const id=byName(month(st),'NETFLIX').id,moved=B.removeSub(st,'שירותים','מינויים',a.id);
+  assert.equal(moved.changed,month(st).filter(r=>r.sub==='מינויים').length);assert.equal(month(moved.state).find(r=>r.id===id).sub,a.id);
+  assert.equal(byName(B.addStatement(moved.state,await parse({month:'מאי 2026'})).state.months['2026-04'].rows,'NETFLIX').sub,a.id);
+  assert.equal(month(B.removeSub(st,'שירותים','מינויים','').state).find(r=>r.id===id).sub,'');
+});
+test('a new default need changes what had the old default, not what was set otherwise',async()=>{
+  let st=B.addStatement(empty(),await parse()).state;
+  const s=byName(month(st),'סופר לדוגמה');st=B.setLabel(st,s.id,{need:'מותרות'},true).state;
+  const o=month(st).filter(r=>r.cat===B.FOOD&&r.id!==s.id).length,r=B.editCat(st,B.FOOD,{need:'אחר'});
+  assert.equal(r.changed,o);assert.equal(month(r.state).find(x=>x.id===s.id).need,'מותרות');
+});
+test('words of the user come before the general rules and after the shop; a one-charge category is not learned',async()=>{
+  let st=B.addStatement(empty(),await parse()).state;
+  st=B.setWord(st,'לדוגמה',{cat:'רכב'}).state;
+  assert.deepEqual([byName(month(st),'סופר לדוגמה').cat,byName(month(st),'סופר לדוגמה').how,byName(month(st),'סופר לדוגמה').ok],['רכב','word',true]);
+  st=B.setWord(st,'סופר לדוגמה',{cat:'כלב'}).state;assert.equal(byName(month(st),'סופר לדוגמה').cat,'כלב','the longer word');
+  assert.ok(B.wordHits(st,'לדוגמה')>=1);
+  st=B.setLabel(st,byName(month(st),'סופר לדוגמה').id,{cat:'אלכוהול'}).state;
+  assert.equal(byName(B.addStatement(st,await parse({month:'מאי 2026'})).state.months['2026-04'].rows,'סופר לדוגמה').cat,'אלכוהול');
+  st=B.dropWord(st,'לדוגמה').state;assert.equal(byName(month(st),'ביטוח לדוגמה').cat,'שירותים');
+  assert.match(B.setWord(st,'א',{cat:'רכב'}).error,/אותיות/);assert.match(B.setWord(st,'מילה',{cat:''}).error,/קטגוריה/);
+  const c=B.addCat(st,'אירוע'),once=B.editCat(c.state,c.id,{once:true}).state;
+  assert.equal(B.setLabel(once,byName(month(once),'קיוסק דמיון').id,{cat:c.id}).spread,false);
+});
+test('editing a remembered shop changes the charges that follow it, not the ones labelled otherwise',async()=>{
+  let st=B.addStatement(empty(),await parse()).state;
+  const k=month(st).filter(r=>r.name==='קיוסק דמיון');st=B.setLabel(st,k[0].id,{cat:'אלכוהול'}).state;
+  st=B.setLabel(st,k[1].id,{cat:'ביגוד'},true).state;
+  const r=B.setShop(st,'קיוסק דמיון',{cat:'רכב',sub:'דלק'});
+  assert.equal(month(r.state).find(x=>x.id===k[0].id).cat,'רכב');assert.equal(month(r.state).find(x=>x.id===k[1].id).cat,'ביגוד');assert.equal(r.changed,1);
+  const v=plain(r.state.shops['קיוסק דמיון']);assert.deepEqual([v.cat,v.sub,v.need,v.firm],['רכב','דלק','צורך',true]);
+});
+
 function memory(){const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,key:i=>[...m.keys()][i]??null,get length(){return m.size;},setItem:(k,v)=>m.set(k,String(v)),map:m};}
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const open=storage=>{const s=S.create({storage,key:'anav.budget.v1',normalize:B.normalize,kind:{merge:(b,m,t)=>B.merge(b,m,t,S),valid:d=>[d.months,d.shops].every(v=>v===undefined||isObj(v)),count:B.countRows,missingIds:()=>false}});return {s,st:s.load().state};};
@@ -177,6 +250,16 @@ test('two tabs: labels and months from both are kept, and a deleted month stays 
   const c=open(m),d=open(m);c.s.save({...c.st,months:{'2026-04':c.st.months['2026-04']}});d.s.save({...d.st,settings:{...d.st.settings,high:5000}});
   const end=open(m).st;assert.deepEqual(Object.keys(end.months),['2026-04']);assert.equal(end.settings.high,5000);
 });
+test('two tabs: a category removed in one while the other one uses it, and lists edited in both',async()=>{
+  const m=memory(),first=open(m);first.s.save(B.addStatement(first.st,await parse()).state);
+  const a=open(m),b=open(m);
+  a.s.save(B.removeCat(a.st,'אלכוהול','אוכל בחוץ').state);
+  const added=B.addCat(b.st,'חדשה בטאב');
+  b.s.save(B.setLabel(added.state,byName(month(b.st),'סופר לדוגמה').id,{cat:'אלכוהול'}).state);
+  const now=open(m).st;
+  assert.equal(byName(month(now),'סופר לדוגמה').cat,'אוכל בחוץ');assert.equal(now.shops['סופר לדוגמה'].cat,'אוכל בחוץ');
+  assert.equal(now.tree.some(c=>c.id==='אלכוהול'),false);assert.equal(now.tree.some(c=>c.id===added.id),true);
+});
 test('damaged budget text is copied before anything is written',()=>{
   const m=memory();m.setItem('anav.budget.v1','{"months":[1]');
   const t=open(m);t.s.save(B.normalize(null));
@@ -190,5 +273,5 @@ test('the area is wired: markup, modules, styles, and no figures in the HTML',()
   assert.ok(js('97-excel-import')<js('97-budget-engine')&&js('97-budget-engine')<js('97-budget-import')&&js('97-budget-import')<js('98-area-shell')&&js('98-investments')<js('98-budget')&&js('98-budget')<js('99-startup'));
   assert.ok(css('99-investments')<css('99-budget')&&css('99-budget')<css('99-fit-and-tips'));
   const area=html.slice(html.indexOf('id="budgetApp"'),html.indexOf('class="mobile-summary"'));assert.doesNotMatch(area,/[₪$]\s?\d|\d\s?[₪$%]/);
-  const src=read('98-budget');assert.doesNotMatch(src,/mirvach\.finance/);assert.doesNotMatch(src,/setItem\(KEY,/,'the budget is saved only through the store');
+  const src=read('98-budget');assert.doesNotMatch(src,/\bconst cats=(?!\(\)=>)/,'cats() is the category list');assert.doesNotMatch(src,/mirvach\.finance/);assert.doesNotMatch(src,/setItem\(KEY,/,'the budget is saved only through the store');
 });

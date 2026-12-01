@@ -3884,7 +3884,29 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-bar b{font-weight:700}
 .bud-sum td{background:#f7f2eb}
 
-/* 4 · Import dialog. */
+/* 4 · The lists: categories, shops, words. */
+.bud-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bud-add input,.bud-add select{height:33px;padding:0 10px;border:1px solid #ddd2c4;border-radius:8px;background:#fff;font:inherit;font-size:13px;color:var(--inv-ink)}
+.bud-add input{flex:0 1 240px;min-width:0}
+.bud-kats{display:flex;flex-direction:column;gap:7px}
+.bud-kat{display:flex;flex-direction:column;gap:6px;padding:8px 11px;border:1px solid var(--inv-line);border-radius:11px;background:#fffdf9;flex:none}
+.bud-kat-head{display:grid;grid-template-columns:minmax(150px,230px) auto auto minmax(0,1fr) auto;gap:6px 16px;align-items:center;font-size:12.5px}
+.bud-kat input:not([type]),.bud-kat-need select{height:29px;border:1px solid transparent;border-radius:7px;background:transparent;font:inherit;color:var(--inv-ink)}
+.bud-kat input:not([type]):hover,.bud-kat input:not([type]):focus,.bud-kat-need select:hover,.bud-kat-need select:focus{border-color:#d3c5b4;background:#fff}
+.bud-kat input.bud-name:not([type]){width:100%;min-width:0;padding:0 8px;font-size:14px;font-weight:700}
+.bud-kat-need{color:var(--inv-muted)}
+.bud-kat-used{color:var(--inv-muted);font-size:11.5px}
+.bud-kat .bud-tools{white-space:nowrap}
+.bud-tools button:disabled{opacity:.3;cursor:default}
+.bud-kat-subs{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.bud-subchip{display:inline-flex;align-items:center;border-radius:8px;background:#f3ede4}
+.bud-subchip input,.bud-subadd input{padding:0 8px;font-size:12.5px;max-width:200px}
+.bud-kat .bud-subadd input{border:1px dashed #d3c5b4}
+.bud-subchip button{display:inline-grid;place-items:center;width:24px;height:27px;padding:0;border:0;border-radius:6px;background:transparent;color:#8a7d6e;cursor:pointer}
+.bud-subchip button:hover{color:var(--inv-neg)}
+.bud-subchip svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+/* 5 · Import dialog. */
 .bud-import{width:min(720px,100%);max-height:min(820px,calc(100dvh - 28px))}
 .bud-imp-body{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;scrollbar-width:thin!important}
 .bud-drop{display:flex;flex-direction:column;align-items:center;gap:7px;padding:20px 16px;border:1.5px dashed #c3ab9a;border-radius:13px;background:#fffaf4;text-align:center;font-size:12.5px;color:#6a5f53}
@@ -3914,7 +3936,12 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 }
 @media (max-width:540px){
   .budget-app .invest-tools{width:100%;flex-wrap:wrap}
-  .bud-month,.budget-app .inv-search,.bud-set input{font-size:16px}
+  .bud-month,.budget-app .inv-search,.bud-set input,.bud-add input,.bud-add select,.bud-kat input:not([type]),.bud-kat input.bud-name:not([type]){font-size:16px}
+  .bud-kat-head{grid-template-columns:minmax(0,1fr) auto}
+  .bud-kat-head .bud-name{grid-column:1}.bud-kat-head .bud-tools{grid-column:2;grid-row:1}
+  .bud-kat-used{grid-column:1/-1}
+  .bud-subchip button,.bud-kat .bud-tools button{width:34px;height:34px}
+  .bud-add input{flex:1 1 100%}
   /* Three areas need the whole header row; the footer already says where the data is kept. */
   .frame-state{display:none}
   .bud-table .bud-amt{min-width:0}
