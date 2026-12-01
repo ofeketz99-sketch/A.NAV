@@ -1,0 +1,13 @@
+{
+  "version": 67,
+  "date": "2026-12-01",
+  "branch": "dev",
+  "title": "Liquid glass switches",
+  "changes": [
+    "Every row of tabs is a glass track with one drop that flows to the selected item: areas, investments views, budget views, calculator tabs, the phone views, and the chips inside a view.",
+    "The drop stretches, thins and settles; in Chromium a lens bends the names it passes. Where motion is reduced it moves at once.",
+    "Tabs keep their ids, sizes, keys, dragging, renaming and colours; only the surfaces changed.",
+    "The glass is shown also when the system turns transparency off; the text never depends on what is behind it."
+  ],
+  "backup": "backups/2026-12-01T15-12-39Z-pre-liquid-067"
+}

@@ -1,0 +1,14 @@
+{
+  "version": 68,
+  "date": "2026-12-01",
+  "branch": "dev",
+  "title": "Home page, opened from the logo",
+  "changes": [
+    "The logo opens the home page. Every card leads to the screen it comes from.",
+    "Investments: return and profit for the month, the year or from the beginning, from the same source and calculation as the performance screen; value against deposits; what moved the portfolio; comparison with the S&P 500 (SPY) when its prices can be loaded.",
+    "Budget: this month against the average, up to the same day when the month is not over; forecast, what is left to the ceiling, the next charge, months in a row under the ceiling; change by category with one sentence; six months of needs and luxuries; instalments to come.",
+    "What needs attention: charges without a label, missing months, months downloaded before the charge was final, price rises, missing and old prices, and the budget file.",
+    "Months that are not whole do not enter the averages. What is not known is shown as a dash, never as zero."
+  ],
+  "backup": "backups/2026-12-01T15-20-24Z-pre-home-068"
+}

@@ -4567,6 +4567,251 @@
     return {open,date,num,statement,history,canon,plan};
   })();
 
+  // Keeps the budget in one file, in a folder the user chose once (for example in Google Drive on this computer). The file is the
+  // ordinary backup file. The browser copy stays as it was; the file is written after every change and read when the site opens.
+  // Nothing is written over a file that was not read first, and two versions are merged. No DOM.
+  const BudgetFile=(()=>{
+    const NAME='anav-budget.json',FORMAT='anav-budget-backup';
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    class FileError extends Error{constructor(reason){super(reason);this.reason=reason;}}
+    function parse(text){
+      let d=null;try{d=JSON.parse(text);}catch(_){throw new FileError('bad');}
+      if(!d||d.format!==FORMAT||!d.budget||typeof d.budget!=='object'||Array.isArray(d.budget))throw new FileError('bad');
+      if(d.version>1||d.budget.schema>1)throw new FileError('newer');
+      return d.budget;
+    }
+    const text=(budget,now)=>JSON.stringify({format:FORMAT,version:1,exportedAt:now.toISOString(),budget},null,1);
+    function folder(dir){
+      const guard=async f=>{try{return await f();}catch(e){throw e instanceof FileError?e:new FileError(e?.name==='NotAllowedError'||e?.name==='SecurityError'?'ask':e?.name==='NotFoundError'?'missing':'error');}};
+      return {handle:dir,name:dir.name,
+        async permission(ask){try{const o={mode:'readwrite'};let p=dir.queryPermission?await dir.queryPermission(o):'granted';if(p!=='granted'&&ask)p=await dir.requestPermission(o);return p==='granted';}catch(_){return false;}},
+        // Listing first tells a folder that is gone from a file that was not written yet.
+        list:()=>guard(async()=>{const out=[];for await(const n of dir.keys())out.push(n);return out;}),
+        read:name=>guard(async()=>(await (await dir.getFileHandle(name)).getFile()).text()),
+        write:(name,t)=>guard(async()=>{
+          const f=await dir.getFileHandle(name,{create:true}),w=await f.createWritable();
+          try{await w.write(t);await w.close();}catch(e){try{await w.abort();}catch(_){}throw e;}
+          if(await (await f.getFile()).text()!==t)throw new FileError('error');
+        })};
+    }
+    function database(){
+      let db=null;
+      const open=()=>db||(db=new Promise((ok,no)=>{const r=indexedDB.open('anav-budget-file',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>{db=null;no(r.error);};}));
+      const run=async(mode,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction('kv',mode),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error);});};
+      return {get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k))};
+    }
+    // B: normalize, merge(base, here, there), empty(), count. get() the budget on screen, use(state) replaces and stores it in the
+    // browser, status(s) is told of every change: off, ok, ask, missing, bad, newer, error.
+    function create({db,B,get,use,status=()=>{},exclusive=f=>f(),now=()=>new Date(),delay=1200}){
+      const clean=x=>B.normalize(JSON.parse(JSON.stringify(x)));
+      // base: what the file held the last time this browser saw it. null: not known, so nothing counts as deleted.
+      let dir=null,base=null,last=null,timer=null,busy=0,queue=Promise.resolve();
+      const st={state:'off',folder:'',savedAt:null,pending:false};
+      const tell=p=>{Object.assign(st,p);st.pending=busy>0||!!timer;status({...st});};
+      async function remember(b){base=b;await db.set('base',b);}
+      function join(theirs){
+        const mine=clean(get());
+        if(same(mine,theirs))return;
+        if(base===null){use(clean(B.merge(B.empty(),theirs,mine)));return;}   // first meeting: both are kept, the file decides
+        if(same(theirs,base))return;
+        use(same(mine,base)?theirs:clean(B.merge(base,mine,theirs)));
+      }
+      async function work(){
+        if(!await dir.permission(false))throw new FileError('ask');
+        if((await dir.list()).includes(NAME)){
+          const t=await dir.read(NAME);
+          if(t!==last){const theirs=B.normalize(parse(t));join(theirs);last=t;await remember(theirs);}
+        }else last=null;
+        const s=clean(get());
+        if(last===null||!same(s,base)){const t=text(s,now());await dir.write(NAME,t);last=t;await remember(s);}
+        tell({state:'ok',savedAt:now().toISOString()});
+      }
+      function sync(){
+        if(timer){clearTimeout(timer);timer=null;}
+        const run=()=>exclusive(async()=>{
+          if(!dir)return;
+          busy++;tell({});
+          try{await work();}catch(e){if(dir)tell({state:e instanceof FileError?e.reason:'error'});}
+          finally{busy--;tell({});}
+        });
+        const p=queue.then(run,run);queue=p.catch(()=>{});return p;
+      }
+      function save(){if(!dir)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;sync();},delay);tell({});}
+      // whole: the browser copy was read in full. When it was not, or it is empty, what is missing from it was not deleted.
+      async function start(whole=true){
+        const h=await db.get('folder');if(!h)return;
+        dir=h.list?h:folder(h);st.folder=dir.name;
+        const b=await db.get('base');base=b&&whole&&B.count(get())>0?B.normalize(b):null;
+        await sync();
+      }
+      async function choose(d){dir=d;base=null;last=null;st.folder=d.name;await db.set('folder',d.handle);await db.del('base');await sync();return st.state;}
+      async function allow(){if(dir&&await dir.permission(true))await sync();return st.state;}
+      // A damaged file is set aside under another name and written again.
+      async function rewrite(){
+        try{await dir.write('anav-budget-damaged-'+now().toISOString().replace(/[:.]/g,'-')+'.txt',await dir.read(NAME));const s=clean(get()),t=text(s,now());await dir.write(NAME,t);last=t;await remember(s);}
+        catch(e){tell({state:e.reason||'error'});return st.state;}
+        await sync();return st.state;
+      }
+      async function stop(){if(timer){clearTimeout(timer);timer=null;}await queue;dir=null;base=last=null;await db.del('folder');await db.del('base');tell({state:'off',folder:'',savedAt:null});}
+      return {start,choose,allow,save,sync,rewrite,stop,status:()=>({...st})};
+    }
+    return {NAME,FORMAT,FileError,parse,text,folder,database,create};
+  })();
+
+  // Home page figures. Pure, no DOM. Nothing is computed twice: investments come from PortfolioEngine, PeriodFilter and
+  // DailyPerformance, the budget from BudgetEngine; this file only picks, compares and lists. What is not known is null, never 0.
+  const HomeData=(()=>{
+    const dayBefore=d=>new Date(Date.parse(d+'T00:00:00Z')-864e5).toISOString().slice(0,10);
+    const chain=rows=>{let t=null;for(const r of rows)if(r.daily!==null)t=((t===null?1:1+t/100)*(1+r.daily/100)-1)*100;return t;};
+    const PERIODS={month:'החודש',year:'השנה',all:'מההתחלה'};
+    function period(key,today){
+      const k=key==='month'?'d'+today.slice(0,8)+'01:'+today:key==='year'?'y'+today.slice(0,4):'all';
+      return PeriodFilter.parse(k,today);
+    }
+
+    // ---------- investments ----------
+    // source: the same one the performance screen shows (broker records, or days computed from prices).
+    function invest({calc,daily,source,key,today}){
+      const p=period(key,today),out={source,period:p,value:null,asOf:'',deposits:null,twr:null,profit:null,from:'',series:[]};
+      if(source==='broker'){
+        const B=PeriodFilter.broker(calc.performance.rows,p),all=calc.performance.rows,last=all[all.length-1];
+        if(last)Object.assign(out,{value:last.value,asOf:last.date,deposits:last.netDeposits});
+        if(B.last)Object.assign(out,{twr:p.all?calc.performance.twr:B.twr,profit:B.profit,from:(B.base||B.rows[0]).date});
+        out.series=(B.base?[B.base,...B.rows]:B.rows).map(r=>({date:r.date,value:r.value,dep:r.netDeposits}));
+        return out;
+      }
+      // Deposits add up as long as every day's flow is known.
+      let dep=0,known=true;const rows=daily.rows.map(r=>{if(r.flow===null)known=false;else dep+=r.flow;return {...r,dep:known?dep:null};});
+      const full=rows.filter(r=>r.value!==null),last=full[full.length-1];
+      if(!last)return out;
+      Object.assign(out,{value:last.value,asOf:last.date,deposits:last.dep});
+      const inside=rows.filter(r=>PeriodFilter.has(p,r.date)),fullIn=inside.filter(r=>r.value!==null),base=p.all?null:full.filter(r=>r.date<p.from).pop()||null;
+      if(!fullIn.length)return out;
+      const end=fullIn[fullIn.length-1];
+      out.twr=chain(p.all?inside.slice(1):inside);out.from=(base||fullIn[0]).date;
+      out.profit=end.dep===null||(base&&base.dep===null)?null:end.value-end.dep-(base?base.value-base.dep:0);
+      out.series=(base?[base,...fullIn]:fullIn).map(r=>({date:r.date,value:r.value,dep:r.dep}));
+      return out;
+    }
+    // What each symbol added or took in the period: worth at the end − worth at the start − bought + sold, at today's dollar rate.
+    // before: the ledger as it stood the day before the period, or null for "from the beginning".
+    function movers({calc,before,state,key,today,E}){
+      const p=period(key,today),g={},unknown=new Set(),at=s=>g[s]=g[s]||{symbol:s,cur:E.instrumentOf(state,s).currency,v:0};
+      for(const h of calc.holdings)if(h.value===null)unknown.add(h.symbol);else at(h.symbol).v+=h.value;
+      for(const h of before?.holdings||[])if(h.value===null)unknown.add(h.symbol);else at(h.symbol).v-=h.value;
+      for(const t of state.transactions){
+        if((t.type!=='buy'&&t.type!=='sell')||!PeriodFilter.has(p,t.date)||t.date>today||calc.txInfo[t.id]?.ignored)continue;
+        const gross=E.cents(t.qty*t.price),fee=E.cents(t.fee||0);at(t.symbol).v+=t.type==='buy'?-(gross+fee):gross-fee;
+      }
+      const list=[];
+      for(const x of Object.values(g)){
+        if(unknown.has(x.symbol))continue;
+        if(x.cur==='USD'&&!Number.isFinite(calc.usdIls)){unknown.add(x.symbol);continue;}
+        const ils=Math.round(x.v*(x.cur==='USD'?calc.usdIls:1));if(ils)list.push({symbol:x.symbol,ils});
+      }
+      list.sort((a,b)=>b.ils-a.ils);
+      const up=list.filter(x=>x.ils>0),down=list.filter(x=>x.ils<0),n=Math.min(down.length,up.length>=3?2:5-up.length);
+      return {list:[...up.slice(0,5-n),...(n?down.slice(-n):[])],total:list.length,unknown:[...unknown]};
+    }
+    // Change of an index between two dates; in shekels when the dollar rate of both days is known.
+    function benchmark(bars,fx,from,to){
+      const at=(b,d)=>DailyPerformance.lastOnOrBefore(b||[],d,DailyPerformance.CARRY_DAYS+2),a=at(bars,from),b=at(bars,to);
+      if(!a||!b||!a[4]||a[0]===b[0])return null;
+      const fa=at(fx,from),fb=at(fx,to),r=b[4]/a[4];
+      return fa&&fb?{pct:(r*fb[4]/fa[4]-1)*100,cur:'ILS'}:{pct:(r-1)*100,cur:'USD'};
+    }
+
+    // ---------- budget ----------
+    const monthEnd=k=>new Date(Date.UTC(+k.slice(0,4),+k.slice(5),0)).toISOString().slice(0,10);
+    const asOf=m=>Object.values(m.cards).reduce((a,c)=>c.asOf&&(!a||c.asOf<a)?c.asOf:a,'');
+    // A month counts as whole when its file is final, or was taken after its last day.
+    const whole=(k,m)=>Object.values(m.cards).every(c=>c.final||(c.asOf&&c.asOf>=monthEnd(k)));
+    const back=(d,n)=>{const [y,m,day]=d.split('-').map(Number),last=new Date(Date.UTC(y,m-n,0)).getUTCDate();return new Date(Date.UTC(y,m-1-n,Math.min(day,last))).toISOString().slice(0,10);};
+    const diffMonths=(a,b)=>(+a.slice(0,4)-+b.slice(0,4))*12+(+a.slice(5)-+b.slice(5));
+    function budget(state,today){
+      const B=BudgetEngine,keys=Object.keys(state.months).sort();if(!keys.length)return null;
+      const key=keys[keys.length-1],M=state.months[key],set=state.settings,C=B.catalog(state),full=whole(key,M),cut=full?'':asOf(M);
+      const sum=rows=>{const t={total:0,cat:{}};for(const r of rows){if(r.share===0)continue;const v=B.mine(r);t.total+=v;t.cat[r.cat]=(t.cat[r.cat]||0)+v;}return t;};
+      const now=sum(M.rows),prior=keys.slice(0,-1).filter(k=>whole(k,state.months[k])).slice(-6);
+      // Against the same day of earlier months while this one is not whole.
+      const parts=prior.map(k=>sum(cut?state.months[k].rows.filter(r=>r.date<=back(cut,diffMonths(key,k))):state.months[k].rows)),wholes=prior.map(k=>sum(state.months[k].rows));
+      const avg=list=>list.length?list.reduce((a,x)=>a+x.total,0)/list.length:null;
+      const base=avg(parts),fullAvg=avg(wholes),n=prior.length;
+      const ids=new Set([...Object.keys(now.cat),...parts.flatMap(p=>Object.keys(p.cat))]),changes=[];
+      if(n)for(const id of ids){
+        const was=parts.reduce((a,p)=>a+(p.cat[id]||0),0)/n,v=Math.round((now.cat[id]||0)-was);
+        if(Math.abs(v)>=100)changes.push({id,name:id?C.name(id)||'ללא קטגוריה':'ללא קטגוריה',diff:v,pct:was>0?v/was*100:null,now:now.cat[id]||0,was:Math.round(was)});
+      }
+      changes.sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
+      const top=changes.slice(0,5).sort((a,b)=>a.diff-b.diff),s=B.summary(M.rows,set),high=set.high*100;
+      const months=keys.slice(-6).map(k=>{const x=B.summary(state.months[k].rows,set);return {key:k,total:x.total,need:x.need['צורך']||0,lux:x.need['מותרות']||0,other:x.total-(x.need['צורך']||0)-(x.need['מותרות']||0),whole:whole(k,state.months[k])};});
+      // Months in a row under the ceiling, up to the last whole one. A missing month ends the row.
+      let streak=0,prev=null;
+      for(const k of keys.filter(x=>whole(x,state.months[x])).reverse()){if((prev&&diffMonths(prev,k)!==1)||B.summary(state.months[k].rows,set).total>=high)break;streak++;prev=k;}
+      const left=high-now.total,inMonth=today.slice(0,7)===key,days=inMonth?Math.round((Date.parse(monthEnd(key))-Date.parse(today))/864e5)+1:0;
+      return {key,whole:full,asOf:cut,total:now.total,count:s.n,level:s.level,luxPct:s.total>0?(s.need['מותרות']||0)/s.total*100:null,base,n,
+        change:base>0?(now.total/base-1)*100:null,diff:base===null?null:Math.round(now.total-base),
+        forecast:!full&&n>=2&&base>0?Math.round(now.total*fullAvg/base):null,
+        changes:top,months,high,left,perDay:days&&left>0?left/days:null,days,streak,next:nextCharge(state,today),due:commitments(state,key,today)};
+    }
+    // The nearest charge to come that is written in a file: what the bank will take, so shares do not count here.
+    function nextCharge(state,today){
+      let best=null;
+      for(const m of Object.values(state.months))for(const [card,c] of Object.entries(m.cards))if(c.chargeDate&&c.chargeDate>=today){
+        const sum=m.rows.filter(r=>r.card===card&&r.sec==='regular').reduce((a,r)=>a+r.cents,0);
+        if(!best||c.chargeDate<best.date)best={date:c.chargeDate,sum,final:c.final};else if(c.chargeDate===best.date){best.sum+=sum;best.final=best.final&&c.final;}
+      }
+      return best;
+    }
+    // Instalments that are still to come, by month, from the latest month's file.
+    function commitments(state,key,today){
+      const B=BudgetEngine,out={},first=today.slice(0,7);let total=0;
+      for(const x of B.installments(state.months[key].rows)){
+        if(x.row.share===0)continue;const v=B.mine(x.row);
+        for(let i=1;i<=x.left;i++){const k=B.shift(key,i);if(k<first)continue;out[k]=(out[k]||0)+v;total+=v;}
+      }
+      const keys=Object.keys(out).sort();
+      return {total,months:keys.slice(0,6).map(k=>({key:k,sum:out[k]})),more:keys.length>6};
+    }
+    // One sentence about the change, from the figures only.
+    function sentence(b,money){
+      if(!b||b.diff===null||!b.n)return '';
+      const down=b.changes.filter(c=>c.diff<0),up=b.changes.filter(c=>c.diff>0).reverse(),names=l=>l.slice(0,2).map(c=>'"'+c.name+'"').join(' וב');
+      const when=b.whole?'מול חודש רגיל':'מול אותו יום בחודשים קודמים';
+      if(Math.abs(b.diff)<100)return 'כמעט כמו חודש רגיל.';
+      if(b.diff<0)return 'הוצאת '+money(-b.diff)+' פחות '+when+(down.length?', בעיקר ב'+names(down):'')+'.'+(up.length?' "'+up[0].name+'" עלה ב־'+money(up[0].diff)+'.':'');
+      return 'הוצאת '+money(b.diff)+' יותר '+when+(up.length?', בעיקר ב'+names(up):'')+'.'+(down.length?' ב"'+down[0].name+'" ירדת ב־'+money(-down[0].diff)+'.':'');
+    }
+
+    // ---------- what needs attention ----------
+    // items: {text, action, go}. go says which screen answers it; the screen itself does the rest.
+    function todo({budget:state,calc,mk,file,today,now}){
+      const B=BudgetEngine,out=[],keys=state?Object.keys(state.months).sort():[],nm=k=>B.monthName(k);
+      const add=(text,action,go,bad)=>out.push({text,action,go,bad:!!bad});
+      if(file&&['bad','error','missing','ask','newer'].includes(file.state))add({bad:'קובץ התקציב פגום',error:'קובץ התקציב לא נשמר',missing:'התיקייה של קובץ התקציב לא נמצאה',ask:'קובץ התקציב מחכה לאישור גישה',newer:'קובץ התקציב מגרסה חדשה יותר'}[file.state],'לתקציב',{area:'budget',view:'month'},true);
+      if(keys.length){
+        const wait=keys.map(k=>[k,state.months[k].rows.filter(r=>!r.ok).length]).filter(x=>x[1]),n=wait.reduce((a,x)=>a+x[1],0);
+        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review'});
+        const gap=B.gaps(state.months),last=keys[keys.length-1],cur=today.slice(0,7);
+        // The file of a month is out once its charge day passed, the 10th of the next month.
+        for(let k=B.shift(last,1);k<cur&&(B.shift(k,1)<cur||today.slice(8)>='10');k=B.shift(k,1))gap.push(k);
+        if(gap.length)add((gap.length===1?'חסר קובץ: ':'חסרים '+gap.length+' חודשים: ')+gap.slice(0,3).map(nm).join(', ')+(gap.length>3?'…':''),'ייבוא',{area:'budget',view:'month',act:'import'});
+        const soft=keys.filter(k=>Object.values(state.months[k].cards).some(c=>!c.final&&c.chargeDate&&c.chargeDate<today));
+        if(soft.length)add((soft.length===1?nm(soft[0])+' הורד לפני שהחיוב היה סופי':soft.length+' חודשים הורדו לפני שהחיוב היה סופי'),'ייבוא',{area:'budget',view:'month',act:'import'});
+        const rise=B.recurring(state.months,last,B.catalog(state)).filter(x=>x.change>0&&x.last.month===last&&x.change>=x.last.cents*.01);
+        if(rise.length)add(rise.length===1?'"'+rise[0].name+'" התייקר':rise.length+' חיובים קבועים התייקרו','לפרטים',{area:'budget',view:'fixed'});
+      }else add('עדיין לא יובא קובץ חיובים','ייבוא',{area:'budget',view:'month',act:'import'});
+      if(calc&&calc.holdings.length){
+        if(calc.missingPrices.length)add(calc.missingPrices.length===1?'חסר מחיר לנייר אחד':'חסר מחיר ל־'+calc.missingPrices.length+' ניירות','לתיק',{area:'invest',view:'holdings'});
+        const old=calc.holdings.filter(h=>h.price!==null&&MarketData.isStale(mk.quotes[h.symbol],MarketData.kindOf(h.symbol,h.market),now));
+        if(old.length)add(old.length===1?'מחיר ישן לנייר אחד':'מחירים ישנים ל־'+old.length+' ניירות','לתיק',{area:'invest',view:'holdings'});
+        if(calc.issues.length)add(calc.issues.length===1?'פעולה אחת בלוג דורשת בדיקה':calc.issues.length+' פעולות בלוג דורשות בדיקה','ללוג',{area:'invest',view:'log'});
+      }
+      return out;
+    }
+    return {PERIODS,period,invest,movers,benchmark,budget,nextCharge,commitments,sentence,todo,whole,monthEnd,back,dayBefore};
+  })();
+
   // Top-level areas (calculators / investments / budget) share one frame (logo, header, footer).
   // The calculator DOM stays mounted while hidden, so its ids, state and storage are untouched by switching.
   // Each area's accent comes from CSS (!important beats the inline per-tab accent), so applyTabAccent can keep running.
@@ -4577,24 +4822,27 @@
     // saved: the field of the stored state that holds the area's open view. attr/data: how its tabs name a view.
     const AREAS={
       invest:{root:q('investApp'),tabs:q('investTabs'),attr:'[data-invest-view]',data:'investView',saved:'view',color:'#2f6461',views:['log','holdings','performance','cash','analysis','boards']},
-      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#76495b',views:['month','fixed','months','labels']}
+      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#76495b',views:['month','fixed','months','labels']},
+      // Opened from the logo; it has no views of its own and nothing to remember.
+      home:{root:q('homeApp'),tabs:null,color:'#8a5a2b',views:[]}
     };
-    for(const k of Object.keys(AREAS))if(!AREAS[k].root||!AREAS[k].tabs)delete AREAS[k];
+    for(const k of Object.keys(AREAS))if(!AREAS[k].root||(!AREAS[k].tabs&&k!=='home'))delete AREAS[k];
     if(!AREAS.invest)return;
-    const areas=['calc',...Object.keys(AREAS)];
+    const areas=['calc',...Object.keys(AREAS)],homeBtn=AREAS.home?q('homeBtn'):null;
+    const tabbed=()=>Object.entries(AREAS).filter(([,a])=>a.tabs);
     let area='calc';
     const open={};
-    for(const [k,a] of Object.entries(AREAS))open[k]=a.views[0];
+    for(const [k,a] of tabbed())open[k]=a.views[0];
     try{
       const saved=JSON.parse(localStorage.getItem(AREA_KEY)||'null');
       if(saved&&typeof saved==='object'){
         if(areas.includes(saved.area))area=saved.area;
-        for(const [k,a] of Object.entries(AREAS))if(a.views.includes(saved[a.saved]))open[k]=saved[a.saved];
+        for(const [k,a] of tabbed())if(a.views.includes(saved[a.saved]))open[k]=saved[a.saved];
       }
     }catch(_){}
-    const persist=()=>{try{localStorage.setItem(AREA_KEY,JSON.stringify(Object.assign({area},...Object.entries(AREAS).map(([k,a])=>({[a.saved]:open[k]})))));}catch(_){}};
+    const persist=()=>{try{localStorage.setItem(AREA_KEY,JSON.stringify(Object.assign({area},...tabbed().map(([k,a])=>({[a.saved]:open[k]})))));}catch(_){}};
     const areaButtons=[...switcher.querySelectorAll('[data-area-target]')];
-    for(const a of Object.values(AREAS))a.buttons=[...a.tabs.querySelectorAll(a.attr)];
+    for(const [,a] of tabbed())a.buttons=[...a.tabs.querySelectorAll(a.attr)];
     function selectTabs(buttons,attr,value){
       buttons.forEach(b=>{const on=b.dataset[attr]===value;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
     }
@@ -4603,14 +4851,20 @@
       // Hidden calculator controls leave the keyboard order too.
       for(const id of ['contentLayout','screenViews'])q(id).inert=area!=='calc';
       selectTabs(areaButtons,'areaTarget',area);
+      if(homeBtn){
+        homeBtn.setAttribute('aria-current',area==='home'?'page':'false');
+        if(area==='home')areaButtons[0].tabIndex=0;   // the switch stays reachable when none of its areas is open
+      }
       for(const [k,a] of Object.entries(AREAS)){
         a.root.hidden=area!==k;
+        if(!a.tabs)continue;
         selectTabs(a.buttons,a.data,open[k]);
         a.root.querySelectorAll('.invest-view').forEach(panel=>{panel.hidden=panel.dataset.view!==open[k];});
       }
       // Views that draw charts measure themselves once visible.
       if(typeof CustomEvent==='function'){
         window.dispatchEvent(new CustomEvent('anav:invest-view',{detail:{area,view:open.invest}}));
+        if(AREAS.home)window.dispatchEvent(new CustomEvent('anav:home-view',{detail:{area}}));
         if(AREAS.budget)window.dispatchEvent(new CustomEvent('anav:budget-view',{detail:{area,view:open.budget}}));
       }
     }
@@ -4620,7 +4874,7 @@
     }
     function setArea(next){
       if(next===area||!areas.includes(next))return;
-      const from=switcher.querySelector('[data-area-target="'+area+'"]'),to=switcher.querySelector('[data-area-target="'+next+'"]');
+      const button=a=>a==='home'?homeBtn:switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
       const prevColor=AREAS[area]?AREAS[area].color:app.style.getPropertyValue('--ambient');
       area=next;render();persist();
@@ -4628,7 +4882,7 @@
       if(area==='calc'){
         // Charts rendered while hidden have no geometry; redo layout now that the calculators are visible again.
         applyViewportLayout();renderResults();enter(q('contentLayout'));
-      }else enter(AREAS[area].root.querySelector('.invest-stage'));
+      }else enter(AREAS[area].root.querySelector(area==='home'?'.home-stage':'.invest-stage'));
     }
     function setView(k,next){
       const a=AREAS[k];
@@ -4652,12 +4906,14 @@
     }
     switcher.addEventListener('click',e=>{const b=e.target.closest('[data-area-target]');if(b)setArea(b.dataset.areaTarget);});
     switcher.addEventListener('keydown',tabKeys(areaButtons,b=>setArea(b.dataset.areaTarget)));
-    for(const [k,a] of Object.entries(AREAS)){
+    if(homeBtn)homeBtn.addEventListener('click',()=>setArea('home'));
+    for(const [k,a] of tabbed()){
       a.tabs.addEventListener('click',e=>{const b=e.target.closest(a.attr);if(b)setView(k,b.dataset[a.data]);});
       a.tabs.addEventListener('keydown',tabKeys(a.buttons,b=>setView(k,b.dataset[a.data])));
     }
     // Another module opens a view of its own area (a month chosen in the months list).
     window.addEventListener('anav:open-view',e=>{const d=e.detail||{};if(AREAS[d.area])setView(d.area,d.view);});
+    window.addEventListener('anav:go',e=>{const d=e.detail||{};setArea(d.area);if(AREAS[d.area]?.tabs&&d.view)setView(d.area,d.view);});
     // Ctrl+Z belongs to the calculators; it must not undo hidden calculator edits while another area is open.
     window.addEventListener('keydown',e=>{
       if(area!=='calc'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')e.stopImmediatePropagation();
@@ -6120,6 +6376,7 @@
     }
 
     InvestAPI={get pf(){return pf;},get calc(){return calc;},get hist(){return hist;},get mk(){return mk;},E,
+      get perfSource(){return ui.perfSource||(calc.performance.rows.length>=2?'broker':'computed');},
       fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
       daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download};
     refresh();
@@ -6409,6 +6666,8 @@
 
   // Budget area: import the card statement, see the month as in the Excel, label charges. Every figure comes from BudgetEngine.
   // Storage: anav.budget.v1 through PortfolioStore (two tabs, damaged text), anav.budget.prev (before a restore), anav.budget.ui.v1.
+  // BudgetAPI: what the home page reads and opens.
+  let BudgetAPI=null;
   (function(){
     const root=q('budgetApp');
     if(!root||typeof BudgetEngine==='undefined')return;
@@ -6419,7 +6678,8 @@
       merge:(b,m,t)=>B.merge(b,m,t,PortfolioStore),
       valid:d=>[d.months,d.shops,d.words,d.gone].every(v=>v===undefined||isObj(v))&&(d.tree===undefined||Array.isArray(d.tree))&&Object.values(d.months||{}).every(m=>isObj(m)&&Array.isArray(m.rows)),
       count:d=>B.countRows(d)+B.countCats(d),missingIds:()=>false}});
-    let bg=store.load().state;
+    const loaded=store.load();
+    let bg=loaded.state;
     const ui={month:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'cats',labQ:'',del:null};
     try{const s=JSON.parse(localStorage.getItem(UI_KEY)||'null');if(isObj(s)){if(B.isMonth(s.month))ui.month=s.month;if(Array.isArray(s.sort)&&['date','name','amt','type','need','cat','sub'].includes(s.sort[0]))ui.sort=[s.sort[0],s.sort[1]>0?1:-1];}}catch(_){}
     const saveUi=()=>{try{localStorage.setItem(UI_KEY,JSON.stringify({month:ui.month,sort:ui.sort}));}catch(_){}};
@@ -6449,7 +6709,7 @@
     }
     function persist(){
       const r=store.save(bg);
-      if(r.ok){bg=r.state;return true;}
+      if(r.ok){bg=r.state;file?.save();return true;}
       setTimeout(()=>toast(r.reason==='blocked'?'לא נשמר: יש נתונים פגומים שאין מקום להעתיק. צריך להוריד אותם קודם.':'השמירה בדפדפן נכשלה. כדאי להוריד גיבוי.'),0);
       return false;
     }
@@ -6457,6 +6717,41 @@
     function commit(next,text,undo){
       const before=bg;bg=next;persist();render();
       if(text)toast(text,undo?'ביטול':'',undo?()=>{bg=before;persist();render();}:null);
+    }
+    // ---------- the file in the user's folder ----------
+    const canFile=typeof window.showDirectoryPicker==='function'&&typeof indexedDB!=='undefined';
+    const FILE={off:['שמירה לקובץ',''],ok:['נשמר בקובץ',''],ask:['חיבור לקובץ','הדפדפן מבקש לאשר שוב גישה לתיקייה'],missing:['הקובץ לא מחובר','התיקייה לא נמצאה. ייתכן ש־Google Drive לא פועל. השינויים נשמרים בדפדפן ויירשמו בקובץ אחר כך.'],
+      bad:['הקובץ פגום','הקובץ שבתיקייה לא נקרא, ולכן לא נכתב מעליו'],newer:['צריך לרענן','הקובץ נשמר בגרסה חדשה יותר של האתר'],error:['הקובץ לא נשמר','הכתיבה לקובץ נכשלה. השינויים נשמרים בדפדפן.']};
+    const file=canFile?BudgetFile.create({db:BudgetFile.database(),
+      B:{normalize:B.normalize,empty:()=>B.normalize(null),merge:(b,m,t)=>B.merge(b,m,t,PortfolioStore),count:B.countRows},
+      get:()=>bg,
+      // What came from the file. An open "undo" was made against what is no longer there.
+      use:s=>{bg=s;const r=store.save(bg);if(r.ok)bg=r.state;q('budToast').hidden=true;render();},
+      status:fileStatus,exclusive:f=>navigator.locks?navigator.locks.request('anav-budget-file',f):f()}):null;
+    let lastFile='off';
+    function fileStatus(s){
+      const b=q('budFileBtn');b.hidden=!file;
+      const on=s.state!=='off',warn=on&&s.state!=='ok';
+      b.textContent=on&&s.pending&&s.state==='ok'?'שומר…':FILE[s.state][0];b.classList.toggle('is-warn',warn);
+      b.title=on?(FILE[s.state][1]||s.folder+' / '+BudgetFile.NAME):'בוחרים תיקייה פעם אחת, וכל שינוי נשמר שם';
+      q('budFileOther').hidden=q('budFileStop').hidden=!on;
+      if(lastFile!==s.state){lastFile=s.state;for(const f of hooks)f();}
+    }
+    async function pickFolder(){
+      let h;try{h=await window.showDirectoryPicker({id:'anav-budget',mode:'readwrite'});}
+      catch(e){if(e?.name!=='AbortError')toast('הדפדפן לא אפשר לבחור את התיקייה הזו. כדאי לבחור תיקייה בתוך Drive.');return;}
+      const s=await file.choose(BudgetFile.folder(h));
+      toast(s==='ok'?'מעכשיו הכול נשמר בקובץ '+BudgetFile.NAME+' בתיקייה '+h.name:FILE[s][1]||FILE[s][0]);
+    }
+    async function fileClick(){
+      const s=file.status();
+      if(s.state==='off')return pickFolder();
+      if(s.state==='bad'){
+        if(confirm(FILE.bad[1]+'. אם Drive עדיין מסנכרן, כדאי לחכות.\n\nלשמור את הקובץ הפגום בצד ולכתוב קובץ חדש ממה שנמצא כאן?'))await file.rewrite();
+        else await file.sync();
+      }else if(s.state==='ask')await file.allow();else await file.sync();
+      const n=file.status();
+      toast(n.state==='ok'?'נשמר בתיקייה '+n.folder+', '+new Date(n.savedAt).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):FILE[n.state][1]);
     }
     const months=()=>Object.keys(bg.months).sort();
     const rows=()=>bg.months[ui.month]?.rows||[];
@@ -6473,7 +6768,9 @@
     }
 
     // ---------- drawing ----------
+    const hooks=[];
     function render(){
+      for(const f of hooks)f();
       const keys=months();
       if(!keys.includes(ui.month))ui.month=keys[keys.length-1]||'';
       const sel=q('budMonth');
@@ -6707,7 +7004,9 @@
         const n=sub?subName(cat,sub):catName(cat);change(sub?B.removeSub(bg,cat,sub,to):B.removeCat(bg,cat,to),'"'+n+'" נמחקה');return;
       }
       if(name==='word-del'){const w=el.closest('[data-word]').dataset.word;change(B.dropWord(bg,w),'המילה "'+w+'" נמחקה');return;}
-      if(name==='import')openImport();
+      if(name==='file-other')pickFolder();
+      else if(name==='file-stop'){file.stop().then(()=>toast('השמירה לקובץ הופסקה. הקובץ נשאר בתיקייה.'));}
+      else if(name==='import')openImport();
       else if(['ok','half','off'].includes(name))rowAct(el.closest('tr[data-id]').dataset.id,name);
       else if(name==='approve'){const ids=new Set(shown().filter(r=>!r.ok&&r.cat).map(r=>r.id));commit(mapRows(x=>ids.has(x.id)?{...x,ok:true}:x),'אושרו '+ids.size+' הצעות',true);}
       else if(name==='bulk-half')bulk({share:.5},'נרשם חצי');
@@ -6729,7 +7028,8 @@
     root.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;const d=b.dataset;
       if(b.id==='budMenuBtn'){const open=q('budMenu').hidden;q('budMenu').hidden=!open;b.setAttribute('aria-expanded',String(open));if(open)q('budMenu').querySelector('button').focus();return;}
-      if(b.id==='budImport')openImport();
+      if(b.id==='budFileBtn')fileClick();
+      else if(b.id==='budImport')openImport();
       else if(d.act){closeMenu();act(d.act,b);}
       else if(d.f){ui.filter=ui.filter===d.f&&d.f!=='all'?'all':d.f;render();}
       else if(d.cat!==undefined){ui.cat=ui.cat===d.cat?'':d.cat;render();}
@@ -6786,7 +7086,7 @@
     window.addEventListener('storage',e=>{
       if(e.key!==KEY&&e.key!==null)return;
       const next=store.sync(bg);if(!next)return;
-      bg=next;q('budToast').hidden=true;render(); // an open "undo" was made against what is no longer there
+      bg=next;q('budToast').hidden=true;file?.save();render(); // an open "undo" was made against what is no longer there
     });
 
     // ---------- import ----------
@@ -6863,7 +7163,172 @@
       }catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
     });
     ui.view=root.querySelector('.invest-view:not([hidden])')?.dataset.view||'month';
+    BudgetAPI={get state(){return bg;},file:()=>file?file.status():null,onChange:f=>hooks.push(f),
+      show:({month,filter,act})=>{
+        if(month&&bg.months[month]){ui.month=month;saveUi();}
+        Object.assign(ui,{filter:filter||'all',cat:'',q:''});ui.sel.clear();render();
+        if(act==='import')openImport();
+      }};
     render();
+    if(file){
+      fileStatus(file.status());
+      file.start(loaded.status==='ok'||loaded.status==='empty').catch(()=>{});
+      // Another computer may have written meanwhile.
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&['ok','missing','error'].includes(file.status().state))file.sync();});
+      window.addEventListener('beforeunload',e=>{const s=file.status();if(s.state==='ok'&&s.pending){e.preventDefault();e.returnValue='';}});
+    }else q('budFileBtn').hidden=true;
+  })();
+
+  // Home page, opened from the logo. Reads InvestAPI and BudgetAPI, draws HomeData, and sends the user to the screen that answers.
+  // anav.home.v1 holds the chosen period and the index prices only.
+  (function(){
+    const root=q('homeApp'),box=q('homeBody');
+    if(!root||!box||!InvestAPI||!BudgetAPI||typeof HomeData==='undefined')return;
+    const A=InvestAPI,F=A.fmt,H=HomeData,B=BudgetEngine,KEY='anav.home.v1';
+    const ui={period:'year',spy:null};
+    try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&H.PERIODS[s.period])ui.period=s.period;if(Array.isArray(s?.spy?.bars))ui.spy=s.spy;}catch(_){}
+    const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ui));}catch(_){}};
+    const esc=F.esc,NF=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+    const ltr=s=>'<span class="inv-num">'+s+'</span>',ils=c=>ltr((c<0?'−':'')+'₪'+NF.format(Math.abs(c)/100)),pct=v=>ltr(Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%');
+    const short=c=>{const v=Math.abs(c)/100;return (c<0?'−':'')+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v));};
+    const dm=d=>F.date(d),mon=k=>['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'][+k.slice(5)-1],signed=c=>ltr((c<0?'−':'+')+'₪'+NF.format(Math.abs(c)/100));
+    const UP='<i class="inv-tri is-up" aria-hidden="true"></i>',DOWN='<i class="inv-tri" aria-hidden="true"></i>';
+    const card=(cls,title,go,side,body)=>'<section class="home-card '+cls+'"><h3>'+(go?'<button type="button" class="home-go" data-go="'+go+'">'+title+'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg></button>':'<span>'+title+'</span>')+(side||'')+'</h3>'+body+'</section>';
+    const none=(text,go,label)=>'<div class="home-none"><p>'+text+'</p>'+(go?'<button type="button" class="invest-btn" data-go="'+go+'">'+label+'</button>':'')+'</div>';
+    const key=list=>'<span class="home-key">'+list.map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'</span>';
+    const C={value:'#2f6461',dep:'#b08a55',need:'#76495b',lux:'#c99aac',other:'#b9ab9a',pos:'#2e7a4f',neg:'#b24a3c'};
+
+    // ---------- data ----------
+    function collect(){
+      const today=A.E.todayIso(),pf=A.pf,calc=A.calc,has=pf.transactions.length>0||pf.snapshots.length>0,source=A.perfSource;
+      const inv=has?H.invest({calc,daily:source==='broker'?{rows:[]}:A.daily(),source,key:ui.period,today}):null;
+      const p=H.period(ui.period,today),before=has&&!p.all?A.asOf({current:false,to:H.dayBefore(p.from)}):null;
+      return {today,has,inv,calc,
+        mov:has?H.movers({calc,before,state:pf,key:ui.period,today,E:A.E}):null,
+        bud:H.budget(BudgetAPI.state,today),
+        todo:H.todo({budget:BudgetAPI.state,calc:has?calc:null,mk:A.mk,file:BudgetAPI.file(),today,now:Date.now()})};
+    }
+    let spyTried=false;
+    async function loadIndex(inv){
+      const bars=A.hist.SPY?.bars,today=A.E.todayIso();
+      if(spyTried||!inv||!inv.from||A.mk.stockProvider?.available===false)return;
+      const first=[...A.calc.performance.rows.map(r=>r.date),...A.pf.transactions.map(t=>t.date)].sort()[0]||inv.from,from=H.dayBefore(first);
+      if(MarketData.covers(ui.spy,from,today,today,Date.now())||(bars&&MarketData.covers(A.hist.SPY,from,today,today,Date.now())))return;
+      spyTried=true;
+      try{
+        const r=await MarketData.fetchHistory('SPY','US',from,today,{});
+        if(r.bars.length){ui.spy={bars:r.bars.map(b=>[b[0],0,0,0,b[4]]),from,to:today,fetchedAt:new Date().toISOString()};save();if(!root.hidden)draw();}
+      }catch(_){} // the comparison is simply not shown
+    }
+
+    // ---------- cards ----------
+    function investCard(d){
+      const i=d.inv,chips='<span class="inv-chips" role="group" aria-label="תקופת התשואה">'+Object.entries(H.PERIODS).map(([k,t])=>'<button type="button" class="inv-chip" data-period="'+k+'" aria-pressed="'+(ui.period===k)+'">'+t+'</button>').join('')+'</span>';
+      if(!i)return card('home-inv','תשואת ההשקעות','invest/log','',none('עדיין אין פעולות או רישומי שווי.','invest/log','להשקעות'));
+      const idx=i.twr===null||!i.from||i.from===i.asOf?null:H.benchmark(A.hist.SPY?.bars||ui.spy?.bars,A.hist.USDILS?.bars,i.from,i.asOf);
+      const body=i.twr===null
+        ?'<div class="home-big"><b>—</b></div><p class="home-mut">'+(i.value===null?'אין עדיין שווי לחישוב. רושמים שווי חשבון או טוענים מחירים במסך הביצועים.':ui.period==='all'?'צריך לפחות שני ערכים כדי לחשב תשואה.':'אין בתקופה הזו מספיק ערכים לחישוב.')+'</p>'
+        :'<div class="home-big"><b class="'+(i.twr<0?'is-neg':'')+'">'+ltr((i.twr<0?'−':'+')+Math.abs(i.twr).toFixed(1)+'%')+'</b>'+(i.profit===null?'':'<span class="home-pill'+(i.profit<0?' is-bad':'')+'">'+(i.profit<0?DOWN:UP)+ils(Math.abs(i.profit))+'</span>')+'</div>';
+      return card('home-inv','תשואת ההשקעות','invest/performance',chips,body+'<div class="home-row">'+(i.value===null?'':'<span>שווי <b>'+ils(i.value)+'</b></span>')+(i.deposits===null?'':'<span>הופקד <b>'+ils(i.deposits)+'</b></span>')+
+        (idx?'<span title="שינוי במחיר SPY בין אותם תאריכים, בלי דיבידנד'+(idx.cur==='ILS'?', בשקלים':', בדולרים')+'">S&amp;P 500'+(idx.cur==='ILS'?' בש״ח':' ב־$')+' <b>'+ltr((idx.pct<0?'−':'+')+Math.abs(idx.pct).toFixed(1)+'%')+'</b></span>':'')+'</div>'+
+        (i.asOf?'<p class="home-mut">'+(i.source==='broker'?'לפי רישומי הברוקר':'מחושב ממחירים')+', נכון ל־'+dm(i.asOf)+'</p>':''));
+    }
+    function budgetCard(d){
+      const b=d.bud;
+      if(!b)return card('home-bud','חיובים','budget/month','',none('עדיין לא יובא קובץ חיובים.','budget/month/import','ייבוא קובץ'));
+      const good=b.change!==null&&b.change<0,facts=[];
+      facts.push(b.left>=0?'<span>עד התקרה נשאר <b>'+ils(b.left)+'</b>'+(b.perDay?' · '+ils(b.perDay)+' ליום':'')+'</span>':'<span>מעל התקרה ב־<b>'+ils(-b.left)+'</b></span>');
+      if(b.next)facts.push('<span>החיוב הבא '+dm(b.next.date)+' <b>'+ils(b.next.sum)+'</b>'+(b.next.final?'':' (לא סופי)')+'</span>');
+      if(b.streak>1)facts.push('<span><b>'+b.streak+'</b> חודשים ברצף מתחת לתקרה</span>');
+      return card('home-bud','חיובים, '+esc(B.monthName(b.key)),'budget/month/'+b.key,b.whole?'':'<small>חלקי, נכון ל־'+dm(b.asOf)+'</small>',
+        '<div class="home-big"><b>'+ils(b.total)+'</b>'+(b.change===null?'':'<span class="home-pill'+(good?'':' is-bad')+'">'+(good?DOWN:UP)+pct(b.change)+(good?' פחות':' יותר')+' מהממוצע</span>')+'</div>'+
+        '<div class="home-row">'+(b.base===null?'<span>אין עדיין חודש מלא להשוואה</span>':'<span>'+(b.whole?'ממוצע':'ממוצע עד אותו יום')+' ('+(b.n===1?'חודש אחד':b.n+' חודשים')+') <b>'+ils(b.base)+'</b></span>')+(b.forecast?'<span title="הממוצע לחודש מלא, כפול היחס עד היום">צפי לסוף החודש <b>'+ils(b.forecast)+'</b></span>':'')+(b.luxPct===null?'':'<span>מותרות <b>'+pct(b.luxPct)+'</b></span>')+'</div>'+
+        '<div class="home-row home-facts">'+facts.join('')+'</div>');
+    }
+    function todoCard(d){
+      const l=d.todo;
+      return card('home-mix','דורש טיפול','',l.length?'<small>'+l.length+'</small>':'',l.length?'<ul class="home-todo">'+l.map((t,i)=>'<li'+(t.bad?' class="is-bad"':'')+'><span>'+esc(t.text)+'</span><button type="button" data-todo="'+i+'">'+t.action+'</button></li>').join('')+'</ul>':none('הכול מסודר.'));
+    }
+    function valueCard(d){
+      const s=d.inv?.series||[],dep=s.some(r=>r.dep!==null);
+      return card('home-inv home-wide','שווי התיק'+(dep?' מול מה שהופקד':''),'invest/performance',s.length>1?key([[C.value,'שווי'],...(dep?[[C.dep,'הופקד']]:[])]):'',s.length>1?'<div class="home-chart" data-chart="value"></div>':none(d.inv?'אין מספיק ערכים בתקופה "'+H.PERIODS[ui.period]+'".':'הגרף יופיע אחרי שיהיו שני ערכים של התיק.'));
+    }
+    function changesCard(d){
+      const b=d.bud;
+      if(!b||!b.n||!b.changes.length)return card('home-bud home-mid','מה השתנה בחיובים','budget/months','',none(b?'ההשוואה תופיע כשיהיה חודש מלא נוסף.':'אין עדיין חיובים.'));
+      const max=Math.max(...b.changes.map(c=>Math.abs(c.diff)));
+      return card('home-bud home-mid','מה השתנה בחיובים','budget/months','<small>'+(b.whole?'מול הממוצע':'מול אותו יום בממוצע')+' של '+(b.n===1?'חודש אחד':b.n+' חודשים')+'</small>','<div class="home-diff">'+b.changes.map(c=>'<div class="inv-tip-target"'+ChartTip.attr(ChartTip.card(esc(c.name),[['החודש',ils(c.now)],['ממוצע',ils(c.was)],['הפרש',signed(c.diff)]]))+'><span>'+esc(c.name)+'</span><i class="'+(c.diff<0?'dn':'up')+'" data-tip-mark><u style="width:'+(Math.abs(c.diff)/max*48).toFixed(1)+'%"></u></i><b class="'+(c.diff<0?'is-pos':'is-neg')+'">'+(c.diff<0?DOWN:UP)+ils(Math.abs(c.diff))+(c.pct===null?'':' <small>('+pct(c.pct)+')</small>')+'</b></div>').join('')+'</div><p class="home-say">'+H.sentence({...b,changes:b.changes.map(c=>({...c,name:esc(c.name)}))},ils)+'</p>');
+    }
+    const monthsCard=d=>card('home-bud home-mid','חודש אחר חודש','budget/months',d.bud?key([[C.need,'צורך'],[C.lux,'מותרות'],...(d.bud.months.some(m=>m.other>0)?[[C.other,'אחר']]:[])]):'',d.bud?'<div class="home-chart" data-chart="months"></div>':none('אין עדיין חיובים.'));
+    const dueCard=d=>card('home-bud home-small','תשלומים שכבר התחייבת','budget/fixed',d.bud?.due.total?'<small>'+ils(d.bud.due.total)+'</small>':'',d.bud?.due.months.length?'<div class="home-chart" data-chart="due"></div>':none(d.bud?'אין תשלומים פתוחים.':'אין עדיין חיובים.'));
+    function moversCard(d){
+      const m=d.mov;
+      if(!m||!m.list.length)return card('home-inv home-third','מה הזיז את התיק','invest/holdings','',none(m&&m.unknown.length?'חסרים מחירים לחישוב.':'אין עדיין תנועה בתקופה "'+H.PERIODS[ui.period]+'".'));
+      const max=Math.max(...m.list.map(x=>Math.abs(x.ils)));
+      return card('home-inv home-third','מה הזיז את התיק','invest/holdings','<small>'+H.PERIODS[ui.period]+', ברוטו</small>','<div class="home-mov">'+m.list.map(x=>'<b>'+F.sym(x.symbol)+'</b><i class="'+(x.ils<0?'is-neg':'')+'"><u style="width:'+Math.max(1.5,Math.abs(x.ils)/max*100).toFixed(1)+'%"></u></i><b class="'+(x.ils<0?'is-neg':'is-pos')+'">'+signed(x.ils)+'</b>').join('')+'</div>'+
+        (m.unknown.length?'<p class="home-mut">לא נכללו, כי חסר מחיר היום או בתחילת התקופה: <bdi dir="ltr">'+m.unknown.slice(0,4).map(esc).join(', ')+(m.unknown.length>4?'…':'')+'</bdi></p>':''));
+    }
+
+    // ---------- charts ----------
+    const size=el=>[Math.max(220,Math.round(el.clientWidth)),Math.max(120,Math.round(el.clientHeight))];
+    const svg=(w,h,label,inner)=>'<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+'">'+inner+'</svg>';
+    function drawValue(el,s){
+      const [W,HH]=size(el),L=8,R=46,T=10,Bt=22,vals=s.flatMap(r=>r.dep===null?[r.value]:[r.value,r.dep]),lo0=Math.min(...vals),hi0=Math.max(...vals),pad=(hi0-lo0||Math.abs(hi0)||1)*.07,lo=lo0-pad,hi=hi0+pad;
+      const t0=Date.parse(s[0].date),span=Date.parse(s[s.length-1].date)-t0||1,X=d=>L+(Date.parse(d)-t0)/span*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(HH-T-Bt);
+      const path=k=>{let on=false;return s.map(r=>{if(r[k]===null){on=false;return '';}const p=(on?'L':'M')+X(r.date).toFixed(1)+' '+Y(r[k]).toFixed(1);on=true;return p;}).join('');};
+      const ticks=[.12,.5,.88].map(f=>lo+(hi-lo)*f),last=s[s.length-1],step=Math.max(1,Math.ceil(s.length/90)),cols=s.filter((r,i)=>i%step===0||i===s.length-1);
+      const marks=[0,.5,1].map(f=>s[Math.round(f*(s.length-1))]);
+      el.innerHTML=svg(W,HH,'שווי התיק לאורך זמן',ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="home-grid"/><text x="'+(W-R+6)+'" y="'+(Y(v)+4).toFixed(1)+'">'+short(v)+'</text>').join('')+
+        '<path d="'+path('value')+'L'+X(last.date).toFixed(1)+' '+(HH-Bt)+'L'+X(s[0].date).toFixed(1)+' '+(HH-Bt)+'Z" fill="'+C.value+'" opacity=".09"/><path d="'+path('dep')+'" class="home-line" stroke="'+C.dep+'"/><path d="'+path('value')+'" class="home-line" stroke="'+C.value+'"/>'+
+        '<circle cx="'+X(last.date).toFixed(1)+'" cy="'+Y(last.value).toFixed(1)+'" r="4.5" fill="'+C.value+'" stroke="#fffdf9" stroke-width="2"/>'+
+        marks.map((r,i)=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(HH-5)+'" text-anchor="'+['start','middle','end'][i]+'">'+r.date.slice(8)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
+        cols.map((r,i)=>{const a=i?(X(cols[i-1].date)+X(r.date))/2:L,b=i<cols.length-1?(X(r.date)+X(cols[i+1].date))/2:W-R;return '<g class="inv-tip-target"'+ChartTip.attr(ChartTip.card(dm(r.date),[['שווי',ils(r.value)],r.dep===null?null:['הופקד',ils(r.dep)],r.dep===null?null:['רווח',signed(r.value-r.dep)]]))+'><rect x="'+a.toFixed(1)+'" y="0" width="'+Math.max(1,b-a).toFixed(1)+'" height="'+(HH-Bt)+'" fill="transparent"/><circle data-tip-mark class="home-dot" cx="'+X(r.date).toFixed(1)+'" cy="'+Y(r.value).toFixed(1)+'" r="4" fill="'+C.value+'"/></g>';}).join(''));
+    }
+    const roof=(x,y,w,h,r)=>{r=Math.min(r,h,w/2);return 'M'+x+' '+(y+h)+'V'+(y+r)+'q0 -'+r+' '+r+' -'+r+'h'+(w-2*r)+'q'+r+' 0 '+r+' '+r+'V'+(y+h)+'Z';};
+    function drawMonths(el,b){
+      const [W,HH]=size(el),T=20,Bt=20,base=HH-Bt,n=b.months.length,step=W/n,bw=Math.min(40,step*.5),max=Math.max(b.high,...b.months.map(m=>m.total))*1.08||1,y=v=>base-v/max*(base-T),roofY=y(b.high);
+      el.innerHTML=svg(W,HH,'חיובים לפי חודש',b.months.map((m,i)=>{
+        const x=step*i+(step-bw)/2,parts=[[C.need,m.need],[C.lux,m.lux],[C.other,m.other]].filter(p=>p[1]>0);let at=0;
+        const bars=parts.map(([c,v],k)=>{const top=y(at+v),h=Math.max(1,y(at)-top-(k?2:0));at+=v;return k===parts.length-1?'<path d="'+roof(x,top,bw,h,4)+'" fill="'+c+'"/>':'<rect x="'+x+'" y="'+top.toFixed(1)+'" width="'+bw+'" height="'+h.toFixed(1)+'" fill="'+c+'"/>';}).join('');
+        return '<g class="inv-tip-target home-hit" data-go="budget/month/'+m.key+'"'+ChartTip.attr(ChartTip.card(esc(B.monthName(m.key)),[['סה״כ',ils(m.total)],['צורך',ils(m.need)],['מותרות',ils(m.lux)],m.other?['אחר',ils(m.other)]:null],m.whole?'':'חודש חלקי'))+'><rect x="'+step*i+'" y="0" width="'+step+'" height="'+base+'" fill="transparent"/><g data-tip-mark'+(m.whole?'':' opacity=".55"')+'>'+bars+'</g><text x="'+(x+bw/2)+'" y="'+(y(Math.max(0,at))-6).toFixed(1)+'" text-anchor="middle" class="home-val">'+NF.format(m.total/100)+'</text><text x="'+(x+bw/2)+'" y="'+(HH-5)+'" text-anchor="middle">'+mon(m.key)+'</text></g>';}).join('')+
+        '<line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="#cfc2b2"/><line x1="0" x2="'+W+'" y1="'+roofY.toFixed(1)+'" y2="'+roofY.toFixed(1)+'" class="home-roof"/><text x="'+(W-2)+'" y="'+(roofY-5).toFixed(1)+'" text-anchor="end">'+'התקרה '+NF.format(b.high/100)+'</text>');
+    }
+    function drawDue(el,due){
+      const [W,HH]=size(el),T=20,Bt=20,base=HH-Bt,n=Math.max(4,due.months.length),step=W/n,bw=Math.min(34,step*.58),max=Math.max(...due.months.map(m=>m.sum))||1;
+      el.innerHTML=svg(W,HH,'תשלומים לפי חודש',due.months.map((m,i)=>{const x=step*i+(step-bw)/2,h=Math.max(1,m.sum/max*(base-T));return '<g class="inv-tip-target"'+ChartTip.attr(ChartTip.card(esc(B.monthName(m.key)),[['תשלומים',ils(m.sum)]]))+'><rect x="'+step*i+'" y="0" width="'+step+'" height="'+base+'" fill="transparent"/><path data-tip-mark d="'+roof(x,base-h,bw,h,4)+'" fill="'+C.need+'"/><text x="'+(x+bw/2)+'" y="'+(base-h-6).toFixed(1)+'" text-anchor="middle" class="home-val">'+NF.format(m.sum/100)+'</text><text x="'+(x+bw/2)+'" y="'+(HH-5)+'" text-anchor="middle">'+mon(m.key)+'</text></g>';}).join('')+'<line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="#cfc2b2"/>');
+    }
+
+    // ---------- drawing and going ----------
+    let data=null;
+    function draw(){
+      if(root.hidden)return;
+      data=collect();
+      const focus=document.activeElement?.dataset?.period,top=box.scrollTop;
+      box.innerHTML=investCard(data)+budgetCard(data)+todoCard(data)+valueCard(data)+changesCard(data)+monthsCard(data)+dueCard(data)+moversCard(data);
+      charts();box.scrollTop=top;
+      if(focus)box.querySelector('[data-period="'+focus+'"]')?.focus({preventScroll:true});
+      loadIndex(data.inv);
+    }
+    function charts(){
+      for(const el of box.querySelectorAll('[data-chart]')){
+        el.innerHTML='';
+        if(el.dataset.chart==='value')drawValue(el,data.inv.series);else if(el.dataset.chart==='months')drawMonths(el,data.bud);else drawDue(el,data.bud.due);
+      }
+    }
+    function go(g){
+      window.dispatchEvent(new CustomEvent('anav:go',{detail:{area:g.area,view:g.view}}));
+      if(g.area==='budget')BudgetAPI.show(g);
+    }
+    root.addEventListener('click',e=>{
+      const t=e.target.closest('[data-period],[data-todo],[data-go]');if(!t)return;const d=t.dataset;
+      if(d.period){ui.period=d.period;save();draw();}
+      else if(d.todo!==undefined)go(data.todo[+d.todo].go);
+      else{const [area,view,x]=d.go.split('/');go({area,view,month:B.isMonth(x)?x:'',act:x==='import'?x:''});}
+    });
+    window.addEventListener('anav:home-view',e=>{if(e.detail.area==='home')draw();});
+    A.onRefresh(()=>draw());BudgetAPI.onChange(()=>draw());
+    let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!root.hidden&&data)charts();},150);});
+    draw();
   })();
   // ── Formula explainers ────────────────────────────────────────────────
   // Every computed result has a "?" that opens a typeset formula in plain
@@ -7191,6 +7656,71 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!formulaPop.hidden){const a=formulaAnchor;closeFormula();a?.focus?.({preventScroll:true});}});
   window.addEventListener('resize',()=>{if(!formulaPop.hidden){fitFormula();placeFormulaPop();}});
   window.addEventListener('scroll',()=>{if(!formulaPop.hidden){if(formulaPinned)placeFormulaPop();else closeFormula();}},{capture:true,passive:true});
+
+  // Liquid glass switches. Every row of tabs gets one glass drop that flows to the selected item; the markup, the ids and the way
+  // a tab is chosen stay as they were. Where a list is redrawn (the chips inside a view), the drop starts from where it was.
+  (function(){
+    const NAVS=['areaSwitch','investTabs','budgetTabs','tabList','screenViews'].map(q).filter(Boolean);
+    if(!NAVS.length||typeof MutationObserver!=='function')return;
+    const ON='[aria-selected="true"],[aria-pressed="true"]',CHIPS='.inv-chips:not(.inv-chips-soft)';
+    // The bending of what is behind the drop, while it moves. Only Chromium draws an SVG filter there.
+    const lens=!!window.chrome&&CSS.supports?.('backdrop-filter','url(#lqLens)');
+    if(lens){
+      // Red bends sideways at the two ends only; green stays at the middle value, so nothing moves up or down.
+      const map="<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40' preserveAspectRatio='none'><defs><linearGradient id='x'><stop offset='0' stop-color='#008000'/><stop offset='.24' stop-color='#808000'/><stop offset='.76' stop-color='#808000'/><stop offset='1' stop-color='#ff8000'/></linearGradient></defs><rect width='100' height='40' fill='url(#x)'/></svg>";
+      document.body.insertAdjacentHTML('beforeend','<svg class="lq-defs" width="0" height="0" aria-hidden="true"><filter id="lqLens" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="data:image/svg+xml,'+encodeURIComponent(map)+'" preserveAspectRatio="none" x="0" y="0" width="1" height="1" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale=".12" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
+    }
+    const places=new Map();
+    // What names a list that is rebuilt on every change.
+    const keyOf=el=>el.id||[el.closest('.invest-app')?.id,el.closest('[data-view]')?.dataset.view,el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')].join('|');
+    function chosen(el){
+      const on=[...el.querySelectorAll(ON)].filter(x=>x.closest(el.id?'#'+el.id:'.inv-chips')===el);
+      return on.length===1?on[0].closest('.tab-slot')||on[0]:null;
+    }
+    const part=(el,cls)=>el.querySelector(':scope>.'+cls)||el.insertAdjacentElement(cls==='lq-drop'?'afterbegin':'beforeend',Object.assign(document.createElement('i'),{className:cls,ariaHidden:'true'}));
+    const px=r=>({left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
+    // The leading edge goes first, the trailing edge follows, the drop thins on the way and settles with a small swell.
+    function flow(a,b){
+      const dx=b.x-a.x,row=Math.abs(b.y-a.y)<4,ax=a.x+a.w,bx=b.x+b.w;
+      if(!row)return [px(a),{...px({x:(a.x+b.x)/2,y:(a.y+b.y)/2+b.h*.1,w:(a.w+b.w)/2*.8,h:b.h*.8}),offset:.45},px(b)];
+      const l=dx>0?a.x+dx*.34:a.x+dx*.9,r=dx>0?ax+(bx-ax)*.9:ax+(bx-ax)*.34;
+      return [{...px(a),easing:'cubic-bezier(.45,0,.4,1)'},{...px({x:l,y:b.y+b.h*.09,w:r-l,h:b.h*.82}),offset:.42,easing:'cubic-bezier(.3,.2,.3,1)'},{...px({x:b.x-(dx>0?0:3),y:b.y-b.h*.035,w:b.w+3,h:b.h*1.07}),offset:.76,easing:'ease-in-out'},px(b)];
+    }
+    function place(el,animate){
+      const item=chosen(el),key=keyOf(el);
+      if(!item){el.classList.remove('lq');el.querySelectorAll(':scope>.lq-drop,:scope>.lq-lens').forEach(x=>x.remove());return;}
+      if(!item.offsetWidth)return;
+      const fresh=!el.classList.contains('lq');
+      el.classList.add('lq');                                      // makes it the offset parent
+      // Layout places, not what is seen: a tab that is being moved is measured where it will end.
+      const to={x:item.offsetLeft,y:item.offsetTop,w:item.offsetWidth,h:item.offsetHeight},was=places.get(key);
+      const drop=part(el,'lq-drop');
+      if(!fresh&&was&&['x','y','w','h'].every(k=>Math.abs(was[k]-to[k])<.5)&&drop.style.width)return;
+      let from=was;
+      // Interrupted: continue from where the drop is now.
+      if(drop.getAnimations().length){const s=getComputedStyle(drop);from={x:parseFloat(s.left),y:parseFloat(s.top),w:parseFloat(s.width),h:parseFloat(s.height)};drop.getAnimations().forEach(a=>a.cancel());}
+      places.set(key,to);Object.assign(drop.style,px(to));
+      if(lens)Object.assign(part(el,'lq-lens').style,px(to));
+      if(!animate||!from||!motionAllowed()||(Math.abs(from.x-to.x)<1&&Math.abs(from.y-to.y)<1))return;
+      const o={duration:440+Math.min(260,Math.abs(to.x-from.x)*.6),easing:'linear'},k=flow(from,to);
+      drop.animate(k,o);
+      if(lens)part(el,'lq-lens').animate(k.map((f,n)=>({...f,opacity:n===0||n===k.length-1?0:1})),o);
+    }
+    let due=0,anim=true;
+    function refresh(){due=0;const a=anim;anim=true;for(const el of [...NAVS,...document.querySelectorAll(CHIPS)])place(el,a);}
+    function soon(a){if(!a)anim=false;if(!due)due=requestAnimationFrame(refresh);}
+    const mo=new MutationObserver(list=>{
+      // Its own drops are not a reason to look again.
+      if(list.some(m=>m.type!=='childList'||[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&!/^lq-/.test(n.className))))soon(true);
+    });
+    for(const el of NAVS)mo.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected']});
+    for(const id of ['investApp','budgetApp','homeApp'])if(q(id))mo.observe(q(id),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden']});
+    // A change of size moves the drop without a show.
+    if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>soon(false));for(const el of NAVS){ro.observe(el);for(const b of el.children)if(!/^lq-/.test(b.className))ro.observe(b);}}
+    window.addEventListener('resize',()=>soon(false));
+    document.fonts?.ready.then(()=>soon(false));
+    soon(false);
+  })();
   // Double click a slider, including its surrounding track, restores its factory default.
   controlList.addEventListener('dblclick',e=>{
     if(e.target.closest('.range-control')){const field=e.target.closest('.field');if(field){e.preventDefault();const id=field.dataset.field;changeValue(id,getResetPoint(active,id),'reset');}}

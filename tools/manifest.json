@@ -48,12 +48,16 @@
     "97-chart-data",
     "97-budget-engine",
     "97-budget-import",
+    "97-budget-file",
+    "97-home-data",
     "98-area-shell",
     "98-chart-tip",
     "98-investments",
     "98-dashboards",
     "98-budget",
+    "98-home",
     "98-formula-help",
+    "98-liquid-switch",
     "99-startup"
   ],
   "css": [
@@ -108,6 +112,8 @@
     "99-investments",
     "99-calc-mobile-fix",
     "99-budget",
-    "99-fit-and-tips"
+    "99-fit-and-tips",
+    "99-home",
+    "99-liquid-switch"
   ]
 }

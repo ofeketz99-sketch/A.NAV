@@ -4,6 +4,8 @@
 .inv-overlay.bud-overlay{--accent:#76495b;--accent-soft:#efdee5}
 .bud-month{height:31px;padding:0 10px;border:1px solid #d9d0c3;border-radius:8px;background:#fffaf4;color:#4f463c;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
 .bud-month[hidden]{display:none}
+.budget-app #budFileBtn.is-warn{border-color:#ecd3a3;background:var(--bud-warn-bg);color:var(--bud-warn)}
+.budget-app #budFileBtn[hidden],#budMenu [hidden]{display:none}
 .bud-month:focus-visible,.budget-app select:focus-visible,.budget-app button:focus-visible,.budget-app input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 /* 1 · Summary, in the order of the Excel. */
@@ -134,7 +136,9 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
   .bud-bar span small{display:block;margin:0}
 }
 @media (max-width:540px){
-  .budget-app .invest-tools{width:100%;flex-wrap:wrap}
+  .budget-app .invest-tools{width:100%;flex-wrap:wrap;gap:5px}
+  .budget-app .invest-tools .invest-btn{padding:0 5px}
+  .budget-app .invest-tools .bud-month{flex:1 1 0;min-width:118px;padding:0 2px}
   .bud-month,.budget-app .inv-search,.bud-set input,.bud-add input,.bud-add select,.bud-kat input:not([type]),.bud-kat input.bud-name:not([type]){font-size:16px}
   .bud-kat-head{grid-template-columns:minmax(0,1fr) auto}
   .bud-kat-head .bud-name{grid-column:1}.bud-kat-head .bud-tools{grid-column:2;grid-row:1}

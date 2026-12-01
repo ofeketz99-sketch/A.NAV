@@ -41,7 +41,7 @@ test('modules load inside the app closure in dependency order, before startup',(
  assert.ok(at('98-area-shell')>-1&&at('98-area-shell')<at('98-investments')&&at('98-investments')<at('99-startup'));
  const css=manifest.css,ci=n=>css.indexOf(n);
  assert.ok(ci('99-area-shell')>-1&&ci('99-area-shell')<ci('99-investments'),'investments styles load after the area shell');
- assert.ok(ci('99-investments')>=css.length-4,'investments styles come at the end of the cascade');
+ assert.ok(ci('99-investments')>=css.length-6,'investments styles come at the end of the cascade');
 });
 
 // Minimal fake DOM for running the module on its own.
@@ -141,4 +141,12 @@ test('the budget area: own colour and views, the other areas hidden, and older s
  assert.deepEqual(JSON.parse(s.store.get('anav.shell.v1')),{area:'budget',view:'cash',budgetView:'months'});
  let stopped=0;s.winListeners.keydown({ctrlKey:true,key:'z',stopImmediatePropagation:()=>stopped++});assert.equal(stopped,1);
  s.clickArea('calc');assert.equal(s.calls.motion[1][1],'#76495b');assert.equal(s.nodes.budgetApp.hidden,true);
+});
+
+test('liquid switches: they only follow the tabs, after every module and last in the cascade',()=>{
+ const js=manifest.javascript,css=manifest.css,src=fs.readFileSync(path.join(root,'scripts/src/98-liquid-switch.js'),'utf8'),st=fs.readFileSync(path.join(root,'styles/src/99-liquid-switch.css'),'utf8');
+ assert.ok(js.indexOf('98-liquid-switch')>js.indexOf('98-budget')&&js.indexOf('98-liquid-switch')<js.indexOf('99-startup'));
+ assert.equal(css[css.length-1],'99-liquid-switch');
+ for(const id of ['areaSwitch','investTabs','budgetTabs','tabList','screenViews']){assert.match(src,new RegExp("'"+id+"'"));assert.match(html,new RegExp('id="'+id+'"'));}
+ assert.doesNotMatch(src,/localStorage/);assert.ok(!src.includes("setAttribute('aria-selected'"));assert.ok(src.includes('motionAllowed()'));assert.match(st,/prefers-reduced-motion/);assert.match(st,/forced-colors/);
 });

@@ -3805,6 +3805,8 @@ html.splash-run .splash-word .splash-dot{
 .inv-overlay.bud-overlay{--accent:#76495b;--accent-soft:#efdee5}
 .bud-month{height:31px;padding:0 10px;border:1px solid #d9d0c3;border-radius:8px;background:#fffaf4;color:#4f463c;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
 .bud-month[hidden]{display:none}
+.budget-app #budFileBtn.is-warn{border-color:#ecd3a3;background:var(--bud-warn-bg);color:var(--bud-warn)}
+.budget-app #budFileBtn[hidden],#budMenu [hidden]{display:none}
 .bud-month:focus-visible,.budget-app select:focus-visible,.budget-app button:focus-visible,.budget-app input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 /* 1 · Summary, in the order of the Excel. */
@@ -3935,7 +3937,9 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
   .bud-bar span small{display:block;margin:0}
 }
 @media (max-width:540px){
-  .budget-app .invest-tools{width:100%;flex-wrap:wrap}
+  .budget-app .invest-tools{width:100%;flex-wrap:wrap;gap:5px}
+  .budget-app .invest-tools .invest-btn{padding:0 5px}
+  .budget-app .invest-tools .bud-month{flex:1 1 0;min-width:118px;padding:0 2px}
   .bud-month,.budget-app .inv-search,.bud-set input,.bud-add input,.bud-add select,.bud-kat input:not([type]),.bud-kat input.bud-name:not([type]){font-size:16px}
   .bud-kat-head{grid-template-columns:minmax(0,1fr) auto}
   .bud-kat-head .bud-name{grid-column:1}.bud-kat-head .bud-tools{grid-column:2;grid-row:1}
@@ -4132,3 +4136,146 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 @media (min-width:1051px) and (max-height:660px){.results .bar-row{min-height:0}.results .bar-amount,.results .bar-name{font-size:10px!important;line-height:1}.results .bar-track{height:7px}.results .composition,.results .transfer-actions{margin-top:0!important}}
 @media (max-width:640px){.palette-dialog .tool-content{overflow-y:auto!important}.inv-period .inv-chip{padding-inline:8px}}
 @media (min-width:1181px){.invest-head{grid-template-columns:max-content minmax(0,1fr)}.invest-head p{white-space:nowrap}}
+
+/* A.NAV 068 — home page, opened from the logo. */
+#financeApp.shell[data-area="home"]{--accent:#8a5a2b!important;--accent-soft:#f1e4d3!important;--ambient:#8a5a2b!important}
+#financeApp[data-area="home"]>.screen-views,#financeApp[data-area="home"]>.content-layout,#financeApp[data-area="home"]>.mobile-summary{display:none!important}
+
+/* The logo is the way home. */
+.frame-home{display:flex;align-items:center;gap:11px;flex:none;min-width:0;margin:-4px -6px;padding:4px 6px;border:0;border-radius:14px;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;transition:background-color .2s ease,transform .3s cubic-bezier(.2,.9,.3,1.3)}
+.frame-home:active{transform:scale(.97)}
+.frame-home:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.frame-home:hover{background:#fffdf966}}
+.frame-home[aria-current="page"]{background:linear-gradient(180deg,#ffffffc7,#fffaf270);box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #8a5a2b2b,0 0 0 .5px #8b6f5040,0 3px 10px #4a35201c}
+
+.home-stage{
+  --inv-pos:#24603e;--inv-neg:#9a3d30;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#70665a;
+  flex:1 1 auto;min-height:0;overflow:auto;display:grid;gap:10px;font-size:12.5px;color:var(--inv-ink);scrollbar-width:thin;
+  grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:max-content minmax(236px,1.12fr) minmax(206px,1fr);
+}
+.home-card{
+  --t:#8a5a2b;grid-column:span 4;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;box-sizing:border-box;padding:12px 15px;
+  border:1px solid #e1d9cd;border-radius:15px;box-shadow:0 3px 15px #5b4b3508;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--t) 7%,#fffdf9),#fffdf9 64%);
+}
+.home-inv{--t:#2f6461}.home-bud{--t:#76495b}
+.home-wide{grid-column:span 7}.home-mid{grid-column:span 5}.home-small{grid-column:span 3}.home-third{grid-column:span 4}
+.home-card h3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;min-height:24px;margin:0;font-size:13px;font-weight:750;color:color-mix(in srgb,var(--t) 84%,#181511)}
+.home-card h3 small{font-size:11.5px;font-weight:500;color:var(--inv-muted)}
+.home-card .inv-chips{--accent:var(--t)}
+.home-card .inv-chip{padding:4px 10px;font-size:11.5px}
+.home-go{display:inline-flex;align-items:center;gap:5px;margin:0 -5px;padding:2px 5px;border:0;border-radius:7px;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.home-go svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.65;transition:transform .2s ease}
+.home-go:hover svg{transform:translateX(-3px);opacity:1}
+.home-go:focus-visible,.home-todo button:focus-visible{outline:2px solid var(--t);outline-offset:1px}
+.home-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.home-big>b{font-size:29px;font-weight:800;line-height:1.12;letter-spacing:-.4px}
+.home-card .inv-num{color:inherit;font-weight:inherit}
+.home-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;background:#e3eee2;color:#24603e;font-size:12.5px;font-weight:700}
+.home-pill.is-bad{background:#fbe9e5;color:#9a3d30}
+.home-card .is-neg{color:var(--inv-neg)}.home-card .is-pos{color:var(--inv-pos)}
+.home-row{display:flex;flex-wrap:wrap;gap:3px 16px;color:var(--inv-muted)}
+.home-row b{font-weight:700;color:var(--inv-ink)}
+.home-facts{margin-top:auto;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--t) 14%,transparent)}
+.home-mut{margin:0;font-size:11.5px;color:var(--inv-muted)}
+.home-none{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;color:var(--inv-muted)}
+.home-none p{margin:0}
+.home-key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;font-weight:500;color:var(--inv-muted)}
+.home-key span{white-space:nowrap}
+.home-key i{display:inline-block;width:9px;height:9px;margin-inline-end:5px;border-radius:3px;vertical-align:-1px}
+
+.home-todo{display:grid;gap:4px;margin:0;padding:0;list-style:none;max-height:148px;overflow:auto;scrollbar-width:thin}
+.home-todo li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 9px;border-radius:9px;background:color-mix(in srgb,var(--t) 6%,#fffdf9)}
+.home-todo li.is-bad{background:#fbe9e5}
+.home-todo button{flex:none;padding:3px 6px;border:0;border-radius:7px;background:none;font:inherit;font-weight:700;color:#7a4b1e;cursor:pointer}
+.home-todo button:hover{background:#fffdf9}
+
+.home-chart{flex:1 1 0;min-height:120px;min-width:0;overflow:hidden}
+.home-chart svg{display:block;direction:ltr}
+.home-chart text{font-family:inherit;font-size:11px;fill:#70665a}
+.home-chart .home-val{font-weight:700;fill:#2b2621}
+.home-grid{stroke:#ece3d7}.home-line{fill:none;stroke-width:2;stroke-linejoin:round}
+.home-roof{stroke:#b24a3c;stroke-dasharray:4 4}
+.home-hit{cursor:pointer}
+.home-dot{opacity:0}.inv-tip-target:hover>.home-dot{opacity:1}
+
+.home-diff{flex:1;display:grid;align-content:space-evenly;gap:2px}
+.home-diff>div{display:grid;grid-template-columns:minmax(84px,118px) minmax(0,1fr) 122px;gap:10px;align-items:center}
+.home-diff span{overflow-wrap:anywhere}
+.home-diff>div>i{position:relative;direction:ltr;height:16px;background:linear-gradient(90deg,transparent calc(50% - .5px),#cfc2b2 0,#cfc2b2 calc(50% + .5px),transparent 0)}
+.home-diff u{position:absolute;inset-block:1px}
+.home-diff .up u{left:50%;border-radius:0 4px 4px 0;background:#b24a3c}
+.home-diff .dn u{right:50%;border-radius:4px 0 0 4px;background:#2e7a4f}
+.home-diff b{text-align:end;font-weight:700;white-space:nowrap}
+.home-diff b .inv-tri{margin-inline-end:5px}
+.home-diff b small{font-weight:500;color:var(--inv-muted)}
+.home-say{margin:0;padding:7px 11px;border-radius:10px;background:color-mix(in srgb,var(--t) 8%,#fffdf9);line-height:1.5}
+.home-mov{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;align-content:space-evenly}
+.home-mov i{height:10px}.home-mov u{display:block;height:100%;border-radius:4px 0 0 4px;background:#2e7a4f}.home-mov i.is-neg u{background:#b24a3c}
+.home-mov b:nth-child(3n){text-align:end}
+
+@media (max-width:1280px) and (min-width:1051px){.home-diff>div{grid-template-columns:minmax(70px,96px) minmax(0,1fr) 112px}.home-card{padding:11px 12px}}
+@media (max-width:1050px){
+  .home-stage{display:flex;flex-direction:column}
+  .home-card{flex:none}
+  .home-chart{flex:none;height:190px}
+  .home-todo{max-height:none}.home-todo button{min-height:34px;padding:3px 10px}
+  .home-diff,.home-mov{gap:9px}
+  .frame-home{gap:8px}
+}
+@media (max-width:540px){.frame-home{gap:6px;margin:-2px -3px;padding:2px 3px}.home-diff>div{grid-template-columns:84px minmax(0,1fr) 108px;gap:7px}}
+@media print{.frame-home{background:none!important;box-shadow:none!important}}
+
+/* A.NAV 067 — liquid glass switches: a glass track, and one drop that flows to the selected item (98-liquid-switch.js).
+   Sizes stay where they were set; this file changes surfaces only. The glass is shown also when the system turns transparency
+   off: the user asked for it, and the text never depends on what is behind. */
+.lq{position:relative;isolation:isolate}
+.lq-defs{position:absolute}
+
+/* Track. */
+.area-switch,.screen-views,.inv-chips:not(.inv-chips-soft),.invest-bar,.tabs-bar{
+  border-color:#fffdf9b3;
+  background:linear-gradient(180deg,#fffdf985,#f6efe652 55%,#fffaf46b);
+  -webkit-backdrop-filter:blur(14px) saturate(1.55);backdrop-filter:blur(14px) saturate(1.55);
+  box-shadow:inset 0 1px 1px #ffffffd9,inset 0 -1px 2px #4a352014,0 0 0 1px #8b6f5014,0 3px 12px #4a35201a;
+}
+.area-switch,.inv-chips:not(.inv-chips-soft){border-radius:17px}
+.screen-views,.invest-bar,.tabs-bar{border-radius:19px}
+#tabList.lq{overflow:clip!important;overflow-clip-margin:12px}
+
+/* The items carry no surface of their own; the drop does. */
+.lq button[role="tab"],.lq .tab,.lq .inv-chip{position:relative;z-index:1;border-radius:14px;transition:color .3s ease,transform .3s cubic-bezier(.2,.9,.3,1.3)}
+.lq .tab-slot{z-index:1}
+.lq button[role="tab"][aria-selected="true"],.lq .tab[aria-selected="true"],.lq .tab[aria-selected="true"]:hover,.lq .inv-chip[aria-pressed="true"]{
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+.lq button[role="tab"][aria-selected="true"],.lq .inv-chip[aria-pressed="true"]{color:color-mix(in srgb,var(--accent) 88%,#1b1612)}
+.lq .tab[aria-selected="true"]{color:var(--ta)}
+@media (hover:hover) and (pointer:fine){
+  .lq button[role="tab"]:not([aria-selected="true"]):hover,.lq .inv-chip:not([aria-pressed="true"]):hover{background:#ffffff5c;box-shadow:inset 0 1px 1px #ffffffb3;border-color:transparent}
+}
+.lq button[role="tab"]:active,.lq .inv-chip:active{transform:scale(.965)}
+
+/* The drop: clear in the middle, bright rim, a tint of the accent that gathers at the bottom. */
+.lq-drop,.lq-lens{position:absolute;display:block;pointer-events:none;border-radius:14px;box-sizing:border-box}
+.lq-drop{
+  z-index:0;
+  background:
+    radial-gradient(120% 90% at 22% -18%,#fff 0,#ffffffb8 34%,transparent 62%),
+    linear-gradient(180deg,#fffffff0,color-mix(in srgb,var(--accent) 5%,#ffffffc2) 58%,color-mix(in srgb,var(--accent) 15%,#ffffffd9));
+  box-shadow:
+    inset 0 1px 1px #fff,inset 1px 0 1px #ffffffd9,inset -1px 0 1px #ffffffd9,
+    inset 0 -1.5px 2px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 -7px 10px -7px color-mix(in srgb,var(--accent) 34%,transparent),
+    0 0 0 .5px color-mix(in srgb,var(--accent) 24%,#8b6f5033),0 2px 5px #35231724,0 6px 16px color-mix(in srgb,var(--accent) 20%,transparent);
+  transition:transform .3s cubic-bezier(.2,.9,.3,1.4);
+}
+/* A thin light along the lower rim, as in thick glass. */
+.lq-drop::after{content:"";position:absolute;inset:auto 16% 2px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:.9}
+.lq:has(button:active)>.lq-drop{transform:scale(1.025,.95)}
+/* The lens is seen only on the way, over the names it passes. */
+.lq-lens{z-index:2;opacity:0;-webkit-backdrop-filter:url(#lqLens);backdrop-filter:url(#lqLens);box-shadow:inset 0 1px 1px #ffffffe6,inset 0 -1px 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+
+@media (max-width:1050px){.lq button[role="tab"],.lq .tab,.lq-drop,.lq-lens{border-radius:11px}}
+@media (prefers-reduced-motion:reduce){.lq button,.lq-drop{transition:none!important}}
+@media (forced-colors:active){.lq-drop{border:2px solid Highlight}.lq-lens{display:none}}
+@media print{.lq-drop,.lq-lens{display:none!important}}

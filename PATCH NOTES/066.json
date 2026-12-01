@@ -1,0 +1,15 @@
+{
+  "version": 66,
+  "date": "2026-12-01",
+  "branch": "dev",
+  "title": "The budget is saved to a file in a folder the user chooses",
+  "changes": [
+    "שמירה לקובץ: the user chooses a folder once (for example in Google Drive on the computer), and the budget is kept there in one file, anav-budget.json. No password and no account.",
+    "The file is written after every change, read back and compared, and read again when the site opens or returns to the front. The browser copy stays as before.",
+    "Two computers: changes are merged against the last version both saw. An empty or damaged browser copy never empties the file, and a file that cannot be read is never written over.",
+    "While the folder is away the changes stay in the browser and are written later. The button says what the state is; the data menu changes the folder or stops.",
+    "The file is the ordinary backup file, so it can also be restored from the data menu. Browsers that cannot write to folders keep the manual backup.",
+    "_headers: a content security policy for the live site. Only the site's own scripts run, and it talks only to the addresses it needs."
+  ],
+  "backup": "backups/2026-12-01T14-55-20Z-pre-vault-066"
+}

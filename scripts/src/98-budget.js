@@ -1,6 +1,8 @@
 
   // Budget area: import the card statement, see the month as in the Excel, label charges. Every figure comes from BudgetEngine.
   // Storage: anav.budget.v1 through PortfolioStore (two tabs, damaged text), anav.budget.prev (before a restore), anav.budget.ui.v1.
+  // BudgetAPI: what the home page reads and opens.
+  let BudgetAPI=null;
   (function(){
     const root=q('budgetApp');
     if(!root||typeof BudgetEngine==='undefined')return;
@@ -11,7 +13,8 @@
       merge:(b,m,t)=>B.merge(b,m,t,PortfolioStore),
       valid:d=>[d.months,d.shops,d.words,d.gone].every(v=>v===undefined||isObj(v))&&(d.tree===undefined||Array.isArray(d.tree))&&Object.values(d.months||{}).every(m=>isObj(m)&&Array.isArray(m.rows)),
       count:d=>B.countRows(d)+B.countCats(d),missingIds:()=>false}});
-    let bg=store.load().state;
+    const loaded=store.load();
+    let bg=loaded.state;
     const ui={month:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'cats',labQ:'',del:null};
     try{const s=JSON.parse(localStorage.getItem(UI_KEY)||'null');if(isObj(s)){if(B.isMonth(s.month))ui.month=s.month;if(Array.isArray(s.sort)&&['date','name','amt','type','need','cat','sub'].includes(s.sort[0]))ui.sort=[s.sort[0],s.sort[1]>0?1:-1];}}catch(_){}
     const saveUi=()=>{try{localStorage.setItem(UI_KEY,JSON.stringify({month:ui.month,sort:ui.sort}));}catch(_){}};
@@ -41,7 +44,7 @@
     }
     function persist(){
       const r=store.save(bg);
-      if(r.ok){bg=r.state;return true;}
+      if(r.ok){bg=r.state;file?.save();return true;}
       setTimeout(()=>toast(r.reason==='blocked'?'לא נשמר: יש נתונים פגומים שאין מקום להעתיק. צריך להוריד אותם קודם.':'השמירה בדפדפן נכשלה. כדאי להוריד גיבוי.'),0);
       return false;
     }
@@ -49,6 +52,41 @@
     function commit(next,text,undo){
       const before=bg;bg=next;persist();render();
       if(text)toast(text,undo?'ביטול':'',undo?()=>{bg=before;persist();render();}:null);
+    }
+    // ---------- the file in the user's folder ----------
+    const canFile=typeof window.showDirectoryPicker==='function'&&typeof indexedDB!=='undefined';
+    const FILE={off:['שמירה לקובץ',''],ok:['נשמר בקובץ',''],ask:['חיבור לקובץ','הדפדפן מבקש לאשר שוב גישה לתיקייה'],missing:['הקובץ לא מחובר','התיקייה לא נמצאה. ייתכן ש־Google Drive לא פועל. השינויים נשמרים בדפדפן ויירשמו בקובץ אחר כך.'],
+      bad:['הקובץ פגום','הקובץ שבתיקייה לא נקרא, ולכן לא נכתב מעליו'],newer:['צריך לרענן','הקובץ נשמר בגרסה חדשה יותר של האתר'],error:['הקובץ לא נשמר','הכתיבה לקובץ נכשלה. השינויים נשמרים בדפדפן.']};
+    const file=canFile?BudgetFile.create({db:BudgetFile.database(),
+      B:{normalize:B.normalize,empty:()=>B.normalize(null),merge:(b,m,t)=>B.merge(b,m,t,PortfolioStore),count:B.countRows},
+      get:()=>bg,
+      // What came from the file. An open "undo" was made against what is no longer there.
+      use:s=>{bg=s;const r=store.save(bg);if(r.ok)bg=r.state;q('budToast').hidden=true;render();},
+      status:fileStatus,exclusive:f=>navigator.locks?navigator.locks.request('anav-budget-file',f):f()}):null;
+    let lastFile='off';
+    function fileStatus(s){
+      const b=q('budFileBtn');b.hidden=!file;
+      const on=s.state!=='off',warn=on&&s.state!=='ok';
+      b.textContent=on&&s.pending&&s.state==='ok'?'שומר…':FILE[s.state][0];b.classList.toggle('is-warn',warn);
+      b.title=on?(FILE[s.state][1]||s.folder+' / '+BudgetFile.NAME):'בוחרים תיקייה פעם אחת, וכל שינוי נשמר שם';
+      q('budFileOther').hidden=q('budFileStop').hidden=!on;
+      if(lastFile!==s.state){lastFile=s.state;for(const f of hooks)f();}
+    }
+    async function pickFolder(){
+      let h;try{h=await window.showDirectoryPicker({id:'anav-budget',mode:'readwrite'});}
+      catch(e){if(e?.name!=='AbortError')toast('הדפדפן לא אפשר לבחור את התיקייה הזו. כדאי לבחור תיקייה בתוך Drive.');return;}
+      const s=await file.choose(BudgetFile.folder(h));
+      toast(s==='ok'?'מעכשיו הכול נשמר בקובץ '+BudgetFile.NAME+' בתיקייה '+h.name:FILE[s][1]||FILE[s][0]);
+    }
+    async function fileClick(){
+      const s=file.status();
+      if(s.state==='off')return pickFolder();
+      if(s.state==='bad'){
+        if(confirm(FILE.bad[1]+'. אם Drive עדיין מסנכרן, כדאי לחכות.\n\nלשמור את הקובץ הפגום בצד ולכתוב קובץ חדש ממה שנמצא כאן?'))await file.rewrite();
+        else await file.sync();
+      }else if(s.state==='ask')await file.allow();else await file.sync();
+      const n=file.status();
+      toast(n.state==='ok'?'נשמר בתיקייה '+n.folder+', '+new Date(n.savedAt).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):FILE[n.state][1]);
     }
     const months=()=>Object.keys(bg.months).sort();
     const rows=()=>bg.months[ui.month]?.rows||[];
@@ -65,7 +103,9 @@
     }
 
     // ---------- drawing ----------
+    const hooks=[];
     function render(){
+      for(const f of hooks)f();
       const keys=months();
       if(!keys.includes(ui.month))ui.month=keys[keys.length-1]||'';
       const sel=q('budMonth');
@@ -299,7 +339,9 @@
         const n=sub?subName(cat,sub):catName(cat);change(sub?B.removeSub(bg,cat,sub,to):B.removeCat(bg,cat,to),'"'+n+'" נמחקה');return;
       }
       if(name==='word-del'){const w=el.closest('[data-word]').dataset.word;change(B.dropWord(bg,w),'המילה "'+w+'" נמחקה');return;}
-      if(name==='import')openImport();
+      if(name==='file-other')pickFolder();
+      else if(name==='file-stop'){file.stop().then(()=>toast('השמירה לקובץ הופסקה. הקובץ נשאר בתיקייה.'));}
+      else if(name==='import')openImport();
       else if(['ok','half','off'].includes(name))rowAct(el.closest('tr[data-id]').dataset.id,name);
       else if(name==='approve'){const ids=new Set(shown().filter(r=>!r.ok&&r.cat).map(r=>r.id));commit(mapRows(x=>ids.has(x.id)?{...x,ok:true}:x),'אושרו '+ids.size+' הצעות',true);}
       else if(name==='bulk-half')bulk({share:.5},'נרשם חצי');
@@ -321,7 +363,8 @@
     root.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;const d=b.dataset;
       if(b.id==='budMenuBtn'){const open=q('budMenu').hidden;q('budMenu').hidden=!open;b.setAttribute('aria-expanded',String(open));if(open)q('budMenu').querySelector('button').focus();return;}
-      if(b.id==='budImport')openImport();
+      if(b.id==='budFileBtn')fileClick();
+      else if(b.id==='budImport')openImport();
       else if(d.act){closeMenu();act(d.act,b);}
       else if(d.f){ui.filter=ui.filter===d.f&&d.f!=='all'?'all':d.f;render();}
       else if(d.cat!==undefined){ui.cat=ui.cat===d.cat?'':d.cat;render();}
@@ -378,7 +421,7 @@
     window.addEventListener('storage',e=>{
       if(e.key!==KEY&&e.key!==null)return;
       const next=store.sync(bg);if(!next)return;
-      bg=next;q('budToast').hidden=true;render(); // an open "undo" was made against what is no longer there
+      bg=next;q('budToast').hidden=true;file?.save();render(); // an open "undo" was made against what is no longer there
     });
 
     // ---------- import ----------
@@ -455,5 +498,18 @@
       }catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
     });
     ui.view=root.querySelector('.invest-view:not([hidden])')?.dataset.view||'month';
+    BudgetAPI={get state(){return bg;},file:()=>file?file.status():null,onChange:f=>hooks.push(f),
+      show:({month,filter,act})=>{
+        if(month&&bg.months[month]){ui.month=month;saveUi();}
+        Object.assign(ui,{filter:filter||'all',cat:'',q:''});ui.sel.clear();render();
+        if(act==='import')openImport();
+      }};
     render();
+    if(file){
+      fileStatus(file.status());
+      file.start(loaded.status==='ok'||loaded.status==='empty').catch(()=>{});
+      // Another computer may have written meanwhile.
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&['ok','missing','error'].includes(file.status().state))file.sync();});
+      window.addEventListener('beforeunload',e=>{const s=file.status();if(s.state==='ok'&&s.pending){e.preventDefault();e.returnValue='';}});
+    }else q('budFileBtn').hidden=true;
   })();
