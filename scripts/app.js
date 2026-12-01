@@ -211,7 +211,6 @@
     const tone=accentBank.find(x=>x.id===tabColors[active])||accentBank[0];
     app.style.setProperty('--accent',tone.dark);
     app.style.setProperty('--accent-soft',tone.soft);
-    app.style.setProperty('--ambient',tone.dark);
     document.querySelectorAll('.tab').forEach(b=>{
       const t=accentBank.find(x=>x.id===tabColors[b.dataset.tab]);
       if(t){b.style.setProperty('--tab-accent',t.dark);b.style.setProperty('--tab-accent-soft',t.soft);}
@@ -1781,14 +1780,14 @@
   // The new tab's colour enters from its own side and pushes the previous colour out the other way.
   function playNavMotion(dir,prevColor){
     app.style.setProperty('--nav-x',String(dir||0));
-    if(!dir||!motionAllowed())return;
-    if(prevColor)app.style.setProperty('--ambient-prev',prevColor);
+    if(!dir||!prevColor||!motionAllowed())return;
+    app.style.setProperty('--ambient-prev',prevColor);
     app.dataset.sweep=app.dataset.sweep==='a'?'b':'a';
   }
   // Tab change: with the View Transitions API the outgoing panels leave while the incoming ones arrive, so there is never an empty frame.
   let navTransition=null;
   function activate(tab){
-    const navDir=navDirection(active,tab),prevColor=app.style.getPropertyValue('--ambient');
+    const navDir=navDirection(active,tab),prevColor=''; // the sheets share one background, so nothing is swept out
     const apply=inPlace=>{active=tab;app.dataset.theme=tab;applyTabAccent();document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab?'true':'false'));if(goalIsActive()){if(!goalManuals[tab])goalManuals[tab]=Object.fromEntries(['initial','monthly','years','rate'].map(id=>[id,states[tab][id]]));goalSolver(tab);}playNavMotion(navDir,prevColor);renderControls();renderResults();renderNotes();if(inPlace&&motionAllowed()){for(const el of [q('controlsBody'),document.querySelector('.results')]){el.classList.remove('animate-in');void el.offsetWidth;el.classList.add('animate-in');}}saveState();};
     if(navTransition){try{navTransition.skipTransition();}catch(e){}navTransition=null;}
     if(navDir&&motionAllowed()&&typeof document.startViewTransition==='function'){
@@ -4820,9 +4819,11 @@
     if(!switcher)return;
     const AREA_KEY='anav.shell.v1';
     // saved: the field of the stored state that holds the area's open view. attr/data: how its tabs name a view.
+    // color: the background of the area (--ambient in 99-area-colors.css), swept out when leaving it.
+    const CALC_COLOR='#8e2350';
     const AREAS={
-      invest:{root:q('investApp'),tabs:q('investTabs'),attr:'[data-invest-view]',data:'investView',saved:'view',color:'#2f6461',views:['log','holdings','performance','cash','analysis','boards']},
-      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#76495b',views:['month','fixed','months','labels']},
+      invest:{root:q('investApp'),tabs:q('investTabs'),attr:'[data-invest-view]',data:'investView',saved:'view',color:'#3c7d52',views:['log','holdings','performance','cash','analysis','boards']},
+      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#3a64a0',views:['month','fixed','months','labels']},
       // Opened from the logo; it has no views of its own and nothing to remember.
       home:{root:q('homeApp'),tabs:null,color:'#8a5a2b',views:[]}
     };
@@ -4876,7 +4877,7 @@
       if(next===area||!areas.includes(next))return;
       const button=a=>a==='home'?homeBtn:switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
-      const prevColor=AREAS[area]?AREAS[area].color:app.style.getPropertyValue('--ambient');
+      const prevColor=AREAS[area]?AREAS[area].color:CALC_COLOR;
       area=next;render();persist();
       playNavMotion(dir,prevColor);
       if(area==='calc'){
@@ -7196,7 +7197,7 @@
     const card=(cls,title,go,side,body)=>'<section class="home-card '+cls+'"><h3>'+(go?'<button type="button" class="home-go" data-go="'+go+'">'+title+'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg></button>':'<span>'+title+'</span>')+(side||'')+'</h3>'+body+'</section>';
     const none=(text,go,label)=>'<div class="home-none"><p>'+text+'</p>'+(go?'<button type="button" class="invest-btn" data-go="'+go+'">'+label+'</button>':'')+'</div>';
     const key=list=>'<span class="home-key">'+list.map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'</span>';
-    const C={value:'#2f6461',dep:'#b08a55',need:'#76495b',lux:'#c99aac',other:'#b9ab9a',pos:'#2e7a4f',neg:'#b24a3c'};
+    const C={value:'#2f6461',dep:'#b08a55',need:'#2f568c',lux:'#9dbbe0',other:'#b9ab9a',pos:'#2e7a4f',neg:'#b24a3c'};
 
     // ---------- data ----------
     function collect(){

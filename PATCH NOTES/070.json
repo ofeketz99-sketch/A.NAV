@@ -1,0 +1,13 @@
+{
+  "version": 70,
+  "date": "2026-12-01",
+  "branch": "dev",
+  "title": "A background for each area, and more accent",
+  "changes": [
+    "Backgrounds: calculators crimson, investments greenish, budget bluish. The home page keeps its sand colour.",
+    "Calculators: the background no longer follows the sheet. Every other surface does: tab bar, panels, figures, chart and notes.",
+    "Investments and budget: more of the area's accent on figures, tables, buttons, cards, titles and switches. The budget accent is blue instead of plum, also on the home page.",
+    "Text that lies on a background or a tint is darker; every one that was measured has a contrast of at least 4.5."
+  ],
+  "backup": "backups/2026-12-01T15-59-53Z-pre-colours-070"
+}

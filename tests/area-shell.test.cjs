@@ -41,7 +41,7 @@ test('modules load inside the app closure in dependency order, before startup',(
  assert.ok(at('98-area-shell')>-1&&at('98-area-shell')<at('98-investments')&&at('98-investments')<at('99-startup'));
  const css=manifest.css,ci=n=>css.indexOf(n);
  assert.ok(ci('99-area-shell')>-1&&ci('99-area-shell')<ci('99-investments'),'investments styles load after the area shell');
- assert.ok(ci('99-investments')>=css.length-6,'investments styles come at the end of the cascade');
+ assert.ok(ci('99-investments')>=css.length-7,'investments styles come at the end of the cascade');
 });
 
 // Minimal fake DOM for running the module on its own.
@@ -95,12 +95,12 @@ test('switching areas hides the calculators, persists, and redraws them on retur
  assert.equal(s.nodes.investApp.hidden,false);
  assert.equal(s.nodes.contentLayout.inert,true);
  assert.deepEqual(JSON.parse(s.store.get('anav.shell.v1')),{area:'invest',view:'log',budgetView:'month'});
- assert.deepEqual(s.calls.motion[0],[-1,'#3f4f8f']);
+ assert.deepEqual(s.calls.motion[0],[-1,'#8e2350']);
  s.clickArea('calc');
  assert.equal(s.nodes.contentLayout.inert,false);
  assert.equal(s.calls.layout,1);
  assert.equal(s.calls.render,1);
- assert.equal(s.calls.motion[1][1],'#2f6461','leaving investments sweeps out the investments colour');
+ assert.equal(s.calls.motion[1][1],'#3c7d52','leaving investments sweeps out the investments colour');
 });
 
 test('only the chosen investments view is visible, and it is restored after reload',()=>{
@@ -135,12 +135,12 @@ test('the budget area: own colour and views, the other areas hidden, and older s
  assert.equal(s.app.dataset.area,'invest','state saved before the budget area existed');
  s.clickArea('budget');
  assert.equal(s.app.dataset.area,'budget');assert.equal(s.nodes.budgetApp.hidden,false);assert.equal(s.nodes.investApp.hidden,true);assert.equal(s.nodes.contentLayout.inert,true);
- assert.equal(s.calls.motion[0][1],'#2f6461');
+ assert.equal(s.calls.motion[0][1],'#3c7d52');
  s.clickBudget('months');
  assert.deepEqual(s.budPanels.map(p=>p.hidden),[true,true,false,true]);
  assert.deepEqual(JSON.parse(s.store.get('anav.shell.v1')),{area:'budget',view:'cash',budgetView:'months'});
  let stopped=0;s.winListeners.keydown({ctrlKey:true,key:'z',stopImmediatePropagation:()=>stopped++});assert.equal(stopped,1);
- s.clickArea('calc');assert.equal(s.calls.motion[1][1],'#76495b');assert.equal(s.nodes.budgetApp.hidden,true);
+ s.clickArea('calc');assert.equal(s.calls.motion[1][1],'#3a64a0');assert.equal(s.nodes.budgetApp.hidden,true);
 });
 
 test('liquid switches: they only follow the tabs, after every module and last in the cascade',()=>{
@@ -149,4 +149,10 @@ test('liquid switches: they only follow the tabs, after every module and last in
  assert.equal(css[css.length-1],'99-liquid-switch');
  for(const id of ['areaSwitch','investTabs','budgetTabs','tabList','screenViews']){assert.match(src,new RegExp("'"+id+"'"));assert.match(html,new RegExp('id="'+id+'"'));}
  assert.doesNotMatch(src,/localStorage/);assert.ok(!src.includes("setAttribute('aria-selected'"));assert.ok(src.includes('motionAllowed()'));assert.match(st,/prefers-reduced-motion/);assert.match(st,/forced-colors/);
+});
+
+test('one background per area: the same colours in the styles and in the sweep, and the sheets set only the accent',()=>{
+ const st=fs.readFileSync(path.join(root,'styles/src/99-area-colors.css'),'utf8'),pal=fs.readFileSync(path.join(root,'scripts/src/12-color-palette.js'),'utf8');
+ for(const c of ['#8e2350','#3c7d52','#3a64a0','#8a5a2b']){assert.ok(st.includes('--ambient:'+c+'!important'),c);assert.ok(source.includes(c),c);}
+ assert.ok(!pal.includes("'--ambient'"));assert.ok(pal.includes("setProperty('--accent',tone.dark)"));
 });

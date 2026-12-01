@@ -25,14 +25,14 @@
   // The new tab's colour enters from its own side and pushes the previous colour out the other way.
   function playNavMotion(dir,prevColor){
     app.style.setProperty('--nav-x',String(dir||0));
-    if(!dir||!motionAllowed())return;
-    if(prevColor)app.style.setProperty('--ambient-prev',prevColor);
+    if(!dir||!prevColor||!motionAllowed())return;
+    app.style.setProperty('--ambient-prev',prevColor);
     app.dataset.sweep=app.dataset.sweep==='a'?'b':'a';
   }
   // Tab change: with the View Transitions API the outgoing panels leave while the incoming ones arrive, so there is never an empty frame.
   let navTransition=null;
   function activate(tab){
-    const navDir=navDirection(active,tab),prevColor=app.style.getPropertyValue('--ambient');
+    const navDir=navDirection(active,tab),prevColor=''; // the sheets share one background, so nothing is swept out
     const apply=inPlace=>{active=tab;app.dataset.theme=tab;applyTabAccent();document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab?'true':'false'));if(goalIsActive()){if(!goalManuals[tab])goalManuals[tab]=Object.fromEntries(['initial','monthly','years','rate'].map(id=>[id,states[tab][id]]));goalSolver(tab);}playNavMotion(navDir,prevColor);renderControls();renderResults();renderNotes();if(inPlace&&motionAllowed()){for(const el of [q('controlsBody'),document.querySelector('.results')]){el.classList.remove('animate-in');void el.offsetWidth;el.classList.add('animate-in');}}saveState();};
     if(navTransition){try{navTransition.skipTransition();}catch(e){}navTransition=null;}
     if(navDir&&motionAllowed()&&typeof document.startViewTransition==='function'){

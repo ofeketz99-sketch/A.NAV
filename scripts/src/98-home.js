@@ -16,7 +16,7 @@
     const card=(cls,title,go,side,body)=>'<section class="home-card '+cls+'"><h3>'+(go?'<button type="button" class="home-go" data-go="'+go+'">'+title+'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg></button>':'<span>'+title+'</span>')+(side||'')+'</h3>'+body+'</section>';
     const none=(text,go,label)=>'<div class="home-none"><p>'+text+'</p>'+(go?'<button type="button" class="invest-btn" data-go="'+go+'">'+label+'</button>':'')+'</div>';
     const key=list=>'<span class="home-key">'+list.map(([c,t])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('')+'</span>';
-    const C={value:'#2f6461',dep:'#b08a55',need:'#76495b',lux:'#c99aac',other:'#b9ab9a',pos:'#2e7a4f',neg:'#b24a3c'};
+    const C={value:'#2f6461',dep:'#b08a55',need:'#2f568c',lux:'#9dbbe0',other:'#b9ab9a',pos:'#2e7a4f',neg:'#b24a3c'};
 
     // ---------- data ----------
     function collect(){

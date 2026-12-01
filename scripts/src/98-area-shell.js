@@ -7,9 +7,11 @@
     if(!switcher)return;
     const AREA_KEY='anav.shell.v1';
     // saved: the field of the stored state that holds the area's open view. attr/data: how its tabs name a view.
+    // color: the background of the area (--ambient in 99-area-colors.css), swept out when leaving it.
+    const CALC_COLOR='#8e2350';
     const AREAS={
-      invest:{root:q('investApp'),tabs:q('investTabs'),attr:'[data-invest-view]',data:'investView',saved:'view',color:'#2f6461',views:['log','holdings','performance','cash','analysis','boards']},
-      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#76495b',views:['month','fixed','months','labels']},
+      invest:{root:q('investApp'),tabs:q('investTabs'),attr:'[data-invest-view]',data:'investView',saved:'view',color:'#3c7d52',views:['log','holdings','performance','cash','analysis','boards']},
+      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#3a64a0',views:['month','fixed','months','labels']},
       // Opened from the logo; it has no views of its own and nothing to remember.
       home:{root:q('homeApp'),tabs:null,color:'#8a5a2b',views:[]}
     };
@@ -63,7 +65,7 @@
       if(next===area||!areas.includes(next))return;
       const button=a=>a==='home'?homeBtn:switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
-      const prevColor=AREAS[area]?AREAS[area].color:app.style.getPropertyValue('--ambient');
+      const prevColor=AREAS[area]?AREAS[area].color:CALC_COLOR;
       area=next;render();persist();
       playNavMotion(dir,prevColor);
       if(area==='calc'){
