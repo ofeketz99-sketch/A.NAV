@@ -1,0 +1,16 @@
+{
+  "version": 61,
+  "date": "2026-11-30",
+  "branch": "dev",
+  "title": "Log chart details, jump to trade, formula cards and fonts",
+  "changes": [
+    "Trade bars in the log keep their size, but the whole column around a bar now reacts to the pointer, so the smallest bars show their details too",
+    "Clicking a bar (or Enter on it; arrow keys move between bars) opens the trade in the log, scrolls to it and marks it; a filter, search or other log view that hides the trade is changed so it can be seen",
+    "Chart details appear in an interface card instead of the browser's black-and-white box, in all investment charts: log, performance, allocation, trade analysis and boards",
+    "Formula cards fit the width of their formula: lines stay whole with aligned = signs, the sum sign stays with what it sums, and on narrow screens a line breaks only before + or -",
+    "Formula legends show the hint beside its term and the values in one column",
+    "Fonts: formula cards and their legends use the interface font; arrows, sort marks and the sum sign are drawn instead of falling back to other fonts",
+    "Boards: text labels that are not dates are no longer cut as if they were months"
+  ],
+  "backup": "backups/2026-11-30T18-07-17Z-pre-log-charts-061/"
+}

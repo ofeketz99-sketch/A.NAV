@@ -22,7 +22,7 @@
       const tile=q(id);
       if(!Number.isFinite(price)||!Number.isFinite(pct)){tile.classList.add('mk-offline');return;}
       tile.querySelector('.mk-val').textContent=prefix+price.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
-      tile.querySelector('.mk-chg').textContent=(pct>=0?'▲ ':'▼ ')+Math.abs(pct).toFixed(2)+'%';
+      tile.querySelector('.mk-chg').innerHTML='<i class="inv-tri'+(pct>=0?' is-up':'')+'" aria-hidden="true"></i>'+Math.abs(pct).toFixed(2)+'%';
       tile.classList.remove('mk-offline','mk-up','mk-down');
       tile.classList.add(pct>=0?'mk-up':'mk-down');
     }

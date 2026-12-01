@@ -14,10 +14,10 @@
     .meter-formula {position:absolute;top:-2px;inset-inline-end:-6px;z-index:4;}
     @media (hover:none),(pointer:coarse) {.formula-help {opacity:.9;}}
 
-    .formula-pop {position:fixed;z-index:400;top:0;left:0;width:min(392px,calc(100vw - 20px));padding:14px 16px 13px;
+    .formula-pop {position:fixed;z-index:400;top:0;left:0;width:max-content;min-width:min(310px,calc(100vw - 20px));max-width:min(660px,calc(100vw - 20px));padding:14px 16px 13px;box-sizing:border-box;
       background:#fffdf9;color:#2b2621;border:1px solid #dccfbe;border-radius:14px;direction:rtl;text-align:right;
       box-shadow:0 22px 48px #2a1e1230,0 2px 6px #2a1e1214;pointer-events:none;opacity:0;transform:translateY(5px) scale(.985);
-      transform-origin:top center;transition:opacity .16s ease,transform .22s cubic-bezier(.2,1,.32,1);font-family:'Segoe UI',Arial,'Noto Sans Hebrew',sans-serif;}
+      transform-origin:top center;transition:opacity .16s ease,transform .22s cubic-bezier(.2,1,.32,1);}
     .formula-pop.is-above {transform-origin:bottom center;}
     .formula-pop.is-open {opacity:1;transform:none;}
     .formula-pop.is-pinned {pointer-events:auto;}
@@ -25,11 +25,18 @@
     .fp-kicker {display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--fp-accent,#8a7967);}
     .fp-kicker::before {content:"";width:16px;height:1.5px;border-radius:2px;background:currentColor;opacity:.75;}
     .fp-title {font-size:14.5px;font-weight:750;letter-spacing:-.2px;margin:4px 0 10px;color:#231e19;}
-    .fp-eq {display:flex;flex-direction:column;gap:11px;padding:13px 13px 12px;background:#f7f2ea;border:1px solid #ebe1d3;border-radius:10px;
-      font-family:'Frank Ruhl Libre','David Libre','David','Times New Roman',Georgia,serif;font-size:16px;color:#231e19;overflow-x:auto;}
-    .fx-line {display:flex;flex-wrap:wrap;align-items:center;gap:.32em;row-gap:.55em;line-height:1.25;}
+    /* All lines share one grid, so the = signs line up under each other. */
+    .fp-eq {display:grid;grid-template-columns:max-content max-content max-content;align-items:center;justify-content:start;gap:13px .42em;padding:14px 15px;background:#f7f2ea;border:1px solid #ebe1d3;border-radius:10px;
+      font-size:15.5px;line-height:1.3;color:#231e19;overflow-x:auto;}
+    .fx-line {display:contents;}
+    .fx-rhs {display:flex;align-items:center;gap:.55em .36em;}
+    .fx-term {display:inline-flex;align-items:center;gap:.36em;white-space:nowrap;}
+    .fp-eq.is-wrap {display:flex;flex-direction:column;align-items:stretch;gap:12px;}
+    .fp-eq.is-wrap .fx-line {display:flex;flex-wrap:wrap;align-items:center;gap:.5em .36em;}
+    .fp-eq.is-wrap .fx-rhs {flex:1 0 100%;flex-wrap:wrap;padding-inline-start:.9em;box-sizing:border-box;}
     .fx-lhs {font-weight:700;color:var(--fp-accent,#5b4b3a);white-space:nowrap;}
-    .fx-v {white-space:nowrap;}
+    .fx-v {white-space:nowrap;unicode-bidi:isolate;}
+    .fx-v sub {font-size:.68em;line-height:1;vertical-align:-.28em;margin-inline-start:.12em;}
     .fx-g {display:inline-flex;align-items:center;gap:.32em;white-space:nowrap;}
     .fx-pg {display:inline-flex;align-items:center;gap:.08em;}
     .fx-w {white-space:nowrap;font-size:.86em;color:#6f6255;}
@@ -39,19 +46,25 @@
     .fx-top,.fx-bot {display:flex;align-items:center;justify-content:center;gap:.28em;padding:0 .25em;}
     .fx-top {padding-bottom:.24em;}
     .fx-bot {border-top:1.2px solid currentColor;padding-top:.26em;}
+    .fx-bot:has(.fx-sup) {padding-top:.62em;}
     .fx-par {color:#8f7d6a;font-weight:400;font-size:1.12em;line-height:1;}
     .fx-pow {display:inline-flex;align-items:flex-start;gap:.08em;}
     .fx-sup {display:inline-flex;align-items:center;gap:.18em;font-size:.72em;line-height:1;margin-top:-.5em;color:#4a4036;}
     .fx-sup .fx-frac {font-size:.9em;}
     .fx-sum {display:inline-flex;flex-direction:column;align-items:center;line-height:1;margin-inline-end:.1em;}
-    .fx-sigma {font-size:1.55em;line-height:.95;}
-    .fx-under {font-size:.56em;color:#8a7967;white-space:nowrap;margin-top:.1em;}
+    /* The range hangs below; equal space above keeps the sigma itself on the line of the formula. */
+    .fx-sumg {align-items:flex-start;padding-top:.83em;}
+    .fx-top .fx-sumg {padding-top:0;}
+    .fx-sigma {width:1.05em;height:1.28em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;}
+    .fx-under {font-size:.64em;color:#8a7967;white-space:nowrap;margin-top:.3em;}
     .fx-bar {color:#8f7d6a;font-size:1.15em;line-height:1;}
     .fp-where {margin:11px 0 5px;font-size:10.5px;font-weight:700;color:#9a8b7b;}
-    .fp-legend {display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0;font-size:11.5px;line-height:1.5;}
-    .fp-legend dt {color:#6f6356;font-weight:650;white-space:nowrap;font-family:'Frank Ruhl Libre','David Libre','Times New Roman',serif;font-size:12.5px;}
-    .fp-legend dd {margin:0;text-align:left;color:#2b2621;font-variant-numeric:tabular-nums;}
-    .fp-legend dd small {color:#9a8d7f;font-size:10.5px;margin-inline-end:6px;}
-    .fp-note {margin:10px 0 0;padding-top:9px;border-top:1px solid #efe6da;font-size:11px;line-height:1.65;color:#83786b;}
-    @media (max-width:540px) {.formula-pop {padding:12px 13px 11px;}.fp-eq {font-size:15px;padding:11px;}}
+    .fp-legend {display:grid;grid-template-columns:minmax(0,auto) minmax(max-content,1fr);margin:0;font-size:12px;line-height:1.5;}
+    .fp-legend dt,.fp-legend dd {padding:4px 0;border-top:1px solid #f2eadf;}
+    .fp-legend dt:first-of-type,.fp-legend dd:first-of-type {border-top:0;}
+    .fp-legend dt {color:#6f6356;font-weight:500;}
+    .fp-legend dd {margin:0;padding-inline-start:18px;text-align:left;white-space:nowrap;font-weight:600;color:#2b2621;font-variant-numeric:tabular-nums;}
+    .fp-legend dt small {color:#9a8d7f;font-size:10.5px;font-weight:400;margin-inline-start:3px;}
+    .fp-note {width:0;min-width:100%;margin:10px 0 0;padding-top:9px;border-top:1px solid #efe6da;font-size:11px;line-height:1.65;color:#83786b;}
+    @media (max-width:540px) {.formula-pop {padding:12px 13px 11px;}.fp-eq {font-size:15px;padding:12px 11px;}}
     @media (prefers-reduced-motion:reduce) {.formula-pop {transition:none;}}
