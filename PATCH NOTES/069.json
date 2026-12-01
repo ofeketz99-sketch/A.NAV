@@ -1,0 +1,11 @@
+{
+  "version": 69,
+  "date": "2026-12-01",
+  "branch": "dev",
+  "title": "Calmer switches",
+  "changes": [
+    "The glass drop only slides to the selected item and stops softly. No stretching, swelling, pressing effect or bending of the names it passes.",
+    "The slide is separate from the change of size, so it stays smooth while a screen is being drawn."
+  ],
+  "backup": "backups/2026-12-01T15-36-17Z-pre-calm-switch-069"
+}

@@ -4226,11 +4226,10 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 @media (max-width:540px){.frame-home{gap:6px;margin:-2px -3px;padding:2px 3px}.home-diff>div{grid-template-columns:84px minmax(0,1fr) 108px;gap:7px}}
 @media print{.frame-home{background:none!important;box-shadow:none!important}}
 
-/* A.NAV 067 — liquid glass switches: a glass track, and one drop that flows to the selected item (98-liquid-switch.js).
+/* A.NAV 067 — liquid glass switches: a glass track, and one drop that slides to the selected item (98-liquid-switch.js).
    Sizes stay where they were set; this file changes surfaces only. The glass is shown also when the system turns transparency
    off: the user asked for it, and the text never depends on what is behind. */
 .lq{position:relative;isolation:isolate}
-.lq-defs{position:absolute}
 
 /* Track. */
 .area-switch,.screen-views,.inv-chips:not(.inv-chips-soft),.invest-bar,.tabs-bar{
@@ -4244,7 +4243,7 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 #tabList.lq{overflow:clip!important;overflow-clip-margin:12px}
 
 /* The items carry no surface of their own; the drop does. */
-.lq button[role="tab"],.lq .tab,.lq .inv-chip{position:relative;z-index:1;border-radius:14px;transition:color .3s ease,transform .3s cubic-bezier(.2,.9,.3,1.3)}
+.lq button[role="tab"],.lq .tab,.lq .inv-chip{position:relative;z-index:1;border-radius:14px;transition:color .3s ease,background-color .2s ease}
 .lq .tab-slot{z-index:1}
 .lq button[role="tab"][aria-selected="true"],.lq .tab[aria-selected="true"],.lq .tab[aria-selected="true"]:hover,.lq .inv-chip[aria-pressed="true"]{
   background:transparent!important;border-color:transparent!important;box-shadow:none!important;
@@ -4254,10 +4253,9 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 @media (hover:hover) and (pointer:fine){
   .lq button[role="tab"]:not([aria-selected="true"]):hover,.lq .inv-chip:not([aria-pressed="true"]):hover{background:#ffffff5c;box-shadow:inset 0 1px 1px #ffffffb3;border-color:transparent}
 }
-.lq button[role="tab"]:active,.lq .inv-chip:active{transform:scale(.965)}
 
 /* The drop: clear in the middle, bright rim, a tint of the accent that gathers at the bottom. */
-.lq-drop,.lq-lens{position:absolute;display:block;pointer-events:none;border-radius:14px;box-sizing:border-box}
+.lq-drop{position:absolute;display:block;pointer-events:none;border-radius:14px;box-sizing:border-box}
 .lq-drop{
   z-index:0;
   background:
@@ -4267,15 +4265,12 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
     inset 0 1px 1px #fff,inset 1px 0 1px #ffffffd9,inset -1px 0 1px #ffffffd9,
     inset 0 -1.5px 2px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 -7px 10px -7px color-mix(in srgb,var(--accent) 34%,transparent),
     0 0 0 .5px color-mix(in srgb,var(--accent) 24%,#8b6f5033),0 2px 5px #35231724,0 6px 16px color-mix(in srgb,var(--accent) 20%,transparent);
-  transition:transform .3s cubic-bezier(.2,.9,.3,1.4);
+  will-change:transform;
 }
 /* A thin light along the lower rim, as in thick glass. */
 .lq-drop::after{content:"";position:absolute;inset:auto 16% 2px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:.9}
-.lq:has(button:active)>.lq-drop{transform:scale(1.025,.95)}
-/* The lens is seen only on the way, over the names it passes. */
-.lq-lens{z-index:2;opacity:0;-webkit-backdrop-filter:url(#lqLens);backdrop-filter:url(#lqLens);box-shadow:inset 0 1px 1px #ffffffe6,inset 0 -1px 2px color-mix(in srgb,var(--accent) 30%,transparent)}
 
-@media (max-width:1050px){.lq button[role="tab"],.lq .tab,.lq-drop,.lq-lens{border-radius:11px}}
-@media (prefers-reduced-motion:reduce){.lq button,.lq-drop{transition:none!important}}
-@media (forced-colors:active){.lq-drop{border:2px solid Highlight}.lq-lens{display:none}}
-@media print{.lq-drop,.lq-lens{display:none!important}}
+@media (max-width:1050px){.lq button[role="tab"],.lq .tab,.lq-drop{border-radius:11px}}
+@media (prefers-reduced-motion:reduce){.lq button{transition:none!important}}
+@media (forced-colors:active){.lq-drop{border:2px solid Highlight}}
+@media print{.lq-drop{display:none!important}}
