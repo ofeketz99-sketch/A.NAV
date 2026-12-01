@@ -1,7 +1,7 @@
   function budgetBars(items){hoverChartModel=null;
     const max=Math.max(1,...items.map(i=>i[1]))*1.15;
     const total=items.reduce((sum,item)=>sum+Math.max(0,item[1]),0);
-    return `<div class="bar-chart">${items.map(([title,v,id],i)=>`<div class="bar-row" ${id?`data-budget-scale="${max}" data-budget-field="${id}" role="button" aria-label="עריכת ${escapeHtml(title)}"`:""} data-tip="${escapeHtml(title)}: ${money(v)} · ${pct(total?100*v/total:0)} מסך ההוצאות וההפקדות" tabindex="0"><div class="bar-name" title="${escapeHtml(title)}">${escapeHtml(title)}</div><div class="bar-track"><div class="bar-fill" style="width:${100*v/max}%;opacity:${1-i*.12}"></div></div><div class="bar-amount">${money(v)}</div></div>`).join('')}<div class="bar-chart-guide">גרירה לשינוי · לחיצה לעריכה</div></div>`;
+    return `<div class="bar-chart">${items.map(([title,v,id],i)=>`<div class="bar-row" ${id?`data-budget-scale="${max}" data-budget-field="${id}" role="button" aria-label="עריכת ${escapeHtml(title)}"`:""} data-tip="${escapeHtml(title)}: ${money(v)} · ${pct(total?100*v/total:0)} מסך ההוצאות וההפקדות" tabindex="0"><div class="bar-name">${escapeHtml(title)}</div><div class="bar-track"><div class="bar-fill" style="width:${100*v/max}%;opacity:${1-i*.12}"></div></div><div class="bar-amount">${money(v)}</div></div>`).join('')}<div class="bar-chart-guide">גרירה לשינוי · לחיצה לעריכה</div></div>`;
   }
 
   // Stage 6: RTL cash-flow ribbon diagram; every band is derived from monthly budget fields.
@@ -23,10 +23,9 @@
       const path='M 507 '+sy+' C 380 '+sy+' 278 '+dy+' 157 '+dy+
         ' L 157 '+(dy+thick)+' C 278 '+(dy+thick)+' 380 '+(sy+thick)+' 507 '+(sy+thick)+' Z';
       const attr=item.id?' data-budget-field="'+item.id+'" tabindex="0" role="button" aria-label="ערוך '+title+'"':'';
-      return '<g class="budget-flow-band"'+attr+' data-tip="'+title+' · '+escapeHtml(value)+'">'+
+      return '<g class="budget-flow-band"'+attr+' data-tip="'+title+': '+escapeHtml(value)+'">'+
         '<path d="'+path+'" fill="'+fill+'" opacity=".8"/>'+
-        '<rect x="147" y="'+dy+'" width="10" height="'+thick+'" rx="1.5" fill="'+fill+'"/>'+
-        '<title>'+title+': '+escapeHtml(value)+'</title></g>';
+        '<rect x="147" y="'+dy+'" width="10" height="'+thick+'" rx="1.5" fill="'+fill+'"/></g>';
     }).join('');
     const legend=chosen.map((item,i)=>
       '<div class="flow-legend-item"'+(item.id?' data-budget-field="'+item.id+'" tabindex="0" role="button"':'')+'>'+

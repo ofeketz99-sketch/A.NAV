@@ -44,6 +44,7 @@
     "97-market-data",
     "97-trade-analysis",
     "97-daily-performance",
+    "97-period",
     "97-chart-data",
     "98-area-shell",
     "98-chart-tip",
@@ -102,6 +103,7 @@
     "99-area-shell",
     "99-formula-help",
     "99-investments",
-    "99-calc-mobile-fix"
+    "99-calc-mobile-fix",
+    "99-fit-and-tips"
   ]
 }

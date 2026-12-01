@@ -41,7 +41,7 @@ test('modules load inside the app closure in dependency order, before startup',(
  assert.ok(at('98-area-shell')>-1&&at('98-area-shell')<at('98-investments')&&at('98-investments')<at('99-startup'));
  const css=manifest.css,ci=n=>css.indexOf(n);
  assert.ok(ci('99-area-shell')>-1&&ci('99-area-shell')<ci('99-investments'),'investments styles load after the area shell');
- assert.ok(ci('99-investments')>=css.length-2,'investments styles come at the end of the cascade');
+ assert.ok(ci('99-investments')>=css.length-3,'investments styles come at the end of the cascade');
 });
 
 // Minimal fake DOM for running the module on its own.

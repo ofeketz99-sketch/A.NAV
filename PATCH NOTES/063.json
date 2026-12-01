@@ -1,0 +1,20 @@
+{
+  "version": 63,
+  "date": "2026-12-01",
+  "branch": "dev",
+  "title": "Reference periods, a simpler log, one hover card, and text that is never cut",
+  "changes": [
+    "Merged 061 (chart details card, jump to trade, formula cards), which had not reached dev",
+    "Reference period at the top of every investments tab: all, a year, a range of years (24–26) or two dates; one choice for all the tabs, or a different one in each",
+    "A closed trade belongs to the period in which it closed; an open trade to every period it was held in; parts, actions, deposits, broker records and days to their own date; holdings and cash show their state at the end of the period, at that day's closing prices and dollar rate",
+    "Log: two lists instead of four. Trades, with switches to group by stock and to show each trade's parts in the same columns, and actions, filtered by buys, sells and money movements. Opening a trade no longer jumps to another list",
+    "Closed-trade bars: the hover area is the full height of the chart frame, reaches its edges, and is not drawn",
+    "One hover card for the whole site: charts, field explanations and every title. The browser's black box and the old dark boxes that panels could cut are gone",
+    "The calculators' chart details are a card of rows instead of one long line",
+    "Header: the A.NAV name stays on one line, and the market tiles no longer cover the area switch on narrower windows",
+    "Short and narrow desktop windows: field labels are not broken letter by letter, results stay inside their cards, limits and bars do not overlap",
+    "Text order fixed: \"30 שנים\", \"-5.0%\", \"42 מתוך 45\"; the last date under board charts is not cut; the first table header has the header colour",
+    "Two currencies in one card: the first at full size, the second beside it, with no dot left at the end of a line"
+  ],
+  "backup": "backups/2026-12-01T07-05-59Z-pre-tips-periods-063/"
+}

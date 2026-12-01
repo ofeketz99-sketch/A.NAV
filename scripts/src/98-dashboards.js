@@ -27,7 +27,7 @@
     const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch(_){A.toast('שמירת הלוחות נכשלה');}};
     const board=()=>store.boards.find(b=>b.id===store.active)||store.boards[0];
     let ds=null,dailyCache=null;
-    function datasets(){if(!ds){dailyCache=A.daily();ds=C.build({pf:A.pf,calc:A.calc,daily:dailyCache,E:A.E});}return ds;}
+    function datasets(){if(!ds){dailyCache=A.daily();const p=A.periodOf('boards');ds=C.build({pf:A.pf,calc:p.current?A.calc:{...A.calc,holdings:A.asOf(p).holdings},daily:dailyCache,E:A.E});}return ds;}
     A.onRefresh(()=>{ds=null;if(!box.closest('[hidden]'))render();});
     window.addEventListener('anav:invest-view',e=>{if(e.detail?.view==='boards'&&e.detail?.area==='invest'){ds=null;render();}});
     // ---------- formatting by unit ----------
@@ -69,7 +69,7 @@
         if(rg[1]){const v2=rg[1][0]+(rg[1][1]-rg[1][0])*k/3;g+='<text x="'+(Wd-R+6)+'" y="'+(y+3).toFixed(1)+'" font-size="10" fill="#8b7f71">'+short(v2,r.units[1])+'</text>';}}
       if(bar&&rg[0][0]<0&&rg[0][1]>0)g+='<line x1="'+L+'" x2="'+(Wd-R)+'" y1="'+Y(0,0).toFixed(1)+'" y2="'+Y(0,0).toFixed(1)+'" stroke="'+AXIS+'"/>';
       const every=Math.max(1,Math.ceil(n/Math.floor((Wd-L-R)/56)));
-      xs.forEach((x,i)=>{if(i%every===0||i===n-1)g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="#8b7f71">'+F.esc(xLabel(x,r.grain))+'</text>';});
+      xs.forEach((x,i)=>{const last=i===n-1,tail=n-1-i<every*.8;if(last||(i%every===0&&!tail))g+='<text x="'+(X(i)+26>Wd?Wd-1:X(i)).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(X(i)+26>Wd?'end':'middle')+'" font-size="10" fill="#8b7f71">'+F.esc(xLabel(x,r.grain))+'</text>';});
       const single=r.series.length===1&&!r.series[0].group;
       if(bar){
         const bs=r.series.filter(s=>s.axis===0||!stacked);const per=stacked?1:bs.length,bw=Math.max(2,Math.min(34,slot*0.72/per));
@@ -124,13 +124,13 @@
         r.xs.map((x,i)=>'<tr><td>'+F.esc(xLabel(x,r.grain))+'</td>'+r.series.map(s=>'<td class="inv-ch-hit"'+ids(s.points[i])+'>'+fmt(s.points[i].y,s.unit)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
     }
     // ---------- shared period filter ----------
-    function rangeOf(){const b=board(),t=A.E.todayIso(),days={'1m':30,'3m':91,'6m':182,'1y':365}[b.range];return days?{from:new Date(Date.parse(t+'T00:00:00Z')-days*864e5).toISOString().slice(0,10),to:t}:{};}
+    function rangeOf(){const p=A.periodOf('boards');if(!p.all)return {from:p.from,to:p.to};const b=board(),t=A.E.todayIso(),days={'1m':30,'3m':91,'6m':182,'1y':365}[b.range];return days?{from:new Date(Date.parse(t+'T00:00:00Z')-days*864e5).toISOString().slice(0,10),to:t}:{};}
     // ---------- board view ----------
     function render(){
       const b=board(),RANGES=[['1m','חודש'],['3m','3 חודשים'],['6m','חצי שנה'],['1y','שנה'],['all','הכול']];
       let h='<div class="inv-toolbar inv-boards-bar"><label class="inv-board-pick"><span class="inv-sr">לוח</span><select data-bd="pick">'+store.boards.map(x=>'<option value="'+x.id+'"'+(x.id===b.id?' selected':'')+'>'+F.esc(x.name)+'</option>').join('')+'</select></label>'+
         '<button type="button" class="invest-btn" data-bd="new">לוח חדש</button><button type="button" class="invest-btn" data-bd="rename">שינוי שם</button>'+(store.boards.length>1?'<button type="button" class="invest-btn" data-bd="delete-board">מחיקת לוח</button>':'')+
-        '<div class="inv-chips" role="group" aria-label="תקופה לכל הלוח">'+RANGES.map(([k,l])=>'<button type="button" class="inv-chip" data-bd="range" data-val="'+k+'" aria-pressed="'+(b.range===k)+'">'+l+'</button>').join('')+'</div>'+
+        (!A.periodOf('boards').all?'':'<div class="inv-chips" role="group" aria-label="תקופה לכל הלוח">'+RANGES.map(([k,l])=>'<button type="button" class="inv-chip" data-bd="range" data-val="'+k+'" aria-pressed="'+(b.range===k)+'">'+l+'</button>').join('')+'</div>')+
         '<button type="button" class="invest-btn invest-primary" data-bd="add">+ גרף</button></div>';
       if(!A.pf.transactions.length){box.innerHTML=h+F.empty(A.ICON.line,'אין עדיין נתונים לגרפים','הגרפים נבנים מהפעולות, מהאחזקות ומהביצועים. אחרי רישום או ייבוא הם יתמלאו לבד.');return;}
       h+='<div class="inv-board">'+b.widgets.map((w,i)=>widget(w,i,b.widgets.length)).join('')+'</div>';

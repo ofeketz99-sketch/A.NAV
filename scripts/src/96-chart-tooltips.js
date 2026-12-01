@@ -1,16 +1,11 @@
   // Graph tooltip: explicit event descriptions and exact amounts.
-  const toolTip=document.createElement('div');toolTip.className='chart-tooltip';toolTip.hidden=true;document.querySelector('.chart-panel').append(toolTip);
+  // The card itself is ChartTip (98-chart-tip.js). It is fixed to the window, so no panel can cut it.
+  let chartTipOn=false;
   const chart=q('chart');
   function showChartTip(target){const hit=target.closest?.('[data-tip]');if(!hit)return hideChartTip();
-    toolTip.textContent=hit.dataset.tip;toolTip.hidden=false;
-    const chartPanel=document.querySelector('.chart-panel'),p=chartPanel.getBoundingClientRect(),b=hit.getBoundingClientRect();
-    const relY=b.top-p.top;
-    const half=Math.min(p.width/2-9,toolTip.offsetWidth/2+8);
-    const relX=clamp((b.left+b.width/2)-p.left,half,p.width-half);
-    toolTip.dataset.placement=relY<88?'below':'above';
-    toolTip.style.left=relX+'px';toolTip.style.top=(relY<88?relY+8:relY-5)+'px';
+    chartTipOn=true;ChartTip.showAt(hit.getBoundingClientRect(),hit.dataset.tip);
   }
-  function hideChartTip(){toolTip.hidden=true;}
+  function hideChartTip(){if(!chartTipOn)return;chartTipOn=false;ChartTip.hide();}
   chart.addEventListener('pointerover',e=>{if(e.target.closest('[data-tip]'))showChartTip(e.target);});
   chart.addEventListener('focusin',e=>showChartTip(e.target));
   chart.addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]'))hideChartTip();});
@@ -43,12 +38,7 @@
     const nearby=m.events.filter(e=>Math.abs(e.month-month)<=.6);
     if(nearby.length)detail+=' · '+nearby.map(e=>e.type==='monthly'?`הפקדה חודשית עודכנה ל־${money(e.amount)}`:`הפקדה חד־פעמית ${money(e.amount)}`).join(' · ');
     const pp=svg.createSVGPoint();pp.x=x;pp.y=y;const screen=pp.matrixTransform(ctm);
-    const panel=document.querySelector('.chart-panel').getBoundingClientRect();
-    toolTip.textContent=detail;toolTip.hidden=false;
-    const half=Math.min(panel.width/2-9,toolTip.offsetWidth/2+8),relY=screen.y-panel.top;
-    toolTip.dataset.placement=relY<88?'below':'above';
-    toolTip.style.left=clamp(screen.x-panel.left,half,panel.width-half)+'px';
-    toolTip.style.top=(relY<88?relY+8:relY-5)+'px';
+    chartTipOn=true;ChartTip.showAt({left:screen.x,top:screen.y,bottom:screen.y,width:0},detail);
   }
   chart.addEventListener('pointermove',e=>{
     if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return;

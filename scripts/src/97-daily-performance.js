@@ -70,5 +70,5 @@
       const complete=rows.filter(r=>r.value!==null).length;
       return {rows,twr,complete,days:rows.length,missing};
     }
-    return {compute,CARRY_DAYS,FX_CARRY_DAYS};
+    return {compute,lastOnOrBefore,CARRY_DAYS,FX_CARRY_DAYS};
   })();
