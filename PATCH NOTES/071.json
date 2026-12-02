@@ -1,0 +1,11 @@
+{
+  "version": 71,
+  "date": "2026-12-02",
+  "branch": "dev",
+  "title": "Dense rows for the month",
+  "changes": [
+    "A 'צפוף' button beside the search turns the month into low rows: the summary on one line, the details of a charge in its hover card, and the table taking the rest of the screen.",
+    "Everything else in a row stays: labels, half, exclude, approve and the colours of the amounts. The choice is remembered."
+  ],
+  "backup": "backups/2026-12-02T07-07-00Z-pre-dense-071"
+}

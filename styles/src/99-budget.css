@@ -123,6 +123,33 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-file dd{margin:0}
 .bud-check{display:flex;gap:7px;align-items:center;cursor:pointer}
 
+/* 7 · Dense rows: the month's charges at a glance. The summary becomes one line, the details go to the hover card. */
+.bud-dense-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.bud-dense-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.bud-dense .bud-kpis{display:flex;flex-wrap:wrap;gap:5px}
+.invest-app .bud-dense .bud-kpi{flex-direction:row;align-items:baseline;gap:7px;padding:4px 11px;border-radius:9px}
+.bud-dense .bud-kpi::before{display:none}
+.bud-dense .bud-kpi small{display:none}
+.bud-dense .bud-kpi span{font-size:11.5px}
+.bud-dense .bud-kpi strong,.bud-dense .bud-kpi.bud-total strong{font-size:15px}
+.bud-dense .bud-cols{gap:10px}
+.bud-dense .bud-wrap{max-height:max(300px,calc(100dvh - 404px))}
+.bud-dense .bud-table{font-size:12px}
+.bud-dense .bud-table td{padding:1px 6px;height:26px}
+.bud-dense .bud-table th>button,.bud-dense .bud-table th:not(:has(button)){padding:5px 6px}
+.bud-dense .bud-table td select{height:23px;font-size:12px}
+.bud-dense .inv-table td.bud-shop{max-width:220px}
+.bud-dense .bud-shop b{display:inline;overflow-wrap:normal;white-space:nowrap}
+.bud-more{display:inline-block;width:5px;height:5px;margin-inline-start:6px;border-radius:50%;background:color-mix(in srgb,var(--accent) 45%,#b9ab9a);vertical-align:middle}
+.bud-dense .inv-table td.bud-shop{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bud-dense .bud-amt small{display:inline;margin-inline-start:5px}
+.bud-dense .bud-how{padding:0 6px;font-size:10.5px}
+.bud-dense .bud-tools button{width:23px;height:22px}
+.bud-dense .bud-table input[type="checkbox"]{width:13px;height:13px;margin:0}
+.bud-dense .bud-side .bud-card{padding:9px 11px;gap:5px}
+.bud-dense .bud-cat{font-size:12px;padding:2px 4px}
+.bud-dense .bud-cat i{height:5px}
+
 @media (max-width:1280px){.bud-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.bud-kpi.bud-total{grid-column:span 3}}
 @media (max-width:1400px){.bud-table td{padding:5px 5px}.bud-table th>button,.bud-table th:not(:has(button)){padding:8px 5px}.bud-table td select{max-width:108px;padding:0}.inv-table td.bud-shop{min-width:130px}.bud-cols{grid-template-columns:minmax(0,1fr) 232px}}
 @media (max-width:1180px){.bud-cols{grid-template-columns:minmax(0,1fr)}.bud-side{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));align-items:start}}
@@ -131,7 +158,8 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
   .bud-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .bud-kpi strong{font-size:18px}
   .bud-kpi.bud-total,.bud-kpi:last-child{grid-column:span 2}
-  .bud-wrap{max-height:none}
+  .bud-wrap,.bud-dense .bud-wrap{max-height:none}
+  .invest-app .bud-dense .bud-kpi{flex:1 1 auto}
   .bud-bar{grid-template-columns:84px minmax(0,1fr) 74px}
   .bud-bar span small{display:block;margin:0}
 }

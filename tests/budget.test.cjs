@@ -275,3 +275,9 @@ test('the area is wired: markup, modules, styles, and no figures in the HTML',()
   const area=html.slice(html.indexOf('id="budgetApp"'),html.indexOf('class="mobile-summary"'));assert.doesNotMatch(area,/[₪$]\s?\d|\d\s?[₪$%]/);
   const src=read('98-budget');assert.doesNotMatch(src,/\bconst cats=(?!\(\)=>)/,'cats() is the category list');assert.doesNotMatch(src,/mirvach\.finance/);assert.doesNotMatch(src,/setItem\(KEY,/,'the budget is saved only through the store');
 });
+
+test('dense rows: a remembered choice that changes only the look',()=>{
+  const src=read('98-budget'),css=fs.readFileSync(path.join(root,'styles/src/99-budget.css'),'utf8');
+  assert.match(src,/dense:ui\.dense/);assert.match(src,/ui\.dense=s\.dense===true/);assert.match(src,/classList\.toggle\('bud-dense',ui\.dense\)/);
+  assert.match(css,/\.bud-dense \.bud-table td\{[^}]*height:26px/);
+});
