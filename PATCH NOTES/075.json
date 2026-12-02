@@ -1,0 +1,14 @@
+{
+  "version": 75,
+  "date": "2026-12-02",
+  "branch": "dev",
+  "title": "A monthly target for each budget category",
+  "changes": [
+    "In 'רשימות' → categories, each category has a 'יעד לחודש' field in shekels. Empty means no target.",
+    "In 'החודש', a new 'יעדים לחודש' card: for each category with a target, how much was spent, how much is left or how far over, and a bar. The card says how many categories went over.",
+    "In the month that is still running, a category that already used over half its target and more than the part of the month that has passed is marked 'מהר מהקצב של החודש'.",
+    "A target is for all the cards together, so the card filter does not change it. Clicking a target shows that category's charges.",
+    "Targets are saved with the budget, in the backup and the budget file, merged between tabs, and removed with their category. Older backups without targets are read as before."
+  ],
+  "backup": "backups/2026-12-02T16-51-39Z-075"
+}

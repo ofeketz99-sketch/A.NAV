@@ -185,7 +185,8 @@
         if(v.cat!==id)return v;if(row)changed++;if(!t)return null;
         const name=c.subs.find(x=>x.id===v.sub)?.name;return {...v,cat:t.id,sub:(name&&t.subs.find(x=>x.name===name)?.id)||''};
       });
-      return {state:{...s,tree:s.tree.filter(x=>x.id!==id),gone:{...s.gone,[id]:t?t.id:''}},changed};
+      const targets={...s.targets};delete targets[id];
+      return {state:{...s,tree:s.tree.filter(x=>x.id!==id),gone:{...s.gone,[id]:t?t.id:''},targets},changed};
     }
     function addSub(state,id,raw){
       const c=state.tree.find(x=>x.id===id),name=clean(raw);if(!c)return {error:'הקטגוריה לא נמצאה'};
@@ -325,6 +326,25 @@
       return {state:{...state,cardNames}};
     }
 
+    // ---------- monthly targets per category (v075) ----------
+    // state.targets: {categoryId: agorot}. One amount per month for all the cards together; no target = nothing shown.
+    const TARGET_MAX=1e9;
+    function setTarget(state,id,cents){
+      if(!state.tree.some(c=>c.id===id))return {error:'הקטגוריה לא נמצאה'};
+      const targets={...state.targets};
+      if(Number.isInteger(cents)&&cents>0&&cents<=TARGET_MAX)targets[id]=cents;else delete targets[id];
+      return {state:{...state,targets}};
+    }
+    // sum: summary() of the month. Categories in the user's order; pace = the part of the month that has passed (0-1), or null.
+    // ahead: over half the target, and more than the part of the month that has passed (a bill early in the month is not a warning).
+    function targetReport(state,sum,pace){
+      return state.tree.filter(c=>state.targets?.[c.id]>0).map(c=>{
+        const target=state.targets[c.id],spent=sum.cat[c.id]||0;
+        return {id:c.id,name:c.name,target,spent,left:target-spent,pct:spent/target*100,over:spent>target,
+          ahead:pace!==null&&pace!==undefined&&pace<1&&spent<=target&&spent>target*Math.max(pace,.5)};
+      });
+    }
+
     // ---------- stored state ----------
     const SETTINGS={small:100,low:3000,high:4000,top:40};
     const str=(v,n)=>String(v??'').slice(0,n),isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -359,7 +379,7 @@
         how:['excel','learned','word','mine','rule','old','none'].includes(r.how)?r.how:'none',ok:!!r.ok&&!!cat};
     }
     function normalize(raw){
-      const s={schema:1,settings:{...SETTINGS},tree:freshTree(),gone:{},months:{},shops:{},words:{},history:null,cardNames:{}};
+      const s={schema:1,settings:{...SETTINGS},tree:freshTree(),gone:{},months:{},shops:{},words:{},history:null,cardNames:{},targets:{}};
       if(!raw||typeof raw!=='object')return s;
       for(const k of Object.keys(SETTINGS)){const v=raw.settings?.[k];if(Number.isFinite(v)&&v>=0&&v<=1e7)s.settings[k]=v;}
       s.tree=normTree(raw.tree);s.gone=normGone(raw.gone,new Set(s.tree.map(c=>c.id)));
@@ -373,6 +393,7 @@
       }
       for(const [k,v] of Object.entries(raw.shops||{})){const l=normLabel(v,C);if(l)s.shops[str(k,160)]={...l,firm:true};}
       for(const [k,v] of Object.entries(raw.words||{})){const l=normLabel(v,C),w=shop(str(k,80));if(l&&w.length>1)s.words[w]=l;}
+      if(isObj(raw.targets)){const ids=new Set(s.tree.map(c=>c.id));for(const [k,v] of Object.entries(raw.targets))if(ids.has(k)&&Number.isInteger(v)&&v>0&&v<=TARGET_MAX)s.targets[k]=v;}
       if(isObj(raw.cardNames))for(const [k,v] of Object.entries(raw.cardNames)){const n=clean(str(v,CARD_NAME));if(k&&n)s.cardNames[str(k,12)]=n;}
       const h=raw.history;
       if(h&&typeof h==='object'){
@@ -404,9 +425,11 @@
       if(!tree.length)tree=freshTree();
       const gone=tools.mergeMap(base.gone,here.gone,there.gone);for(const c of tree)delete gone[c.id];
       const out={schema:1,settings:tools.mergeMap(base.settings,here.settings,there.settings),tree,gone,months,shops:tools.mergeMap(base.shops,here.shops,there.shops),words:tools.mergeMap(base.words,here.words,there.words),history:pick(base.history,here.history,there.history),
-        cardNames:tools.mergeMap(base.cardNames||{},here.cardNames||{},there.cardNames||{})};
+        cardNames:tools.mergeMap(base.cardNames||{},here.cardNames||{},there.cardNames||{}),
+        targets:tools.mergeMap(base.targets||{},here.targets||{},there.targets||{})};
+      for(const k of Object.keys(out.targets))if(!tree.some(c=>c.id===k))delete out.targets[k];
       // One tab may have labelled with what the other one removed.
       return mapLabels(out,catalog(out).fit);
     }
-    return {MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
+    return {setTarget,targetReport,MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
   })();

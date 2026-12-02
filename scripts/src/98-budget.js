@@ -197,6 +197,22 @@
       return '<'+tag+(o.f?' type="button" data-f="'+o.f+'" aria-pressed="'+(ui.filter===o.f)+'"':'')+' class="invest-kpi bud-kpi '+(o.c||'')+'"'+(o.t?' title="'+o.t+'"':'')+'><span>'+label+'</span><strong>'+value+'</strong><small>'+sub+'</small></'+tag+'>';
     }
     const sumOf=(list,has)=>list.reduce((t,r)=>r.share!==0&&has(r)?t+B.mine(r):t,0);
+    // v075: monthly targets. Always all the cards together (a target is for the month), so a card filter does not change it.
+    // In the month that is still running, "ahead" = more than the part of the month that has passed.
+    function goals(){
+      if(!ui.month||!Object.keys(bg.targets).length)return '';
+      const today=todayIso(),[y,m]=ui.month.split('-').map(Number),days=new Date(y,m,0).getDate();
+      const pace=today.slice(0,7)===ui.month?Number(today.slice(8,10))/days:null;
+      const list=B.targetReport(bg,B.summary(rows(),bg.settings),pace);
+      const over=list.filter(g=>g.over).length;
+      return '<section class="bud-card bud-goals"><h3>יעדים לחודש'+(ui.card?' <small>כל הכרטיסים</small>':'')+'</h3>'+
+        (over?'<p class="bud-goal-sum is-over">'+plural(over,'קטגוריה אחת עברה','קטגוריות עברו')+' את היעד</p>':'<p class="bud-goal-sum">'+(pace===null?'כל הקטגוריות בתוך היעד':'עד עכשיו בתוך היעד')+'</p>')+
+        list.map(g=>'<button type="button" class="bud-cat bud-goal inv-tip-target'+(g.over?' is-over':g.ahead?' is-ahead':'')+'" data-cat="'+esc(g.id)+'" aria-pressed="'+(ui.cat===g.id)+'"'+
+          ChartTip.attr(ChartTip.card(esc(g.name),[['הוצא',ils2(g.spent)],['יעד',ils2(g.target)],[g.over?'מעל היעד':'נשאר',ils2(Math.abs(g.left))],['מהיעד',pct(g.pct)]].concat(pace===null?[]:[['עבר מהחודש',pct(pace*100)]])))+'>'+
+          '<span>'+esc(g.name)+'</span><b>'+ils(g.spent)+' <small>/ '+ils(g.target)+'</small></b><i data-tip-mark style="--w:'+Math.min(100,g.pct).toFixed(1)+'%"></i>'+
+          '<small class="bud-goal-left">'+(g.over?'מעל היעד ב־'+ils(-g.left):'נשאר '+ils(g.left)+(g.ahead?' · מהר מהקצב של החודש':''))+'</small></button>').join('')+
+        '<button type="button" class="bud-goal-set" data-act="targets">עריכת היעדים</button></section>';
+    }
     function drawMonth(body){
       const all=vis(),S=bg.settings,tags=!ui.card&&manyCards();
       q('budgetTitle-month').textContent=(ui.month?B.monthName(ui.month):'החודש')+(ui.month&&ui.card?' · '+cardText(ui.card):'');
@@ -241,8 +257,9 @@
         '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(list.length&&list.every(r=>ui.sel.has(r.id))?' checked':'')+'></th>'+th('date','תאריך')+th('name','בית עסק')+th('amt','סכום')+th('type','שוטף / חד״פ')+th('need','מותרות או צורך')+th('cat','קטגוריה')+th('sub','תת קטגוריה')+'<th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
         (list.map(line).join('')||'<tr><td colspan="10" class="bud-none">אין חיובים שמתאימים לסינון</td></tr>')+'</tbody></table></div>'+
         '<p class="inv-foot"><i class="bud-dot" aria-hidden="true"></i> החיובים הגדולים שמרכיבים יחד עד '+S.top+'% מהחודש: '+s.top.size+', בסך '+ils(s.topSum)+'.</p></div>'+
-        '<aside class="bud-side"><section class="bud-card"><h3>לפי קטגוריה</h3>'+byCat.map(([k,v])=>'<button type="button" class="bud-cat inv-tip-target" data-cat="'+esc(k)+'" aria-pressed="'+(ui.cat===k)+'"'+ChartTip.attr(ChartTip.card(esc(catName(k)),[['סכום',ils2(v)],['חיובים',ltr(all.filter(r=>(r.cat||NOCAT)===k&&r.share!==0).length)],['מהחודש',pct(s.total>0?v/s.total*100:0)]]))+'><span>'+esc(catName(k))+'</span><b>'+ils(v)+'</b><i data-tip-mark style="--w:'+(v>0?Math.max(.8,v/max*100):0).toFixed(1)+'%"></i></button>'+
-        (ui.cat===k?subsOf(k).map(([a,b])=>'<div class="bud-sub"><span>'+esc(a)+'</span><b>'+ils(b)+'</b></div>').join(''):'')).join('')+'</section>'+
+        '<aside class="bud-side">'+goals()+'<section class="bud-card"><h3>לפי קטגוריה</h3>'+byCat.map(([k,v])=>'<button type="button" class="bud-cat inv-tip-target" data-cat="'+esc(k)+'" aria-pressed="'+(ui.cat===k)+'"'+ChartTip.attr(ChartTip.card(esc(catName(k)),[['סכום',ils2(v)],['חיובים',ltr(all.filter(r=>(r.cat||NOCAT)===k&&r.share!==0).length)],['מהחודש',pct(s.total>0?v/s.total*100:0)]]))+'><span>'+esc(catName(k))+'</span><b>'+ils(v)+'</b><i data-tip-mark style="--w:'+(v>0?Math.max(.8,v/max*100):0).toFixed(1)+'%"></i></button>'+
+        (ui.cat===k?subsOf(k).map(([a,b])=>'<div class="bud-sub"><span>'+esc(a)+'</span><b>'+ils(b)+'</b></div>').join(''):'')).join('')+
+        (Object.keys(bg.targets).length?'':'<button type="button" class="bud-goal-set" data-act="targets">קביעת יעד חודשי לקטגוריות</button>')+'</section>'+
         '<details class="bud-card bud-limits"'+(ui.limits?' open':'')+'><summary>הספים שלי</summary>'+[['low','ירוק מתחת ל־'],['high','אדום מעל'],['small','הוצאה קטנה עד'],['top','החיובים הגדולים, %']].map(([k,t])=>'<label class="bud-set"><span>'+t+'</span><input type="number" min="0" inputmode="decimal" id="budSet-'+k+'" data-set="'+k+'" value="'+S[k]+'"></label>').join('')+'</details></aside></div>';
     }
     function drawFixed(body){
@@ -331,6 +348,7 @@
           return '<article class="bud-kat" data-kat="'+id+'"><div class="bud-kat-head"><input class="bud-name" data-k="cat-name" data-focus="name'+id+'" maxlength="40" value="'+n+'" aria-label="שם הקטגוריה" autocomplete="off">'+
             '<label class="bud-kat-need">ברירת מחדל <select data-k="cat-need" data-focus="need'+id+'" aria-label="צורך או מותרות: '+n+'">'+opts(B.NEEDS,c.need,null)+'</select></label>'+
             '<label class="bud-check" title="כמו טיול או קיזוז: הסיווג נשמר לחיוב הזה בלבד ולא נלמד לפי בית העסק"><input type="checkbox" data-k="cat-once" data-focus="once'+id+'"'+(c.once?' checked':'')+'> לחיוב בודד</label>'+
+            '<label class="bud-kat-target" title="כמה מתכננים להוציא בקטגוריה הזו בחודש, בכל הכרטיסים יחד. ריק = בלי יעד">יעד לחודש <input type="number" min="0" step="1" inputmode="numeric" data-k="cat-target" data-focus="target'+id+'" value="'+(bg.targets[c.id]?bg.targets[c.id]/100:'')+'" placeholder="—" aria-label="יעד חודשי בשקלים: '+n+'"> ₪</label>'+
             '<small class="bud-kat-used">'+(used(u)||'לא בשימוש')+'</small>'+
             '<span class="bud-tools">'+btn('cat-up','הזזה למעלה',arrow(-1),i===0)+btn('cat-down','הזזה למטה',arrow(1),i===last)+btn('cat-del','מחיקה',CROSS,last===0)+'</span></div>'+
             '<div class="bud-kat-subs">'+c.subs.map(s=>'<span class="bud-subchip"><input data-k="sub-name" data-sub="'+esc(s.id)+'" data-focus="sub'+id+'|'+esc(s.id)+'" maxlength="40" size="'+Math.max(4,Math.min(24,s.name.length))+'" value="'+esc(s.name)+'" aria-label="תת קטגוריה של '+n+'" autocomplete="off"><button type="button" data-act="sub-del" data-sub="'+esc(s.id)+'" aria-label="מחיקת '+esc(s.name)+'" title="מחיקה">'+CROSS+'</button></span>').join('')+
@@ -423,6 +441,7 @@
       else if(name==='bulk-clear'){ui.sel.clear();render();}
       else if(name==='export-xlsx')exportXlsx();
       else if(name==='backup')backup();
+      else if(name==='targets')openLabels('cats');
       else if(name==='restore')q('budRestoreFile').click();
       else if(name==='del-month'){if(!ui.month)return toast('אין חודש למחיקה');const m={...bg.months},n=B.monthName(ui.month);delete m[ui.month];ui.sel.clear();commit({...bg,months:m},n+' נמחק',true);}
       else if(name==='damaged-download')store.copies().length||store.isBlocked()?damaged():null;
@@ -469,6 +488,11 @@
       else if(k==='sub-name')rename(t,B.renameSub(bg,katOf(t),t.dataset.sub,t.value));
       else if(k==='cat-need')change(B.editCat(bg,katOf(t),{need:t.value}),'ברירת המחדל עודכנה');
       else if(k==='cat-once')change(B.editCat(bg,katOf(t),{once:t.checked}));
+      else if(k==='cat-target'){
+        const v=t.value.trim(),n=Number(v);
+        if(v!==''&&!(Number.isFinite(n)&&n>=0&&n<=1e7)){toast('יעד לא תקין');render();return;}
+        change(B.setTarget(bg,katOf(t),v===''?0:Math.round(n*100)),v===''||n===0?'היעד הוסר':'היעד נשמר');
+      }
       else if(k?.startsWith('l-')){
         const tr=t.closest('tr'),patch={[k.slice(2)]:t.value};
         if(tr.dataset.shop)change(B.setShop(bg,tr.dataset.shop,patch),'"'+tr.dataset.shop+'" עודכן');

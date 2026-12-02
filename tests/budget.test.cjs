@@ -316,3 +316,34 @@ test('card screens: the picker filters the other screens but edits keep every ca
   assert.match(src,/const mapRows=f=>\(\{\.\.\.bg,months:\{\.\.\.bg\.months,\[ui\.month\]:\{\.\.\.bg\.months\[ui\.month\],rows:rows\(\)\.map\(f\)/,'edits map over every card of the month');
   assert.match(src,/return vis\(\)\.filter/);assert.match(src,/card:ui\.card/);
 });
+
+// ---- v075: a monthly target per category ----
+test('targets: set, clear, cleaned when read, and gone with their category',()=>{
+  const s0=B.normalize({}),[a,b]=s0.tree.map(c=>c.id);
+  let s=B.setTarget(s0,a,150000).state;
+  assert.equal(s.targets[a],150000);
+  assert.equal(B.setTarget(s0,'nope',100).error,'הקטגוריה לא נמצאה');
+  assert.equal(B.setTarget(s,a,0).state.targets[a],undefined);          // zero or empty clears it
+  assert.equal(B.setTarget(s,a,12.5).state.targets[a],undefined);       // only whole agorot
+  const read=B.normalize({...plain(s),targets:{[a]:150000,[b]:-5,ghost:100}});
+  assert.deepEqual(plain(read.targets),{[a]:150000});
+  assert.deepEqual(plain(B.normalize({tree:s.tree}).targets),{});       // an older copy without targets
+  assert.equal(B.removeCat(s,a,b).state.targets[a],undefined);
+});
+test('targets: merged by category between tabs; a removed category takes its target with it',()=>{
+  const base=B.normalize({}),[a,b,c]=base.tree.map(x=>x.id);
+  const here=B.setTarget(base,a,100000).state,there=B.setTarget(base,b,200000).state;
+  assert.deepEqual(plain(B.merge(base,here,there,S).targets),{[a]:100000,[b]:200000});
+  const withC=B.setTarget(base,c,5000).state,removed=B.removeCat(withC,c,a).state;
+  assert.equal(B.merge(withC,removed,B.setTarget(withC,a,7000).state,S).targets[c],undefined);
+});
+test('targets report: spent against the target, and ahead of the month\'s pace',()=>{
+  const s0=B.normalize({}),[a,b]=s0.tree.map(x=>x.id);
+  const s=B.setTarget(B.setTarget(s0,a,100000).state,b,50000).state;
+  const sum={cat:{[a]:60000,[b]:70000}};
+  const r=B.targetReport(s,sum,.5);
+  assert.deepEqual(plain(r.map(x=>[x.id,x.spent,x.left,x.over,x.ahead])),[[a,60000,40000,false,true],[b,70000,-20000,true,false]]);
+  assert.equal(B.targetReport(s,sum,null)[0].ahead,false);              // a finished month has no pace
+  assert.equal(B.targetReport(s,{cat:{[a]:20000}},.05)[0].ahead,false); // an early bill, under half the target
+  assert.equal(B.targetReport(s0,sum,.5).length,0);
+});

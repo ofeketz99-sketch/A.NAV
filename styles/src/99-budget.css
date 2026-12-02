@@ -224,3 +224,18 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
   .area-switch button{padding:0 6px}
 }
 @media print{#budgetTools,.bud-tools,.bud-bulk{display:none!important}.bud-wrap{max-height:none}}
+
+/* 9 · Monthly targets per category (075). The bar is the accent while on track, amber when ahead of the month's pace,
+   red over the target; the words beside it always say which, so colour is never the only sign. */
+.bud-kat-head{grid-template-columns:minmax(150px,230px) auto auto auto minmax(0,1fr) auto}
+.bud-kat-target{display:flex;gap:6px;align-items:center;color:var(--inv-muted);white-space:nowrap}
+.bud-kat-target input{width:92px;height:29px;padding:0 8px;border:1px solid #d3c5b4;border-radius:7px;background:#fff;font:inherit;color:var(--inv-ink);font-variant-numeric:tabular-nums;direction:ltr;text-align:end}
+.bud-goal-sum{margin:0 4px 6px;font-size:12px;color:var(--inv-muted)}
+.bud-goal-sum.is-over{color:hsl(2 62% 40%);font-weight:650}
+.bud-goal b small{font-weight:500;color:var(--inv-muted)}
+.bud-goal .bud-goal-left{grid-column:1/-1;font-size:11px;color:var(--inv-muted)}
+.bud-goal.is-ahead i::after{background:hsl(36 80% 48%)}
+.bud-goal.is-over i::after{background:hsl(2 62% 48%)}
+.bud-goal.is-over .bud-goal-left{color:hsl(2 62% 40%);font-weight:650}
+.bud-goal-set{display:block;margin:6px 4px 0;padding:0;border:0;background:none;font:inherit;font-size:12px;color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+@media (max-width:540px){.bud-kat-head{grid-template-columns:minmax(0,1fr) auto}}
