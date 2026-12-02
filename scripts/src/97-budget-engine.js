@@ -279,9 +279,55 @@
       return out;
     }
 
+    // ---------- cards ----------
+    // Every card there is, in the order it first appeared. slot is its place in that order: its colour follows the card
+    // and does not move when months are added, removed or filtered.
+    function cardList(state){
+      const at=new Map(),seen=(c,k,issuer)=>{
+        if(!c)return;const x=at.get(c)||{card:c,issuer:'',first:k,last:k,months:new Set()};
+        if(issuer)x.issuer=issuer;if(k<x.first)x.first=k;if(k>x.last)x.last=k;x.months.add(k);at.set(c,x);
+      };
+      for(const k of Object.keys(state.months).sort()){
+        const m=state.months[k];
+        for(const [c,v] of Object.entries(m.cards||{}))seen(c,k,v.issuer);
+        for(const r of m.rows)seen(r.card,k,'');
+      }
+      return [...at.values()].sort((a,b)=>a.first<b.first?-1:a.first>b.first?1:a.card<b.card?-1:1)
+        .map((x,slot)=>({card:x.card,issuer:x.issuer,first:x.first,last:x.last,months:x.months.size,slot,name:state.cardNames?.[x.card]||''}));
+    }
+    // The name the user gave a card, or the company and the last digits.
+    const cardLabel=(state,c)=>state.cardNames?.[c]||c;
+    // One summary per card of the rows given; the month's total is the sum of the cards' totals.
+    function byCard(rows,set){
+      const g={};for(const r of rows)(g[r.card]=g[r.card]||[]).push(r);
+      const out={};
+      for(const [c,list] of Object.entries(g)){
+        const s=summary(list,set),live=list.filter(r=>r.share!==0);
+        out[c]={...s,rows:list.length,avg:s.spendN?Math.round(s.spend/s.spendN):0,
+          largest:live.reduce((m,r)=>!m||mine(r)>mine(m)?r:m,null),
+          standing:sumIf(live,r=>r.standing),standingN:live.filter(r=>r.standing).length,
+          abroad:sumIf(live,r=>r.abroad),inst:installments(list).reduce((t,x)=>t+x.rest,0)};
+      }
+      return out;
+    }
+    const sumIf=(list,has)=>list.reduce((t,r)=>has(r)?t+mine(r):t,0);
+    // Only the rows of one card, in every month (for the screens that filter by card).
+    function onlyCard(months,c){
+      if(!c)return months;
+      const out={};
+      for(const [k,m] of Object.entries(months)){const rows=m.rows.filter(r=>r.card===c);if(rows.length||m.cards?.[c])out[k]={cards:m.cards?.[c]?{[c]:m.cards[c]}:{},rows};}
+      return out;
+    }
+    const CARD_NAME=30;
+    function nameCard(state,c,raw){
+      const name=clean(raw).slice(0,CARD_NAME),cardNames={...state.cardNames};
+      if(name&&name!==c)cardNames[c]=name;else delete cardNames[c];
+      return {state:{...state,cardNames}};
+    }
+
     // ---------- stored state ----------
     const SETTINGS={small:100,low:3000,high:4000,top:40};
-    const str=(v,n)=>String(v??'').slice(0,n);
+    const str=(v,n)=>String(v??'').slice(0,n),isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
     function normLabel(v,C){
       const c=v&&typeof v==='object'?C.get(v.cat):null;if(!c)return null;
       return {cat:c.id,sub:C.sub(c,v.sub)?.id||'',type:TYPES.includes(v.type)?v.type:'שוטף',need:NEEDS.includes(v.need)?v.need:c.need};
@@ -313,7 +359,7 @@
         how:['excel','learned','word','mine','rule','old','none'].includes(r.how)?r.how:'none',ok:!!r.ok&&!!cat};
     }
     function normalize(raw){
-      const s={schema:1,settings:{...SETTINGS},tree:freshTree(),gone:{},months:{},shops:{},words:{},history:null};
+      const s={schema:1,settings:{...SETTINGS},tree:freshTree(),gone:{},months:{},shops:{},words:{},history:null,cardNames:{}};
       if(!raw||typeof raw!=='object')return s;
       for(const k of Object.keys(SETTINGS)){const v=raw.settings?.[k];if(Number.isFinite(v)&&v>=0&&v<=1e7)s.settings[k]=v;}
       s.tree=normTree(raw.tree);s.gone=normGone(raw.gone,new Set(s.tree.map(c=>c.id)));
@@ -327,6 +373,7 @@
       }
       for(const [k,v] of Object.entries(raw.shops||{})){const l=normLabel(v,C);if(l)s.shops[str(k,160)]={...l,firm:true};}
       for(const [k,v] of Object.entries(raw.words||{})){const l=normLabel(v,C),w=shop(str(k,80));if(l&&w.length>1)s.words[w]=l;}
+      if(isObj(raw.cardNames))for(const [k,v] of Object.entries(raw.cardNames)){const n=clean(str(v,CARD_NAME));if(k&&n)s.cardNames[str(k,12)]=n;}
       const h=raw.history;
       if(h&&typeof h==='object'){
         const exact={},shops={};
@@ -356,9 +403,10 @@
       if(order(here)===order(base)){const at=new Map(there.tree.map((c,i)=>[c.id,i]));tree=[...tree].sort((a,b)=>(at.get(a.id)??99)-(at.get(b.id)??99));}
       if(!tree.length)tree=freshTree();
       const gone=tools.mergeMap(base.gone,here.gone,there.gone);for(const c of tree)delete gone[c.id];
-      const out={schema:1,settings:tools.mergeMap(base.settings,here.settings,there.settings),tree,gone,months,shops:tools.mergeMap(base.shops,here.shops,there.shops),words:tools.mergeMap(base.words,here.words,there.words),history:pick(base.history,here.history,there.history)};
+      const out={schema:1,settings:tools.mergeMap(base.settings,here.settings,there.settings),tree,gone,months,shops:tools.mergeMap(base.shops,here.shops,there.shops),words:tools.mergeMap(base.words,here.words,there.words),history:pick(base.history,here.history,there.history),
+        cardNames:tools.mergeMap(base.cardNames||{},here.cardNames||{},there.cardNames||{})};
       // One tab may have labelled with what the other one removed.
       return mapLabels(out,catalog(out).fit);
     }
-    return {MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,installments,gaps,normalize,normLabel,countRows,countCats,merge};
+    return {MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
   })();

@@ -56,7 +56,7 @@ function setup(saved){
  const viewBtns=views.map(v=>el({dataset:{investView:v}}));
  const panels=views.map(v=>el({dataset:{view:v}}));
  const stage=el();
- const budViews=['month','fixed','months','labels'],budBtns=budViews.map(v=>el({dataset:{budgetView:v}})),budPanels=budViews.map(v=>el({dataset:{view:v}})),budStage=el();
+ const budViews=['month','fixed','months','cards','labels'],budBtns=budViews.map(v=>el({dataset:{budgetView:v}})),budPanels=budViews.map(v=>el({dataset:{view:v}})),budStage=el();
  for(const b of [...areaBtns,...viewBtns,...budBtns])b._closest=()=>b;
  const budgetTabs=el({querySelectorAll:()=>budBtns});
  const budgetApp=el({hidden:true,querySelectorAll:()=>budPanels,querySelector:s=>s==='.invest-stage'?budStage:budPanels.find(p=>!p.hidden)});
@@ -137,8 +137,11 @@ test('the budget area: own colour and views, the other areas hidden, and older s
  assert.equal(s.app.dataset.area,'budget');assert.equal(s.nodes.budgetApp.hidden,false);assert.equal(s.nodes.investApp.hidden,true);assert.equal(s.nodes.contentLayout.inert,true);
  assert.equal(s.calls.motion[0][1],'#3c7d52');
  s.clickBudget('months');
- assert.deepEqual(s.budPanels.map(p=>p.hidden),[true,true,false,true]);
+ assert.deepEqual(s.budPanels.map(p=>p.hidden),[true,true,false,true,true]);
  assert.deepEqual(JSON.parse(s.store.get('anav.shell.v1')),{area:'budget',view:'cash',budgetView:'months'});
+ s.clickBudget('cards');
+ assert.deepEqual(s.budPanels.map(p=>p.hidden),[true,true,true,false,true]);
+ assert.equal(JSON.parse(s.store.get('anav.shell.v1')).budgetView,'cards');
  let stopped=0;s.winListeners.keydown({ctrlKey:true,key:'z',stopImmediatePropagation:()=>stopped++});assert.equal(stopped,1);
  s.clickArea('calc');assert.equal(s.calls.motion[1][1],'#3a64a0');assert.equal(s.nodes.budgetApp.hidden,true);
 });

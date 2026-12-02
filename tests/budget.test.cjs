@@ -281,3 +281,38 @@ test('dense rows: a remembered choice that changes only the look',()=>{
   assert.match(src,/dense:ui\.dense/);assert.match(src,/ui\.dense=s\.dense===true/);assert.match(src,/classList\.toggle\('bud-dense',ui\.dense\)/);
   assert.match(css,/\.bud-dense \.bud-table td\{[^}]*height:26px/);
 });
+test('card by card: the cards in the order they first came, totals that add up to the month, and one card alone',async()=>{
+  let st=B.addStatement(empty(),await parse({card:'9999',month:'מאי 2026'})).state;
+  st=B.addStatement(st,await parse()).state;st=B.addStatement(st,await parse({card:'5555'})).state;
+  const L=B.cardList(st);
+  assert.deepEqual(plain(L.map(x=>[x.card,x.slot,x.first,x.months])),[['1234',0,'2026-03',1],['5555',1,'2026-03',1],['9999',2,'2026-04',1]],'first month, then the number; the slot keeps the colour');
+  const rows=month(st),per=B.byCard(rows,st.settings),whole=B.summary(rows,st.settings);
+  assert.deepEqual(Object.keys(per).sort(),['1234','5555']);
+  assert.equal(per['1234'].total+per['5555'].total,whole.total);
+  assert.equal(per['1234'].total,B.summary(rows.filter(r=>r.card==='1234'),st.settings).total);
+  assert.equal(per['1234'].standingN,2);assert.equal(per['1234'].inst,60000);assert.ok(per['1234'].abroad>0);
+  assert.equal(per['1234'].largest.name,'ביטוח לדוגמה');
+  const one=B.onlyCard(st.months,'9999');
+  assert.deepEqual(Object.keys(one),['2026-04']);assert.ok(one['2026-04'].rows.every(r=>r.card==='9999'));
+  assert.deepEqual(Object.keys(B.onlyCard(st.months,'1234')['2026-03'].cards),['1234']);
+  assert.equal(B.onlyCard(st.months,''),st.months,'no card chosen: every month as it is');
+});
+test('a card can be given a name; it is stored, merged between tabs, and an empty name gives the number back',async()=>{
+  const st=B.addStatement(empty(),await parse()).state;
+  const named=B.nameCard(st,'1234','  הכרטיס של דנה ').state;
+  assert.equal(named.cardNames['1234'],'הכרטיס של דנה');assert.equal(B.cardLabel(named,'1234'),'הכרטיס של דנה');assert.equal(B.cardList(named)[0].name,'הכרטיס של דנה');
+  assert.equal(B.nameCard(named,'1234','').state.cardNames['1234'],undefined);assert.equal(B.cardLabel(st,'1234'),'1234');
+  assert.equal(B.nameCard(st,'1234','x'.repeat(80)).state.cardNames['1234'].length,30);
+  assert.deepEqual(plain(B.normalize(JSON.parse(JSON.stringify(named)))),plain(named));
+  assert.deepEqual(plain(B.normalize({...plain(named),cardNames:{'1234':'   ',5555:'בסדר'}}).cardNames),{5555:'בסדר'});
+  assert.deepEqual(plain(B.normalize({...plain(named),cardNames:['x']}).cardNames),{});
+  const there=B.nameCard(st,'7777','השני').state,m=B.merge(st,named,there,S);
+  assert.deepEqual(plain(m.cardNames),{1234:'הכרטיס של דנה',7777:'השני'});
+  assert.equal(month(named).length,month(st).length,'a name changes no charge');
+});
+test('card screens: the picker filters the other screens but edits keep every card',()=>{
+  const src=read('98-budget'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  assert.match(html,/id="budCard"/);assert.match(html,/data-budget-view="cards"/);assert.match(html,/id="budgetBody-cards"/);
+  assert.match(src,/const mapRows=f=>\(\{\.\.\.bg,months:\{\.\.\.bg\.months,\[ui\.month\]:\{\.\.\.bg\.months\[ui\.month\],rows:rows\(\)\.map\(f\)/,'edits map over every card of the month');
+  assert.match(src,/return vis\(\)\.filter/);assert.match(src,/card:ui\.card/);
+});

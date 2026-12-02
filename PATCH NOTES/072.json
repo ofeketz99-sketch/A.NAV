@@ -1,0 +1,15 @@
+{
+  "version": 72,
+  "date": "2026-12-02",
+  "branch": "dev",
+  "title": "The budget card by card, and the data menu above the cards",
+  "changes": [
+    "Fixed: the 'נתונים' menu in the budget and investments areas opened under the summary cards. The glass bar now sits above the page content.",
+    "Fixed: on a phone the budget's 'נתונים' menu ran past the edge of the screen; it now opens toward the free side.",
+    "New tab 'לפי כרטיס' in the budget: a card for each credit card in the month (total, share of the month, charges, average charge, luxury, standing orders, abroad, installments left, the largest charge, charge date, not final), every month split by card in bars and a table with a monthly average, and the month's categories card beside card.",
+    "Each credit card can get a name (for example whose card it is). The name is shown everywhere and saved with the budget, in the backup and in the file.",
+    "A card picker beside the month filters the month, fixed charges and months screens to one card. Edits made while filtered keep every card's charges.",
+    "With several cards, each charge shows a small tag of its card. The Excel export has a card column and a card summary."
+  ],
+  "backup": "backups/2026-12-02T16-03-22Z-pre-cards-072"
+}
