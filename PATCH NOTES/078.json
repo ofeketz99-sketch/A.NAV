@@ -1,0 +1,14 @@
+{
+  "version": 78,
+  "date": "2026-12-02",
+  "branch": "dev",
+  "title": "An undo button in the investments and budget areas",
+  "changes": [
+    "New 'ביטול' button in the investments bar and in the budget bar, like the one in the calculators. It steps back one change at a time, up to 40 changes, and is greyed out when there is nothing to undo.",
+    "Ctrl+Z does the same in the open area. Inside a text field it still undoes the typing only.",
+    "'ביטול' in the message after a change is the same step as the button.",
+    "Price updates are not steps. A change that arrives from another tab or from the budget file clears the steps, because undoing them would also undo that change.",
+    "Restoring a backup can be undone too."
+  ],
+  "backup": "backups/2026-12-02T17-55-15Z-078"
+}

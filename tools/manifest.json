@@ -40,6 +40,7 @@
     "98-market-strip",
     "97-portfolio-engine",
     "97-portfolio-store",
+    "97-undo-history",
     "97-excel-import",
     "97-market-data",
     "97-trade-analysis",

@@ -3273,6 +3273,35 @@
     return {create,merge,mergeList,mergeMap};
   })();
 
+  // Undo history for the investments and budget areas (v078). No DOM. The area tells it after every save; the state that was
+  // there before goes on the list. Going back saves the older state again, and that save is not recorded as a new step.
+  // reset(): after a change that came from elsewhere (another tab, the file), the older steps would undo it too, so they go.
+  const UndoHistory=(()=>{
+    function create(limit=40){
+      const list=[];let saved=null,busy=false,hook=null;
+      const changed=()=>{if(hook)hook(list.length);};
+      return {
+        start(state){saved=state;changed();},
+        saved(state){
+          if(!busy&&saved!==null&&state!==saved){list.push(saved);if(list.length>limit)list.shift();}
+          saved=state;changed();
+        },
+        reset(state){list.length=0;saved=state;changed();},
+        // apply(prev) puts prev back and saves it.
+        back(apply){
+          if(!list.length)return false;
+          const prev=list.pop();busy=true;
+          try{apply(prev);}finally{busy=false;}
+          changed();return true;
+        },
+        peek:()=>list[list.length-1],
+        size:()=>list.length,
+        onChange(f){hook=f;changed();}
+      };
+    }
+    return {create};
+  })();
+
   // Excel import: reads the user's workbook (no libraries), recognises sheets by their headers and turns rows into
   // transactions, broker snapshots and prices. Nothing is written until the user confirms the preview.
   // Re-importing the same file finds every row again by its import key and skips it, so nothing is doubled silently.
@@ -5116,9 +5145,13 @@
     // Another module opens a view of its own area (a month chosen in the months list).
     window.addEventListener('anav:open-view',e=>{const d=e.detail||{};if(AREAS[d.area])setView(d.area,d.view);});
     window.addEventListener('anav:go',e=>{const d=e.detail||{};setArea(d.area);if(AREAS[d.area]?.tabs&&d.view)setView(d.area,d.view);});
-    // Ctrl+Z belongs to the calculators; it must not undo hidden calculator edits while another area is open.
+    // Ctrl+Z belongs to the open area: it must not undo hidden calculator edits while another area is open.
+    // v078: in investments and budget it is sent to that area (anav:undo); inside a text field the browser's own undo stays.
     window.addEventListener('keydown',e=>{
-      if(area!=='calc'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')e.stopImmediatePropagation();
+      if(area==='calc'||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='z')return;
+      e.stopImmediatePropagation();
+      if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+      e.preventDefault?.();if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('anav:undo',{detail:{area}}));
     },true);
     render();
   })();
@@ -5222,6 +5255,8 @@
     const browserStorage=(()=>{try{return localStorage;}catch(_){return {length:0,key:()=>null,getItem:()=>null,setItem(){throw Error('storage unavailable');}};}})();
     const store=PortfolioStore.create({storage:browserStorage,key:PF_KEY,normalize:E.normalize});
     let pf=store.load().state;
+    // v078: undo history (UndoHistory) of the portfolio. Prices are not steps; only what the user changed.
+    const undos=UndoHistory.create(40);undos.start(pf);
     let mk=normalizeMarket(readJson(MK_KEY));
     let calc=null;
     const ui={logMode:'trades',filter:'all',actFilter:'all',group:false,showLegs:false,shut:new Set(),search:'',sort:{key:'startDate',dir:-1},open:new Set(),range:'all',holdBy:'symbol',customDays:63,pattern:'',period:{link:true,key:'all',views:{}}};
@@ -5245,6 +5280,7 @@
     function persist(){
       const r=store.save(pf);
       if(r.ok)pf=r.state; // may include records another tab saved meanwhile
+      undos.saved(pf);
       let marketOk=true;
       try{localStorage.setItem(MK_KEY,JSON.stringify(mk));}catch(_){marketOk=false;}
       if(!r.ok||!marketOk)saveFailed(r.reason);
@@ -5889,10 +5925,19 @@
     }
     let toastTimer=null;
     function toast(text,undo){
+      // An "undo" in the message is the same step as the button, while it is still the last one.
+      if(undo){const top=undos.peek(),own=undo;undo=()=>{if(top!==undefined&&undos.peek()===top)undoLast();else own();};}
       const t=q('invToast');t.querySelector('span').textContent=text;const b=t.querySelector('button');
       b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo&&undo();};t.hidden=false;
       clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},undo?7000:2600);
     }
+
+    function undoLast(){
+      if(!undos.back(prev=>{pf=prev;persist();}))return;
+      refresh();toast('הפעולה האחרונה בוטלה');
+    }
+    undos.onChange(n=>{const b=q('invUndo');if(b)b.disabled=!n;});
+    window.addEventListener('anav:undo',e=>{if(e.detail?.area==='invest')undoLast();});
 
     // ---------- settings ----------
     function openSettings(){
@@ -5990,6 +6035,7 @@
       else if(act==='sort'){const k=el.dataset.key;ui.sort=ui.sort.key===k?{key:k,dir:-ui.sort.dir}:{key:k,dir:k==='symbol'?1:-1};renderLog();}
       else if(act==='del-snap'){const id=el.dataset.id,i=pf.snapshots.findIndex(s=>s.id===id),rem=pf.snapshots[i];if(i<0)return;pf={...pf,snapshots:pf.snapshots.filter(s=>s.id!==id)};persist();refresh();
         toast('רישום השווי נמחק',()=>{pf={...pf,snapshots:[...pf.snapshots,rem]};persist();refresh();});}
+      else if(act==='undo')undoLast();
       else if(act==='import')q('invImportFile').click();
       else if(act==='export-xlsx')exportXlsx();
       else if(act==='backup')downloadBackup();
@@ -6075,7 +6121,7 @@
       if(e.key===MK_KEY&&e.newValue){mk=normalizeMarket(readJson(MK_KEY));if(calc)refresh();return;}
       if(e.key!==PF_KEY)return;
       const next=store.sync(pf);if(!next)return;
-      pf=next;q('invToast').hidden=true; // an open "undo" was made for the older state
+      pf=next;undos.reset(pf);q('invToast').hidden=true; // an open "undo" was made for the older state
       if(calc)refresh();
     });
 
@@ -7113,7 +7159,9 @@
       count:d=>B.countRows(d)+B.countCats(d),missingIds:()=>false}});
     const loaded=store.load();
     let bg=loaded.state;
-    const ui={month:'',card:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'cats',labQ:'',del:null,dense:false};
+    // v078: undo history (UndoHistory). Every save records the state before it; the "ביטול" button and Ctrl+Z step back.
+    const undos=UndoHistory.create(40);undos.start(bg);
+    const ui={month:'',card:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'all',allStatus:'wait',allMonth:'',allQ:'',allLimit:300,labQ:'',del:null,dense:false};
     try{const s=JSON.parse(localStorage.getItem(UI_KEY)||'null');if(isObj(s)){if(B.isMonth(s.month))ui.month=s.month;ui.dense=s.dense===true;if(typeof s.card==='string')ui.card=s.card.slice(0,12);if(Array.isArray(s.sort)&&['date','name','amt','type','need','cat','sub'].includes(s.sort[0]))ui.sort=[s.sort[0],s.sort[1]>0?1:-1];}}catch(_){}
     ui.ins=BudgetInsightsView.clean((()=>{try{return JSON.parse(localStorage.getItem(UI_KEY)||'null')?.ins;}catch(_){return null;}})());
     const saveUi=()=>{try{localStorage.setItem(UI_KEY,JSON.stringify({month:ui.month,card:ui.card,sort:ui.sort,dense:ui.dense,ins:ui.ins}));}catch(_){}};
@@ -7137,16 +7185,25 @@
       '<div class="inv-toast" id="budToast" role="status" hidden><span></span><button type="button"></button></div>');
     let toastTimer=null,opener=null;
     function toast(text,label,run){
+      // An "undo" in the message is the same step as the button, while it is still the last one.
+      if(label==='ביטול'&&run){const top=undos.peek(),own=run;run=()=>{if(top!==undefined&&undos.peek()===top)undo();else own();};}
       const t=q('budToast'),b=t.querySelector('button');t.querySelector('span').textContent=text;
       b.hidden=!run;b.textContent=label||'';b.onclick=()=>{t.hidden=true;run&&run();};t.hidden=false;
       clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},run?8000:3200);
     }
     function persist(){
       const r=store.save(bg);
-      if(r.ok){bg=r.state;file?.save();return true;}
+      if(r.ok){bg=r.state;undos.saved(bg);file?.save();return true;}
+      undos.saved(bg);
       setTimeout(()=>toast(r.reason==='blocked'?'לא נשמר: יש נתונים פגומים שאין מקום להעתיק. צריך להוריד אותם קודם.':'השמירה בדפדפן נכשלה. כדאי להוריד גיבוי.'),0);
       return false;
     }
+    function undo(){
+      if(!undos.back(prev=>{bg=prev;persist();}))return;
+      ui.sel.clear();ui.del=null;render();toast('הפעולה האחרונה בוטלה');
+    }
+    undos.onChange(n=>{const b=q('budUndo');if(b)b.disabled=!n;});
+    window.addEventListener('anav:undo',e=>{if(e.detail?.area==='budget')undo();});
     // One step: new state, saved, drawn, and the way back when asked for.
     function commit(next,text,undo){
       const before=bg;bg=next;persist();render();
@@ -7160,7 +7217,7 @@
       B:{normalize:B.normalize,empty:()=>B.normalize(null),merge:(b,m,t)=>B.merge(b,m,t,PortfolioStore),count:B.countRows},
       get:()=>bg,
       // What came from the file. An open "undo" was made against what is no longer there.
-      use:s=>{bg=s;const r=store.save(bg);if(r.ok)bg=r.state;q('budToast').hidden=true;render();},
+      use:s=>{bg=s;const r=store.save(bg);if(r.ok)bg=r.state;undos.reset(bg);q('budToast').hidden=true;render();},
       status:fileStatus,exclusive:f=>navigator.locks?navigator.locks.request('anav-budget-file',f):f()}):null;
     let lastFile='off';
     function fileStatus(s){
@@ -7230,13 +7287,13 @@
       sel.hidden=!keys.length;
       sel.innerHTML=keys.slice().reverse().map(k=>'<option value="'+k+'"'+(k===ui.month?' selected':'')+'>'+esc(B.monthName(k))+'</option>').join('');
       drawCardPick();
-      for(const id of [...ui.sel])if(!vis().some(r=>r.id===id))ui.sel.delete(id);
+      {const on=new Set((ui.view==='labels'&&ui.lab==='all'?allShown():vis()).map(r=>r.id));for(const id of [...ui.sel])if(!on.has(id))ui.sel.delete(id);}
       if(root.hidden)return;
       const body=q('budgetBody-'+ui.view),act=document.activeElement;
       // The view is rebuilt on every change: keep the place in the table and the field that was in use.
       const stage=body.closest('.invest-stage'),place=ui.view+'|'+ui.lab,stay=stage&&ui.place===place?stage.scrollTop:null;ui.place=place;
       const wrap=body.querySelector('.bud-wrap'),top=wrap?.scrollTop||0,left=wrap?.scrollLeft||0;
-      const at=body.contains(act)?{id:act.id,row:act.closest('tr[data-id]')?.dataset.id,key:act.dataset.k||act.dataset.act,f:act.dataset.f,cat:act.dataset.cat,focus:act.dataset.focus,caret:['budSearch','budLabSearch'].includes(act.id)?act.selectionStart:null}:null;
+      const at=body.contains(act)?{id:act.id,row:act.closest('tr[data-id]')?.dataset.id,key:act.dataset.k||act.dataset.act,f:act.dataset.f,cat:act.dataset.cat,focus:act.dataset.focus,caret:['budSearch','budLabSearch','budAllSearch'].includes(act.id)?act.selectionStart:null}:null;
       ({month:drawMonth,fixed:drawFixed,months:drawMonths,cards:drawCards,insights:drawInsights,labels:drawLabels})[ui.view](body);
       notice();
       const w2=body.querySelector('.bud-wrap');if(w2){w2.scrollTop=top;w2.scrollLeft=left;}
@@ -7437,9 +7494,60 @@
     function drawLabels(body){
       const shops=Object.keys(B.learnedOf(bg).shops).length,words=Object.keys(bg.words).length;
       const chip=(k,text,n)=>'<button type="button" class="inv-chip" data-lab="'+k+'" aria-pressed="'+(ui.lab===k)+'">'+text+' '+n+'</button>';
-      body.innerHTML='<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="מה לערוך">'+chip('cats','קטגוריות',bg.tree.length)+chip('shops','בתי עסק',shops)+chip('words','מילים',words)+'</div>'+
+      body.innerHTML='<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="מה לערוך">'+chip('all','כל החיובים',allRows().length)+chip('cats','קטגוריות',bg.tree.length)+chip('shops','בתי עסק',shops)+chip('words','מילים',words)+'</div>'+
         (ui.lab==='shops'?'<button type="button" class="invest-btn" data-act="import">לימוד מהאקסל שלי</button>'+(shops?'<input class="inv-search" id="budLabSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.labQ)+'">':''):'')+'</div>'+
-        ({cats:listCats,shops:listShops,words:listWords})[ui.lab]();
+        ({all:listAll,cats:listCats,shops:listShops,words:listWords})[ui.lab]();
+    }
+    // v079: every charge of every month in one list, and what still waits for a category or for an approval.
+    // The card picker in the bar filters it too. Edits, approve, ½, "not included" and the bulk bar work as in the month.
+    const STATUS={wait:['מחכים',r=>r.share!==0&&!r.ok],nocat:['בלי קטגוריה',r=>r.share!==0&&!r.cat],review:['לאישור',r=>r.share!==0&&!!r.cat&&!r.ok],
+      done:['מסווגים ומאושרים',r=>r.share!==0&&r.ok],off:['לא נכללים',r=>r.share===0],all:['הכול',()=>true]};
+    function allRows(){const out=[];for(const k of months())for(const r of bg.months[k].rows)out.push(r);return out;}
+    function inScope(){const out=[];for(const k of months().reverse()){if(ui.allMonth&&k!==ui.allMonth)continue;for(const r of bg.months[k].rows)if(!ui.card||r.card===ui.card)out.push(r);}return out;}
+    function allShown(){
+      const st=(STATUS[ui.allStatus]||STATUS.wait)[1],s=ui.allQ.trim().toUpperCase();
+      return inScope().filter(r=>st(r)&&(!s||(r.name+' '+(r.cat?catName(r.cat):'')+' '+subName(r.cat,r.sub)).toUpperCase().includes(s)))
+        .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:B.mine(b)-B.mine(a));
+    }
+    function listAll(){
+      const keys=months();
+      if(!keys.length)return EMPTY;
+      if(ui.allMonth&&!bg.months[ui.allMonth])ui.allMonth='';
+      const scope=inScope(),n=k=>scope.filter(STATUS[k][1]).length,list=allShown(),page=list.slice(0,ui.allLimit),tags=cardsAll().length>1&&!ui.card;
+      const monthOf=new Map();for(const k of keys)for(const r of bg.months[k].rows)monthOf.set(r.id,k);
+      const line=r=>{
+        const c=B.mine(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[],d=detail(r);
+        return '<tr data-id="'+esc(r.id)+'" class="'+(off?'is-off':'')+'"><td><input type="checkbox" data-k="sel" aria-label="בחירת '+esc(r.name)+'"'+(ui.sel.has(r.id)?' checked':'')+'></td>'+
+          '<td>'+dm(r.date)+'<small class="bud-all-month">'+esc(B.monthName(monthOf.get(r.id)||''))+'</small></td>'+
+          '<td class="bud-shop"><b><bdi>'+esc(r.name)+'</bdi></b>'+(tags?cardTag(r.card):'')+(d?'<small>'+d+'</small>':'')+'</td>'+
+          '<td class="bud-amt">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+'</td>'+
+          '<td><select data-k="type" aria-label="שוטף או חד״פ">'+opts(B.TYPES,r.type,null)+'</select></td>'+
+          '<td><select data-k="need" class="'+(r.need==='מותרות'?'is-lux':r.need?'':'is-empty')+'" aria-label="מותרות או צורך">'+opts(B.NEEDS,r.need,'בחירה')+'</select></td>'+
+          '<td><select data-k="cat" class="'+(r.cat?'':'is-empty')+'" aria-label="קטגוריה">'+catOpts(r.cat,'בחירה',true)+'</select></td>'+
+          '<td>'+(subs.length?'<select data-k="sub" aria-label="תת קטגוריה">'+subOpts(r.cat,r.sub,true)+'</select>':DASH)+'</td><td>'+badge(r)+'</td>'+
+          '<td class="bud-tools">'+(r.ok||!r.cat?'':'<button type="button" data-act="ok" title="אישור ההצעה" aria-label="אישור ההצעה"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg></button>')+
+          '<button type="button" data-act="half" aria-pressed="'+(r.share===.5)+'" title="רק חצי מהסכום שלי" aria-label="רק חצי מהסכום שלי">½</button>'+
+          '<button type="button" data-act="off" aria-pressed="'+off+'" title="לא לכלול בסיכום" aria-label="לא לכלול בסיכום"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></td></tr>';
+      };
+      const chip=k=>'<button type="button" class="inv-chip'+(k==='nocat'||k==='review'?' bud-all-wait':'')+'" data-all-status="'+k+'" aria-pressed="'+(ui.allStatus===k)+'">'+STATUS[k][0]+' '+n(k)+'</button>';
+      const per=keys.slice().reverse().map(k=>{const rs=bg.months[k].rows.filter(r=>!ui.card||r.card===ui.card);return [k,rs.length,rs.filter(STATUS.nocat[1]).length,rs.filter(STATUS.review[1]).length];});
+      const cell=(k,v,st)=>'<td>'+(v?'<button type="button" class="bud-all-n'+(st!=='all'?' is-wait':'')+'" data-all-status="'+st+'" data-all-month="'+k+'" title="הצגת החיובים האלה">'+ltr(v)+'</button>':DASH)+'</td>';
+      const left=n('wait');
+      return '<div class="bud-cols"><div class="bud-main">'+
+        '<p class="bud-all-sum">'+(left?'<b>'+plural(left,'חיוב אחד מחכה','חיובים מחכים')+'</b>: '+n('nocat')+' בלי קטגוריה, '+n('review')+' לאישור.':'<b>הכול מסווג ומאושר.</b>')+
+          ' '+(ui.allMonth?esc(B.monthName(ui.allMonth)):'בכל החודשים')+(ui.card?' · '+esc(cardText(ui.card)):'')+'.</p>'+
+        '<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="מצב הסיווג">'+['wait','nocat','review','done','off','all'].map(chip).join('')+'</div>'+
+          '<select class="bud-month" id="budAllMonth" aria-label="חודש"><option value="">כל החודשים</option>'+keys.slice().reverse().map(k=>'<option value="'+k+'"'+(k===ui.allMonth?' selected':'')+'>'+esc(B.monthName(k))+'</option>').join('')+'</select>'+
+          (list.some(r=>!r.ok&&r.cat&&r.share!==0)?'<button type="button" class="invest-btn" data-act="approve">אישור ההצעות שמוצגות</button>':'')+
+          '<input class="inv-search" id="budAllSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.allQ)+'"></div>'+
+        (ui.sel.size?'<div class="bud-bulk"><b>נבחרו '+ui.sel.size+'</b><select data-k="bulk-cat" aria-label="קטגוריה לנבחרים">'+catOpts('','קטגוריה')+'</select><select data-k="bulk-type" aria-label="שוטף או חד״פ לנבחרים">'+opts(B.TYPES,'','שוטף / חד״פ')+'</select><button type="button" class="invest-btn" data-act="bulk-half">½ החלק שלי</button><button type="button" class="invest-btn" data-act="bulk-off">לא לכלול</button><button type="button" class="invest-btn" data-act="bulk-clear">ביטול בחירה</button></div>':'')+
+        '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table bud-all"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(page.length&&page.every(r=>ui.sel.has(r.id))?' checked':'')+'></th><th>תאריך</th><th>בית עסק</th><th>סכום</th><th>שוטף / חד״פ</th><th>מותרות או צורך</th><th>קטגוריה</th><th>תת קטגוריה</th><th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
+          (page.map(line).join('')||'<tr><td colspan="10" class="bud-none">'+(ui.allStatus==='wait'?'אין חיובים שמחכים לסיווג או לאישור.':'אין חיובים שמתאימים לסינון.')+'</td></tr>')+'</tbody></table></div>'+
+        (list.length>page.length?'<p class="inv-foot">מוצגים '+page.length+' מתוך '+list.length+'. <button type="button" class="invest-btn" data-act="all-more">עוד 300</button></p>':'')+
+        '<p class="inv-foot">סיווג של חיוב נלמד לפי בית העסק ומסווג גם את שאר החיובים שלו שעוד לא סווגו, בכל החודשים.</p></div>'+
+        '<aside class="bud-side"><section class="bud-card"><h3>לפי חודש</h3><div class="inv-table-wrap"><table class="inv-table bud-all-months"><thead><tr><th>חודש</th><th>חיובים</th><th>בלי קטגוריה</th><th>לאישור</th></tr></thead><tbody>'+
+          per.map(([k,t,a,b])=>'<tr'+(k===ui.allMonth?' class="is-now"':'')+'><td><b>'+esc(B.monthName(k))+'</b></td>'+cell(k,t,'all')+cell(k,a,'nocat')+cell(k,b,'review')+'</tr>').join('')+'</tbody></table></div>'+
+          (ui.allMonth?'<button type="button" class="bud-goal-set" data-all-status="'+ui.allStatus+'" data-all-month="">כל החודשים</button>':'')+'</section></aside></div>';
     }
     const plural=(n,one,many)=>n===1?one:n+' '+many;
     function used(u){const a=[];if(u?.rows)a.push(plural(u.rows,'חיוב אחד','חיובים'));if(u?.shops)a.push(plural(u.shops,'סיווג אחד שנלמד','סיווגים שנלמדו'));return a.join(' ו־');}
@@ -7492,6 +7600,8 @@
 
     // ---------- edits ----------
     const mapRows=f=>({...bg,months:{...bg.months,[ui.month]:{...bg.months[ui.month],rows:rows().map(f)}}});
+    // v079: the rows with these ids, in whatever month they are (the list of all the charges acts on several months).
+    const mapIds=(ids,f)=>{const m={};for(const [k,x] of Object.entries(bg.months))m[k]=x.rows.some(r=>ids.has(r.id))?{...x,rows:x.rows.map(r=>ids.has(r.id)?f(r):r)}:x;return {...bg,months:m};};
     function edit(id,patch){
       const before=bg,r=B.setLabel(bg,id,patch);if(!r.row)return;
       commit(r.state);
@@ -7500,13 +7610,13 @@
       else toast('נשמר ל"'+r.row.name+'"'+(r.changed?', עודכנו עוד '+r.changed+' חיובים':'')+'. כך יסווג גם בקבצים הבאים.','רק לחיוב הזה',()=>commit(B.setLabel(before,id,patch,true).state));
     }
     function rowAct(id,act){
-      const r=rows().find(x=>x.id===id);if(!r)return;
-      if(act==='ok'){if(!r.cat){toast('צריך לבחור קטגוריה קודם');return;}commit(mapRows(x=>x.id===id?{...x,ok:true}:x));}
-      else{const v=act==='half'?.5:0;commit(mapRows(x=>x.id===id?{...x,share:x.share===v?1:v}:x));}
+      const r=allRows().find(x=>x.id===id);if(!r)return;const one=new Set([id]);
+      if(act==='ok'){if(!r.cat){toast('צריך לבחור קטגוריה קודם');return;}commit(mapIds(one,x=>({...x,ok:true})));}
+      else{const v=act==='half'?.5:0;commit(mapIds(one,x=>({...x,share:x.share===v?1:v})));}
     }
     function bulk(patch,text){
       const ids=new Set(ui.sel);ui.sel.clear();
-      commit(mapRows(x=>{if(!ids.has(x.id))return x;const n={...x,...patch};if('cat' in patch){const c=cats().get(n.cat);n.need=c.need;n.sub=cats().sub(c,n.sub)?.id||'';}if('cat' in patch||'type' in patch){n.how='mine';n.ok=!!n.cat;}return n;}),text+' ל־'+ids.size+' חיובים',true);
+      commit(mapIds(ids,x=>{const n={...x,...patch};if('cat' in patch){const c=cats().get(n.cat);n.need=c.need;n.sub=cats().sub(c,n.sub)?.id||'';}if('cat' in patch||'type' in patch){n.how='mine';n.ok=!!n.cat;}return n;}),text+' ל־'+ids.size+' חיובים',true);
     }
     function openLabels(lab){ui.lab=lab;ui.del=null;window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'labels'}}));}
     // Every edit of the lists: an error is said, anything else is saved and can be undone.
@@ -7541,11 +7651,13 @@
       else if(name==='file-stop'){file.stop().then(()=>toast('השמירה לקובץ הופסקה. הקובץ נשאר בתיקייה.'));}
       else if(name==='import')openImport();
       else if(['ok','half','off'].includes(name))rowAct(el.closest('tr[data-id]').dataset.id,name);
-      else if(name==='approve'){const ids=new Set(shown().filter(r=>!r.ok&&r.cat).map(r=>r.id));commit(mapRows(x=>ids.has(x.id)?{...x,ok:true}:x),'אושרו '+ids.size+' הצעות',true);}
+      else if(name==='approve'){const ids=new Set((ui.view==='labels'?allShown():shown()).filter(r=>!r.ok&&r.cat&&r.share!==0).map(r=>r.id));commit(mapIds(ids,x=>({...x,ok:true})),'אושרו '+ids.size+' הצעות',true);}
+      else if(name==='all-more'){ui.allLimit+=300;render();}
       else if(name==='bulk-half')bulk({share:.5},'נרשם חצי');
       else if(name==='bulk-off')bulk({share:0},'לא ייכלל');
       else if(name==='bulk-clear'){ui.sel.clear();render();}
       else if(name==='export-xlsx')exportXlsx();
+      else if(name==='undo')undo();
       else if(name==='backup')backup();
       else if(name==='targets')openLabels('cats');
       else if(name==='restore')q('budRestoreFile').click();
@@ -7571,6 +7683,7 @@
       else if(d.cat!==undefined){ui.cat=ui.cat===d.cat?'':d.cat;render();}
       else if(d.sort){ui.sort=ui.sort[0]===d.sort?[d.sort,-ui.sort[1]]:[d.sort,d.sort==='amt'?-1:1];saveUi();render();}
       else if(d.lab){ui.lab=d.lab;ui.del=null;render();}
+      else if(d.allStatus!==undefined){ui.allStatus=d.allStatus;if(d.allMonth!==undefined)ui.allMonth=d.allMonth;ui.allLimit=300;ui.sel.clear();render();}
       else if(d.open){ui.month=d.open;saveUi();Object.assign(ui,{filter:'all',cat:'',q:''});ui.sel.clear();window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'month'}}));}
       else if(d.forget){const shops={...bg.shops};delete shops[d.forget];let history=bg.history;if(history&&history.shops[d.forget]){const s={...history.shops};delete s[d.forget];history={...history,shops:s};}commit(B.relabel({...bg,shops,history}),'"'+d.forget+'" נמחק מהסיווגים',true);}
     });
@@ -7583,8 +7696,9 @@
         const c=t.dataset.card,before=bg;bg=B.nameCard(bg,c,t.value).state;persist();t.value=t.defaultValue=bg.cardNames[c]||'';drawCardPick();
         toast(bg.cardNames[c]?'השם "'+bg.cardNames[c]+'" נשמר':'השם של הכרטיס נמחק','ביטול',()=>{bg=before;persist();render();});
       }
-      else if(t.id==='budAll'){for(const r of shown())t.checked?ui.sel.add(r.id):ui.sel.delete(r.id);render();}
+      else if(t.id==='budAll'){for(const r of (ui.view==='labels'?allShown().slice(0,ui.allLimit):shown()))t.checked?ui.sel.add(r.id):ui.sel.delete(r.id);render();}
       else if(t.id==='budFile'||t.id==='budRestoreFile')return;
+      else if(t.id==='budAllMonth'){ui.allMonth=t.value;ui.allLimit=300;ui.sel.clear();render();}
       else if(t.dataset.set){const v=Number(t.value);if(t.value!==''&&Number.isFinite(v)&&v>=0&&v<=1e7)commit({...bg,settings:{...bg.settings,[t.dataset.set]:v}});else render();}
       else if(k==='sel'){t.checked?ui.sel.add(id):ui.sel.delete(id);render();}
       else if(k==='bulk-cat'&&t.value)bulk({cat:t.value},'נשמר '+catName(t.value));
@@ -7606,7 +7720,7 @@
       }
     });
     root.addEventListener('toggle',e=>{if(e.target.matches('.bud-limits'))ui.limits=e.target.open;},true);
-    root.addEventListener('input',e=>{if(e.target.id==='budSearch'){ui.q=e.target.value;render();}else if(e.target.id==='budLabSearch'){ui.labQ=e.target.value;render();}});
+    root.addEventListener('input',e=>{if(e.target.id==='budSearch'){ui.q=e.target.value;render();}else if(e.target.id==='budLabSearch'){ui.labQ=e.target.value;render();}else if(e.target.id==='budAllSearch'){ui.allQ=e.target.value;ui.allLimit=300;render();}});
     root.addEventListener('submit',e=>{
       const kind=e.target.dataset.form;if(!kind)return;e.preventDefault();
       const i=e.target.querySelector('input'),v=B.clean(i.value);
@@ -7633,7 +7747,7 @@
     window.addEventListener('storage',e=>{
       if(e.key!==KEY&&e.key!==null)return;
       const next=store.sync(bg);if(!next)return;
-      bg=next;q('budToast').hidden=true;file?.save();render(); // an open "undo" was made against what is no longer there
+      bg=next;undos.reset(bg);q('budToast').hidden=true;file?.save();render(); // an open "undo" was made against what is no longer there
     });
 
     // ---------- import ----------

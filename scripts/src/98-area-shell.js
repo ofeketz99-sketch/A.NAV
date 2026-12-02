@@ -103,9 +103,13 @@
     // Another module opens a view of its own area (a month chosen in the months list).
     window.addEventListener('anav:open-view',e=>{const d=e.detail||{};if(AREAS[d.area])setView(d.area,d.view);});
     window.addEventListener('anav:go',e=>{const d=e.detail||{};setArea(d.area);if(AREAS[d.area]?.tabs&&d.view)setView(d.area,d.view);});
-    // Ctrl+Z belongs to the calculators; it must not undo hidden calculator edits while another area is open.
+    // Ctrl+Z belongs to the open area: it must not undo hidden calculator edits while another area is open.
+    // v078: in investments and budget it is sent to that area (anav:undo); inside a text field the browser's own undo stays.
     window.addEventListener('keydown',e=>{
-      if(area!=='calc'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')e.stopImmediatePropagation();
+      if(area==='calc'||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='z')return;
+      e.stopImmediatePropagation();
+      if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+      e.preventDefault?.();if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('anav:undo',{detail:{area}}));
     },true);
     render();
   })();

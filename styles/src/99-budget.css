@@ -291,3 +291,23 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-card h3.ins-sub{margin-top:10px}
 @media (max-width:1100px){.bud-kpis.ins-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:540px){.bud-kpis.ins-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ins-sel select{max-width:150px}.ins-hbar{grid-template-columns:64px minmax(0,1fr) auto}}
+
+/* 11 · Undo button of the investments and budget bars (078). Disabled = nothing to undo. */
+.area-undo{display:inline-flex;align-items:center;gap:5px}
+.area-undo svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.area-undo:disabled{opacity:.45;cursor:default}
+@media (max-width:540px){.area-undo span{display:none}.area-undo{padding-inline:9px}}
+
+/* 12 · Every charge in one list (079), in "סיווגים": what waits for a category or for an approval, month by month. */
+.bud-all-sum{margin:0 2px 8px;font-size:13px;color:var(--inv-ink)}
+.bud-all .bud-all-month{display:block;font-size:11px;color:var(--inv-muted);white-space:nowrap}
+.bud-all-months{font-size:12px;width:100%;table-layout:fixed}
+.bud-all-months th:first-child{width:38%}
+.bud-all-months td:first-child{white-space:normal}
+.bud-all-months td,.bud-all-months th{padding:5px 5px;white-space:nowrap}
+.bud-all-months th{white-space:normal;font-size:11px;line-height:1.25;vertical-align:bottom}
+.bud-side .inv-table-wrap:has(.bud-all-months){overflow-x:visible}
+.bud-all-months tr.is-now td{background:var(--accent-soft)}
+.bud-all-n{padding:1px 7px;border:0;border-radius:6px;background:transparent;font:inherit;color:var(--inv-ink);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.bud-all-n.is-wait{color:hsl(28 75% 34%);font-weight:700}
+.bud-all-n:hover{background:#f6f0e8}
