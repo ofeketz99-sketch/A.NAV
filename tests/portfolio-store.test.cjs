@@ -86,6 +86,6 @@ test('another tab leaving unreadable text: it is copied, then our records are sa
   assert.equal(syms(stored(m)),'AAA,BBB');assert.equal(m.getItem(a.s.copies()[0]),'broken');
 });
 test('the app loads and saves the portfolio only through the store',()=>{
-  const app=src('98-investments');
+  const app=['98-investments','98-investments-dialog','98-investments-events','98-investments-history','98-investments-export'].map(src).join(''); // one file until v076
   assert.match(app,/PortfolioStore\.create\(/);assert.doesNotMatch(app,/setItem\(PF_KEY/);assert.doesNotMatch(app,/readJson\(PF_KEY\)/);
 });

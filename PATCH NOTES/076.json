@@ -1,0 +1,11 @@
+{
+  "version": 76,
+  "date": "2026-12-02",
+  "branch": "dev",
+  "title": "The investments code in five files",
+  "changes": [
+    "No change in what the site does: the built scripts/app.js is byte for byte the same as before.",
+    "The investments screens (1,385 lines in one source file) are now five source files by subject: screens, the action dialog, page events and prices, history and analysis, and the Excel export."
+  ],
+  "backup": "backups/2026-12-02T16-54-38Z-076"
+}
