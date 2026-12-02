@@ -17,7 +17,8 @@
     let bg=loaded.state;
     const ui={month:'',card:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'cats',labQ:'',del:null,dense:false};
     try{const s=JSON.parse(localStorage.getItem(UI_KEY)||'null');if(isObj(s)){if(B.isMonth(s.month))ui.month=s.month;ui.dense=s.dense===true;if(typeof s.card==='string')ui.card=s.card.slice(0,12);if(Array.isArray(s.sort)&&['date','name','amt','type','need','cat','sub'].includes(s.sort[0]))ui.sort=[s.sort[0],s.sort[1]>0?1:-1];}}catch(_){}
-    const saveUi=()=>{try{localStorage.setItem(UI_KEY,JSON.stringify({month:ui.month,card:ui.card,sort:ui.sort,dense:ui.dense}));}catch(_){}};
+    ui.ins=BudgetInsightsView.clean((()=>{try{return JSON.parse(localStorage.getItem(UI_KEY)||'null')?.ins;}catch(_){return null;}})());
+    const saveUi=()=>{try{localStorage.setItem(UI_KEY,JSON.stringify({month:ui.month,card:ui.card,sort:ui.sort,dense:ui.dense,ins:ui.ins}));}catch(_){}};
 
     // ---------- formatting ----------
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -138,7 +139,7 @@
       const stage=body.closest('.invest-stage'),place=ui.view+'|'+ui.lab,stay=stage&&ui.place===place?stage.scrollTop:null;ui.place=place;
       const wrap=body.querySelector('.bud-wrap'),top=wrap?.scrollTop||0,left=wrap?.scrollLeft||0;
       const at=body.contains(act)?{id:act.id,row:act.closest('tr[data-id]')?.dataset.id,key:act.dataset.k||act.dataset.act,f:act.dataset.f,cat:act.dataset.cat,focus:act.dataset.focus,caret:['budSearch','budLabSearch'].includes(act.id)?act.selectionStart:null}:null;
-      ({month:drawMonth,fixed:drawFixed,months:drawMonths,cards:drawCards,labels:drawLabels})[ui.view](body);
+      ({month:drawMonth,fixed:drawFixed,months:drawMonths,cards:drawCards,insights:drawInsights,labels:drawLabels})[ui.view](body);
       notice();
       const w2=body.querySelector('.bud-wrap');if(w2){w2.scrollTop=top;w2.scrollLeft=left;}
       if(stay!==null)stage.scrollTop=stay;
@@ -326,6 +327,13 @@
       body.innerHTML='<div class="bud-ccs">'+tiles+'</div>'+
         '<div class="bud-two"><section class="bud-card"><h3>כל החודשים, לפי כרטיס</h3>'+legend+'<div class="bud-sbars">'+bars+'</div>'+byMonth+'</section>'+
         '<section class="bud-card"><h3>קטגוריות לפי כרטיס, '+name+'</h3>'+byCat+'</section></div>';
+    }
+    // v077: the conclusions tab. The card picker in the bar filters it like the other screens; its own filters live in ui.ins.
+    function drawInsights(body){
+      q('budgetTitle-insights').textContent='מסקנות'+(ui.card?' · '+cardText(ui.card):'');
+      BudgetInsightsView.draw(body,{state:bg,card:ui.card,ins:ui.ins,cats:cats().list,EMPTY,save:saveUi,redraw:render,
+        openMonth:k=>{if(!bg.months[k])return;ui.month=k;Object.assign(ui,{filter:'all',cat:'',q:''});ui.sel.clear();saveUi();window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'month'}}));render();},
+        h:{esc,ils,ils2,pct,ltr,DASH,monthName:B.monthName,cardText}});
     }
     // Three lists: the categories, the shops that were learned, and the user's words.
     function drawLabels(body){

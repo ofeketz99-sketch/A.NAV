@@ -1,0 +1,15 @@
+{
+  "version": 77,
+  "date": "2026-12-02",
+  "branch": "dev",
+  "title": "Budget: a conclusions tab with averages, trends and charts",
+  "changes": [
+    "New tab 'מסקנות' in the budget area, over all the months that were imported.",
+    "Filters in one row: period (3, 6, 12 months, all, or a range of months), category, need or luxury, standing or one-time, and whether a month that is not final counts in the averages. The card picker in the bar filters this tab too. The choices are remembered.",
+    "'מה רואים בנתונים': findings in words: whether spending rises or falls and by how much a month, the last three months against the three before, the category that rose and fell most, the largest category, the share of luxury, small charges, standing orders, shops charged every month, and the peak month.",
+    "Tiles: average and median per month, the trend per month (or 'not clear' when the months jump around), the highest and lowest month, average per charge.",
+    "Charts: the total of every month with the average and the trend line (a month that is not final is lighter and marked *); every month split by need and luxury or by standing and one-time; by category with the monthly average, a small line over the months and the recent change; the shops most money went to; spending by weekday and by size of charge.",
+    "Choosing a category shows its sub-categories instead. Clicking a category row filters to it; clicking a month's column opens that month. Every chart has a hover card and its numbers in a table."
+  ],
+  "backup": "backups/2026-12-02T17-16-28Z-077"
+}

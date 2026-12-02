@@ -239,3 +239,55 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-goal.is-over .bud-goal-left{color:hsl(2 62% 40%);font-weight:650}
 .bud-goal-set{display:block;margin:6px 4px 0;padding:0;border:0;background:none;font:inherit;font-size:12px;color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 @media (max-width:540px){.bud-kat-head{grid-template-columns:minmax(0,1fr) auto}}
+
+/* 10 · Conclusions tab (077). One row of filters above the charts; marks thin, grid and axes recessive, text in ink colours.
+   The bars are the accent; the average is a muted solid line and the trend a dashed line, both named in the legend. */
+.ins-filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px}
+.ins-f{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.ins-sel{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;color:var(--inv-muted)}
+.ins-sel select{height:30px;max-width:190px;padding:0 8px;border:1px solid #d3c5b4;border-radius:8px;background:#fff;font:inherit;font-size:12.5px;color:var(--inv-ink)}
+.ins-whole{font-size:12.5px;color:var(--inv-ink)}
+.ins-note,.ins-span{font-size:12px;color:var(--inv-muted)}
+.ins-span{margin:0 2px 10px}
+.ins-find ul{margin:0;padding-inline-start:18px;display:grid;gap:5px;font-size:13px;line-height:1.55;color:var(--inv-ink)}
+.ins-find li::marker{color:var(--accent)}
+.bud-kpis.ins-kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin:12px 0}
+.ins-kpis strong .inv-tri{margin-inline-end:4px}
+.ins-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.bud-card h3 small{font-weight:500;font-size:11.5px;color:var(--inv-muted);margin-inline-start:6px}
+.ins-chart{width:100%;min-height:200px;direction:ltr}
+.ins-svg{display:block;overflow:visible}
+.ins-grid{stroke:#ece3d7;stroke-width:1}
+.ins-ax{font-size:10.5px;fill:#8b7f71;font-variant-numeric:tabular-nums}
+.ins-avg{stroke:#6d6358;stroke-width:1.2}
+.ins-avg-t{fill:#4a4238;font-weight:650;paint-order:stroke;stroke:#fffdf9;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.ins-trend{fill:none;stroke:#2b2621;stroke-width:2;stroke-dasharray:6 5;stroke-linecap:round;pointer-events:none}
+.ins-zero{stroke:#c9bba8;stroke-width:2}
+.ins-col{cursor:pointer;outline:none}
+.ins-col.is-part path{opacity:.45}
+.ins-col:hover path,.ins-col:focus-visible path{filter:brightness(.92)}
+.ins-col:focus-visible .inv-hit{fill:color-mix(in srgb,var(--accent) 10%,transparent)!important}
+.ins-key{display:inline-block;width:14px;margin-inline-end:6px;vertical-align:middle}
+.ins-key-bar{height:10px;border-radius:3px 3px 0 0;background:var(--accent)}
+.ins-key-avg{height:0;border-top:1.5px solid #6d6358}
+.ins-key-trend{height:0;border-top:2px dashed #2b2621}
+.ins-table summary{cursor:pointer;font-size:12px;color:var(--accent);margin-top:4px}
+.ins-table .inv-table-wrap{max-height:280px;margin-top:6px}
+.ins-groups tr[data-ins]{cursor:pointer}
+.ins-groups tr[data-ins]:hover td,.ins-groups tr[data-ins]:focus-visible td{background:#f6f0e8}
+.ins-avgcell{position:relative;min-width:120px}
+.ins-avgcell i{position:absolute;inset-block:5px;inset-inline-start:0;width:var(--w);border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.ins-spark{display:block}
+.ins-spark path{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round}
+.ins-spark circle{fill:var(--accent);stroke:#fffdf9;stroke-width:1.5}
+.ins-chg{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ins-chg.up{color:hsl(2 62% 40%)}.ins-chg.down{color:hsl(145 58% 27%)}
+.ins-chg .inv-tri{margin-inline-end:3px}
+.ins-hbars{display:grid;gap:4px}
+.ins-hbar{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;color:var(--inv-ink)}
+.ins-hbar i{position:relative;height:10px}
+.ins-hbar i b{position:absolute;inset-block:0;inset-inline-start:0;width:var(--w);border-radius:0 4px 4px 0;background:var(--accent)}
+.ins-hbar em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--inv-muted);white-space:nowrap}
+.bud-card h3.ins-sub{margin-top:10px}
+@media (max-width:1100px){.bud-kpis.ins-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:540px){.bud-kpis.ins-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ins-sel select{max-width:150px}.ins-hbar{grid-template-columns:64px minmax(0,1fr) auto}}

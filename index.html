@@ -219,6 +219,7 @@
         <button type="button" role="tab" id="budgetTab-fixed" data-budget-view="fixed" aria-controls="budgetView-fixed" aria-selected="false" tabindex="-1">קבועים ותשלומים</button>
         <button type="button" role="tab" id="budgetTab-months" data-budget-view="months" aria-controls="budgetView-months" aria-selected="false" tabindex="-1">חודשים</button>
         <button type="button" role="tab" id="budgetTab-cards" data-budget-view="cards" aria-controls="budgetView-cards" aria-selected="false" tabindex="-1">לפי כרטיס</button>
+        <button type="button" role="tab" id="budgetTab-insights" data-budget-view="insights" aria-controls="budgetView-insights" aria-selected="false" tabindex="-1">מסקנות</button>
         <button type="button" role="tab" id="budgetTab-labels" data-budget-view="labels" aria-controls="budgetView-labels" aria-selected="false" tabindex="-1">סיווגים</button>
       </nav>
       <div class="invest-tools" id="budgetTools">
@@ -258,6 +259,10 @@
       <section class="invest-view" id="budgetView-cards" role="tabpanel" aria-labelledby="budgetTab-cards" data-view="cards" hidden>
         <header class="invest-head"><h2 id="budgetTitle-cards">לפי כרטיס</h2><p>כל כרטיס אשראי בנפרד: כמה חויב בו, על מה, ואיך זה משתנה בין החודשים. אפשר לתת לכל כרטיס שם.</p></header>
         <div class="invest-body" id="budgetBody-cards"></div>
+      </section>
+      <section class="invest-view" id="budgetView-insights" role="tabpanel" aria-labelledby="budgetTab-insights" data-view="insights" hidden>
+        <header class="invest-head"><h2 id="budgetTitle-insights">מסקנות</h2><p>ממוצעים, מגמות ודפוסים בכל החודשים שיובאו. אפשר לסנן לפי תקופה, קטגוריה, צורך או מותרות, ושוטף או חד״פ.</p></header>
+        <div class="invest-body" id="budgetBody-insights"></div>
       </section>
       <section class="invest-view" id="budgetView-labels" role="tabpanel" aria-labelledby="budgetTab-labels" data-view="labels" hidden>
         <header class="invest-head"><h2 id="budgetTitle-labels">סיווגים</h2><p>הקטגוריות שלך, ומה האתר למד ממך. הכול ניתן לעריכה, וחל גם על החודשים הקיימים וגם על הקבצים הבאים.</p></header>
