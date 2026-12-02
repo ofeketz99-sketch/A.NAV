@@ -2,6 +2,7 @@
 // The provider key lives only in the Netlify environment variable TWELVEDATA_API_KEY; it is never sent to the browser.
 // GET /api/market?ping=1            → { ok, provider }  (ok=false when no key is configured)
 // GET /api/market?symbols=AAPL,TEVA:TASE → { provider, quotes:[{symbol, price, previousClose, asOf, currency, source}], errors:[…] }
+// GET /api/market?strip=1           → { fng, spx, usdils, at }  (header strip; no key needed, each part may be null)
 const PROVIDER = 'twelvedata';
 const TTL_MS = 60_000;          // one quote per symbol per minute at most, shared by all visitors of this function instance
 const MAX_SYMBOLS = 30;
@@ -78,11 +79,61 @@ async function history(url, key, fetchFn, now) {
   return json(body, 200, { 'cache-control': 'public, max-age=3600' });
 }
 
+// Header strip (v073): S&P 500, USD/ILS and CNN Fear & Greed, fetched here so the browser never goes through public CORS proxies.
+// Works without the provider key: USD/ILS then comes from Yahoo instead of Twelve Data. Each part fails on its own (null).
+const STRIP_TTL_MS = 5 * 60_000;
+let stripCache = null;            // { at, body }
+const PAGE_HEADERS = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', accept: 'application/json' };
+const num = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
+async function getJsonFrom(fetchFn, url, headers) {
+  const r = await fetchFn(url, headers ? { headers } : undefined);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+export function normalizeFng(j) {
+  const score = Number(j?.fear_and_greed?.score);
+  if (!Number.isFinite(score)) return null;
+  const history = (j?.fear_and_greed_historical?.data || []).slice(-30).map(d => Number(d.y)).filter(Number.isFinite);
+  if (history.length) history[history.length - 1] = score; else history.push(score);
+  const rating = String(j.fear_and_greed.rating || '').replace(/_/g, ' ').toUpperCase();
+  const sp = (j?.market_momentum_sp500?.data || []).map(d => Number(d.y)).filter(Number.isFinite);
+  return { score, rating: rating && rating !== 'UNDEFINED' ? rating : null, history, spx: sp.length > 1 ? { price: sp[sp.length - 1], previousClose: sp[sp.length - 2], source: 'cnn' } : null };
+}
+export function normalizeYahoo(j) {
+  const m = j?.chart?.result?.[0]?.meta, price = num(m?.regularMarketPrice), prev = num(m?.chartPreviousClose ?? m?.previousClose);
+  if (!price) return null;
+  return { price, previousClose: prev, asOf: Number.isFinite(m.regularMarketTime) ? new Date(m.regularMarketTime * 1000).toISOString() : null, source: 'yahoo' };
+}
+const yahoo = (fetchFn, sym) => getJsonFrom(fetchFn, 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?range=1d&interval=1d', PAGE_HEADERS).then(normalizeYahoo);
+async function usdIls(fetchFn, key) {
+  if (key) {
+    try {
+      const n = normalize('USD/ILS', await getJsonFrom(fetchFn, 'https://api.twelvedata.com/quote?' + new URLSearchParams({ symbol: 'USD/ILS', apikey: key })));
+      if (n.quote) return { price: n.quote.price, previousClose: n.quote.previousClose, asOf: n.quote.asOf, source: PROVIDER };
+    } catch (e) { /* fall through to Yahoo */ }
+  }
+  return yahoo(fetchFn, 'ILS=X');
+}
+async function strip(key, fetchFn, now) {
+  if (stripCache && now - stripCache.at < STRIP_TTL_MS) return json(stripCache.body, 200, { 'cache-control': 'public, max-age=120' });
+  const settle = p => p.then(v => v || null, () => null);
+  const [fng, spx, fx] = await Promise.all([
+    settle(getJsonFrom(fetchFn, 'https://production.dataviz.cnn.io/index/fearandgreed/graphdata', PAGE_HEADERS).then(normalizeFng)),
+    settle(yahoo(fetchFn, '^GSPC')),
+    settle(usdIls(fetchFn, key))
+  ]);
+  const body = { fng, spx: spx || fng?.spx || null, usdils: fx, at: new Date(now).toISOString() };
+  if (fng || spx || fx) stripCache = { at: now, body };
+  return json(body, 200, { 'cache-control': fng && body.spx && fx ? 'public, max-age=120' : 'no-store' });
+}
+export function resetStripCache() { stripCache = null; }
+
 export async function handle(request, env = process.env, fetchFn = fetch, now = Date.now()) {
   if (request.method !== 'GET') return json({ error: 'method' }, 405, { allow: 'GET' });
   const url = new URL(request.url);
   const key = env.TWELVEDATA_API_KEY;
   if (url.searchParams.has('ping')) return json({ ok: !!key, provider: key ? PROVIDER : null }, 200, { 'cache-control': 'no-store' });
+  if (url.searchParams.has('strip')) return strip(key, fetchFn, now);
   if (!key) return json({ error: 'not-configured' }, 503);
   if (url.searchParams.has('history')) {
     try { return await history(url, key, fetchFn, now); }

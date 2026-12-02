@@ -3233,6 +3233,14 @@ html.splash-run .splash-word .splash-dot{
 .mk-fng[data-band="xgreed"] .mk-rate{background:hsl(140 50% 34% / .17);color:hsl(145 58% 22%)}
 .mk-fng.mk-offline::after{position:static;grid-row:2;grid-column:2;content:"–"}
 .mk-fng.mk-offline .mk-dial{display:block;opacity:.35}
+
+/* 073: four tiles (USD/ILS added). Between 1051 and 1279px a price tile is under 115px wide, so the change moves
+   from beside the name to the bottom line, in place of the colour bar, and the two never overlap. */
+@media (min-width:1051px) and (max-width:1279px){
+  .market-strip .mk-px .mk-val{top:18px;font-size:16px}
+  .market-strip .mk-px .mk-chg{top:auto;bottom:4px;inset-inline-end:auto;inset-inline-start:11px;font-size:10.5px}
+  .market-strip .mk-px .mk-bar{display:none}
+}
 /* A.NAV illustrated app icon: final cascade override for all responsive modes. */
 .frame-monogram{
   display:block!important;

@@ -1,0 +1,14 @@
+{
+  "version": 73,
+  "date": "2026-12-02",
+  "branch": "dev",
+  "title": "Live dollar rate in the header, market data through the site's own server",
+  "changes": [
+    "New tile in the header: USD/ILS, live, with the change from the previous close. With the Twelve Data key the rate comes from Twelve Data; without it from Yahoo Finance; when the site's server is not reachable, the last two daily ECB rates.",
+    "S&P 500 and CNN Fear & Greed are now fetched by the site's own server function (/api/market?strip=1) and not through public CORS proxies (corsproxy.io, allorigins.win). They were removed from the site's security policy.",
+    "Hovering a price tile shows its source and the time of the price.",
+    "Between 1051 and 1279 pixels wide, a tile's change moves to its bottom line so it never covers the name.",
+    "Repository: old screenshots and a print sample were removed from the root, the local .claude folder is ignored, and three branches that were already merged were deleted from GitHub."
+  ],
+  "backup": "backups/2026-12-02T16-40-08Z-073"
+}
