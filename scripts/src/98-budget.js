@@ -570,18 +570,24 @@
       InvestAPI.download('anav-budget-'+todayIso()+'.xlsx',InvestAPI.xlsx(sheets));
     }
     function backup(){InvestAPI.download('anav-budget-'+todayIso()+'.json',new Blob([JSON.stringify({format:'anav-budget-backup',version:1,exportedAt:new Date().toISOString(),budget:bg},null,1)],{type:'application/json'}));}
+    // v074: also takes the budget part of a whole-site backup. mode: 'ask' (default), 'check' (validate and count only), 'apply'.
+    function restoreBackup(d,mode='ask'){
+      if(d?.format==='anav-site-backup')d=d.budget;
+      if(d?.format!=='anav-budget-backup'||!isObj(d.budget))throw Error('זה לא קובץ גיבוי של ניהול התקציב');
+      const next=B.normalize(d.budget),count={months:Object.keys(next.months).length,rows:B.countRows(next)};
+      if(mode==='check')return count;
+      if(mode==='ask'&&!confirm('לשחזר '+count.months+' חודשים ו־'+count.rows+' חיובים? הנתונים הנוכחיים יוחלפו (עותק שלהם נשמר בדפדפן).'))return null;
+      try{localStorage.setItem(PREV_KEY,JSON.stringify({savedAt:new Date().toISOString(),budget:bg}));}catch(_){}
+      ui.sel.clear();commit(next,'הגיבוי שוחזר',true);
+      return count;
+    }
     q('budRestoreFile').addEventListener('change',async e=>{
       const f=e.target.files[0];e.target.value='';if(!f)return;
-      try{
-        const d=JSON.parse(await f.text());if(d?.format!=='anav-budget-backup'||!isObj(d.budget))throw Error('זה לא קובץ גיבוי של ניהול התקציב');
-        const next=B.normalize(d.budget),n=B.countRows(next);
-        if(!confirm('לשחזר '+Object.keys(next.months).length+' חודשים ו־'+n+' חיובים? הנתונים הנוכחיים יוחלפו (עותק שלהם נשמר בדפדפן).'))return;
-        try{localStorage.setItem(PREV_KEY,JSON.stringify({savedAt:new Date().toISOString(),budget:bg}));}catch(_){}
-        ui.sel.clear();commit(next,'הגיבוי שוחזר',true);
-      }catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
+      try{restoreBackup(JSON.parse(await f.text()));}
+      catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
     });
     ui.view=root.querySelector('.invest-view:not([hidden])')?.dataset.view||'month';
-    BudgetAPI={get state(){return bg;},file:()=>file?file.status():null,onChange:f=>hooks.push(f),
+    BudgetAPI={get state(){return bg;},file:()=>file?file.status():null,onChange:f=>hooks.push(f),restoreBackup,toast,
       show:({month,filter,act})=>{
         if(month&&bg.months[month]){ui.month=month;saveUi();}
         // The home page speaks of all the cards together.

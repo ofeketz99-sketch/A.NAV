@@ -410,7 +410,7 @@
   }
   function snapshot(){return {version:1,active,values:states,tabOrder,tabLabels,fieldLabels,fieldOrder,resetPoints,notes:notesText,notesMode,notesByTab,notesCollapsed,contributions,advanced,scenarios,compareIds,chartModes,budgetFlowMode,riskSettings,goalPlans,goalManuals,goalPinned,tabColors};}
   const undoHistory=[];
-  let undoGroup=0,lastRecordedGroup=-1,lastCommitted=JSON.stringify(snapshot()),restoring=false;
+  let undoGroup=0,lastRecordedGroup=-1,lastCommitted=JSON.stringify(snapshot()),restoring=false,fromOtherTab=false;
   const maxUndo=45;
   function setUndoState(){const btn=q('undoBtn');if(btn)btn.disabled=!undoHistory.length;}
   document.addEventListener('pointerdown',e=>{
@@ -436,7 +436,7 @@
     }
     // Notify linked tools after any state change, even if browser storage is unavailable.
     document.dispatchEvent(new Event('anav:finance-state-changed'));
-    if(!storageAvailable)return;
+    if(!storageAvailable||fromOtherTab)return; // values just taken from another tab are already stored
     try{localStorage.setItem(STORAGE_KEY,data);}
     catch(err){storageAvailable=false;q('saveStatus').textContent='שמירה מקומית אינה זמינה';q('saveDot').style.background='#bd9569';}
   }
@@ -454,6 +454,22 @@
     q('saveStatus').textContent='הפעולה האחרונה בוטלה';
   }
   q('undoBtn').addEventListener('click',undo);
+  // v074: another tab saved the calculators. Take its values, so this tab never writes an older copy over them.
+  // This tab stays on its own calculator. Undo steps were recorded against the older values, so they are dropped.
+  window.addEventListener('storage',e=>{
+    if(!storageAvailable||(e.key!==STORAGE_KEY&&e.key!==null))return;
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw)return;
+    let saved=null;try{saved=JSON.parse(raw);}catch(_){return;}
+    if(saved?.version!==1||!saved.values)return;
+    const mine=active;
+    if(JSON.stringify({...saved,active:mine})===lastCommitted)return; // only the other tab's open calculator differs
+    restoring=true;fromOtherTab=true;
+    try{restoreSnapshot(saved);if(defaultOrder.includes(mine))active=mine;lastCommitted=JSON.stringify(snapshot());undoHistory.length=0;lastRecordedGroup=-1;refreshAllAfterRestore();}
+    catch(_){/* a copy this version cannot read is left alone */}
+    finally{restoring=false;fromOtherTab=false;setUndoState();}
+    document.dispatchEvent(new Event('anav:finance-state-changed'));
+  });
   // Fully offline Excel (.xlsx) export. No CDN or outside dependencies.
   function exportExcel(){
     const xml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -545,7 +561,8 @@
     const file=e.target.files?.[0];if(!file)return;
     try{
       if(file.size>2500000)throw new Error('קובץ גדול מדי');
-      const parsed=JSON.parse(await file.text());
+      let parsed=JSON.parse(await file.text());
+      if(parsed?.format==='anav-site-backup')parsed=parsed.calculators||{}; // v074: the calculators part of a whole-site backup
       if(parsed.kind!=='finance-calculators-backup'||!parsed.data?.values||parsed.data.version!==1)throw new Error('זה אינו קובץ גיבוי נתמך');
       if(!confirm('לשחזר את הנתונים מהקובץ? הפעולה תחליף את הנתונים הנוכחיים. אפשר לבטל אותה באמצעות כפתור ביטול.'))return;
       undoGroup++;saveState();undoHistory.push(lastCommitted);if(undoHistory.length>maxUndo)undoHistory.shift();
@@ -5971,16 +5988,21 @@
       const data={format:'anav-portfolio-backup',version:1,exportedAt:new Date().toISOString(),portfolio:pf,market:mk};
       download('anav-portfolio-'+E.todayIso()+'.json',new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
     }
+    // v074: also takes the investments part of a whole-site backup. mode: 'ask' (default), 'check' (validate and count only), 'apply'.
+    function restoreBackup(data,mode='ask'){
+      if(data?.format==='anav-site-backup')data=data.portfolio;
+      if(data?.format!=='anav-portfolio-backup')throw Error('זה לא קובץ גיבוי של תיק ההשקעות');
+      const next=E.normalize(data.portfolio),count={transactions:next.transactions.length,snapshots:next.snapshots.length};
+      if(mode==='check')return count;
+      if(mode==='ask'&&!confirm('לשחזר '+count.transactions+' פעולות ו־'+count.snapshots+' רישומי שווי? הנתונים הנוכחיים יוחלפו (עותק שלהם נשמר בדפדפן).'))return null;
+      try{localStorage.setItem(PREV_KEY,JSON.stringify({savedAt:new Date().toISOString(),portfolio:pf,market:mk}));}catch(_){}
+      pf=next;mk=normalizeMarket(data.market);persist();refresh();
+      return count;
+    }
     q('invRestoreFile').addEventListener('change',async e=>{
       const file=e.target.files[0];e.target.value='';if(!file)return;
-      try{
-        const data=JSON.parse(await file.text());
-        if(data?.format!=='anav-portfolio-backup')throw Error('זה לא קובץ גיבוי של תיק ההשקעות');
-        const next=E.normalize(data.portfolio);
-        if(!confirm('לשחזר '+next.transactions.length+' פעולות ו־'+next.snapshots.length+' רישומי שווי? הנתונים הנוכחיים יוחלפו (עותק שלהם נשמר בדפדפן).'))return;
-        try{localStorage.setItem(PREV_KEY,JSON.stringify({savedAt:new Date().toISOString(),portfolio:pf,market:mk}));}catch(_){}
-        pf=next;mk=normalizeMarket(data.market);persist();refresh();toast('הגיבוי שוחזר');
-      }catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
+      try{if(restoreBackup(JSON.parse(await file.text())))toast('הגיבוי שוחזר');}
+      catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
     });
 
     // ---------- performance computed from daily history (v053) ----------
@@ -6424,7 +6446,7 @@
     InvestAPI={get pf(){return pf;},get calc(){return calc;},get hist(){return hist;},get mk(){return mk;},E,
       get perfSource(){return ui.perfSource||(calc.performance.rows.length>=2?'broker':'computed');},
       fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
-      daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download};
+      daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download,restoreBackup};
     refresh();
     if(!root.hidden)setTimeout(autoPrices,600);
   })();
@@ -6666,8 +6688,9 @@
       const D=datasets(),chk=C.check(draft,D);if(chk.errors.length){A.toast(chk.errors[0]);return;}
       const {size,...cfg}=draft;if(!cfg.title)cfg.title=autoTitle(cfg,D);
       const b=board();
-      if(editing){const w=b.widgets.find(x=>x.id===editing);if(w){w.cfg=cfg;w.size=size||w.size;}}
-      else b.widgets.push({id:uid(),size:size||'m',cfg});
+      const ew=editing&&b.widgets.find(x=>x.id===editing);
+      if(ew){ew.cfg=cfg;ew.size=size||ew.size;}
+      else b.widgets.push({id:uid(),size:size||'m',cfg}); // a chart removed meanwhile in another tab comes back as a new one
       save();closeDialog();render();A.toast(editing?'הגרף עודכן':'הגרף נוסף ללוח');
     }
     function autoTitle(cfg,D){const d=D[cfg.dataset],m=cfg.metrics[0],ml=m.agg==='count'?'מספר '+d.label:C.AGGS[m.agg]+' '+d.fields[m.field].label;return ml+(cfg.x?' לפי '+d.fields[cfg.x].label:'');}
@@ -6706,6 +6729,16 @@
     });
     box.addEventListener('change',e=>{if(e.target.dataset.bd==='pick'){store.active=e.target.value;save();render();}});
     box.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.inv-ch-hit')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
+    // v074: another tab saved the boards. Take its copy, so this tab never writes an older one over it.
+    // This tab keeps showing its own board while that board still exists; an open "undo" was made for the older copy.
+    window.addEventListener('storage',e=>{
+      if(e.key!==KEY&&e.key!==null)return;
+      let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null');}catch(_){}
+      if(!s||!Array.isArray(s.boards)||!s.boards.length)return;
+      const mine=store.active;store=s;if(store.boards.some(b=>b.id===mine))store.active=mine;
+      q('invToast').hidden=true;
+      if(!box.closest('[hidden]'))render();
+    });
     let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!box.closest('[hidden]'))render();},200);});
     if(!box.closest('[hidden]'))render();
   })();
@@ -7281,18 +7314,24 @@
       InvestAPI.download('anav-budget-'+todayIso()+'.xlsx',InvestAPI.xlsx(sheets));
     }
     function backup(){InvestAPI.download('anav-budget-'+todayIso()+'.json',new Blob([JSON.stringify({format:'anav-budget-backup',version:1,exportedAt:new Date().toISOString(),budget:bg},null,1)],{type:'application/json'}));}
+    // v074: also takes the budget part of a whole-site backup. mode: 'ask' (default), 'check' (validate and count only), 'apply'.
+    function restoreBackup(d,mode='ask'){
+      if(d?.format==='anav-site-backup')d=d.budget;
+      if(d?.format!=='anav-budget-backup'||!isObj(d.budget))throw Error('זה לא קובץ גיבוי של ניהול התקציב');
+      const next=B.normalize(d.budget),count={months:Object.keys(next.months).length,rows:B.countRows(next)};
+      if(mode==='check')return count;
+      if(mode==='ask'&&!confirm('לשחזר '+count.months+' חודשים ו־'+count.rows+' חיובים? הנתונים הנוכחיים יוחלפו (עותק שלהם נשמר בדפדפן).'))return null;
+      try{localStorage.setItem(PREV_KEY,JSON.stringify({savedAt:new Date().toISOString(),budget:bg}));}catch(_){}
+      ui.sel.clear();commit(next,'הגיבוי שוחזר',true);
+      return count;
+    }
     q('budRestoreFile').addEventListener('change',async e=>{
       const f=e.target.files[0];e.target.value='';if(!f)return;
-      try{
-        const d=JSON.parse(await f.text());if(d?.format!=='anav-budget-backup'||!isObj(d.budget))throw Error('זה לא קובץ גיבוי של ניהול התקציב');
-        const next=B.normalize(d.budget),n=B.countRows(next);
-        if(!confirm('לשחזר '+Object.keys(next.months).length+' חודשים ו־'+n+' חיובים? הנתונים הנוכחיים יוחלפו (עותק שלהם נשמר בדפדפן).'))return;
-        try{localStorage.setItem(PREV_KEY,JSON.stringify({savedAt:new Date().toISOString(),budget:bg}));}catch(_){}
-        ui.sel.clear();commit(next,'הגיבוי שוחזר',true);
-      }catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
+      try{restoreBackup(JSON.parse(await f.text()));}
+      catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
     });
     ui.view=root.querySelector('.invest-view:not([hidden])')?.dataset.view||'month';
-    BudgetAPI={get state(){return bg;},file:()=>file?file.status():null,onChange:f=>hooks.push(f),
+    BudgetAPI={get state(){return bg;},file:()=>file?file.status():null,onChange:f=>hooks.push(f),restoreBackup,toast,
       show:({month,filter,act})=>{
         if(month&&bg.months[month]){ui.month=month;saveUi();}
         // The home page speaks of all the cards together.
@@ -7459,6 +7498,90 @@
     A.onRefresh(()=>draw());BudgetAPI.onChange(()=>draw());
     let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!root.hidden&&data)charts();},150);});
     draw();
+  })();
+
+  // Whole-site backup (v074): one JSON file with every area, each part in the format that area's own backup already uses,
+  // so a part can also be restored from that area's own menu. Nothing is restored before every part has been checked,
+  // and before restoring, a backup of what is here now is downloaded.
+  const SiteBackup=(()=>{
+    const FORMAT='anav-site-backup',BOARDS_KEY='anav.dashboards.v1';
+    const today=()=>new Date().toISOString().slice(0,10);
+    const readKey=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_){return null;}};
+    const validBoards=s=>!!s&&typeof s==='object'&&Array.isArray(s.boards)&&s.boards.length>0&&s.boards.every(b=>b&&typeof b.id==='string'&&Array.isArray(b.widgets));
+    function collect(){
+      const at=new Date().toISOString();
+      return {format:FORMAT,version:1,exportedAt:at,
+        calculators:{kind:'finance-calculators-backup',createdAt:at,data:snapshot()},
+        portfolio:InvestAPI?{format:'anav-portfolio-backup',version:1,exportedAt:at,portfolio:InvestAPI.pf,market:InvestAPI.mk}:null,
+        budget:BudgetAPI?{format:'anav-budget-backup',version:1,exportedAt:at,budget:BudgetAPI.state}:null,
+        dashboards:readKey(BOARDS_KEY)};
+    }
+    function save(data,name){
+      const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+      const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1000);
+    }
+    function backup(){save(collect(),'anav-site-'+today()+'.json');return 'גיבוי של כל האתר ירד לקובץ';}
+    // Check every part first; a part that is missing is left as it is here.
+    function check(d){
+      if(d?.format!==FORMAT||d.version!==1)throw Error('זה לא קובץ גיבוי של כל האתר');
+      const out={};
+      const c=d.calculators;
+      if(c){if(c.kind!=='finance-calculators-backup'||c.data?.version!==1||!c.data.values)throw Error('חלק המחשבונים בקובץ לא תקין');out.calculators=true;}
+      if(d.portfolio){if(!InvestAPI)throw Error('אזור ההשקעות לא נטען');out.portfolio=InvestAPI.restoreBackup(d.portfolio,'check');}
+      if(d.budget){if(!BudgetAPI)throw Error('אזור התקציב לא נטען');out.budget=BudgetAPI.restoreBackup(d.budget,'check');}
+      if(d.dashboards){if(!validBoards(d.dashboards))throw Error('חלק הלוחות בקובץ לא תקין');out.dashboards=d.dashboards.boards.length;}
+      if(!Object.keys(out).length)throw Error('אין בקובץ נתונים לשחזור');
+      return out;
+    }
+    function describe(o){
+      return [o.calculators?'המחשבונים':'',
+        o.portfolio?'תיק ההשקעות ('+o.portfolio.transactions+' פעולות)':'',
+        o.budget?'ניהול התקציב ('+o.budget.months+' חודשים, '+o.budget.rows+' חיובים)':'',
+        o.dashboards?'לוחות הגרפים ('+o.dashboards+')':''].filter(Boolean).join(', ');
+    }
+    function restore(d){
+      const parts=check(d);
+      if(!confirm('לשחזר מהקובץ: '+describe(parts)+'?\nהנתונים האלה באתר יוחלפו. לפני כן יירד קובץ גיבוי של מה שיש עכשיו.'))return null;
+      save(collect(),'anav-site-before-restore-'+today()+'.json');
+      if(parts.calculators){
+        undoGroup++;saveState();undoHistory.push(lastCommitted);if(undoHistory.length>maxUndo)undoHistory.shift();
+        restoring=true;
+        try{restoreSnapshot(d.calculators.data);lastCommitted=JSON.stringify(snapshot());refreshAllAfterRestore();}
+        finally{restoring=false;}
+        saveState();setUndoState();
+      }
+      if(parts.portfolio)InvestAPI.restoreBackup(d.portfolio,'apply');
+      if(parts.budget)BudgetAPI.restoreBackup(d.budget,'apply');
+      if(parts.dashboards){
+        // The boards screen takes a copy written by "another tab" (v074), so the same path is used here.
+        try{localStorage.setItem(BOARDS_KEY,JSON.stringify(d.dashboards));window.dispatchEvent(new StorageEvent('storage',{key:BOARDS_KEY}));}catch(_){}
+      }
+      return 'שוחזר: '+describe(parts);
+    }
+    // Menu items: data-act="site-backup" / "site-restore" in the three data menus. The areas ignore these acts.
+    const input=document.createElement('input');
+    Object.assign(input,{type:'file',accept:'application/json,.json',hidden:true});input.id='siteRestoreFile';
+    input.setAttribute('aria-label','בחירת קובץ גיבוי של כל האתר');
+    document.body.appendChild(input);
+    let say=t=>alert(t);
+    function speaker(el){
+      if(el.closest('#invMenu'))return t=>InvestAPI.toast(t);
+      if(el.closest('#budMenu'))return t=>BudgetAPI.toast(t);
+      return t=>{q('saveStatus').textContent=t;};
+    }
+    document.addEventListener('click',e=>{
+      const el=e.target.closest('[data-act="site-backup"],[data-act="site-restore"]');if(!el)return;
+      say=speaker(el);
+      if(el.dataset.act==='site-backup'){try{say(backup());}catch(err){say('הגיבוי נכשל: '+(err.message||err));}}
+      else input.click();
+    });
+    input.addEventListener('change',async()=>{
+      const f=input.files[0];input.value='';if(!f)return;
+      try{const msg=restore(JSON.parse(await f.text()));if(msg)say(msg);}
+      catch(err){say('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
+    });
+    return {collect,check,FORMAT};
   })();
   // ── Formula explainers ────────────────────────────────────────────────
   // Every computed result has a "?" that opens a typeset formula in plain

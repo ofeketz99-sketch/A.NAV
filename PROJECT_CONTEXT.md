@@ -461,3 +461,10 @@
 - **שווי התיק** עדיין לפי שער ECB היומי (`MarketData.providers.fx`); הדולר החי הוא בכותרת בלבד.
 - **מאגר:** `.claude/` ב־`.gitignore`. צילומי מסך מהשורש ו־`vid/` הוסרו (נשארו בהיסטוריה). נמחקו מ־GitHub ענפים שמוזגו: `feature/investments`, `fix/log-bars-formulas`, `fix/portfolio-data-safety`. נשארו (לא מוזגו): `rescue/broker-import`, `ccr-45aadc34-joxqg0`, `jimaviewer/…`.
 - **נבדק בדפדפן** (1366, 1100) עם השרת המקומי ונתונים חיים אמיתיים מ־Yahoo ו־CNN. **לא נבדק:** Netlify עצמו, והמסלול של Twelve Data לדולר (רק בבדיקה עם רשת מזויפת).
+
+## גיבוי אחד לכל האתר, ומחשבונים ולוחות בכמה לשוניות — 2026-12-02 (v074, ענף `dev`)
+- **`98-site-backup.js`** (`SiteBackup`, אחרי `98-home` ב־manifest): פורמט `anav-site-backup` version 1 = `{calculators, portfolio, budget, dashboards}`. כל חלק בפורמט הקיים של האזור (`finance-calculators-backup`, `anav-portfolio-backup`, `anav-budget-backup`, ותוכן `anav.dashboards.v1`). הפורמטים הישנים לא השתנו.
+- **שחזור:** `check` בודק את כל החלקים לפני שמשהו משתנה; חלק חסר נשאר כמו שהוא. לפני השחזור יורד `anav-site-before-restore-<date>.json`. המחשבונים דרך מסלול ה"ביטול" הקיים; ההשקעות והתקציב דרך `InvestAPI.restoreBackup` ו־`BudgetAPI.restoreBackup` (מצבים `ask`/`check`/`apply`); הלוחות נכתבים ל־localStorage ונשלח `StorageEvent` מקומי.
+- **תפריטים:** `data-act="site-backup"`/`"site-restore"` ב־`#dataMenuList`, `#invMenu`, `#budMenu`. האזורים מתעלמים מהפעולות האלה; המודול מאזין ב־`document`.
+- **כמה לשוניות:** `18-persistence-and-undo.js` מאזין ל־`storage` של `mirvach.finance.calculators.v1`: לוקח את הערכים, נשאר על המחשבון של הלשונית, מנקה את "ביטול". `fromOtherTab` מונע כתיבה חוזרת, וההשוואה מתעלמת מ־`active`, כדי ששתי לשוניות לא יכתבו זו לזו בלולאה. `98-dashboards.js` לוקח את העותק של הלשונית האחרת ונשאר על הלוח שלו. זה סנכרון, לא מיזוג לפי רשומה כמו בתיק ובתקציב; עריכה בו־זמנית בשתי לשוניות באותו רגע עדיין תלויה בסדר הכתיבה.
+- **נבדק בדפדפן** (1100): שתי לשוניות (שינוי שדה ופנקס עברו, אין לולאת כתיבה, לוח חדש הופיע בלי להחליף את הלוח המוצג), גיבוי מלא מתפריט המחשבונים, שחזור קובץ פגום (לא שינה דבר), שחזור תקין מתפריט התקציב. **לא נבדק:** שחזור מלא עם תיק ותקציב אמיתיים.

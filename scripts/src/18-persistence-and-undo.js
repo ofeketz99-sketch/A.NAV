@@ -17,7 +17,7 @@
   }
   function snapshot(){return {version:1,active,values:states,tabOrder,tabLabels,fieldLabels,fieldOrder,resetPoints,notes:notesText,notesMode,notesByTab,notesCollapsed,contributions,advanced,scenarios,compareIds,chartModes,budgetFlowMode,riskSettings,goalPlans,goalManuals,goalPinned,tabColors};}
   const undoHistory=[];
-  let undoGroup=0,lastRecordedGroup=-1,lastCommitted=JSON.stringify(snapshot()),restoring=false;
+  let undoGroup=0,lastRecordedGroup=-1,lastCommitted=JSON.stringify(snapshot()),restoring=false,fromOtherTab=false;
   const maxUndo=45;
   function setUndoState(){const btn=q('undoBtn');if(btn)btn.disabled=!undoHistory.length;}
   document.addEventListener('pointerdown',e=>{
@@ -43,7 +43,7 @@
     }
     // Notify linked tools after any state change, even if browser storage is unavailable.
     document.dispatchEvent(new Event('anav:finance-state-changed'));
-    if(!storageAvailable)return;
+    if(!storageAvailable||fromOtherTab)return; // values just taken from another tab are already stored
     try{localStorage.setItem(STORAGE_KEY,data);}
     catch(err){storageAvailable=false;q('saveStatus').textContent='שמירה מקומית אינה זמינה';q('saveDot').style.background='#bd9569';}
   }
@@ -61,3 +61,19 @@
     q('saveStatus').textContent='הפעולה האחרונה בוטלה';
   }
   q('undoBtn').addEventListener('click',undo);
+  // v074: another tab saved the calculators. Take its values, so this tab never writes an older copy over them.
+  // This tab stays on its own calculator. Undo steps were recorded against the older values, so they are dropped.
+  window.addEventListener('storage',e=>{
+    if(!storageAvailable||(e.key!==STORAGE_KEY&&e.key!==null))return;
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw)return;
+    let saved=null;try{saved=JSON.parse(raw);}catch(_){return;}
+    if(saved?.version!==1||!saved.values)return;
+    const mine=active;
+    if(JSON.stringify({...saved,active:mine})===lastCommitted)return; // only the other tab's open calculator differs
+    restoring=true;fromOtherTab=true;
+    try{restoreSnapshot(saved);if(defaultOrder.includes(mine))active=mine;lastCommitted=JSON.stringify(snapshot());undoHistory.length=0;lastRecordedGroup=-1;refreshAllAfterRestore();}
+    catch(_){/* a copy this version cannot read is left alone */}
+    finally{restoring=false;fromOtherTab=false;setUndoState();}
+    document.dispatchEvent(new Event('anav:finance-state-changed'));
+  });

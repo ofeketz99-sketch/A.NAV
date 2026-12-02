@@ -921,16 +921,21 @@
       const data={format:'anav-portfolio-backup',version:1,exportedAt:new Date().toISOString(),portfolio:pf,market:mk};
       download('anav-portfolio-'+E.todayIso()+'.json',new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
     }
+    // v074: also takes the investments part of a whole-site backup. mode: 'ask' (default), 'check' (validate and count only), 'apply'.
+    function restoreBackup(data,mode='ask'){
+      if(data?.format==='anav-site-backup')data=data.portfolio;
+      if(data?.format!=='anav-portfolio-backup')throw Error('זה לא קובץ גיבוי של תיק ההשקעות');
+      const next=E.normalize(data.portfolio),count={transactions:next.transactions.length,snapshots:next.snapshots.length};
+      if(mode==='check')return count;
+      if(mode==='ask'&&!confirm('לשחזר '+count.transactions+' פעולות ו־'+count.snapshots+' רישומי שווי? הנתונים הנוכחיים יוחלפו (עותק שלהם נשמר בדפדפן).'))return null;
+      try{localStorage.setItem(PREV_KEY,JSON.stringify({savedAt:new Date().toISOString(),portfolio:pf,market:mk}));}catch(_){}
+      pf=next;mk=normalizeMarket(data.market);persist();refresh();
+      return count;
+    }
     q('invRestoreFile').addEventListener('change',async e=>{
       const file=e.target.files[0];e.target.value='';if(!file)return;
-      try{
-        const data=JSON.parse(await file.text());
-        if(data?.format!=='anav-portfolio-backup')throw Error('זה לא קובץ גיבוי של תיק ההשקעות');
-        const next=E.normalize(data.portfolio);
-        if(!confirm('לשחזר '+next.transactions.length+' פעולות ו־'+next.snapshots.length+' רישומי שווי? הנתונים הנוכחיים יוחלפו (עותק שלהם נשמר בדפדפן).'))return;
-        try{localStorage.setItem(PREV_KEY,JSON.stringify({savedAt:new Date().toISOString(),portfolio:pf,market:mk}));}catch(_){}
-        pf=next;mk=normalizeMarket(data.market);persist();refresh();toast('הגיבוי שוחזר');
-      }catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
+      try{if(restoreBackup(JSON.parse(await file.text())))toast('הגיבוי שוחזר');}
+      catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
     });
 
     // ---------- performance computed from daily history (v053) ----------
@@ -1374,7 +1379,7 @@
     InvestAPI={get pf(){return pf;},get calc(){return calc;},get hist(){return hist;},get mk(){return mk;},E,
       get perfSource(){return ui.perfSource||(calc.performance.rows.length>=2?'broker':'computed');},
       fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
-      daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download};
+      daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download,restoreBackup};
     refresh();
     if(!root.hidden)setTimeout(autoPrices,600);
   })();

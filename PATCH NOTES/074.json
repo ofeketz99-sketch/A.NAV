@@ -1,0 +1,13 @@
+{
+  "version": 74,
+  "date": "2026-12-02",
+  "branch": "dev",
+  "title": "One backup for the whole site, and the calculators and boards stay in step across tabs",
+  "changes": [
+    "New in every 'נתונים' menu (calculators, investments, budget): 'גיבוי של כל האתר' saves the calculators, the portfolio, the budget and the chart boards in one file.",
+    "'שחזור של כל האתר' checks every part of the file first and changes nothing if one part is broken. Before restoring, it downloads a backup of what is here now. The calculators part can be undone with the undo button.",
+    "Each area's own 'שחזור מגיבוי' also accepts a whole-site file and takes only its own part. The older per-area backup files are read as before.",
+    "Calculators and chart boards: when the site is open in two tabs, a change in one tab now appears in the other, so the older tab never writes its copy over the newer one. Each tab stays on its own calculator and board."
+  ],
+  "backup": "backups/2026-12-02T16-46-26Z-074"
+}
