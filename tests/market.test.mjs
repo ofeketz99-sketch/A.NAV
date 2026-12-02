@@ -137,3 +137,46 @@ test('history route: daily bars oldest first, agorot to shekels, plan limits pas
   assert.equal(limited.status, 429);
   assert.equal((await handle(req('?history=AAA&start=bad&end=2026-06-30'), { TWELVEDATA_API_KEY: 'k' })).status, 400);
 });
+
+// v073: the header strip goes through the site function, never through public CORS proxies.
+test('strip: S&P 500, USD/ILS and Fear & Greed in one answer, without the key', async () => {
+  const { resetStripCache } = await import('../netlify/functions/market.mjs');
+  resetStripCache();
+  const seen = [];
+  const net = url => {
+    seen.push(url);
+    if (/dataviz\.cnn\.io/.test(url)) return reply({ fear_and_greed: { score: 41.6, rating: 'fear' }, fear_and_greed_historical: { data: [{ y: 30 }, { y: 35 }] }, market_momentum_sp500: { data: [{ y: 5000 }, { y: 5050 }] } });
+    if (/%5EGSPC/.test(url)) return reply({ chart: { result: [{ meta: { regularMarketPrice: 5100, chartPreviousClose: 5000, regularMarketTime: 1795564800 } }] } });
+    if (/ILS%3DX/.test(url)) return reply({ chart: { result: [{ meta: { regularMarketPrice: 3.71, chartPreviousClose: 3.7, regularMarketTime: 1795564800 } }] } });
+    return reply({}, 404);
+  };
+  const body = await (await handle(req('?strip=1'), {}, net, 1e12)).json();
+  assert.equal(body.fng.score, 41.6);
+  assert.equal(body.fng.rating, 'FEAR');
+  assert.deepEqual(body.fng.history, [30, 41.6]);
+  assert.deepEqual([body.spx.price, body.spx.previousClose, body.spx.source], [5100, 5000, 'yahoo']);
+  assert.deepEqual([body.usdils.price, body.usdils.previousClose, body.usdils.source], [3.71, 3.7, 'yahoo']);
+  assert.ok(seen.every(u => !/corsproxy|allorigins|twelvedata/.test(u)));
+});
+
+test('strip: with the key USD/ILS comes from Twelve Data; a part that fails is null, the rest still answers', async () => {
+  const { resetStripCache } = await import('../netlify/functions/market.mjs');
+  resetStripCache();
+  const net = url => {
+    if (/twelvedata\.com\/quote\?symbol=USD%2FILS&apikey=k/.test(url)) return reply({ close: '3.705', previous_close: '3.69', currency: 'ILS', timestamp: 1795564800 });
+    if (/dataviz\.cnn\.io/.test(url)) return reply({ fear_and_greed: { score: 60 }, market_momentum_sp500: { data: [{ y: 5000 }, { y: 5050 }] } });
+    return reply({}, 503);   // Yahoo down
+  };
+  const body = await (await handle(req('?strip=1'), { TWELVEDATA_API_KEY: 'k' }, net, 2e12)).json();
+  assert.deepEqual([body.usdils.price, body.usdils.source], [3.705, 'twelvedata']);
+  assert.deepEqual([body.spx.price, body.spx.previousClose, body.spx.source], [5050, 5000, 'cnn']);   // S&P from CNN's own series
+  assert.equal(body.fng.rating, null);
+  assert.doesNotMatch(JSON.stringify(body), /"k"|apikey/);
+});
+
+test('the browser strip and the site policy no longer use public CORS proxies', () => {
+  const strip = fs.readFileSync(path.join(dir, '../scripts/src/98-market-strip.js'), 'utf8');
+  const headers = fs.readFileSync(path.join(dir, '../_headers'), 'utf8');
+  for (const s of ['corsproxy', 'allorigins', 'query1.finance.yahoo.com', 'dataviz.cnn.io']) { assert.ok(!strip.includes(s), s); assert.ok(!headers.includes(s), s); }
+  assert.match(strip, /\/api\/market\?strip=1/);
+});

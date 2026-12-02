@@ -89,7 +89,8 @@
     const file=e.target.files?.[0];if(!file)return;
     try{
       if(file.size>2500000)throw new Error('קובץ גדול מדי');
-      const parsed=JSON.parse(await file.text());
+      let parsed=JSON.parse(await file.text());
+      if(parsed?.format==='anav-site-backup')parsed=parsed.calculators||{}; // v074: the calculators part of a whole-site backup
       if(parsed.kind!=='finance-calculators-backup'||!parsed.data?.values||parsed.data.version!==1)throw new Error('זה אינו קובץ גיבוי נתמך');
       if(!confirm('לשחזר את הנתונים מהקובץ? הפעולה תחליף את הנתונים הנוכחיים. אפשר לבטל אותה באמצעות כפתור ביטול.'))return;
       undoGroup++;saveState();undoHistory.push(lastCommitted);if(undoHistory.length>maxUndo)undoHistory.shift();

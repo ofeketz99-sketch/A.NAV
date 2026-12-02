@@ -13,6 +13,8 @@
 }
 .area-switch,.inv-chips:not(.inv-chips-soft){border-radius:17px}
 .screen-views,.invest-bar,.tabs-bar{border-radius:19px}
+/* backdrop-filter makes the bar its own layer, so its "נתונים" menu was painted under the cards that come after it (072). */
+.invest-bar{position:relative;z-index:20}
 #tabList.lq{overflow:clip!important;overflow-clip-margin:12px}
 
 /* The items carry no surface of their own; the drop does. */

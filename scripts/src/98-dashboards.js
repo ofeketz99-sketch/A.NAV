@@ -236,8 +236,9 @@
       const D=datasets(),chk=C.check(draft,D);if(chk.errors.length){A.toast(chk.errors[0]);return;}
       const {size,...cfg}=draft;if(!cfg.title)cfg.title=autoTitle(cfg,D);
       const b=board();
-      if(editing){const w=b.widgets.find(x=>x.id===editing);if(w){w.cfg=cfg;w.size=size||w.size;}}
-      else b.widgets.push({id:uid(),size:size||'m',cfg});
+      const ew=editing&&b.widgets.find(x=>x.id===editing);
+      if(ew){ew.cfg=cfg;ew.size=size||ew.size;}
+      else b.widgets.push({id:uid(),size:size||'m',cfg}); // a chart removed meanwhile in another tab comes back as a new one
       save();closeDialog();render();A.toast(editing?'הגרף עודכן':'הגרף נוסף ללוח');
     }
     function autoTitle(cfg,D){const d=D[cfg.dataset],m=cfg.metrics[0],ml=m.agg==='count'?'מספר '+d.label:C.AGGS[m.agg]+' '+d.fields[m.field].label;return ml+(cfg.x?' לפי '+d.fields[cfg.x].label:'');}
@@ -276,6 +277,16 @@
     });
     box.addEventListener('change',e=>{if(e.target.dataset.bd==='pick'){store.active=e.target.value;save();render();}});
     box.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.inv-ch-hit')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
+    // v074: another tab saved the boards. Take its copy, so this tab never writes an older one over it.
+    // This tab keeps showing its own board while that board still exists; an open "undo" was made for the older copy.
+    window.addEventListener('storage',e=>{
+      if(e.key!==KEY&&e.key!==null)return;
+      let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null');}catch(_){}
+      if(!s||!Array.isArray(s.boards)||!s.boards.length)return;
+      const mine=store.active;store=s;if(store.boards.some(b=>b.id===mine))store.active=mine;
+      q('invToast').hidden=true;
+      if(!box.closest('[hidden]'))render();
+    });
     let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!box.closest('[hidden]'))render();},200);});
     if(!box.closest('[hidden]'))render();
   })();

@@ -3233,6 +3233,14 @@ html.splash-run .splash-word .splash-dot{
 .mk-fng[data-band="xgreed"] .mk-rate{background:hsl(140 50% 34% / .17);color:hsl(145 58% 22%)}
 .mk-fng.mk-offline::after{position:static;grid-row:2;grid-column:2;content:"–"}
 .mk-fng.mk-offline .mk-dial{display:block;opacity:.35}
+
+/* 073: four tiles (USD/ILS added). Between 1051 and 1279px a price tile is under 115px wide, so the change moves
+   from beside the name to the bottom line, in place of the colour bar, and the two never overlap. */
+@media (min-width:1051px) and (max-width:1279px){
+  .market-strip .mk-px .mk-val{top:18px;font-size:16px}
+  .market-strip .mk-px .mk-chg{top:auto;bottom:4px;inset-inline-end:auto;inset-inline-start:11px;font-size:10.5px}
+  .market-strip .mk-px .mk-bar{display:none}
+}
 /* A.NAV illustrated app icon: final cascade override for all responsive modes. */
 .frame-monogram{
   display:block!important;
@@ -3951,11 +3959,55 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-dense .bud-cat{font-size:12px;padding:2px 4px}
 .bud-dense .bud-cat i{height:5px}
 
+/* 8 · Card by card (072). --c is the card's colour: it marks, it never colours text. */
+.bud-card-pick{max-width:190px;text-overflow:ellipsis}
+.bud-card-pick[hidden]{display:none}
+.bud-sw{display:inline-block;flex:none;width:10px;height:10px;margin-inline-end:6px;border-radius:3px;background:var(--c);vertical-align:-1px}
+.bud-ctag{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin-top:2px;font-size:10.5px;font-weight:650;color:var(--inv-muted);white-space:nowrap}
+.bud-ctag::before{content:"";flex:none;width:7px;height:7px;border-radius:2px;background:var(--c)}
+.bud-ctag bdi{overflow:hidden;text-overflow:ellipsis}
+.bud-shop .bud-ctag{display:flex}
+.bud-dense .bud-shop .bud-ctag{display:inline-flex;margin:0;margin-inline-start:7px;vertical-align:middle}
+.bud-card-off .bud-ctag{margin:0;font-size:12px;color:inherit}
+.bud-ccs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:12px}
+.bud-cc{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px 14px 13px;border:1px solid var(--inv-line);border-top:4px solid var(--c);border-radius:12px;background:#fffdf9}
+.bud-cc.is-on{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent)}
+.bud-cc header{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0}
+.bud-cc-name{flex:1 1 120px;min-width:0;height:29px;padding:0 6px;border:1px solid transparent;border-radius:7px;background:transparent;font:inherit;font-size:14px;font-weight:750;color:var(--inv-ink)}
+.bud-cc-name::placeholder{color:var(--inv-ink);opacity:1}
+.bud-cc-name:hover,.bud-cc-name:focus{border-color:#d3c5b4;background:#fff}
+.bud-cc-name:focus::placeholder{color:var(--inv-muted)}
+.bud-cc header small{flex-basis:100%;padding-inline-start:22px;font-size:11px;color:var(--inv-muted)}
+.bud-cc>strong{font-size:27px;font-weight:780;line-height:1.1;color:color-mix(in srgb,var(--accent) 70%,#1c1a22)}
+.bud-cc>strong .inv-num{color:inherit;font-weight:inherit}
+.bud-cc-share{font-size:12px;color:var(--inv-muted)}
+.bud-cc-bar{display:block;height:6px;border-radius:3px;background:#efe8de}
+.bud-cc-bar b{display:block;height:100%;width:var(--w);border-radius:3px;background:var(--c)}
+.bud-cc dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:2px 0 0;font-size:12.5px}
+.bud-cc dt{color:var(--inv-muted)}
+.bud-cc dd{margin:0;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bud-cc .invest-btn{align-self:flex-start;margin-top:4px}
+.bud-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--inv-ink)}
+.bud-legend span{display:inline-flex;align-items:center}
+.bud-sbars{display:flex;flex-direction:column;gap:3px}
+.bud-sbar i{display:flex;gap:2px;background:#f4eee5;border-radius:4px;overflow:hidden}
+.bud-sbar i::after{display:none}
+.bud-sbar s{flex:none;height:100%;background:var(--c);text-decoration:none}
+.bud-sbar s:first-child{border-start-start-radius:4px;border-end-start-radius:4px}
+.bud-sbar s:last-child{border-start-end-radius:4px;border-end-end-radius:4px}
+.bud-cc-table th{white-space:nowrap}
+.bud-cc-table tr.is-now td{background:color-mix(in srgb,var(--accent-soft) 45%,#fffdf9)}
+@media (max-width:540px){
+  .bud-card-pick{flex:1 1 0;min-width:118px;max-width:none}.bud-cc-name{font-size:16px}
+  /* "נתונים" wraps to the second row, near the middle: the menu opens toward the free side instead of past the screen's edge. */
+  .budget-app .invest-menu-list{inset-inline-start:0;inset-inline-end:auto}
+}
+
 @media (max-width:1280px){.bud-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.bud-kpi.bud-total{grid-column:span 3}}
 @media (max-width:1400px){.bud-table td{padding:5px 5px}.bud-table th>button,.bud-table th:not(:has(button)){padding:8px 5px}.bud-table td select{max-width:108px;padding:0}.inv-table td.bud-shop{min-width:130px}.bud-cols{grid-template-columns:minmax(0,1fr) 232px}}
 @media (max-width:1180px){.bud-cols{grid-template-columns:minmax(0,1fr)}.bud-side{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));align-items:start}}
 @media (max-width:1050px){
-  .budget-app .invest-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .budget-app .invest-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
   .bud-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .bud-kpi strong{font-size:18px}
   .bud-kpi.bud-total,.bud-kpi:last-child{grid-column:span 2}
@@ -3981,6 +4033,21 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
   .area-switch button{padding:0 6px}
 }
 @media print{#budgetTools,.bud-tools,.bud-bulk{display:none!important}.bud-wrap{max-height:none}}
+
+/* 9 · Monthly targets per category (075). The bar is the accent while on track, amber when ahead of the month's pace,
+   red over the target; the words beside it always say which, so colour is never the only sign. */
+.bud-kat-head{grid-template-columns:minmax(150px,230px) auto auto auto minmax(0,1fr) auto}
+.bud-kat-target{display:flex;gap:6px;align-items:center;color:var(--inv-muted);white-space:nowrap}
+.bud-kat-target input{width:92px;height:29px;padding:0 8px;border:1px solid #d3c5b4;border-radius:7px;background:#fff;font:inherit;color:var(--inv-ink);font-variant-numeric:tabular-nums;direction:ltr;text-align:end}
+.bud-goal-sum{margin:0 4px 6px;font-size:12px;color:var(--inv-muted)}
+.bud-goal-sum.is-over{color:hsl(2 62% 40%);font-weight:650}
+.bud-goal b small{font-weight:500;color:var(--inv-muted)}
+.bud-goal .bud-goal-left{grid-column:1/-1;font-size:11px;color:var(--inv-muted)}
+.bud-goal.is-ahead i::after{background:hsl(36 80% 48%)}
+.bud-goal.is-over i::after{background:hsl(2 62% 48%)}
+.bud-goal.is-over .bud-goal-left{color:hsl(2 62% 40%);font-weight:650}
+.bud-goal-set{display:block;margin:6px 4px 0;padding:0;border:0;background:none;font:inherit;font-size:12px;color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+@media (max-width:540px){.bud-kat-head{grid-template-columns:minmax(0,1fr) auto}}
 
 /* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
 
@@ -4331,6 +4398,8 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 }
 .area-switch,.inv-chips:not(.inv-chips-soft){border-radius:17px}
 .screen-views,.invest-bar,.tabs-bar{border-radius:19px}
+/* backdrop-filter makes the bar its own layer, so its "נתונים" menu was painted under the cards that come after it (072). */
+.invest-bar{position:relative;z-index:20}
 #tabList.lq{overflow:clip!important;overflow-clip-margin:12px}
 
 /* The items carry no surface of their own; the drop does. */
