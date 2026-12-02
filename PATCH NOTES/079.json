@@ -1,0 +1,14 @@
+{
+  "version": 79,
+  "date": "2026-12-02",
+  "branch": "dev",
+  "title": "Budget: every charge and its classification in one list",
+  "changes": [
+    "New first choice in 'סיווגים': 'כל החיובים', every charge of every month in one table, newest first.",
+    "Filters by state, with counts: waiting (the default), without a category, waiting for approval, classified and approved, not included, all. Also by month, by card (the picker in the bar) and by search.",
+    "A side table shows every month with how many charges it has, how many have no category and how many wait for approval; a number opens those charges.",
+    "Everything can be done right there: category, sub-category, need, standing or one-time, approve, ½, not included, approve all the suggestions shown, and the bulk bar for selected charges, also across months.",
+    "Classifying a charge also classifies the other unclassified charges of the same shop in every month, as before."
+  ],
+  "backup": "backups/2026-12-02T17-55-15Z-078"
+}

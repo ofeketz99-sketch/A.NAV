@@ -236,10 +236,19 @@
     }
     let toastTimer=null;
     function toast(text,undo){
+      // An "undo" in the message is the same step as the button, while it is still the last one.
+      if(undo){const top=undos.peek(),own=undo;undo=()=>{if(top!==undefined&&undos.peek()===top)undoLast();else own();};}
       const t=q('invToast');t.querySelector('span').textContent=text;const b=t.querySelector('button');
       b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo&&undo();};t.hidden=false;
       clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},undo?7000:2600);
     }
+
+    function undoLast(){
+      if(!undos.back(prev=>{pf=prev;persist();}))return;
+      refresh();toast('הפעולה האחרונה בוטלה');
+    }
+    undos.onChange(n=>{const b=q('invUndo');if(b)b.disabled=!n;});
+    window.addEventListener('anav:undo',e=>{if(e.detail?.area==='invest')undoLast();});
 
     // ---------- settings ----------
     function openSettings(){

@@ -14,6 +14,7 @@
       else if(act==='sort'){const k=el.dataset.key;ui.sort=ui.sort.key===k?{key:k,dir:-ui.sort.dir}:{key:k,dir:k==='symbol'?1:-1};renderLog();}
       else if(act==='del-snap'){const id=el.dataset.id,i=pf.snapshots.findIndex(s=>s.id===id),rem=pf.snapshots[i];if(i<0)return;pf={...pf,snapshots:pf.snapshots.filter(s=>s.id!==id)};persist();refresh();
         toast('רישום השווי נמחק',()=>{pf={...pf,snapshots:[...pf.snapshots,rem]};persist();refresh();});}
+      else if(act==='undo')undoLast();
       else if(act==='import')q('invImportFile').click();
       else if(act==='export-xlsx')exportXlsx();
       else if(act==='backup')downloadBackup();
@@ -99,7 +100,7 @@
       if(e.key===MK_KEY&&e.newValue){mk=normalizeMarket(readJson(MK_KEY));if(calc)refresh();return;}
       if(e.key!==PF_KEY)return;
       const next=store.sync(pf);if(!next)return;
-      pf=next;q('invToast').hidden=true; // an open "undo" was made for the older state
+      pf=next;undos.reset(pf);q('invToast').hidden=true; // an open "undo" was made for the older state
       if(calc)refresh();
     });
 

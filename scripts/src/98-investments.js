@@ -16,6 +16,8 @@
     const browserStorage=(()=>{try{return localStorage;}catch(_){return {length:0,key:()=>null,getItem:()=>null,setItem(){throw Error('storage unavailable');}};}})();
     const store=PortfolioStore.create({storage:browserStorage,key:PF_KEY,normalize:E.normalize});
     let pf=store.load().state;
+    // v078: undo history (UndoHistory) of the portfolio. Prices are not steps; only what the user changed.
+    const undos=UndoHistory.create(40);undos.start(pf);
     let mk=normalizeMarket(readJson(MK_KEY));
     let calc=null;
     const ui={logMode:'trades',filter:'all',actFilter:'all',group:false,showLegs:false,shut:new Set(),search:'',sort:{key:'startDate',dir:-1},open:new Set(),range:'all',holdBy:'symbol',customDays:63,pattern:'',period:{link:true,key:'all',views:{}}};
@@ -39,6 +41,7 @@
     function persist(){
       const r=store.save(pf);
       if(r.ok)pf=r.state; // may include records another tab saved meanwhile
+      undos.saved(pf);
       let marketOk=true;
       try{localStorage.setItem(MK_KEY,JSON.stringify(mk));}catch(_){marketOk=false;}
       if(!r.ok||!marketOk)saveFailed(r.reason);
