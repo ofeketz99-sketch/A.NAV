@@ -99,15 +99,16 @@
       };
       const out=rows.map(r=>{
         const o=match(r);if(!o)return r;used.add(o.id);
-        if(o.how==='mine'){kept++;return {...r,cat:o.cat,sub:o.sub,need:o.need,type:o.type,how:'mine',ok:!!o.cat,share:o.share};}
-        return {...r,share:o.share,ok:r.ok||(o.ok&&o.cat===r.cat)};
+        const tags=o.tags?{tags:o.tags}:{};
+        if(o.how==='mine'){kept++;return {...r,cat:o.cat,sub:o.sub,need:o.need,type:o.type,how:'mine',ok:!!o.cat,share:o.share,...tags};}
+        return {...r,share:o.share,ok:r.ok||(o.ok&&o.cat===r.cat),...tags};
       });
       return {rows:out,kept,added:rows.length-used.size,removed:(old||[]).filter(o=>!used.has(o.id)).length};
     }
     // Puts a statement into the state. Other cards of the same month are left alone.
     function addStatement(state,st,opts){
       const month=state.months[st.period]||{cards:{},rows:[]},mine=month.rows.filter(r=>r.card===st.card),rest=month.rows.filter(r=>r.card!==st.card);
-      const m=mergeRows(mine,build(st,learnedOf(state),opts));
+      const m=mergeRows(mine,build(st,learnedOf(state),opts));m.rows=tagByShop(state,m.rows);
       const meta={issuer:st.issuer,final:st.final,asOf:st.asOf,chargeDate:st.chargeDate};
       return {...m,state:{...state,months:{...state.months,[st.period]:{cards:{...month.cards,[st.card]:meta},rows:[...rest,...m.rows]}}}};
     }
@@ -345,6 +346,93 @@
       });
     }
 
+    // ---------- the user's own classifications (v080) ----------
+    // state.dims: [{id,name,shop,values:[{id,name}]}]; a charge keeps its values in r.tags ({dimId: valueId}, only the ones set).
+    // shop: a value given to a charge also goes to the other charges of the same shop that have none, and to the next files;
+    // it is remembered in state.dimShops ({dimId: {shop: valueId}}). Without it the value is for the chosen charges only.
+    const DIMS={dims:8,values:40};
+    const dimNameError=(list,name,self)=>!name?'צריך לכתוב שם':name.length>LIMIT.name?'השם ארוך מדי':/^ללא\b/.test(name)?'השם הזה שמור':
+      list.some(x=>x.id!==self&&x.name.toUpperCase()===name.toUpperCase())?'השם כבר קיים':'';
+    const setDim=(state,id,f)=>({...state,dims:(state.dims||[]).map(d=>d.id===id?f(d):d)});
+    // f(tags,row) returns the new tags of a charge; a charge whose tags did not change stays the same object.
+    function mapTags(state,f){
+      let changed=0;const months={};
+      for(const [k,m] of Object.entries(state.months)){
+        let any=false;const rows=m.rows.map(r=>{const cur=r.tags||{},t=f(cur,r);if(t===cur)return r;any=true;changed++;const n={...r};if(Object.keys(t).length)n.tags=t;else delete n.tags;return n;});
+        months[k]=any?{...m,rows}:m;
+      }
+      return {state:{...state,months},changed};
+    }
+    function addDim(state,raw){
+      const dims=state.dims||[],name=clean(raw),error=dimNameError(dims,name)||(dims.length>=DIMS.dims?'אפשר עד '+DIMS.dims+' סיווגים משלך':'');
+      if(error)return {error};
+      const d={id:newId('d-'),name,shop:false,values:[]};
+      return {state:{...state,dims:[...dims,d]},id:d.id};
+    }
+    function editDim(state,id,patch){
+      const d=(state.dims||[]).find(x=>x.id===id);if(!d)return {error:'הסיווג לא נמצא'};
+      const p={};
+      if('name' in patch){p.name=clean(patch.name);const error=dimNameError(state.dims,p.name,id);if(error)return {error};}
+      if('shop' in patch)p.shop=!!patch.shop;
+      return {state:setDim(state,id,x=>({...x,...p}))};
+    }
+    function removeDim(state,id){
+      if(!(state.dims||[]).some(x=>x.id===id))return {error:'הסיווג לא נמצא'};
+      const r=mapTags(state,t=>{if(!(id in t))return t;const n={...t};delete n[id];return n;}),dimShops={...r.state.dimShops};delete dimShops[id];
+      return {state:{...r.state,dims:r.state.dims.filter(x=>x.id!==id),dimShops},changed:r.changed};
+    }
+    function addDimValue(state,id,raw){
+      const d=(state.dims||[]).find(x=>x.id===id),name=clean(raw);if(!d)return {error:'הסיווג לא נמצא'};
+      const error=dimNameError(d.values,name)||(d.values.length>=DIMS.values?'יש יותר מדי ערכים':'');if(error)return {error};
+      const v={id:newId('v-'),name};
+      return {state:setDim(state,id,x=>({...x,values:[...x.values,v]})),id:v.id};
+    }
+    function renameDimValue(state,id,val,raw){
+      const d=(state.dims||[]).find(x=>x.id===id),name=clean(raw);if(!d||!d.values.some(v=>v.id===val))return {error:'הערך לא נמצא'};
+      const error=dimNameError(d.values,name,val);if(error)return {error};
+      return {state:setDim(state,id,x=>({...x,values:x.values.map(v=>v.id===val?{...v,name}:v)}))};
+    }
+    // Its charges go to another value of the same classification, or stay without one.
+    function removeDimValue(state,id,val,to){
+      const d=(state.dims||[]).find(x=>x.id===id);if(!d||!d.values.some(v=>v.id===val))return {error:'הערך לא נמצא'};
+      if(to&&(to===val||!d.values.some(v=>v.id===to)))return {error:'הערך לא נמצא'};
+      const r=mapTags(state,t=>{if(t[id]!==val)return t;const n={...t};if(to)n[id]=to;else delete n[id];return n;});
+      const shops={};for(const [k,v] of Object.entries(state.dimShops?.[id]||{}))if(v!==val)shops[k]=v;else if(to)shops[k]=to;
+      return {state:{...setDim(r.state,id,x=>({...x,values:x.values.filter(v=>v.id!==val)})),dimShops:{...state.dimShops,[id]:shops}},changed:r.changed};
+    }
+    // Gives the value (or '' = none) to these charges; with a classification by shop, also to the shop's other charges that
+    // have no value yet, and to its next charges. only: these charges and nothing else.
+    function setTag(state,ids,id,val,only){
+      const d=(state.dims||[]).find(x=>x.id===id);if(!d)return {error:'הסיווג לא נמצא'};
+      if(val&&!d.values.some(v=>v.id===val))return {error:'הערך לא נמצא'};
+      const set=ids instanceof Set?ids:new Set(ids),spread=d.shop&&!only,keys=new Set();
+      if(spread)for(const m of Object.values(state.months))for(const r of m.rows)if(set.has(r.id))keys.add(shop(r.name));
+      const put=t=>{if((t[id]||'')===val)return t;const n={...t};if(val)n[id]=val;else delete n[id];return n;};
+      let own=0;
+      const r=mapTags(state,(t,row)=>{
+        if(set.has(row.id)){const n=put(t);if(n!==t)own++;return n;}
+        return spread&&val&&!t[id]&&keys.has(shop(row.name))?put(t):t;
+      });
+      let dimShops=state.dimShops||{};
+      if(spread){const m={...dimShops[id]};for(const k of keys)if(val)m[k]=val;else delete m[k];dimShops={...dimShops,[id]:m};}
+      return {state:{...r.state,dimShops},changed:r.changed-own,spread:!!spread&&keys.size>0};
+    }
+    // New charges of a remembered shop get its value; a value already there stays.
+    function tagByShop(state,rows){
+      const dims=(state.dims||[]).filter(d=>d.shop&&Object.keys(state.dimShops?.[d.id]||{}).length);if(!dims.length)return rows;
+      return rows.map(r=>{
+        const cur=r.tags||{};let t=cur;
+        for(const d of dims){const v=state.dimShops[d.id][shop(r.name)];if(v&&!t[d.id]&&d.values.some(x=>x.id===v))t={...t,[d.id]:v};}
+        return t===cur?r:{...r,tags:t};
+      });
+    }
+    // How many charges have each value.
+    function dimUsage(state){
+      const out={};
+      for(const m of Object.values(state.months))for(const r of m.rows)for(const [d,v] of Object.entries(r.tags||{})){const o=out[d]=out[d]||{rows:0,values:{}};o.rows++;o.values[v]=(o.values[v]||0)+1;}
+      return out;
+    }
+
     // ---------- stored state ----------
     const SETTINGS={small:100,low:3000,high:4000,top:40};
     const str=(v,n)=>String(v??'').slice(0,n),isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -378,22 +466,39 @@
         cat,sub:C.sub(c,r.sub)?.id||'',need:NEEDS.includes(r.need)?r.need:'',type:TYPES.includes(r.type)?r.type:'חדפ',
         how:['excel','learned','word','mine','rule','old','none'].includes(r.how)?r.how:'none',ok:!!r.ok&&!!cat};
     }
+    function normDims(list){
+      const out=[],ids=new Set(),names=new Set(),text=v=>clean(str(v,LIMIT.name));
+      for(const d of Array.isArray(list)?list.slice(0,DIMS.dims):[]){
+        const id=str(d?.id,60),name=text(d?.name);if(!id||!name||ids.has(id)||names.has(name.toUpperCase()))continue;ids.add(id);names.add(name.toUpperCase());
+        const values=[],seen=new Set();
+        for(const v of Array.isArray(d.values)?d.values.slice(0,DIMS.values):[]){const vid=str(v?.id,60),n=text(v?.name);if(vid&&n&&!seen.has(vid)){seen.add(vid);values.push({id:vid,name:n});}}
+        out.push({id,name,shop:!!d.shop,values});
+      }
+      return out;
+    }
+    function normTags(t,D){
+      if(!isObj(t))return null;const o={};
+      for(const [d,v] of Object.entries(t))if(D.get(d)?.has(v))o[d]=v;
+      return Object.keys(o).length?o:null;
+    }
     function normalize(raw){
-      const s={schema:1,settings:{...SETTINGS},tree:freshTree(),gone:{},months:{},shops:{},words:{},history:null,cardNames:{},targets:{}};
+      const s={schema:1,settings:{...SETTINGS},tree:freshTree(),gone:{},months:{},shops:{},words:{},history:null,cardNames:{},targets:{},dims:[],dimShops:{}};
       if(!raw||typeof raw!=='object')return s;
       for(const k of Object.keys(SETTINGS)){const v=raw.settings?.[k];if(Number.isFinite(v)&&v>=0&&v<=1e7)s.settings[k]=v;}
       s.tree=normTree(raw.tree);s.gone=normGone(raw.gone,new Set(s.tree.map(c=>c.id)));
+      s.dims=normDims(raw.dims);const D=new Map(s.dims.map(d=>[d.id,new Set(d.values.map(v=>v.id))]));
       const C=catalog(s);
       for(const [k,m] of Object.entries(raw.months||{})){
         if(!isMonth(k)||!m||!Array.isArray(m.rows))continue;
         const rows=[],ids=new Set();
-        for(const r of m.rows){const n=normRow(r,C);if(n&&!ids.has(n.id)){ids.add(n.id);rows.push(n);}}
+        for(const r of m.rows){const n=normRow(r,C);if(n&&!ids.has(n.id)){ids.add(n.id);const t=normTags(r.tags,D);if(t)n.tags=t;rows.push(n);}}
         const cards={};for(const [c,v] of Object.entries(m.cards||{}))if(v&&typeof v==='object')cards[str(c,12)]={issuer:str(v.issuer,40),final:v.final!==false,asOf:isDate(v.asOf)?v.asOf:'',chargeDate:isDate(v.chargeDate)?v.chargeDate:''};
         s.months[k]={cards,rows};
       }
       for(const [k,v] of Object.entries(raw.shops||{})){const l=normLabel(v,C);if(l)s.shops[str(k,160)]={...l,firm:true};}
       for(const [k,v] of Object.entries(raw.words||{})){const l=normLabel(v,C),w=shop(str(k,80));if(l&&w.length>1)s.words[w]=l;}
       if(isObj(raw.targets)){const ids=new Set(s.tree.map(c=>c.id));for(const [k,v] of Object.entries(raw.targets))if(ids.has(k)&&Number.isInteger(v)&&v>0&&v<=TARGET_MAX)s.targets[k]=v;}
+      if(isObj(raw.dimShops))for(const [d,m] of Object.entries(raw.dimShops)){const vals=D.get(d);if(!vals||!isObj(m))continue;const o={};for(const [k,v] of Object.entries(m))if(vals.has(v))o[str(k,160)]=v;s.dimShops[d]=o;}
       if(isObj(raw.cardNames))for(const [k,v] of Object.entries(raw.cardNames)){const n=clean(str(v,CARD_NAME));if(k&&n)s.cardNames[str(k,12)]=n;}
       const h=raw.history;
       if(h&&typeof h==='object'){
@@ -426,10 +531,15 @@
       const gone=tools.mergeMap(base.gone,here.gone,there.gone);for(const c of tree)delete gone[c.id];
       const out={schema:1,settings:tools.mergeMap(base.settings,here.settings,there.settings),tree,gone,months,shops:tools.mergeMap(base.shops,here.shops,there.shops),words:tools.mergeMap(base.words,here.words,there.words),history:pick(base.history,here.history,there.history),
         cardNames:tools.mergeMap(base.cardNames||{},here.cardNames||{},there.cardNames||{}),
-        targets:tools.mergeMap(base.targets||{},here.targets||{},there.targets||{})};
+        targets:tools.mergeMap(base.targets||{},here.targets||{},there.targets||{}),
+        dims:tools.mergeList(base.dims||[],here.dims||[],there.dims||[]),dimShops:tools.mergeMap(base.dimShops||{},here.dimShops||{},there.dimShops||{})};
+      for(const k of Object.keys(out.dimShops))if(!out.dims.some(d=>d.id===k))delete out.dimShops[k];
       for(const k of Object.keys(out.targets))if(!tree.some(c=>c.id===k))delete out.targets[k];
       // One tab may have labelled with what the other one removed.
-      return mapLabels(out,catalog(out).fit);
+      // A value one tab removed may still be on a charge the other tab tagged.
+      const D=new Map(out.dims.map(d=>[d.id,new Set(d.values.map(v=>v.id))]));
+      const clean2=mapTags(out,t=>{const n=normTags(t,D)||{};return Object.keys(n).length===Object.keys(t).length?t:n;}).state;
+      return mapLabels(clean2,catalog(clean2).fit);
     }
-    return {setTarget,targetReport,MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
+    return {addDim,editDim,removeDim,addDimValue,renameDimValue,removeDimValue,setTag,tagByShop,dimUsage,DIMS,setTarget,targetReport,MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
   })();

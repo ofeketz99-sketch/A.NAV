@@ -176,7 +176,7 @@
     function shown(){
       const f=filter(ui.filter)[1],s=ui.q.trim().toUpperCase();
       const key={date:r=>r.date,name:r=>r.name,amt:r=>r.share===0?r.cents:B.mine(r),type:r=>r.type,need:r=>r.need,cat:r=>r.cat?catName(r.cat):'',sub:r=>subName(r.cat,r.sub)}[ui.sort[0]];
-      return vis().filter(r=>f(r)&&(!ui.cat||(r.cat||NOCAT)===ui.cat)&&(!s||(r.name+' '+(r.cat?catName(r.cat):'')+' '+subName(r.cat,r.sub)).toUpperCase().includes(s)))
+      return vis().filter(r=>f(r)&&(!ui.cat||(r.cat||NOCAT)===ui.cat)&&(!s||(r.name+' '+(r.cat?catName(r.cat):'')+' '+subName(r.cat,r.sub)+' '+dims().map(d=>tagName(r,d)).join(' ')).toUpperCase().includes(s)))
         .sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:a.id<b.id?-1:1)*ui.sort[1];});
     }
     // Excel's three-colour scale (smallest, median, largest) in the site's quieter tints.
@@ -188,6 +188,12 @@
     }
     const opts=(list,v,empty)=>(empty!==null?'<option value="">'+empty+'</option>':'')+list.map(x=>'<option value="'+esc(x)+'"'+(x===v?' selected':'')+'>'+esc(x==='חדפ'?'חד״פ':x)+'</option>').join('');
     const EDIT='__edit';
+    // v080: the user's own classifications. One column for each in the tables of charges, and a choice in the bulk bar.
+    const NONE='__none',dims=()=>bg.dims||[];
+    const tagName=(r,d)=>d.values.find(v=>v.id===r.tags?.[d.id])?.name||'';
+    const tagHead=()=>dims().map(d=>'<th>'+esc(d.name)+'</th>').join('');
+    const tagCells=r=>dims().map(d=>{const v=r.tags?.[d.id]||'';return '<td><select data-k="tag" data-dim="'+esc(d.id)+'" class="'+(v?'':'is-empty')+'" aria-label="'+esc(d.name)+'"><option value="">—</option>'+pairs(d.values,v)+'<option value="'+EDIT+'">עריכת הרשימה…</option></select></td>';}).join('');
+    const tagBulk=()=>dims().map(d=>'<select data-k="bulk-tag" data-dim="'+esc(d.id)+'" aria-label="'+esc(d.name)+' לנבחרים"><option value="">'+esc(d.name)+'</option>'+pairs(d.values,null)+'<option value="'+NONE+'">בלי '+esc(d.name)+'</option></select>').join('');
     const pairs=(list,v)=>list.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===v?' selected':'')+'>'+esc(x.name)+'</option>').join('');
     const catOpts=(v,empty,edit)=>(empty!==null?'<option value="">'+empty+'</option>':'')+pairs(cats().list,v)+(edit?'<option value="'+EDIT+'">עריכת הרשימה…</option>':'');
     const subOpts=(c,v,edit)=>'<option value="">—</option>'+pairs(cats().get(c)?.subs||[],v)+(edit?'<option value="'+EDIT+'">עריכת הרשימה…</option>':'');
@@ -248,7 +254,7 @@
           '<td><select data-k="type" aria-label="שוטף או חד״פ">'+opts(B.TYPES,r.type,null)+'</select></td>'+
           '<td><select data-k="need" class="'+(r.need==='מותרות'?'is-lux':r.need?'':'is-empty')+'" aria-label="מותרות או צורך">'+opts(B.NEEDS,r.need,'בחירה')+'</select></td>'+
           '<td><select data-k="cat" class="'+(r.cat?'':'is-empty')+'" aria-label="קטגוריה">'+catOpts(r.cat,'בחירה',true)+'</select></td>'+
-          '<td>'+(subs.length?'<select data-k="sub" aria-label="תת קטגוריה">'+subOpts(r.cat,r.sub,true)+'</select>':DASH)+'</td><td>'+badge(r)+'</td>'+
+          '<td>'+(subs.length?'<select data-k="sub" aria-label="תת קטגוריה">'+subOpts(r.cat,r.sub,true)+'</select>':DASH)+'</td>'+tagCells(r)+'<td>'+badge(r)+'</td>'+
           '<td class="bud-tools">'+(r.ok?'':'<button type="button" data-act="ok" title="אישור ההצעה" aria-label="אישור ההצעה"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg></button>')+
           '<button type="button" data-act="half" aria-pressed="'+(r.share===.5)+'" title="רק חצי מהסכום שלי" aria-label="רק חצי מהסכום שלי">½</button>'+
           '<button type="button" data-act="off" aria-pressed="'+off+'" title="לא לכלול בסיכום" aria-label="לא לכלול בסיכום"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></td></tr>';};
@@ -265,9 +271,9 @@
         (list.some(r=>!r.ok&&r.cat)?'<button type="button" class="invest-btn" data-act="approve">אישור ההצעות שמוצגות</button>':'')+
         '<button type="button" class="invest-btn bud-dense-btn" data-act="dense" aria-pressed="'+ui.dense+'" title="'+(ui.dense?'חזרה לשורות רגילות':'שורות נמוכות וסיכום בשורה אחת, כדי לראות יותר חיובים')+'"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+(ui.dense?'M2.5 4h11M2.5 8h11M2.5 12h11':'M2.5 3h11M2.5 6h11M2.5 9h11M2.5 12h11')+'"/></svg>'+(ui.dense?'רגיל':'צפוף')+'</button>'+
         '<input class="inv-search" id="budSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.q)+'"></div>'+
-        (ui.sel.size?'<div class="bud-bulk"><b>נבחרו '+ui.sel.size+'</b><select data-k="bulk-cat" aria-label="קטגוריה לנבחרים">'+catOpts('','קטגוריה')+'</select><select data-k="bulk-type" aria-label="שוטף או חד״פ לנבחרים">'+opts(B.TYPES,'','שוטף / חד״פ')+'</select><button type="button" class="invest-btn" data-act="bulk-half">½ החלק שלי</button><button type="button" class="invest-btn" data-act="bulk-off">לא לכלול</button><button type="button" class="invest-btn" data-act="bulk-clear">ביטול בחירה</button></div>':'')+
-        '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(list.length&&list.every(r=>ui.sel.has(r.id))?' checked':'')+'></th>'+th('date','תאריך')+th('name','בית עסק')+th('amt','סכום')+th('type','שוטף / חד״פ')+th('need','מותרות או צורך')+th('cat','קטגוריה')+th('sub','תת קטגוריה')+'<th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
-        (list.map(line).join('')||'<tr><td colspan="10" class="bud-none">אין חיובים שמתאימים לסינון</td></tr>')+'</tbody></table></div>'+
+        (ui.sel.size?'<div class="bud-bulk"><b>נבחרו '+ui.sel.size+'</b><select data-k="bulk-cat" aria-label="קטגוריה לנבחרים">'+catOpts('','קטגוריה')+'</select><select data-k="bulk-type" aria-label="שוטף או חד״פ לנבחרים">'+opts(B.TYPES,'','שוטף / חד״פ')+'</select>'+tagBulk()+'<button type="button" class="invest-btn" data-act="bulk-half">½ החלק שלי</button><button type="button" class="invest-btn" data-act="bulk-off">לא לכלול</button><button type="button" class="invest-btn" data-act="bulk-clear">ביטול בחירה</button></div>':'')+
+        '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(list.length&&list.every(r=>ui.sel.has(r.id))?' checked':'')+'></th>'+th('date','תאריך')+th('name','בית עסק')+th('amt','סכום')+th('type','שוטף / חד״פ')+th('need','מותרות או צורך')+th('cat','קטגוריה')+th('sub','תת קטגוריה')+tagHead()+'<th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
+        (list.map(line).join('')||'<tr><td colspan="'+(10+dims().length)+'" class="bud-none">אין חיובים שמתאימים לסינון</td></tr>')+'</tbody></table></div>'+
         '<p class="inv-foot"><i class="bud-dot" aria-hidden="true"></i> החיובים הגדולים שמרכיבים יחד עד '+S.top+'% מהחודש: '+s.top.size+', בסך '+ils(s.topSum)+'.</p></div>'+
         '<aside class="bud-side">'+goals()+'<section class="bud-card"><h3>לפי קטגוריה</h3>'+byCat.map(([k,v])=>'<button type="button" class="bud-cat inv-tip-target" data-cat="'+esc(k)+'" aria-pressed="'+(ui.cat===k)+'"'+ChartTip.attr(ChartTip.card(esc(catName(k)),[['סכום',ils2(v)],['חיובים',ltr(all.filter(r=>(r.cat||NOCAT)===k&&r.share!==0).length)],['מהחודש',pct(s.total>0?v/s.total*100:0)]]))+'><span>'+esc(catName(k))+'</span><b>'+ils(v)+'</b><i data-tip-mark style="--w:'+(v>0?Math.max(.8,v/max*100):0).toFixed(1)+'%"></i></button>'+
         (ui.cat===k?subsOf(k).map(([a,b])=>'<div class="bud-sub"><span>'+esc(a)+'</span><b>'+ils(b)+'</b></div>').join(''):'')).join('')+
@@ -350,9 +356,9 @@
     function drawLabels(body){
       const shops=Object.keys(B.learnedOf(bg).shops).length,words=Object.keys(bg.words).length;
       const chip=(k,text,n)=>'<button type="button" class="inv-chip" data-lab="'+k+'" aria-pressed="'+(ui.lab===k)+'">'+text+' '+n+'</button>';
-      body.innerHTML='<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="מה לערוך">'+chip('all','כל החיובים',allRows().length)+chip('cats','קטגוריות',bg.tree.length)+chip('shops','בתי עסק',shops)+chip('words','מילים',words)+'</div>'+
+      body.innerHTML='<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="מה לערוך">'+chip('all','כל החיובים',allRows().length)+chip('cats','קטגוריות',bg.tree.length)+chip('shops','בתי עסק',shops)+chip('words','מילים',words)+chip('dims','הסיווגים שלי',dims().length)+'</div>'+
         (ui.lab==='shops'?'<button type="button" class="invest-btn" data-act="import">לימוד מהאקסל שלי</button>'+(shops?'<input class="inv-search" id="budLabSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.labQ)+'">':''):'')+'</div>'+
-        ({all:listAll,cats:listCats,shops:listShops,words:listWords})[ui.lab]();
+        (({all:listAll,cats:listCats,shops:listShops,words:listWords,dims:listDims})[ui.lab]||listAll)();
     }
     // v079: every charge of every month in one list, and what still waits for a category or for an approval.
     // The card picker in the bar filters it too. Edits, approve, ½, "not included" and the bulk bar work as in the month.
@@ -362,7 +368,7 @@
     function inScope(){const out=[];for(const k of months().reverse()){if(ui.allMonth&&k!==ui.allMonth)continue;for(const r of bg.months[k].rows)if(!ui.card||r.card===ui.card)out.push(r);}return out;}
     function allShown(){
       const st=(STATUS[ui.allStatus]||STATUS.wait)[1],s=ui.allQ.trim().toUpperCase();
-      return inScope().filter(r=>st(r)&&(!s||(r.name+' '+(r.cat?catName(r.cat):'')+' '+subName(r.cat,r.sub)).toUpperCase().includes(s)))
+      return inScope().filter(r=>st(r)&&(!s||(r.name+' '+(r.cat?catName(r.cat):'')+' '+subName(r.cat,r.sub)+' '+dims().map(d=>tagName(r,d)).join(' ')).toUpperCase().includes(s)))
         .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:B.mine(b)-B.mine(a));
     }
     function listAll(){
@@ -380,7 +386,7 @@
           '<td><select data-k="type" aria-label="שוטף או חד״פ">'+opts(B.TYPES,r.type,null)+'</select></td>'+
           '<td><select data-k="need" class="'+(r.need==='מותרות'?'is-lux':r.need?'':'is-empty')+'" aria-label="מותרות או צורך">'+opts(B.NEEDS,r.need,'בחירה')+'</select></td>'+
           '<td><select data-k="cat" class="'+(r.cat?'':'is-empty')+'" aria-label="קטגוריה">'+catOpts(r.cat,'בחירה',true)+'</select></td>'+
-          '<td>'+(subs.length?'<select data-k="sub" aria-label="תת קטגוריה">'+subOpts(r.cat,r.sub,true)+'</select>':DASH)+'</td><td>'+badge(r)+'</td>'+
+          '<td>'+(subs.length?'<select data-k="sub" aria-label="תת קטגוריה">'+subOpts(r.cat,r.sub,true)+'</select>':DASH)+'</td>'+tagCells(r)+'<td>'+badge(r)+'</td>'+
           '<td class="bud-tools">'+(r.ok||!r.cat?'':'<button type="button" data-act="ok" title="אישור ההצעה" aria-label="אישור ההצעה"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg></button>')+
           '<button type="button" data-act="half" aria-pressed="'+(r.share===.5)+'" title="רק חצי מהסכום שלי" aria-label="רק חצי מהסכום שלי">½</button>'+
           '<button type="button" data-act="off" aria-pressed="'+off+'" title="לא לכלול בסיכום" aria-label="לא לכלול בסיכום"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></td></tr>';
@@ -396,9 +402,9 @@
           '<select class="bud-month" id="budAllMonth" aria-label="חודש"><option value="">כל החודשים</option>'+keys.slice().reverse().map(k=>'<option value="'+k+'"'+(k===ui.allMonth?' selected':'')+'>'+esc(B.monthName(k))+'</option>').join('')+'</select>'+
           (list.some(r=>!r.ok&&r.cat&&r.share!==0)?'<button type="button" class="invest-btn" data-act="approve">אישור ההצעות שמוצגות</button>':'')+
           '<input class="inv-search" id="budAllSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.allQ)+'"></div>'+
-        (ui.sel.size?'<div class="bud-bulk"><b>נבחרו '+ui.sel.size+'</b><select data-k="bulk-cat" aria-label="קטגוריה לנבחרים">'+catOpts('','קטגוריה')+'</select><select data-k="bulk-type" aria-label="שוטף או חד״פ לנבחרים">'+opts(B.TYPES,'','שוטף / חד״פ')+'</select><button type="button" class="invest-btn" data-act="bulk-half">½ החלק שלי</button><button type="button" class="invest-btn" data-act="bulk-off">לא לכלול</button><button type="button" class="invest-btn" data-act="bulk-clear">ביטול בחירה</button></div>':'')+
-        '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table bud-all"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(page.length&&page.every(r=>ui.sel.has(r.id))?' checked':'')+'></th><th>תאריך</th><th>בית עסק</th><th>סכום</th><th>שוטף / חד״פ</th><th>מותרות או צורך</th><th>קטגוריה</th><th>תת קטגוריה</th><th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
-          (page.map(line).join('')||'<tr><td colspan="10" class="bud-none">'+(ui.allStatus==='wait'?'אין חיובים שמחכים לסיווג או לאישור.':'אין חיובים שמתאימים לסינון.')+'</td></tr>')+'</tbody></table></div>'+
+        (ui.sel.size?'<div class="bud-bulk"><b>נבחרו '+ui.sel.size+'</b><select data-k="bulk-cat" aria-label="קטגוריה לנבחרים">'+catOpts('','קטגוריה')+'</select><select data-k="bulk-type" aria-label="שוטף או חד״פ לנבחרים">'+opts(B.TYPES,'','שוטף / חד״פ')+'</select>'+tagBulk()+'<button type="button" class="invest-btn" data-act="bulk-half">½ החלק שלי</button><button type="button" class="invest-btn" data-act="bulk-off">לא לכלול</button><button type="button" class="invest-btn" data-act="bulk-clear">ביטול בחירה</button></div>':'')+
+        '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table bud-all"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(page.length&&page.every(r=>ui.sel.has(r.id))?' checked':'')+'></th><th>תאריך</th><th>בית עסק</th><th>סכום</th><th>שוטף / חד״פ</th><th>מותרות או צורך</th><th>קטגוריה</th><th>תת קטגוריה</th>'+tagHead()+'<th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
+          (page.map(line).join('')||'<tr><td colspan="'+(10+dims().length)+'" class="bud-none">'+(ui.allStatus==='wait'?'אין חיובים שמחכים לסיווג או לאישור.':'אין חיובים שמתאימים לסינון.')+'</td></tr>')+'</tbody></table></div>'+
         (list.length>page.length?'<p class="inv-foot">מוצגים '+page.length+' מתוך '+list.length+'. <button type="button" class="invest-btn" data-act="all-more">עוד 300</button></p>':'')+
         '<p class="inv-foot">סיווג של חיוב נלמד לפי בית העסק ומסווג גם את שאר החיובים שלו שעוד לא סווגו, בכל החודשים.</p></div>'+
         '<aside class="bud-side"><section class="bud-card"><h3>לפי חודש</h3><div class="inv-table-wrap"><table class="inv-table bud-all-months"><thead><tr><th>חודש</th><th>חיובים</th><th>בלי קטגוריה</th><th>לאישור</th></tr></thead><tbody>'+
@@ -431,6 +437,21 @@
       const s=ui.del.sub?c.subs.find(x=>x.id===ui.del.sub):null,n=s?plural(u?.subs[s.id]||0,'סיווג אחד','חיובים וסיווגים'):used(u);
       const list=s?c.subs.filter(x=>x.id!==s.id):bg.tree.filter(x=>x.id!==c.id);
       return '<div class="bud-bulk" role="group" aria-label="מחיקה"><span><b>'+esc((s||c).name)+'</b>: '+n+'. להעביר אל</span><select id="budDelTo" aria-label="לאן להעביר"><option value="?">בחירה</option>'+pairs(list,null)+'<option value="">'+(s?'בלי תת קטגוריה':'ללא קטגוריה, לסיווג מחדש')+'</option></select><button type="button" class="invest-btn" data-act="del-go">מחיקה</button><button type="button" class="invest-btn" data-act="del-no">ביטול</button></div>';
+    }
+    // v080: classifications the user makes: a name and its values (who paid, a project, work or home...).
+    function listDims(){
+      const U=B.dimUsage(bg),L=dims();
+      return '<form class="bud-add" data-form="dim"><input id="budNewDim" maxlength="40" placeholder="שם סיווג חדש, למשל: מי שילם, פרויקט, עבודה או בית" aria-label="שם סיווג חדש" autocomplete="off"><button type="submit" class="invest-btn invest-primary">הוספת סיווג</button></form>'+
+        (L.length?'<div class="bud-kats">'+L.map(d=>{
+          const u=U[d.id],id=esc(d.id),n=esc(d.name);
+          return '<article class="bud-kat bud-dim" data-dim="'+id+'"><div class="bud-kat-head"><input class="bud-name" data-k="dim-name" data-focus="dname'+id+'" maxlength="40" value="'+n+'" aria-label="שם הסיווג" autocomplete="off">'+
+            '<label class="bud-check" title="ערך שניתן לחיוב יינתן גם לשאר החיובים של אותו בית עסק שעוד אין להם ערך, וגם לחיובים שלו בקבצים הבאים"><input type="checkbox" data-k="dim-shop" data-focus="dshop'+id+'"'+(d.shop?' checked':'')+'> לפי בית העסק</label>'+
+            '<small class="bud-kat-used">'+(u?plural(u.rows,'חיוב אחד','חיובים'):'לא בשימוש')+'</small>'+
+            '<span class="bud-tools"><button type="button" data-act="dim-del" data-focus="ddel'+id+'" title="מחיקה" aria-label="מחיקה: '+n+'">'+CROSS+'</button></span></div>'+
+            '<div class="bud-kat-subs">'+d.values.map(v=>'<span class="bud-subchip" title="'+plural(u?.values[v.id]||0,'חיוב אחד','חיובים')+'"><input data-k="val-name" data-val="'+esc(v.id)+'" data-focus="dval'+id+'|'+esc(v.id)+'" maxlength="40" size="'+Math.max(4,Math.min(24,v.name.length))+'" value="'+esc(v.name)+'" aria-label="ערך של '+n+'" autocomplete="off"><button type="button" data-act="val-del" data-val="'+esc(v.id)+'" aria-label="מחיקת '+esc(v.name)+'" title="מחיקה">'+CROSS+'</button></span>').join('')+
+            '<form class="bud-subadd" data-form="dimval"><input data-focus="dnew'+id+'" maxlength="40" size="14" placeholder="+ ערך" aria-label="ערך חדש ב'+n+'" autocomplete="off"></form></div></article>';}).join('')+'</div>'
+        :'<p class="inv-none">כאן מוסיפים סיווג משלך, מעבר לקטגוריה, לצורך ולמותרות ולשוטף ולחד״פ. לכל סיווג יש ערכים, למשל "מי שילם": אני, בן או בת הזוג, משותף.</p>')+
+        '<p class="inv-foot">כל סיווג מקבל עמודה בטבלת החודש וב"כל החיובים", בחירה בפס של החיובים המסומנים, סינון וחלוקה ב"מסקנות" ועמודה בייצוא לאקסל.</p>';
     }
     function labelCells(v,key){
       const subs=cats().get(v.cat)?.subs||[],sel=(k,label,inner)=>'<select data-k="'+k+'" data-focus="'+k+esc(key)+'" aria-label="'+label+': '+esc(key)+'">'+inner+'</select>';
@@ -465,6 +486,11 @@
       if(!r.spread)toast('נשמר לחיוב הזה בלבד');
       else toast('נשמר ל"'+r.row.name+'"'+(r.changed?', עודכנו עוד '+r.changed+' חיובים':'')+'. כך יסווג גם בקבצים הבאים.','רק לחיוב הזה',()=>commit(B.setLabel(before,id,patch,true).state));
     }
+    function tagEdit(id,dim,val){
+      const before=bg,r=B.setTag(bg,[id],dim,val);if(r.error)return void toast(r.error);
+      commit(r.state);
+      if(r.spread&&val)toast('נשמר לבית העסק'+(r.changed?', עודכנו עוד '+plural(r.changed,'חיוב אחד','חיובים'):'')+'. כך יסווג גם בקבצים הבאים.','רק לחיוב הזה',()=>commit(B.setTag(before,[id],dim,val,true).state));
+    }
     function rowAct(id,act){
       const r=allRows().find(x=>x.id===id);if(!r)return;const one=new Set([id]);
       if(act==='ok'){if(!r.cat){toast('צריך לבחור קטגוריה קודם');return;}commit(mapIds(one,x=>({...x,ok:true})));}
@@ -487,7 +513,7 @@
       const before=bg;bg=r.state;persist();t.value=t.defaultValue=B.clean(t.value);
       toast('השם עודכן','ביטול',()=>{bg=before;persist();render();});
     }
-    const katOf=el=>el.closest('[data-kat]')?.dataset.kat;
+    const katOf=el=>el.closest('[data-kat]')?.dataset.kat,dimOf=el=>el.closest('[data-dim]')?.dataset.dim;
     function act(name,el){
       if(name==='cat-up'||name==='cat-down')return void change(B.moveCat(bg,katOf(el),name==='cat-up'?-1:1));
       if(name==='cat-del'||name==='sub-del'){
@@ -501,6 +527,8 @@
         const to=q('budDelTo').value,{cat,sub}=ui.del;if(to==='?'){toast('צריך לבחור לאן להעביר');q('budDelTo').focus();return;}
         const n=sub?subName(cat,sub):catName(cat);change(sub?B.removeSub(bg,cat,sub,to):B.removeCat(bg,cat,to),'"'+n+'" נמחקה');return;
       }
+      if(name==='dim-del'){const d=dims().find(x=>x.id===dimOf(el));if(d)change(B.removeDim(bg,d.id),'"'+d.name+'" נמחק');return;}
+      if(name==='val-del'){const d=dims().find(x=>x.id===dimOf(el)),v=d?.values.find(x=>x.id===el.dataset.val);if(v)change(B.removeDimValue(bg,d.id,v.id,''),'"'+v.name+'" נמחק');return;}
       if(name==='word-del'){const w=el.closest('[data-word]').dataset.word;change(B.dropWord(bg,w),'המילה "'+w+'" נמחקה');return;}
       if(name==='dense'){ui.dense=!ui.dense;saveUi();render();return;}
       if(name==='file-other')pickFolder();
@@ -559,8 +587,14 @@
       else if(k==='sel'){t.checked?ui.sel.add(id):ui.sel.delete(id);render();}
       else if(k==='bulk-cat'&&t.value)bulk({cat:t.value},'נשמר '+catName(t.value));
       else if(k==='bulk-type'&&t.value)bulk({type:t.value},'נשמר '+(t.value==='חדפ'?'חד״פ':t.value));
+      else if(id&&k==='tag'){if(t.value===EDIT){render();openLabels('dims');}else tagEdit(id,t.dataset.dim,t.value);}
+      else if(k==='bulk-tag'&&t.value){const d=dims().find(x=>x.id===t.dataset.dim),ids=new Set(ui.sel),v=t.value===NONE?'':t.value;if(!d)return;ui.sel.clear();
+        commit(B.setTag(bg,ids,d.id,v,true).state,(v?'נשמר "'+d.values.find(x=>x.id===v).name+'"':'נמחק '+d.name)+' ל־'+ids.size+' חיובים',true);}
       else if(id&&['type','need','cat','sub'].includes(k)){if(t.value===EDIT){render();openLabels('cats');}else edit(id,{[k]:t.value});}
       else if(k==='cat-name')rename(t,B.editCat(bg,katOf(t),{name:t.value}));
+      else if(k==='dim-name')rename(t,B.editDim(bg,dimOf(t),{name:t.value}));
+      else if(k==='val-name')rename(t,B.renameDimValue(bg,dimOf(t),t.dataset.val,t.value));
+      else if(k==='dim-shop')change(B.editDim(bg,dimOf(t),{shop:t.checked}),t.checked?'מעכשיו לפי בית העסק':'מעכשיו לכל חיוב בנפרד');
       else if(k==='sub-name')rename(t,B.renameSub(bg,katOf(t),t.dataset.sub,t.value));
       else if(k==='cat-need')change(B.editCat(bg,katOf(t),{need:t.value}),'ברירת המחדל עודכנה');
       else if(k==='cat-once')change(B.editCat(bg,katOf(t),{once:t.checked}));
@@ -582,6 +616,8 @@
       const i=e.target.querySelector('input'),v=B.clean(i.value);
       if(kind==='cat'){if(change(B.addCat(bg,v),v?'"'+v+'" נוספה':'')){root.querySelector('.bud-kats').lastElementChild.scrollIntoView({block:'nearest'});q('budNewCat').focus({preventScroll:true});}}
       else if(kind==='sub'){if(v)change(B.addSub(bg,katOf(i),v),'"'+v+'" נוספה');}
+      else if(kind==='dim'){if(change(B.addDim(bg,v),v?'"'+v+'" נוסף. עכשיו מוסיפים לו ערכים':'')){const a=root.querySelector('.bud-kats')?.lastElementChild;a?.scrollIntoView({block:'nearest'});a?.querySelector('[data-form="dimval"] input')?.focus({preventScroll:true});}}
+      else if(kind==='dimval'){const d=dimOf(i);if(v&&change(B.addDimValue(bg,d,v),'"'+v+'" נוסף'))root.querySelector('[data-dim="'+CSS.escape(d)+'"] [data-form="dimval"] input')?.focus();}
       else if(kind==='word'){
         const r=B.setWord(bg,v,{cat:q('budNewWordCat').value});
         if(r.error)toast(r.error);else{const n=B.wordHits(r.state,r.word);change(r,'"'+r.word+'" נוספה'+(n?', '+plural(n,'חיוב אחד סווג לפיה','חיובים סווגו לפיה'):''));q('budNewWord').focus();}
@@ -589,7 +625,7 @@
     });
     // Enter ends the typing of a name.
     root.addEventListener('keydown',e=>{
-      if(!['cat-name','sub-name','card-name'].includes(e.target.dataset?.k))return;
+      if(!['cat-name','sub-name','card-name','dim-name','val-name'].includes(e.target.dataset?.k))return;
       if(e.key==='Enter'){e.preventDefault();e.target.blur();}
       else if(e.key==='Escape'){e.target.value=e.target.defaultValue;e.target.blur();}
     });
@@ -660,12 +696,14 @@
     // ---------- export, backup, restore ----------
     function exportXlsx(){
       const keys=months();if(!keys.length)return toast('אין מה לייצא');
-      const N=c=>({n:c/100}),sheets=keys.map(k=>({name:B.monthName(k),rows:[['תאריך','בית עסק','סכום בשקלים','שוטף\\חד"פ','מותרות או צורך','קטגוריה','תת קטגוריה','הערה','כרטיס'],
-        ...bg.months[k].rows.filter(r=>r.share!==0).sort((a,b)=>B.mine(b)-B.mine(a)).map(r=>[{d:r.date},r.name,N(B.mine(r)),r.type,r.need,r.cat?catName(r.cat):'',subName(r.cat,r.sub),[r.inst?'תשלום '+r.inst.n+' מתוך '+r.inst.of:'',r.origCur&&r.origCur!=='₪'&&r.orig!==null?r.orig+' '+r.origCur:'',r.share===.5?'חצי מתוך '+NF2.format(r.cents/100):''].filter(Boolean).join(', '),cardText(r.card)])]}));
+      const N=c=>({n:c/100}),sheets=keys.map(k=>({name:B.monthName(k),rows:[['תאריך','בית עסק','סכום בשקלים','שוטף\\חד"פ','מותרות או צורך','קטגוריה','תת קטגוריה','הערה','כרטיס',...dims().map(d=>d.name)],
+        ...bg.months[k].rows.filter(r=>r.share!==0).sort((a,b)=>B.mine(b)-B.mine(a)).map(r=>[{d:r.date},r.name,N(B.mine(r)),r.type,r.need,r.cat?catName(r.cat):'',subName(r.cat,r.sub),[r.inst?'תשלום '+r.inst.n+' מתוך '+r.inst.of:'',r.origCur&&r.origCur!=='₪'&&r.orig!==null?r.orig+' '+r.origCur:'',r.share===.5?'חצי מתוך '+NF2.format(r.cents/100):''].filter(Boolean).join(', '),cardText(r.card),...dims().map(d=>tagName(r,d))])]}));
       const S=keys.map(k=>B.summary(bg.months[k].rows,bg.settings));
       const line=(t,f)=>[t,...S.map(f)];
       sheets.unshift({name:'סיכום',rows:[['מדד',...keys.map(B.monthName)],line('סהכ חיובים',s=>N(s.total)),line('מותרות',s=>N(s.need['מותרות']||0)),...Object.keys(TILES).filter(tile).map(k=>[tile(k).name,...keys.map(m=>N(sumOf(bg.months[m].rows,tile(k).has)))]),line('חדפ',s=>N(s.type['חדפ']||0)),line('שוטף',s=>N(s.type['שוטף']||0)),
         line('הוצאות קטנות, סכום',s=>N(s.small)),line('הוצאות קטנות, מתוך החיובים',s=>s.smallPct===null?'':{p:s.smallPct/100}),[],['קטגוריה'],...cats().list.map(c=>line(c.name,s=>s.cat[c.id]?N(s.cat[c.id]):'')),
+        ...dims().flatMap(d=>{const by=keys.map(k=>{const o={};for(const r of bg.months[k].rows)if(r.share!==0){const v=r.tags?.[d.id]||NONE;o[v]=(o[v]||0)+B.mine(r);}return o;});
+          return [[],[d.name],...[...d.values,{id:NONE,name:'בלי '+d.name}].map(v=>[v.name,...by.map(o=>o[v.id]?N(o[v.id]):'')])];}),
         ...(cardsAll().length>1?(P=>[[],['כרטיס'],...cardsAll().map(x=>[cardText(x.card),...P.map(p=>p[x.card]?N(p[x.card].total):'')])])(keys.map(k=>B.byCard(bg.months[k].rows,bg.settings))):[])]});
       InvestAPI.download('anav-budget-'+todayIso()+'.xlsx',InvestAPI.xlsx(sheets));
     }

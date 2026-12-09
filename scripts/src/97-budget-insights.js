@@ -1,7 +1,8 @@
 
   // Budget insights (v077): averages, trends and patterns over the months that were imported. No DOM; tests run it in Node.
   // Amounts are whole agorot and always "my part" (BudgetEngine.mine). A charge left out of the summary (share 0) is left out here too.
-  // filter: {from,to: month keys or '', card, cat ('' = all, NOCAT = without a category), need, type, wholeOnly}
+  // filter: {from,to: month keys or '', card, cat ('' = all, NOCAT = without a category), need, type, wholeOnly,
+  //   tag: 'dimId|valueId' or 'dimId|'+NOCAT (one of the user's own classifications, v080), by: '' or a dimId to group by it}
   const BudgetInsights=(()=>{
     const B=BudgetEngine,NOCAT='__none';
     const monthEnd=k=>new Date(Date.UTC(+k.slice(0,4),+k.slice(5),0)).toISOString().slice(0,10);
@@ -25,22 +26,25 @@
       return Object.keys(state.months).sort().filter(k=>(!f.from||k>=f.from)&&(!f.to||k<=f.to));
     }
     function keep(f){
-      return r=>r.share!==0&&(!f.card||r.card===f.card)&&(!f.cat||(f.cat===NOCAT?!r.cat:r.cat===f.cat))&&(!f.need||(f.need==='ללא'?!r.need:r.need===f.need))&&(!f.type||r.type===f.type);
+      const [td,tv]=f.tag?f.tag.split('|'):['',''];
+      return r=>r.share!==0&&(!td||(tv===NOCAT?!r.tags?.[td]:r.tags?.[td]===tv))&&(!f.card||r.card===f.card)&&(!f.cat||(f.cat===NOCAT?!r.cat:r.cat===f.cat))&&(!f.need||(f.need==='ללא'?!r.need:r.need===f.need))&&(!f.type||r.type===f.type);
     }
     // A month whose rows are all filtered out still counts as a month with 0 (a category not bought this month is a real 0),
     // except with a card filter: a month without that card's file has no data for it.
     function analyze(state,filter,opts){
-      const f={from:'',to:'',card:'',cat:'',need:'',type:'',wholeOnly:true,...filter},ok=keep(f),C=B.catalog(state);
+      const f={from:'',to:'',card:'',cat:'',need:'',type:'',wholeOnly:true,tag:'',by:'',...filter},ok=keep(f),C=B.catalog(state);
+      const by=f.by?(state.dims||[]).find(d=>d.id===f.by)||null:null;
       const series=[];
       for(const k of range(state,f)){
         const m=state.months[k];
         if(f.card&&!m.cards?.[f.card]&&!m.rows.some(r=>r.card===f.card))continue;
         const rows=m.rows.filter(ok),cards=f.card?{[f.card]:m.cards?.[f.card]||{final:true}}:m.cards;
-        const t={key:k,total:0,n:0,cat:{},sub:{},need:{},type:{},whole:whole({key:k,cards}),rows};
+        const t={key:k,total:0,n:0,cat:{},sub:{},dim:{},need:{},type:{},whole:whole({key:k,cards}),rows};
         for(const r of rows){
           const v=B.mine(r);t.total+=v;t.n++;
           const c=r.cat||NOCAT;t.cat[c]=(t.cat[c]||0)+v;
           if(r.cat)t.sub[r.sub||NOCAT]=(t.sub[r.sub||NOCAT]||0)+v;
+          if(by){const d=r.tags?.[by.id]||NOCAT;t.dim[d]=(t.dim[d]||0)+v;}
           t.need[r.need||'ללא']=(t.need[r.need||'ללא']||0)+v;t.type[r.type||'ללא']=(t.type[r.type||'ללא']||0)+v;
         }
         series.push(t);
@@ -48,7 +52,7 @@
       const used=f.wholeOnly?series.filter(s=>s.whole):series;
       const totals=used.map(s=>s.total);
       const out={filter:f,series,used:used.map(s=>s.key),months:series.length,
-        total:sum(series.map(s=>s.total)),avg:mean(totals),median:median(totals),
+        total:sum(series.map(s=>s.total)),n:sum(series.map(s=>s.n)),partial:series.filter(s=>!s.whole).length,avg:mean(totals),median:median(totals),
         min:used.length?used.reduce((a,s)=>s.total<a.total?s:a):null,max:used.length?used.reduce((a,s)=>s.total>a.total?s:a):null,
         perCharge:null,charges:sum(used.map(s=>s.n)),trend:null,recent:null,gaps:[]};
       out.perCharge=out.charges?sum(totals)/out.charges:null;
@@ -62,16 +66,19 @@
       if(used.length>=6){const a=mean(totals.slice(-3)),b=mean(totals.slice(-6,-3));out.recent={now:a,before:b,diff:a-b,pct:b>0?(a/b-1)*100:null};}
       else if(used.length>=2){const a=totals[totals.length-1],b=mean(totals.slice(0,-1));out.recent={now:a,before:b,diff:a-b,pct:b>0?(a/b-1)*100:null,last:true};}
       // ---- by category (or by sub-category when one category is chosen) ----
-      const groupOf=f.cat&&f.cat!==NOCAT?'sub':'cat';
-      const ids=new Set(used.flatMap(s=>Object.keys(s[groupOf])));
-      const nameOf=id=>groupOf==='cat'?(id===NOCAT?'ללא קטגוריה':C.name(id)||'ללא קטגוריה'):(id===NOCAT?'בלי תת קטגוריה':C.subName(f.cat,id)||'בלי תת קטגוריה');
-      out.group=groupOf;
+      // By one of the user's own classifications when asked; otherwise by category (or sub-category inside one).
+      const groupOf=by?'dim':f.cat&&f.cat!==NOCAT?'sub':'cat';
+      // Every group with money in the period, also one seen only in a month that is not whole (it has a period total, avg 0).
+      const ids=new Set(series.flatMap(s=>Object.keys(s[groupOf])));
+      const nameOf=id=>groupOf==='dim'?(id===NOCAT?'בלי '+by.name:by.values.find(v=>v.id===id)?.name||'בלי '+by.name):groupOf==='cat'?(id===NOCAT?'ללא קטגוריה':C.name(id)||'ללא קטגוריה'):(id===NOCAT?'בלי תת קטגוריה':C.subName(f.cat,id)||'בלי תת קטגוריה');
+      out.group=groupOf;out.by=by;
       out.groups=[...ids].map(id=>{
         const vals=used.map(s=>s[groupOf][id]||0),tot=sum(vals),g=fit(used.map((s,i)=>({x:index(s.key),y:vals[i]})));
         const r=vals.length>=6?{now:mean(vals.slice(-3)),before:mean(vals.slice(-6,-3))}:vals.length>=2?{now:vals[vals.length-1],before:mean(vals.slice(0,-1))}:null;
-        return {id,name:nameOf(id),total:tot,avg:mean(vals),share:sum(totals)>0?tot/sum(totals)*100:null,months:vals.filter(v=>v!==0).length,values:vals,
+        // all: every month in the period, whole or not (the money really spent); total, avg and share: the months used.
+        return {id,name:nameOf(id),all:sum(series.map(s=>s[groupOf][id]||0)),total:tot,avg:mean(vals),share:sum(totals)>0?tot/sum(totals)*100:null,months:vals.filter(v=>v!==0).length,values:vals,
           trendPct:g?g.pct:null,clear:!!g&&g.r2>=1/3&&vals.length>=4,diff:r?r.now-r.before:null,pct:r&&r.before>0?(r.now/r.before-1)*100:null};
-      }).sort((a,b)=>b.total-a.total);
+      }).sort((a,b)=>b.total-a.total||b.all-a.all);
       // ---- splits per month: need and type ----
       const split=key=>{const names=[...new Set(series.flatMap(s=>Object.keys(s[key])))];return names.map(n=>({name:n,values:series.map(s=>s[key][n]||0),total:sum(used.map(s=>s[key][n]||0))}));};
       out.need=split('need');out.type=split('type');

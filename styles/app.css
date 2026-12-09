@@ -4060,7 +4060,12 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .ins-span{margin:0 2px 10px}
 .ins-find ul{margin:0;padding-inline-start:18px;display:grid;gap:5px;font-size:13px;line-height:1.55;color:var(--inv-ink)}
 .ins-find li::marker{color:var(--accent)}
-.bud-kpis.ins-kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin:12px 0}
+.bud-kpis.ins-kpis{grid-template-columns:repeat(7,minmax(0,1fr));margin:12px 0}
+/* v080: the money of the whole period comes first and stands out. */
+.ins-kpis .ins-total{background:color-mix(in srgb,var(--accent) 9%,#fff);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.ins-kpis .ins-total strong{color:var(--accent)}
+/* v080: "group by" sits beside the title of the groups card. */
+.ins-by{float:inline-end;margin-block-start:-3px}
 .ins-kpis strong .inv-tri{margin-inline-end:4px}
 .ins-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
 .bud-card h3 small{font-weight:500;font-size:11.5px;color:var(--inv-muted);margin-inline-start:6px}
@@ -4098,7 +4103,7 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .ins-hbar i b{position:absolute;inset-block:0;inset-inline-start:0;width:var(--w);border-radius:0 4px 4px 0;background:var(--accent)}
 .ins-hbar em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--inv-muted);white-space:nowrap}
 .bud-card h3.ins-sub{margin-top:10px}
-@media (max-width:1100px){.bud-kpis.ins-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.bud-kpis.ins-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ins-kpis .ins-total{grid-column:1/-1}.ins-kpis .bud-kpi:last-child{grid-column:auto}}
 @media (max-width:540px){.bud-kpis.ins-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ins-sel select{max-width:150px}.ins-hbar{grid-template-columns:64px minmax(0,1fr) auto}}
 
 /* 11 · Undo button of the investments and budget bars (078). Disabled = nothing to undo. */

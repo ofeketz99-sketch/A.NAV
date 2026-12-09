@@ -1,0 +1,16 @@
+{
+  "version": 80,
+  "date": "2026-12-09",
+  "branch": "dev",
+  "title": "Budget: the total of the chosen period, and classifications of your own",
+  "changes": [
+    "'מסקנות': a new first tile, 'סה״כ בתקופה', with all the money spent in the chosen range and filter (a category, a card, need or luxury...), how many months and charges, and a note when a month is not whole yet.",
+    "'מסקנות': the table by category has a 'סה״כ בתקופה' column, and its bars show it.",
+    "'סיווגים' → 'הסיווגים שלי': make a classification of your own (who paid, a project, work or home...), give it values, rename or delete them.",
+    "Each such classification gets a column in the month and in 'כל החיובים', a choice in the bar of the selected charges, a search, and a column with totals in the Excel export.",
+    "'לפי בית העסק': a value given to a charge also goes to the shop's other charges that have none, and to its charges in the next files. Without it, only the chosen charge.",
+    "'מסקנות': filter by a value of your own, and split the table by your classification instead of by category; a row opens that value only.",
+    "Stored in the browser, the file and the backup (format unchanged, version 1); two tabs merge it."
+  ],
+  "backup": "backups/2026-12-09T13-00-42Z-080"
+}
