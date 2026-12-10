@@ -281,7 +281,7 @@
         '<input class="inv-search" id="budSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.q)+'"></div>'+
         (ui.sel.size?'<div class="bud-bulk"><b>נבחרו '+ui.sel.size+'</b><select data-k="bulk-cat" aria-label="קטגוריה לנבחרים">'+catOpts('','קטגוריה')+'</select><select data-k="bulk-type" aria-label="שוטף או חד״פ לנבחרים">'+opts(B.TYPES,'','שוטף / חד״פ')+'</select>'+tagBulk()+'<button type="button" class="invest-btn" data-act="bulk-half">½ החלק שלי</button><button type="button" class="invest-btn" data-act="bulk-off">לא לכלול</button><button type="button" class="invest-btn" data-act="bulk-clear">ביטול בחירה</button></div>':'')+
         '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(list.length&&list.every(r=>ui.sel.has(r.id))?' checked':'')+'></th>'+th('date','תאריך')+th('name','בית עסק')+th('amt','סכום')+th('type','שוטף / חד״פ')+th('need','מותרות או צורך')+th('cat','קטגוריה')+th('sub','תת קטגוריה')+tagHead()+'<th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
-        (list.map(line).join('')||'<tr><td colspan="'+(10+dims().length)+'" class="bud-none">אין חיובים שמתאימים לסינון</td></tr>')+'</tbody></table></div>'+
+        (list.map(line).join('')||'<tr><td colspan="'+(10+dims().length)+'" class="bud-none">'+(ui.cat&&!all.some(r=>(r.cat||NOCAT)===ui.cat&&r.share!==0)?'אין חיובים ב"'+esc(catName(ui.cat))+'" ב'+esc(B.monthName(ui.month))+'.':'אין חיובים שמתאימים לסינון')+'</td></tr>')+'</tbody></table></div>'+
         '<p class="inv-foot"><i class="bud-dot" aria-hidden="true"></i> החיובים הגדולים שמרכיבים יחד עד '+S.top+'% מהחודש: '+s.top.size+', בסך '+ils(s.topSum)+'.</p></div>'+
         '<aside class="bud-side">'+goals()+'<section class="bud-card"><h3>לפי קטגוריה</h3>'+byCat.map(([k,v])=>'<button type="button" class="bud-cat inv-tip-target" data-cat="'+esc(k)+'" aria-pressed="'+(ui.cat===k)+'"'+ChartTip.attr(ChartTip.card(esc(catName(k)),[['סכום',ils2(v)],['חיובים',ltr(all.filter(r=>(r.cat||NOCAT)===k&&r.share!==0).length)],['מהחודש',pct(s.total>0?v/s.total*100:0)]]))+'><span>'+esc(catName(k))+'</span><b>'+ils(v)+'</b><i data-tip-mark style="--w:'+(v>0?Math.max(.8,v/max*100):0).toFixed(1)+'%"></i></button>'+
         (ui.cat===k?subsOf(k).map(([a,b])=>'<div class="bud-sub"><span>'+esc(a)+'</span><b>'+ils(b)+'</b></div>').join(''):'')).join('')+
@@ -582,8 +582,9 @@
     });
     root.addEventListener('change',e=>{
       const t=e.target,k=t.dataset.k,id=t.closest('tr[data-id]')?.dataset.id;
-      if(t.id==='budMonth'){ui.month=t.value;ui.sel.clear();ui.cat='';saveUi();render();}
-      else if(t.id==='budCard'){ui.card=t.value;ui.cardBack='';ui.sel.clear();ui.cat='';saveUi();render();}
+      // v083: the category, the chip and the search stay when the month or the card changes, so one category can be followed.
+      if(t.id==='budMonth'){ui.month=t.value;ui.sel.clear();saveUi();render();}
+      else if(t.id==='budCard'){ui.card=t.value;ui.cardBack='';ui.sel.clear();saveUi();render();}
       else if(k==='card-name'){
         // Saved without redrawing, like the category names, so the click that ended the typing still lands.
         const c=t.dataset.card,before=bg;bg=B.nameCard(bg,c,t.value).state;persist();t.value=t.defaultValue=bg.cardNames[c]||'';drawCardPick();
