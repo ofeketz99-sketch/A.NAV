@@ -17,10 +17,11 @@
     let bg=loaded.state;
     // v078: undo history (UndoHistory). Every save records the state before it; the "ביטול" button and Ctrl+Z step back.
     const undos=UndoHistory.create(40);undos.start(bg);
-    const ui={month:'',card:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'all',allStatus:'wait',allMonth:'',allQ:'',allLimit:300,labQ:'',del:null,dense:false};
+    const ui={month:'',card:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'all',allStatus:'wait',allMonth:'',allQ:'',allLimit:300,labQ:'',del:null,dense:false,cardBack:''};
     try{const s=JSON.parse(localStorage.getItem(UI_KEY)||'null');if(isObj(s)){if(B.isMonth(s.month))ui.month=s.month;ui.dense=s.dense===true;if(typeof s.card==='string')ui.card=s.card.slice(0,12);if(Array.isArray(s.sort)&&['date','name','amt','type','need','cat','sub'].includes(s.sort[0]))ui.sort=[s.sort[0],s.sort[1]>0?1:-1];}}catch(_){}
     ui.ins=BudgetInsightsView.clean((()=>{try{return JSON.parse(localStorage.getItem(UI_KEY)||'null')?.ins;}catch(_){return null;}})());
-    const saveUi=()=>{try{localStorage.setItem(UI_KEY,JSON.stringify({month:ui.month,card:ui.card,sort:ui.sort,dense:ui.dense,ins:ui.ins}));}catch(_){}};
+    // v082: cardBack = the card that was chosen before the home page showed every card. It stays the saved choice.
+    const saveUi=()=>{try{localStorage.setItem(UI_KEY,JSON.stringify({month:ui.month,card:ui.card||ui.cardBack||'',sort:ui.sort,dense:ui.dense,ins:ui.ins}));}catch(_){}};
 
     // ---------- formatting ----------
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -128,6 +129,7 @@
     function drawCardPick(){
       const list=cardsAll(),sel=q('budCard');
       if(ui.card&&(list.length<2||!list.some(x=>x.card===ui.card)))ui.card='';
+      if(ui.cardBack&&(ui.card||list.length<2||!list.some(x=>x.card===ui.cardBack)))ui.cardBack='';
       sel.hidden=list.length<2||!cardMatters();
       sel.innerHTML='<option value="">כל הכרטיסים</option>'+list.map(x=>'<option value="'+esc(x.card)+'"'+(x.card===ui.card?' selected':'')+'>'+esc(cardText(x.card))+'</option>').join('');
     }
@@ -272,6 +274,7 @@
       body.innerHTML='<div class="bud-kpis">'+tiles+'</div>'+
         '<div class="bud-cols"><div class="bud-main"><div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="סינון">'+[...chips,...extra].map(k=>'<button type="button" class="inv-chip" data-f="'+k+'" aria-pressed="'+(ui.filter===k)+'">'+esc(filter(k)[0])+(k==='review'?' '+s.review:'')+'</button>').join('')+'</div>'+
         (ui.card?'<button type="button" class="invest-btn bud-card-off" data-card-off title="חזרה לכל הכרטיסים">'+cardTag(ui.card)+' ×</button>':'')+
+        (!ui.card&&ui.cardBack?'<button type="button" class="invest-btn bud-card-back" data-card-back title="דף הבית מציג את כל הכרטיסים. הבחירה שלך נשמרה">חזרה ל־'+cardTag(ui.cardBack)+'</button>':'')+
         (ui.cat?'<button type="button" class="invest-btn" data-cat="'+esc(ui.cat)+'">'+esc(catName(ui.cat))+' ×</button>':'')+
         (list.some(r=>!r.ok&&r.cat)?'<button type="button" class="invest-btn" data-act="approve">אישור ההצעות שמוצגות</button>':'')+
         '<button type="button" class="invest-btn bud-dense-btn" data-act="dense" aria-pressed="'+ui.dense+'" title="'+(ui.dense?'חזרה לשורות רגילות':'שורות נמוכות וסיכום בשורה אחת, כדי לראות יותר חיובים')+'"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+(ui.dense?'M2.5 4h11M2.5 8h11M2.5 12h11':'M2.5 3h11M2.5 6h11M2.5 9h11M2.5 12h11')+'"/></svg>'+(ui.dense?'רגיל':'צפוף')+'</button>'+
@@ -566,8 +569,9 @@
       if(b.id==='budFileBtn')fileClick();
       else if(b.id==='budImport')openImport();
       else if(d.act){closeMenu();act(d.act,b);}
-      else if(d.showCard!==undefined){Object.assign(ui,{card:d.showCard,filter:'all',cat:'',q:''});ui.sel.clear();saveUi();window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'month'}}));render();}
-      else if(d.cardOff!==undefined){ui.card='';ui.sel.clear();saveUi();render();}
+      else if(d.cardBack!==undefined){ui.card=ui.cardBack;ui.cardBack='';ui.sel.clear();saveUi();render();}
+      else if(d.showCard!==undefined){Object.assign(ui,{card:d.showCard,cardBack:'',filter:'all',cat:'',q:''});ui.sel.clear();saveUi();window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'month'}}));render();}
+      else if(d.cardOff!==undefined){ui.card='';ui.cardBack='';ui.sel.clear();saveUi();render();}
       else if(d.f){ui.filter=ui.filter===d.f&&d.f!=='all'?'all':d.f;render();}
       else if(d.cat!==undefined){ui.cat=ui.cat===d.cat?'':d.cat;render();}
       else if(d.sort){ui.sort=ui.sort[0]===d.sort?[d.sort,-ui.sort[1]]:[d.sort,d.sort==='amt'?-1:1];saveUi();render();}
@@ -579,7 +583,7 @@
     root.addEventListener('change',e=>{
       const t=e.target,k=t.dataset.k,id=t.closest('tr[data-id]')?.dataset.id;
       if(t.id==='budMonth'){ui.month=t.value;ui.sel.clear();ui.cat='';saveUi();render();}
-      else if(t.id==='budCard'){ui.card=t.value;ui.sel.clear();ui.cat='';saveUi();render();}
+      else if(t.id==='budCard'){ui.card=t.value;ui.cardBack='';ui.sel.clear();ui.cat='';saveUi();render();}
       else if(k==='card-name'){
         // Saved without redrawing, like the category names, so the click that ended the typing still lands.
         const c=t.dataset.card,before=bg;bg=B.nameCard(bg,c,t.value).state;persist();t.value=t.defaultValue=bg.cardNames[c]||'';drawCardPick();
@@ -733,7 +737,8 @@
     BudgetAPI={get state(){return bg;},file:()=>file?file.status():null,onChange:f=>hooks.push(f),restoreBackup,toast,
       show:({month,filter,act})=>{
         if(month&&bg.months[month]){ui.month=month;saveUi();}
-        // The home page speaks of all the cards together.
+        // The home page speaks of all the cards together. v082: the card chosen before is kept (cardBack), not erased.
+        if(ui.card)ui.cardBack=ui.card;
         Object.assign(ui,{filter:filter||'all',cat:'',q:'',card:''});ui.sel.clear();saveUi();render();
         if(act==='import')openImport();
       }};

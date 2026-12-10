@@ -320,3 +320,6 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-bar.is-now{background:var(--accent-soft)}
 .bud-bar.is-now span{font-weight:750}
 .bud-months-table th.is-now{background:color-mix(in srgb,var(--accent-soft) 70%,#fffdf9)}
+/* 14 · Back to the card chosen before the home page showed every card (082). */
+.bud-card-back{gap:6px}
+.bud-card-back .bud-ctag{margin:0;font-size:12px;color:inherit}
