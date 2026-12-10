@@ -347,3 +347,46 @@ test('targets report: spent against the target, and ahead of the month\'s pace',
   assert.equal(B.targetReport(s,{cat:{[a]:20000}},.05)[0].ahead,false); // an early bill, under half the target
   assert.equal(B.targetReport(s0,sum,.5).length,0);
 });
+
+// ---- v080: classifications the user makes ----
+test('own classification: values, charges, by shop and the next files',()=>{
+  const r0=(id,name,cents)=>({id,date:'2026-03-0'+id.slice(-1),name,cents,card:'1111',share:1,how:'none'});
+  let s=B.normalize({months:{'2026-03':{cards:{'1111':{final:true}},rows:[r0('a1','גן ירקות',1000),r0('a2','גן ירקות',2000),r0('a3','אחר',500)]}}});
+  assert.equal(B.addDim(s,'').error,'צריך לכתוב שם');
+  let r=B.addDim(s,'פרויקט');s=r.state;const d=r.id;
+  assert.equal(B.addDim(s,'פרויקט').error,'השם כבר קיים');
+  r=B.addDimValue(s,d,'שיפוץ');s=r.state;const fix=r.id;
+  r=B.addDimValue(s,d,'חתונה');s=r.state;const wed=r.id;
+  // per charge
+  r=B.setTag(s,['a1'],d,fix);s=r.state;
+  assert.deepEqual(plain(s.months['2026-03'].rows.map(x=>x.tags?.[d]||'')),[fix,'','']);
+  // by shop: the other charge of the shop too, and remembered
+  s=B.editDim(s,d,{shop:true}).state;
+  r=B.setTag(s,['a1'],d,wed);s=r.state;
+  assert.equal(r.changed,1);assert.ok(r.spread);
+  assert.deepEqual(plain(s.months['2026-03'].rows.map(x=>x.tags?.[d]||'')),[wed,wed,'']);
+  assert.equal(s.dimShops[d][B.shop('גן ירקות')],wed);
+  assert.deepEqual(plain(B.tagByShop(s,[{id:'n',name:'גן ירקות'}])[0].tags),{[d]:wed});
+  // stored and read back; a value that does not exist is dropped
+  const back=B.normalize(plain(s));
+  assert.deepEqual(plain(back.dims),plain(s.dims));
+  assert.equal(back.months['2026-03'].rows[0].tags[d],wed);
+  const bad=plain(s);bad.months['2026-03'].rows[2].tags={[d]:'v-nope',x:'y'};
+  assert.equal(B.normalize(bad).months['2026-03'].rows[2].tags,undefined);
+  // removing a value moves its charges; removing the classification clears them
+  r=B.removeDimValue(s,d,wed,fix);
+  assert.equal(r.changed,2);assert.equal(r.state.months['2026-03'].rows[1].tags[d],fix);
+  r=B.removeDim(s,d);
+  assert.equal(r.state.dims.length,0);assert.ok(r.state.months['2026-03'].rows.every(x=>!x.tags));
+  assert.equal(r.state.dimShops[d],undefined);
+});
+test('own classification: two tabs merge; a value removed in one tab leaves no charge pointing at it',()=>{
+  const r0=(id,name)=>({id,date:'2026-03-01',name,cents:100,card:'1111',share:1,how:'none'});
+  let base=B.normalize({months:{'2026-03':{cards:{'1111':{final:true}},rows:[r0('a1','x'),r0('a2','y')]}}});
+  let r=B.addDim(base,'מי');base=r.state;const d=r.id;r=B.addDimValue(base,d,'אני');base=r.state;const me=r.id;
+  const here=B.removeDimValue(base,d,me,'').state;
+  const there=B.setTag(base,['a2'],d,me).state;
+  const m=B.merge(base,here,there,S);
+  assert.equal(m.dims[0].values.length,0);
+  assert.ok(m.months['2026-03'].rows.every(x=>!x.tags));
+});

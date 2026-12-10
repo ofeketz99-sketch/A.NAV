@@ -77,3 +77,35 @@ test('findings: the rise, the category behind it, the share of luxury',()=>{
   assert.ok(kinds.includes('every-month'));
   assert.deepEqual(plain(I.findings(I.analyze(B.normalize({}),{}))),[]);
 });
+
+// ---- v080: the total of the period, and the user's own classifications ----
+test('the period total counts every month shown, also one that is not whole',()=>{
+  const a=I.analyze(state(),{});
+  assert.equal(a.total,153000+163000+173000+183000+193000+203000+20000);
+  assert.equal(a.n,19);assert.equal(a.partial,1);
+  const food=a.groups.find(g=>g.id==='כלב');
+  assert.equal(food.all,100000+110000+120000+130000+140000+150000+20000);
+  assert.equal(food.total,food.all-20000); // the averages stay on whole months
+  const one=I.analyze(state(),{cat:'רכב',from:'2026-02',to:'2026-04'});
+  assert.equal(one.total,150000);assert.equal(one.n,3);
+});
+
+function tagged(){
+  let s=state(),r=B.addDim(s,'מי שילם');s=r.state;const d=r.id;
+  r=B.addDimValue(s,d,'אני');s=r.state;const me=r.id;
+  r=B.addDimValue(s,d,'משותף');s=r.state;const both=r.id;
+  const ids=k=>s.months[k].rows.filter(x=>x.cat==='רכב').map(x=>x.id);
+  s=B.setTag(s,[...ids('2026-01'),...ids('2026-02')],d,me).state;
+  s=B.setTag(s,ids('2026-03'),d,both).state;
+  return {s,d,me,both};
+}
+test('own classification: group by it and filter by a value',()=>{
+  const {s,d,me,both}=tagged();
+  const a=I.analyze(s,{by:d});
+  assert.equal(a.group,'dim');
+  const g=id=>a.groups.find(x=>x.id===id);
+  assert.equal(g(me).all,100000);assert.equal(g(both).all,50000);assert.equal(g(me).name,'אני');
+  assert.equal(g(I.NOCAT).name,'בלי מי שילם');
+  assert.equal(I.analyze(s,{tag:d+'|'+me}).total,100000);
+  assert.equal(I.analyze(s,{tag:d+'|'+I.NOCAT}).total,a.total-150000);
+});

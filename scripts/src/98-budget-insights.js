@@ -20,7 +20,10 @@
         const end=keys[keys.length-1],[y,m]=end.split('-').map(Number),n=Number(s.range),d=new Date(Date.UTC(y,m-n,1));
         from=d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');
       }
-      return {from,to,card:c.card,cat:s.cat,need:s.need,type:s.type,wholeOnly:s.whole};
+      // A classification or a value that was removed since the choice was saved is not a filter any more.
+      const dims=c.state.dims||[],[td,tv]=(s.tag||'').split('|'),dim=dims.find(d=>d.id===td);
+      const tag=dim&&(tv===I.NOCAT||dim.values.some(v=>v.id===tv))?s.tag:'';
+      return {from,to,card:c.card,cat:s.cat,need:s.need,type:s.type,wholeOnly:s.whole,tag,by:dims.some(d=>d.id===s.by)?s.by:''};
     }
 
     // ---------- small builders ----------
@@ -34,10 +37,13 @@
       const h=c.h,s=c.ins,keys=Object.keys(c.state.months).sort();
       const monthOpts=v=>keys.map(k=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+h.esc(h.monthName(k))+'</option>').join('');
       const catOpts='<option value="">כל הקטגוריות</option>'+c.cats.map(x=>'<option value="'+h.esc(x.id)+'"'+(s.cat===x.id?' selected':'')+'>'+h.esc(x.name)+'</option>').join('')+'<option value="'+I.NOCAT+'"'+(s.cat===I.NOCAT?' selected':'')+'>ללא קטגוריה</option>';
-      const any=s.cat||s.need||s.type||s.range!=='12'||!s.whole;
+      const any=s.cat||s.need||s.type||s.tag||s.range!=='12'||!s.whole,dims=c.state.dims||[];
+      // v080: the user's own classifications, one list with a group for each.
+      const tagOpts='<option value="">כל הסיווגים שלי</option>'+dims.map(d=>'<optgroup label="'+h.esc(d.name)+'">'+d.values.map(v=>{const k=d.id+'|'+v.id;return '<option value="'+h.esc(k)+'"'+(s.tag===k?' selected':'')+'>'+h.esc(v.name)+'</option>';}).join('')+'<option value="'+h.esc(d.id+'|'+I.NOCAT)+'"'+(s.tag===d.id+'|'+I.NOCAT?' selected':'')+'>בלי '+h.esc(d.name)+'</option></optgroup>').join('');
       return '<div class="ins-filters" role="group" aria-label="סינון">'+
         '<div class="ins-f">'+chips('range',RANGES,s.range)+(s.range==='custom'?'<label class="ins-sel">מ־<select data-ins="from" aria-label="מחודש">'+monthOpts(s.from||keys[0])+'</select></label><label class="ins-sel">עד <select data-ins="to" aria-label="עד חודש">'+monthOpts(s.to||keys[keys.length-1])+'</select></label>':'')+'</div>'+
         '<label class="ins-sel"><span class="inv-sr">קטגוריה</span><select data-ins="cat" aria-label="קטגוריה">'+catOpts+'</select></label>'+
+        (dims.length?'<label class="ins-sel"><span class="inv-sr">סיווג שלי</span><select data-ins="tag" aria-label="סיווג שלי">'+tagOpts+'</select></label>':'')+
         chips('need',[['','הכול'],['צורך','צורך'],['מותרות','מותרות']],s.need)+
         chips('type',[['','הכול'],['שוטף','שוטף'],['חדפ','חד״פ']],s.type)+
         '<label class="bud-check ins-whole" title="חודש שהקובץ שלו עוד לא סופי מוצג בגרף, אבל לא נכנס לממוצעים ולמגמה"><input type="checkbox" data-ins="whole"'+(s.whole?' checked':'')+'> רק חודשים מלאים בממוצע</label>'+
@@ -69,8 +75,10 @@
     // ---------- the tiles ----------
     function tiles(c,a){
       const h=c.h,t=a.trend,k=(l,v,s,tip)=>'<div class="invest-kpi bud-kpi"'+(tip?' title="'+tip+'"':'')+'><span>'+l+'</span><strong>'+v+'</strong><small>'+s+'</small></div>';
-      const n=a.used.length;
-      return '<div class="bud-kpis ins-kpis">'+
+      const n=a.used.length,m=a.series.length;
+      // The money spent in the whole period: every month shown, also one whose file is not final yet.
+      const all=k('סה״כ בתקופה',h.ils(a.total),m+' חודשים · '+h.ltr(a.n)+' חיובים'+(a.partial?' · כולל '+(a.partial>1?a.partial+' חודשים לא מלאים':'חודש לא מלא'):''),'כל הכסף שיצא בטווח ובסינון שנבחרו, כולל חודש שהקובץ שלו עוד לא סופי');
+      return '<div class="bud-kpis ins-kpis">'+all.replace('bud-kpi"','bud-kpi ins-total"')+
         k('ממוצע לחודש',a.avg===null?h.DASH:h.ils(a.avg),n+(c.ins.whole?' חודשים מלאים':' חודשים'))+
         k('חציון',a.median===null?h.DASH:h.ils(a.median),'חצי מהחודשים מעליו','החודש האמצעי. פחות מושפע מחודש חריג אחד')+
         k('מגמה לחודש',t?(t.clear?tri(t.slope>0)+signed(h,t.slope):'לא ברורה'):h.DASH,t?(t.clear?h.pct(Math.abs(t.pct))+' מהממוצע':'עולה ויורדת'):'צריך 3 חודשים לפחות','קו ישר שמתאים לחודשים. "ברורה" כשהוא מסביר לפחות שליש מהשינויים')+
@@ -129,17 +137,20 @@
       ctx=c;const h=c.h,s=c.ins;
       if(!Object.keys(c.state.months).length){body.innerHTML=c.EMPTY;return;}
       const a=I.analyze(c.state,filterOf(c));last=a;
-      const any=s.cat||s.need||s.type||c.card;
+      const any=s.cat||s.need||s.type||s.tag||c.card,dims=c.state.dims||[];
       if(!a.series.length){body.innerHTML=filters(c,a)+'<p class="inv-none">אין חודשים בטווח הזה'+(c.card?' בכרטיס הזה':'')+'.</p>';return;}
       const span=h.esc(h.monthName(a.series[0].key))+(a.series.length>1?' – '+h.esc(h.monthName(a.series[a.series.length-1].key)):'');
       const list=words(c,a);
       const sp=SPLIT[s.split]||SPLIT.need,parts=s.split==='type'?a.type:a.need;
       const stacks=sp.order.map((n,i)=>{const p=parts.find(x=>x.name===n);return p&&p.values.some(v=>v)?{name:sp.names[n]||n,color:n==='ללא'?GREY:COLORS[i]||GREY,values:p.values}:null;}).filter(Boolean);
-      const G=a.groups.slice(0,14),gmax=Math.max(1,...G.map(g=>g.avg||0));
-      const grpLabel=a.group==='sub'?'תת קטגוריה':'קטגוריה';
-      const groupRows=G.map(g=>{
-        const click=a.group==='cat'&&g.id!==I.NOCAT?' data-ins="cat" data-val="'+h.esc(g.id)+'" tabindex="0" role="button" title="הצגת הקטגוריה בלבד"':'';
-        return '<tr'+click+'><td><b>'+h.esc(g.name)+'</b></td><td class="ins-avgcell"><i style="--w:'+(Math.max(0,g.avg)/gmax*100).toFixed(1)+'%"></i>'+h.ils(g.avg)+'</td><td>'+(g.share===null?h.DASH:h.pct(g.share))+'</td>'+
+      const G=a.groups.slice(0,14);
+      const grpLabel=a.group==='dim'?a.by.name:a.group==='sub'?'תת קטגוריה':'קטגוריה';
+      // Group by category (the default) or by one of the user's own classifications.
+      const byPick=dims.length?'<label class="ins-sel ins-by">לפי <select data-ins="by" aria-label="לפי מה לחלק"><option value="">קטגוריה</option>'+dims.map(d=>'<option value="'+h.esc(d.id)+'"'+(a.by&&a.by.id===d.id?' selected':'')+'>'+h.esc(d.name)+'</option>').join('')+'</select></label>':'';
+      const gall=Math.max(1,...G.map(g=>g.all||0)),groupRows=G.map(g=>{
+        const click=a.group==='cat'&&g.id!==I.NOCAT?' data-ins="cat" data-val="'+h.esc(g.id)+'" tabindex="0" role="button" title="הצגת הקטגוריה בלבד"':
+          a.group==='dim'?' data-ins="tag" data-val="'+h.esc(a.by.id+'|'+g.id)+'" tabindex="0" role="button" title="הצגת הערך הזה בלבד"':'';
+        return '<tr'+click+'><td><b>'+h.esc(g.name)+'</b></td><td class="ins-avgcell"><i style="--w:'+(Math.max(0,g.all)/gall*100).toFixed(1)+'%"></i>'+h.ils(g.all)+'</td><td>'+(g.avg===null?h.DASH:h.ils(g.avg))+'</td><td>'+(g.share===null?h.DASH:h.pct(g.share))+'</td>'+
           '<td>'+spark(g.values)+'</td><td>'+(g.diff===null?h.DASH:'<span class="ins-chg'+(g.diff>0?' up':g.diff<0?' down':'')+'">'+(g.diff?tri(g.diff>0):'')+signed(h,g.diff)+(g.pct!==null&&g.diff?' · '+h.pct(Math.abs(g.pct)):'')+'</span>')+'</td></tr>';
       }).join('');
       const shops=a.shops.slice(0,10),smax=Math.max(1,...shops.map(x=>x.total));
@@ -153,8 +164,8 @@
         '<section class="bud-card"><div class="ins-head"><h3>סה״כ בכל חודש</h3><div class="bud-legend"><span><i class="ins-key ins-key-bar"></i>חודש</span>'+(a.avg!==null?'<span><i class="ins-key ins-key-avg"></i>ממוצע</span>':'')+(a.trend?'<span><i class="ins-key ins-key-trend"></i>מגמה</span>':'')+'<span>* לא מלא</span></div></div>'+
           '<div class="ins-chart" data-chart="total"></div>'+seriesTable+'</section>'+
         '<div class="bud-two">'+
-          '<section class="bud-card"><h3>לפי '+grpLabel+' <small>ממוצע לחודש, ושינוי '+(a.used.length>=6?'בשלושת החודשים האחרונים מול השלושה שלפניהם':'בחודש האחרון מול הקודמים')+'</small></h3>'+
-            '<div class="inv-table-wrap"><table class="inv-table ins-groups"><thead><tr><th>'+grpLabel+'</th><th>ממוצע לחודש</th><th>מהסך</th><th>לאורך החודשים</th><th>שינוי</th></tr></thead><tbody>'+(groupRows||'<tr><td colspan="5" class="bud-none">אין נתונים</td></tr>')+'</tbody></table></div>'+
+          '<section class="bud-card">'+byPick+'<h3>לפי '+grpLabel+' <small>סה״כ בתקופה, ממוצע לחודש ושינוי '+(a.used.length>=6?'בשלושת החודשים האחרונים מול השלושה שלפניהם':'בחודש האחרון מול הקודמים')+'</small></h3>'+
+            '<div class="inv-table-wrap"><table class="inv-table ins-groups"><thead><tr><th>'+grpLabel+'</th><th>סה״כ בתקופה</th><th>ממוצע לחודש</th><th>מהסך</th><th>לאורך החודשים</th><th>שינוי</th></tr></thead><tbody>'+(groupRows||'<tr><td colspan="6" class="bud-none">אין נתונים</td></tr>')+'</tbody></table></div>'+
             (a.groups.length>G.length?'<p class="inv-foot">ועוד '+(a.groups.length-G.length)+' קטנות יותר.</p>':'')+'</section>'+
           '<section class="bud-card"><div class="ins-head"><h3>חלוקה בכל חודש</h3>'+chips('split',[['need','צורך ומותרות'],['type','שוטף וחד״פ']],s.split)+'</div>'+
             '<div class="bud-legend">'+stacks.map(st=>'<span><i class="bud-sw" style="--c:'+st.color+'"></i>'+h.esc(st.name)+'</span>').join('')+'</div><div class="ins-chart" data-chart="split"></div></section>'+
@@ -181,7 +192,7 @@
       const m=e.target.closest('[data-month]');if(m){ctx.openMonth(m.dataset.month);return;}
       const b=e.target.closest('[data-ins]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT')return;
       const s=ctx.ins,k=b.dataset.ins,v=b.dataset.val??'';
-      if(k==='reset')Object.assign(s,{range:'12',from:'',to:'',cat:'',need:'',type:'',whole:true});
+      if(k==='reset')Object.assign(s,{range:'12',from:'',to:'',cat:'',need:'',type:'',tag:'',whole:true});
       else if(k==='cat')s.cat=s.cat===v?'':v;
       else if(k in s)s[k]=k==='range'||k==='split'?v:(s[k]===v?'':v);
       if(k==='range'&&v==='custom'&&!s.from){const keys=Object.keys(ctx.state.months).sort();s.from=keys[0]||'';s.to=keys[keys.length-1]||'';}
@@ -199,13 +210,14 @@
       body.addEventListener('click',onClick);body.addEventListener('change',onChange);body.addEventListener('keydown',onKey);
       let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(body.offsetParent)paint(body);},180);});
     }
-    const DEFAULT={range:'12',from:'',to:'',cat:'',need:'',type:'',whole:true,split:'need'};
+    const DEFAULT={range:'12',from:'',to:'',cat:'',need:'',type:'',tag:'',by:'',whole:true,split:'need'};
     // Saved choices are cleaned: anything unknown falls back to the default.
     function clean(raw){
       const s={...DEFAULT};if(!raw||typeof raw!=='object')return s;
       if(RANGES.some(r=>r[0]===raw.range))s.range=raw.range;
       for(const k of ['from','to'])if(/^\d{4}-\d{2}$/.test(raw[k]||''))s[k]=raw[k];
       if(typeof raw.cat==='string')s.cat=raw.cat.slice(0,80);
+      if(typeof raw.tag==='string')s.tag=raw.tag.slice(0,130);if(typeof raw.by==='string')s.by=raw.by.slice(0,60);
       if(['','צורך','מותרות'].includes(raw.need))s.need=raw.need;
       if(['','שוטף','חדפ'].includes(raw.type))s.type=raw.type;
       s.whole=raw.whole!==false;if(SPLIT[raw.split])s.split=raw.split;
