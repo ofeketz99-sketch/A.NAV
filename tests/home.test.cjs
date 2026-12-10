@@ -102,6 +102,22 @@ test('what needs attention, and where each item leads',()=>{
   assert.match(H.todo({budget:B.normalize(null),calc:null,mk,file:null,today:TODAY,now:0})[0].text,/עדיין לא יובא/);
   assert.equal(H.todo({budget:base(),calc:null,mk,file:{state:'ok'},today:'2026-10-05',now:0}).length,0);
 });
+test('badges: one count for the tabs and the home table, each item counted once in its area',()=>{
+  const pf=pfOf([buy('2026-01-05','AAA',1,10)]),calc=run(pf,mkOf({})),mk=mkOf({});
+  let s=month(base(),'2026-10',[row('חנות לא מוכרת',50,'2026-10-03'),row('NETFLIX',60,'2026-10-04',{standing:true})],{final:false,asOf:'2026-10-24',charge:'2026-11-10'});
+  s=month(s,'2026-09',[row(FOOD,1100,'2026-09-05'),row('NETFLIX',50,'2026-09-04',{standing:true})],{asOf:'2026-10-11'});delete s.months['2026-08'];
+  const o={budget:s,calc,mk,file:{state:'missing'},today:'2026-12-01',now:Date.parse('2026-12-01')},a=H.attention(o);
+  assert.deepEqual(plain(a.items),plain(H.todo(o)).map((x,i)=>({...x,tab:a.items[i].tab})),'the home table is the same list');
+  const waiting=Object.values(s.months).flatMap(m=>m.rows).filter(r=>r.share!==0&&!r.ok).length;
+  assert.equal(a.tabs.budget.charges,waiting);assert.equal(a.tabs.budget.month,s.months['2026-10'].rows.filter(r=>r.share!==0&&!r.ok).length);
+  assert.equal(a.tabs.budget.fixed,1,'NETFLIX went up');assert.ok(a.tabs.budget.months>=2,'a gap and a month taken before it was final');
+  assert.equal(a.fileBad,true);assert.equal(a.area.budget.bad,true);
+  assert.equal(a.area.budget.n,a.tabs.budget.charges+a.tabs.budget.fixed+a.tabs.budget.months+a.tabs.budget.cards+1,'the month tab is not counted twice');
+  assert.equal(a.tabs.invest.holdings,1);assert.equal(a.area.invest.n,a.tabs.invest.log+a.tabs.invest.holdings);
+  const ex=JSON.parse(JSON.stringify(s));for(const m of Object.values(ex.months))for(const r of m.rows)if(!r.ok)r.share=0;
+  assert.equal(H.attention({...o,budget:ex,file:{state:'ok'}}).tabs.budget.charges,0,'charges that are not included wait for nothing');
+  assert.equal(H.attention({budget:base(),calc:null,mk,file:{state:'ok'},today:'2026-10-05',now:0}).area.budget.n,0);
+});
 test('wiring: the logo opens it, the modules load in order, no figures in the HTML',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),man=require('../tools/manifest.json'),at=n=>man.javascript.indexOf(n);
   assert.match(html,/<button type="button" class="frame-home" id="homeBtn"[^>]*><img class="frame-monogram"[\s\S]{0,400}<\/button><nav class="area-switch"/);

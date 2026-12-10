@@ -3420,6 +3420,25 @@ html.splash-run .splash-word .splash-dot{
     .fp-note {width:0;min-width:100%;margin:10px 0 0;padding-top:9px;border-top:1px solid #efe6da;font-size:11px;line-height:1.65;color:#83786b;}
     @media (max-width:540px) {.formula-pop {padding:12px 13px 11px;}.fp-eq {font-size:15px;padding:12px 11px;}}
     @media (prefers-reduced-motion:reduce) {.formula-pop {transition:none;}}
+/* v089 · Number badges on the tabs and the area buttons. Placed inside the button's corner, so the tab keeps its size
+   and the drop of the selected tab (99-liquid-switch) is measured as before. */
+.invest-tabs button:has(>.tab-badge),.area-switch button:has(>.tab-badge),#budFileBtn:has(>.tab-badge){position:relative}
+.tab-badge{
+  position:absolute;top:-6px;inset-inline-end:-5px;z-index:3;
+  min-width:18px;height:18px;padding:0 5px;border-radius:999px;box-sizing:border-box;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--badge,var(--accent,#3a64a0));color:#fff;border:2px solid #fffdf9;
+  font:700 10.5px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;
+  box-shadow:0 1px 3px #2b211833;pointer-events:none;
+}
+.tab-badge.is-bad{--badge:#c0392b}
+.tab-badge.is-dot{min-width:12px;width:12px;height:12px;padding:0;font-size:0}
+.invest-app .tab-badge{--badge:#3c7d52}
+.invest-app.budget-app .tab-badge{--badge:#3a64a0}
+#areaBudgetBtn .tab-badge{--badge:#3a64a0}
+#areaInvestBtn .tab-badge{--badge:#3c7d52}
+#areaBudgetBtn .tab-badge.is-bad,#areaInvestBtn .tab-badge.is-bad,.tab-badge.is-bad{--badge:#c0392b}
+@media (max-width:1050px){.tab-badge{top:-5px;inset-inline-end:-3px;min-width:16px;height:16px;font-size:9.5px;padding:0 4px}}
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
 .invest-app{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60}

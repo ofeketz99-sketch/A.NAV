@@ -803,7 +803,8 @@
       catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
     });
     ui.view=root.querySelector('.invest-view:not([hidden])')?.dataset.view||'month';
-    BudgetAPI={get state(){return bg;},file:()=>file?file.status():null,onChange:f=>hooks.push(f),restoreBackup,toast,
+    // v089: the month shown and whether the saved data is damaged, for the badges on the tabs (98-tab-badges.js).
+    BudgetAPI={get state(){return bg;},get month(){return ui.month;},damaged:()=>{if(store.isBlocked())return true;const c=store.copies();return c.length>0&&c[c.length-1]!==store.read(KEY+'.damaged-seen');},file:()=>file?file.status():null,onChange:f=>hooks.push(f),restoreBackup,toast,
       show:({month,filter,act})=>{
         if(month&&bg.months[month]){ui.month=month;saveUi();}
         // The home page speaks of all the cards together. v082: the card chosen before is kept (cardBack), not erased.

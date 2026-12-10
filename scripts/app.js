@@ -5008,31 +5008,53 @@
 
     // ---------- what needs attention ----------
     // items: {text, action, go}. go says which screen answers it; the screen itself does the rest.
-    function todo({budget:state,calc,mk,file,today,now}){
+    // v089: one count of what needs handling. The badges on the tabs and the home table "דורש טיפול" both read it, so they agree.
+    // tabs: how many items each tab holds. bad: a problem (drawn in red). month: the month shown in "החודש" (the latest when not given).
+    // stores: {budget,invest} true when the saved data of that area is damaged.
+    function attention({budget:state,calc,mk,file,today,now,month,stores}){
       const B=BudgetEngine,out=[],keys=state?Object.keys(state.months).sort():[],nm=k=>B.monthName(k);
-      const add=(text,action,go,bad)=>out.push({text,action,go,bad:!!bad});
-      if(file&&['bad','error','missing','ask','newer'].includes(file.state))add({bad:'קובץ התקציב פגום',error:'קובץ התקציב לא נשמר',missing:'התיקייה של קובץ התקציב לא נמצאה',ask:'קובץ התקציב מחכה לאישור גישה',newer:'קובץ התקציב מגרסה חדשה יותר'}[file.state],'לתקציב',{area:'budget',view:'month'},true);
+      const tabs={budget:{month:0,charges:0,fixed:0,months:0,cards:0},invest:{log:0,holdings:0}};
+      const add=(text,action,go,bad,tab,n)=>{out.push({text,action,go,bad:!!bad,tab:tab||''});if(tab){const [a,t]=tab.split('.');tabs[a][t]+=n||1;}};
+      const fileBad=!!file&&['bad','error','missing','ask','newer'].includes(file.state);
+      if(fileBad)add({bad:'קובץ התקציב פגום',error:'קובץ התקציב לא נשמר',missing:'התיקייה של קובץ התקציב לא נמצאה',ask:'קובץ התקציב מחכה לאישור גישה',newer:'קובץ התקציב מגרסה חדשה יותר'}[file.state],'לתקציב',{area:'budget',view:'month'},true);
       if(keys.length){
-        const wait=keys.map(k=>[k,state.months[k].rows.filter(r=>!r.ok).length]).filter(x=>x[1]),n=wait.reduce((a,x)=>a+x[1],0);
-        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review'});
+        // Waiting: no category yet, or a suggestion not approved. "Not included" charges wait for nothing.
+        const waits=r=>r.share!==0&&!r.ok;
+        const wait=keys.map(k=>[k,state.months[k].rows.filter(waits).length]).filter(x=>x[1]),n=wait.reduce((a,x)=>a+x[1],0);
+        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review'},false,'budget.charges',n);
+        const shown=state.months[month]?month:keys[keys.length-1];
+        tabs.budget.month=state.months[shown].rows.filter(waits).length;
         const gap=B.gaps(state.months),last=keys[keys.length-1],cur=today.slice(0,7);
         // The file of a month is out once its charge day passed, the 10th of the next month.
         for(let k=B.shift(last,1);k<cur&&(B.shift(k,1)<cur||today.slice(8)>='10');k=B.shift(k,1))gap.push(k);
-        if(gap.length)add((gap.length===1?'חסר קובץ: ':'חסרים '+gap.length+' חודשים: ')+gap.slice(0,3).map(nm).join(', ')+(gap.length>3?'…':''),'ייבוא',{area:'budget',view:'month',act:'import'});
+        if(gap.length)add((gap.length===1?'חסר קובץ: ':'חסרים '+gap.length+' חודשים: ')+gap.slice(0,3).map(nm).join(', ')+(gap.length>3?'…':''),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',gap.length);
         const soft=keys.filter(k=>Object.values(state.months[k].cards).some(c=>!c.final&&c.chargeDate&&c.chargeDate<today));
-        if(soft.length)add((soft.length===1?nm(soft[0])+' הורד לפני שהחיוב היה סופי':soft.length+' חודשים הורדו לפני שהחיוב היה סופי'),'ייבוא',{area:'budget',view:'month',act:'import'});
-        const rise=B.recurring(state.months,last,B.catalog(state)).filter(x=>x.change>0&&x.last.month===last&&x.change>=x.last.cents*.01);
-        if(rise.length)add(rise.length===1?'"'+rise[0].name+'" התייקר':rise.length+' חיובים קבועים התייקרו','לפרטים',{area:'budget',view:'fixed'});
+        if(soft.length)add((soft.length===1?nm(soft[0])+' הורד לפני שהחיוב היה סופי':soft.length+' חודשים הורדו לפני שהחיוב היה סופי'),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',soft.length);
+        const rec=B.recurring(state.months,last,B.catalog(state));
+        const rise=rec.filter(x=>x.change>0&&x.last.month===last&&x.change>=x.last.cents*.01);
+        if(rise.length)add(rise.length===1?'"'+rise[0].name+'" התייקר':rise.length+' חיובים קבועים התייקרו','לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',rise.length);
+        // A standing charge that did not come in the latest month, once that month is whole (before that it may still come).
+        const miss=whole(last,state.months[last])?rec.filter(x=>x.missing&&x.prev!==null&&x.last.month===B.shift(last,-1)):[];
+        if(miss.length)add(miss.length===1?'"'+miss[0].name+'" לא חויב ב'+nm(last):miss.length+' חיובים קבועים לא חויבו ב'+nm(last),'לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',miss.length);
+        // A card that had a file the month before the latest, and has none in the latest one.
+        if(keys.length>1){
+          const prevKey=keys[keys.length-2],had=Object.keys(state.months[prevKey].cards||{}),inLast=state.months[last].cards||{};
+          const gone=B.shift(last,-1)===prevKey?had.filter(c=>!inLast[c]):[];
+          if(gone.length&&Object.keys(inLast).length)add((gone.length===1?'אין קובץ של כרטיס '+gone[0]:'אין קבצים של '+gone.length+' כרטיסים')+' ב'+nm(last),'ייבוא',{area:'budget',view:'cards',act:'import'},false,'budget.cards',gone.length);
+        }
       }else add('עדיין לא יובא קובץ חיובים','ייבוא',{area:'budget',view:'month',act:'import'});
       if(calc&&calc.holdings.length){
-        if(calc.missingPrices.length)add(calc.missingPrices.length===1?'חסר מחיר לנייר אחד':'חסר מחיר ל־'+calc.missingPrices.length+' ניירות','לתיק',{area:'invest',view:'holdings'});
+        if(calc.missingPrices.length)add(calc.missingPrices.length===1?'חסר מחיר לנייר אחד':'חסר מחיר ל־'+calc.missingPrices.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',calc.missingPrices.length);
         const old=calc.holdings.filter(h=>h.price!==null&&MarketData.isStale(mk.quotes[h.symbol],MarketData.kindOf(h.symbol,h.market),now));
-        if(old.length)add(old.length===1?'מחיר ישן לנייר אחד':'מחירים ישנים ל־'+old.length+' ניירות','לתיק',{area:'invest',view:'holdings'});
-        if(calc.issues.length)add(calc.issues.length===1?'פעולה אחת בלוג דורשת בדיקה':calc.issues.length+' פעולות בלוג דורשות בדיקה','ללוג',{area:'invest',view:'log'});
+        if(old.length)add(old.length===1?'מחיר ישן לנייר אחד':'מחירים ישנים ל־'+old.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',old.length);
+        if(calc.issues.length)add(calc.issues.length===1?'פעולה אחת בלוג דורשת בדיקה':calc.issues.length+' פעולות בלוג דורשות בדיקה','ללוג',{area:'invest',view:'log'},false,'invest.log',calc.issues.length);
       }
-      return out;
+      const T=tabs.budget,I=tabs.invest,bBad=fileBad||!!stores?.budget,iBad=!!stores?.invest;
+      // The area counts different items once: the waiting charges of "החודש" are among those of "כל החיובים".
+      return {items:out,tabs,fileBad,area:{budget:{n:T.charges+T.fixed+T.months+T.cards+(fileBad?1:0),bad:bBad},invest:{n:I.log+I.holdings,bad:iBad}}};
     }
-    return {PERIODS,period,invest,movers,benchmark,budget,nextCharge,commitments,sentence,todo,whole,monthEnd,back,dayBefore};
+    const todo=o=>attention(o).items;
+    return {PERIODS,period,invest,movers,benchmark,budget,nextCharge,commitments,sentence,todo,attention,whole,monthEnd,back,dayBefore};
   })();
 
   // Budget insights (v077): averages, trends and patterns over the months that were imported. No DOM; tests run it in Node.
@@ -6748,7 +6770,8 @@
     InvestAPI={get pf(){return pf;},get calc(){return calc;},get hist(){return hist;},get mk(){return mk;},E,
       get perfSource(){return ui.perfSource||(calc.performance.rows.length>=2?'broker':'computed');},
       fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
-      daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download,restoreBackup};
+      daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download,restoreBackup,
+      damaged:()=>!!storeNotice()};   // v089: for the badge on the area button
     refresh();
     if(!root.hidden)setTimeout(autoPrices,600);
   })();
@@ -8076,7 +8099,8 @@
       catch(err){toast('השחזור נכשל: '+(err.message||'קובץ לא תקין'));}
     });
     ui.view=root.querySelector('.invest-view:not([hidden])')?.dataset.view||'month';
-    BudgetAPI={get state(){return bg;},file:()=>file?file.status():null,onChange:f=>hooks.push(f),restoreBackup,toast,
+    // v089: the month shown and whether the saved data is damaged, for the badges on the tabs (98-tab-badges.js).
+    BudgetAPI={get state(){return bg;},get month(){return ui.month;},damaged:()=>{if(store.isBlocked())return true;const c=store.copies();return c.length>0&&c[c.length-1]!==store.read(KEY+'.damaged-seen');},file:()=>file?file.status():null,onChange:f=>hooks.push(f),restoreBackup,toast,
       show:({month,filter,act})=>{
         if(month&&bg.months[month]){ui.month=month;saveUi();}
         // The home page speaks of all the cards together. v082: the card chosen before is kept (cardBack), not erased.
@@ -8747,6 +8771,45 @@
     window.addEventListener('resize',()=>soon(false));
     document.fonts?.ready.then(()=>soon(false));
     soon(false);
+  })();
+
+  // v089: number badges on the tabs, as in apps. The numbers come from HomeData.attention, the same count as the home table
+  // "דורש טיפול", and are drawn again after every change, so a badge goes away by itself once the thing is handled.
+  // Accent: something to complete. Red: a problem (a damaged file or damaged saved data). No ids are added or changed.
+  (function(){
+    if(typeof HomeData==='undefined'||!BudgetAPI)return;
+    const BUD={month:'budgetTab-month',charges:'budgetTab-charges',fixed:'budgetTab-fixed',months:'budgetTab-months',cards:'budgetTab-cards'};
+    const INV={log:'investTab-log',holdings:'investTab-holdings'};
+    const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+    // The badge is read with the tab's name by a screen reader ("כל החיובים, 5 לטיפול"); the number itself is hidden from it.
+    function put(el,n,bad){
+      if(!el)return;
+      let b=el.querySelector(':scope>.tab-badge');
+      if(!n&&!bad){if(b){b.remove();el.querySelector(':scope>.tab-badge-sr')?.remove();}return;}
+      if(!b){
+        b=Object.assign(document.createElement('span'),{className:'tab-badge'});b.setAttribute('aria-hidden','true');
+        el.append(b,Object.assign(document.createElement('span'),{className:'inv-sr tab-badge-sr'}));
+      }
+      b.textContent=n>99?'99+':n?String(n):'!';
+      b.classList.toggle('is-bad',!!bad);b.classList.toggle('is-dot',!n);
+      el.querySelector(':scope>.tab-badge-sr').textContent=n?', '+n+' לטיפול':', דורש טיפול';
+    }
+    let timer=null;
+    function draw(){
+      const A=InvestAPI,has=!!A&&(A.pf.transactions.length>0||A.pf.snapshots.length>0);
+      let a;
+      try{a=HomeData.attention({budget:BudgetAPI.state,calc:has?A.calc:null,mk:A?A.mk:{quotes:{}},file:BudgetAPI.file(),today:today(),now:Date.now(),
+        month:BudgetAPI.month,stores:{budget:BudgetAPI.damaged(),invest:A?A.damaged():false}});}catch(_){return;}
+      for(const [k,id] of Object.entries(BUD))put(q(id),a.tabs.budget[k],false);
+      for(const [k,id] of Object.entries(INV))put(q(id),a.tabs.invest[k],false);
+      put(q('areaBudgetBtn'),a.area.budget.n,a.area.budget.bad);
+      put(q('areaInvestBtn'),a.area.invest.n,a.area.invest.bad);
+      put(q('budFileBtn'),0,a.fileBad);
+    }
+    // The budget calls its hooks before it settles the month shown, so the count waits for the end of that turn.
+    const later=()=>{clearTimeout(timer);timer=setTimeout(draw,0);};
+    BudgetAPI.onChange(later);if(InvestAPI)InvestAPI.onRefresh(later);
+    later();
   })();
   // Double click a slider, including its surrounding track, restores its factory default.
   controlList.addEventListener('dblclick',e=>{
