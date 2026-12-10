@@ -339,3 +339,13 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-cols:has(.bud-all-months){grid-template-columns:minmax(0,1fr) 300px}
 .bud-all-months th:first-child{width:30%}
 @media (max-width:1180px){.bud-cols:has(.bud-all-months){grid-template-columns:minmax(0,1fr)}}
+/* 17 · The bank of classifications: what each one took, with links to its charges and to "מסקנות" (087). */
+.bud-kat-stat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:6px 0 2px;font-size:12px;color:var(--inv-muted)}
+.bud-kat-stat b{color:var(--inv-ink);font-size:13px}
+.bud-go{display:inline-flex;gap:2px;margin-inline-start:auto}
+.bud-shop .bud-go{display:flex;margin:2px 0 0;font-size:11.5px}
+.bud-shop .bud-go .bud-all-n{padding:0 4px}
+.bud-bank{width:auto;min-width:min(420px,100%);margin-top:8px;font-size:12px}
+.bud-bank td,.bud-bank th{padding:4px 10px;white-space:nowrap}
+.bud-all-by bdi{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+@media (max-width:540px){.bud-bank th:nth-child(4),.bud-bank td:nth-child(4){display:none}.bud-bank td,.bud-bank th{padding:4px 6px}}
