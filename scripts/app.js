@@ -7630,7 +7630,9 @@
     function drawInsights(body){
       q('budgetTitle-insights').textContent='מסקנות'+(ui.card?' · '+cardText(ui.card):'');
       BudgetInsightsView.draw(body,{state:bg,card:ui.card,ins:ui.ins,cats:cats().list,EMPTY,save:saveUi,redraw:render,
-        openMonth:k=>{if(!bg.months[k])return;ui.month=k;Object.assign(ui,{filter:'all',cat:'',q:''});ui.sel.clear();saveUi();window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'month'}}));render();},
+        // v084: the month opens with the filters of "מסקנות": its category, and need or type (the month table holds one of them; need first).
+        openMonth:k=>{if(!bg.months[k])return;ui.month=k;const f=ui.ins||{};
+          Object.assign(ui,{filter:{צורך:'need0',מותרות:'need1'}[f.need]||{שוטף:'type0',חדפ:'type1'}[f.type]||'all',cat:f.cat||'',q:''});ui.sel.clear();saveUi();window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'month'}}));render();},
         h:{esc,ils,ils2,pct,ltr,DASH,monthName:B.monthName,cardText}});
     }
     // Three lists: the categories, the shops that were learned, and the user's words.
