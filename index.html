@@ -49,16 +49,16 @@
           <div class="data-menu" id="dataMenu">
             <button type="button" class="mini-tool" id="dataMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dataMenuList" title="ייצוא, גיבוי, שחזור והדפסה">ייצוא וגיבוי <i class="inv-tri" aria-hidden="true"></i></button>
             <div class="data-menu-list" id="dataMenuList" role="menu" hidden>
+              <button type="button" role="menuitem" data-act="site-backup" title="כל האתר בקובץ אחד: המחשבונים, ההשקעות, התקציב, הלוחות וההעדפות. אפשר לפתוח אותו בטלפון או במחשב אחר">שמירת קובץ ANAV</button>
+              <button type="button" role="menuitem" data-act="site-restore" title="פתיחת קובץ ANAV, או גיבוי ישן של כל האתר">פתיחת קובץ ANAV</button>
               <button type="button" role="menuitem" id="excelBtn" title="ייצוא כל המחשבונים והנתונים ל־Excel">ייצוא ל־Excel</button>
               <button type="button" role="menuitem" id="backupBtn" title="ייצוא הנתונים לקובץ JSON">גיבוי לקובץ</button>
               <button type="button" role="menuitem" id="restoreBtn" title="ייבוא גיבוי מקובץ JSON">שחזור מגיבוי</button>
-              <button type="button" role="menuitem" data-act="site-backup" title="המחשבונים, ההשקעות, התקציב והלוחות בקובץ אחד">גיבוי של כל האתר</button>
-              <button type="button" role="menuitem" data-act="site-restore" title="שחזור מקובץ גיבוי של כל האתר">שחזור של כל האתר</button>
               <button type="button" role="menuitem" id="printBtn" title="הדפסה או שמירה כ־PDF של הלשונית הנוכחית">הדפסה / PDF</button>
               <p class="data-menu-note">הנתונים נשמרים רק בדפדפן הזה. מומלץ לגבות מדי פעם.</p>
             </div>
           </div>
-          <input type="file" id="restoreFile" accept=".json,application/json" hidden aria-label="בחירת קובץ גיבוי">
+          <input type="file" id="restoreFile" accept=".json,application/json,.anav" hidden aria-label="בחירת קובץ גיבוי">
         </div>
       </div>
       <main class="workspace">
@@ -169,17 +169,17 @@
         <button type="button" class="invest-btn invest-primary" id="invAdd"><span aria-hidden="true">+</span> פעולה</button>
         <div class="invest-menu"><button type="button" class="invest-btn" id="invMenuBtn" aria-haspopup="menu" aria-expanded="false">נתונים <i class="inv-tri" aria-hidden="true"></i></button>
           <div class="invest-menu-list" id="invMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-act="site-backup" title="כל האתר בקובץ אחד: המחשבונים, ההשקעות, התקציב, הלוחות וההעדפות. אפשר לפתוח אותו בטלפון או במחשב אחר">שמירת קובץ ANAV</button>
+            <button type="button" role="menuitem" data-act="site-restore" title="פתיחת קובץ ANAV, או גיבוי ישן של כל האתר">פתיחת קובץ ANAV</button>
             <button type="button" role="menuitem" data-act="import">ייבוא מאקסל</button>
             <button type="button" role="menuitem" data-act="export-xlsx">ייצוא לאקסל</button>
             <button type="button" role="menuitem" data-act="backup">גיבוי (JSON)</button>
             <button type="button" role="menuitem" data-act="restore">שחזור מגיבוי</button>
-            <button type="button" role="menuitem" data-act="site-backup">גיבוי של כל האתר</button>
-            <button type="button" role="menuitem" data-act="site-restore">שחזור של כל האתר</button>
             <button type="button" role="menuitem" data-act="fill-fx">מילוי שערי דולר חסרים (ECB)</button>
             <button type="button" role="menuitem" data-act="settings">עמלות ברירת מחדל</button>
           </div>
         </div>
-        <input type="file" id="invRestoreFile" accept="application/json,.json" hidden>
+        <input type="file" id="invRestoreFile" accept="application/json,.json,.anav" hidden>
         <input type="file" id="invImportFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       </div>
     </div>
@@ -232,18 +232,18 @@
         <button type="button" class="invest-btn invest-primary" id="budImport">ייבוא קובץ</button>
         <div class="invest-menu"><button type="button" class="invest-btn" id="budMenuBtn" aria-haspopup="menu" aria-expanded="false">נתונים <i class="inv-tri" aria-hidden="true"></i></button>
           <div class="invest-menu-list" id="budMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-act="site-backup" title="כל האתר בקובץ אחד: המחשבונים, ההשקעות, התקציב, הלוחות וההעדפות. אפשר לפתוח אותו בטלפון או במחשב אחר">שמירת קובץ ANAV</button>
+            <button type="button" role="menuitem" data-act="site-restore" title="פתיחת קובץ ANAV, או גיבוי ישן של כל האתר">פתיחת קובץ ANAV</button>
             <button type="button" role="menuitem" data-act="export-xlsx">ייצוא לאקסל</button>
             <button type="button" role="menuitem" data-act="backup">גיבוי (JSON)</button>
             <button type="button" role="menuitem" data-act="restore">שחזור מגיבוי</button>
-            <button type="button" role="menuitem" data-act="site-backup">גיבוי של כל האתר</button>
-            <button type="button" role="menuitem" data-act="site-restore">שחזור של כל האתר</button>
             <button type="button" role="menuitem" id="budFileOther" data-act="file-other" hidden>שמירה בתיקייה אחרת</button>
             <button type="button" role="menuitem" id="budFileStop" data-act="file-stop" hidden>הפסקת השמירה לקובץ</button>
             <button type="button" role="menuitem" data-act="del-month">מחיקת החודש שמוצג</button>
           </div>
         </div>
         <input type="file" id="budFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
-        <input type="file" id="budRestoreFile" accept="application/json,.json" hidden>
+        <input type="file" id="budRestoreFile" accept="application/json,.json,.anav" hidden>
       </div>
     </div>
     <div class="invest-stage">
