@@ -7511,6 +7511,15 @@
           '<small class="bud-goal-left">'+(g.over?'מעל היעד ב־'+ils(-g.left):'נשאר '+ils(g.left)+(g.ahead?' · מהר מהקצב של החודש':''))+'</small></button>').join('')+
         '<button type="button" class="bud-goal-set" data-act="targets">עריכת היעדים</button></section>';
     }
+    // v085: the end-of-month forecast of the home page (HomeData.budget), for the latest month while it is not whole.
+    // With one card chosen, it is worked out from that card's rows only.
+    function forecast(){
+      const keys=Object.keys(bg.months).sort();
+      if(!ui.month||ui.month!==keys[keys.length-1]||HomeData.whole(ui.month,bg.months[ui.month]))return null;
+      const one=m=>({...m,rows:m.rows.filter(r=>r.card===ui.card),cards:Object.fromEntries(Object.entries(m.cards).filter(([c])=>c===ui.card))});
+      const st=ui.card?{...bg,months:Object.fromEntries(keys.map(k=>[k,one(bg.months[k])]))}:bg;
+      try{const x=HomeData.budget(st,todayIso());return x&&x.forecast!==null?x:null;}catch(_){return null;}
+    }
     function drawMonth(body){
       const all=vis(),S=bg.settings,tags=!ui.card&&manyCards();
       q('budgetTitle-month').textContent=(ui.month?B.monthName(ui.month):'החודש')+(ui.month&&ui.card?' · '+cardText(ui.card):'');
@@ -7519,9 +7528,10 @@
       const level={high:'מעל '+NF0.format(S.high),mid:'בין '+NF0.format(S.low)+' ל־'+NF0.format(S.high),low:'מתחת ל־'+NF0.format(S.low)}[s.level];
       const cards=Object.entries(bg.months[ui.month].cards).filter(([c])=>!ui.card||c===ui.card).map(([c,m])=>(m.issuer?esc(m.issuer)+' ':'')+ltr(esc(c))+(bg.cardNames[c]?' ('+esc(bg.cardNames[c])+')':'')+(m.chargeDate?', חיוב '+dm(m.chargeDate):'')+(m.final?'':' <span class="bud-how rev">לא סופי'+(m.asOf?', נכון ל־'+dm(m.asOf):'')+'</span>')).join(' · ');
       // One card: its share of the month instead of the month's thresholds, which are for all the cards together.
-      const whole=ui.card?B.summary(rows(),S).total:0;
+      const whole=ui.card?B.summary(rows(),S).total:0,fc=forecast();
       const tiles=(ui.card?kpi('סה״כ בכרטיס',ils(s.total),s.n+' חיובים · '+pct(whole>0?s.total/whole*100:0)+' מהחודש',{c:'bud-total bud-total-card',t:'כל הכרטיסים יחד בחודש: '+NF0.format(whole/100)+' ₪'})
         :kpi('סה״כ חיובים',ils(s.total),s.n+' חיובים · '+level,{c:'bud-total is-'+s.level}))+
+        (fc?kpi('צפי לסוף החודש',ils(fc.forecast),'לפי '+(fc.n===1?'חודש אחד':fc.n+' חודשים'),{c:'bud-fc'+(!ui.card&&fc.forecast>S.high*100?' is-over':''),t:'הממוצע לחודש מלא ב־'+fc.n+' החודשים המלאים האחרונים, כפול היחס בין מה שחויב עד היום לממוצע עד אותו יום'+(ui.card?'':'. התקרה: '+NF0.format(S.high)+' ₪')}):'')+
         kpi('מותרות',ils(s.need['מותרות']||0),part(s.need['מותרות']),{f:'need1'})+Object.keys(TILES).map(k=>{const x=tile(k);if(!x)return '';const v=sumOf(all,x.has);return kpi(esc(x.name),ils(v),part(v),{f:k});}).join('')+
         kpi('חד״פ',ils(s.type['חדפ']||0),part(s.type['חדפ']),{f:'type1'})+kpi('שוטף',ils(s.type['שוטף']||0),part(s.type['שוטף']),{f:'type0'})+
         kpi('הוצאות קטנות',ils(s.small),s.smallN+(s.smallPct===null?'':' ('+pct(s.smallPct)+')')+' · '+part(s.small),{f:'small',t:'חיובים קטנים מ־'+NF0.format(S.small)+' ₪. האחוז בסוגריים הוא מתוך מספר החיובים'});
@@ -7544,7 +7554,7 @@
       const chips=['all','review','need0','need1','type0','type1'],extra=chips.includes(ui.filter)?[]:[ui.filter];
       q('budgetMeta').innerHTML=cards;
       body.classList.toggle('bud-dense',ui.dense);
-      body.innerHTML='<div class="bud-kpis">'+tiles+'</div>'+
+      body.innerHTML='<div class="bud-kpis'+(fc?' has-fc':'')+'">'+tiles+'</div>'+
         '<div class="bud-cols"><div class="bud-main"><div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="סינון">'+[...chips,...extra].map(k=>'<button type="button" class="inv-chip" data-f="'+k+'" aria-pressed="'+(ui.filter===k)+'">'+esc(filter(k)[0])+(k==='review'?' '+s.review:'')+'</button>').join('')+'</div>'+
         (ui.card?'<button type="button" class="invest-btn bud-card-off" data-card-off title="חזרה לכל הכרטיסים">'+cardTag(ui.card)+' ×</button>':'')+
         (!ui.card&&ui.cardBack?'<button type="button" class="invest-btn bud-card-back" data-card-back title="דף הבית מציג את כל הכרטיסים. הבחירה שלך נשמרה">חזרה ל־'+cardTag(ui.cardBack)+'</button>':'')+
