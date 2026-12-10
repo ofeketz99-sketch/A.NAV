@@ -7393,10 +7393,15 @@
     const vis=()=>ui.card?rows().filter(r=>r.card===ui.card):rows();
     const monthsShown=()=>B.onlyCard(bg.months,ui.card);
     const manyCards=()=>{const m=bg.months[ui.month];return !!m&&new Set([...Object.keys(m.cards),...m.rows.map(r=>r.card)]).size>1;};
+    // v081: each picker of the bar is shown only on the screens it changes.
+    // The month: the month, the fixed charges and card by card. The card: every screen that filters by it.
+    const MONTH_VIEWS=['month','fixed','cards'],CARD_VIEWS=['month','fixed','months','insights'];
+    const monthMatters=()=>MONTH_VIEWS.includes(ui.view);
+    const cardMatters=()=>CARD_VIEWS.includes(ui.view)||(ui.view==='labels'&&ui.lab==='all');
     function drawCardPick(){
       const list=cardsAll(),sel=q('budCard');
       if(ui.card&&(list.length<2||!list.some(x=>x.card===ui.card)))ui.card='';
-      sel.hidden=list.length<2;
+      sel.hidden=list.length<2||!cardMatters();
       sel.innerHTML='<option value="">כל הכרטיסים</option>'+list.map(x=>'<option value="'+esc(x.card)+'"'+(x.card===ui.card?' selected':'')+'>'+esc(cardText(x.card))+'</option>').join('');
     }
     // The category or sub-category behind a summary tile; null once it was removed.
@@ -7413,7 +7418,7 @@
       const keys=months();
       if(!keys.includes(ui.month))ui.month=keys[keys.length-1]||'';
       const sel=q('budMonth');
-      sel.hidden=!keys.length;
+      sel.hidden=!keys.length||!monthMatters();
       sel.innerHTML=keys.slice().reverse().map(k=>'<option value="'+k+'"'+(k===ui.month?' selected':'')+'>'+esc(B.monthName(k))+'</option>').join('');
       drawCardPick();
       {const on=new Set((ui.view==='labels'&&ui.lab==='all'?allShown():vis()).map(r=>r.id));for(const id of [...ui.sel])if(!on.has(id))ui.sel.delete(id);}
@@ -7569,9 +7574,9 @@
       const S=keys.map(k=>[k,B.summary(ms[k].rows,bg.settings)]),max=Math.max(1,bg.settings.high*100,...S.map(x=>x[1].total))*1.04,gap=B.gaps(ms);
       const sum=n=>S.reduce((t,x)=>t+(x[1].cat[n]||0),0),names=[...new Set(S.flatMap(x=>Object.keys(x[1].cat)))].sort((a,b)=>sum(b)-sum(a));
       const notFinal=k=>Object.values(ms[k].cards).some(c=>!c.final);
-      body.innerHTML='<section class="bud-card bud-bars">'+S.map(([k,s])=>'<button type="button" class="bud-bar inv-tip-target" data-open="'+k+'"'+ChartTip.attr(ChartTip.card(esc(B.monthName(k)),[['סה״כ',ils2(s.total)],['חיובים',ltr(s.n)],['מותרות',ils(s.need['מותרות']||0)],['שוטף',ils(s.type['שוטף']||0)]],'לחיצה פותחת את החודש'))+'><span>'+esc(B.monthName(k))+(notFinal(k)?'<small>לא סופי</small>':'')+'</span><i data-tip-mark style="--w:'+Math.max(0,s.total/max*100).toFixed(1)+'%"><u style="inset-inline-start:'+(bg.settings.high*100/max*100).toFixed(1)+'%"></u></i><b>'+ils(s.total)+'</b></button>').join('')+
+      body.innerHTML='<section class="bud-card bud-bars">'+S.map(([k,s])=>'<button type="button" class="bud-bar inv-tip-target'+(k===ui.month?' is-now':'')+'" data-open="'+k+'"'+ChartTip.attr(ChartTip.card(esc(B.monthName(k)),[['סה״כ',ils2(s.total)],['חיובים',ltr(s.n)],['מותרות',ils(s.need['מותרות']||0)],['שוטף',ils(s.type['שוטף']||0)]],'לחיצה פותחת את החודש'))+'><span>'+esc(B.monthName(k))+(notFinal(k)?'<small>לא סופי</small>':'')+'</span><i data-tip-mark style="--w:'+Math.max(0,s.total/max*100).toFixed(1)+'%"><u style="inset-inline-start:'+(bg.settings.high*100/max*100).toFixed(1)+'%"></u></i><b>'+ils(s.total)+'</b></button>').join('')+
         '<p class="inv-foot">הקו האנכי הוא הסף '+NF0.format(bg.settings.high)+'.'+(gap.length?' חסרים: '+esc(gap.map(B.monthName).join(', '))+'.':'')+'</p></section>'+
-        '<div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>קטגוריה</th>'+S.map(x=>'<th>'+esc(B.monthName(x[0]))+'</th>').join('')+'</tr></thead><tbody>'+names.map(n=>'<tr><td><b>'+esc(catName(n))+'</b></td>'+S.map(x=>'<td>'+(x[1].cat[n]?ils(x[1].cat[n]):DASH)+'</td>').join('')+'</tr>').join('')+
+        '<div class="inv-table-wrap"><table class="inv-table bud-months-table"><thead><tr><th>קטגוריה</th>'+S.map(x=>'<th'+(x[0]===ui.month?' class="is-now"':'')+'>'+esc(B.monthName(x[0]))+'</th>').join('')+'</tr></thead><tbody>'+names.map(n=>'<tr><td><b>'+esc(catName(n))+'</b></td>'+S.map(x=>'<td>'+(x[1].cat[n]?ils(x[1].cat[n]):DASH)+'</td>').join('')+'</tr>').join('')+
         '<tr class="bud-sum"><td><b>סה״כ</b></td>'+S.map(x=>'<td><b>'+ils(x[1].total)+'</b></td>').join('')+'</tr></tbody></table></div>';
     }
     // Card by card: the shown month per card, every month split by card, and the month's categories per card.
