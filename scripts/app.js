@@ -5170,7 +5170,7 @@
     const CALC_COLOR='#8e2350';
     const AREAS={
       invest:{root:q('investApp'),tabs:q('investTabs'),attr:'[data-invest-view]',data:'investView',saved:'view',color:'#3c7d52',views:['log','holdings','performance','cash','analysis','boards']},
-      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#3a64a0',views:['month','fixed','months','cards','insights','labels']},
+      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#3a64a0',views:['month','charges','fixed','months','cards','insights','labels']},
       // Opened from the logo; it has no views of its own and nothing to remember.
       home:{root:q('homeApp'),tabs:null,color:'#8a5a2b',views:[]}
     };
@@ -7290,7 +7290,7 @@
     let bg=loaded.state;
     // v078: undo history (UndoHistory). Every save records the state before it; the "ביטול" button and Ctrl+Z step back.
     const undos=UndoHistory.create(40);undos.start(bg);
-    const ui={month:'',card:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'all',allStatus:'wait',allMonth:'',allQ:'',allLimit:300,labQ:'',del:null,dense:false,cardBack:''};
+    const ui={month:'',card:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'cats',allStatus:'all',allFrom:'',allTo:'',allCat:'',allQ:'',allLimit:300,labQ:'',del:null,dense:false,cardBack:''};
     try{const s=JSON.parse(localStorage.getItem(UI_KEY)||'null');if(isObj(s)){if(B.isMonth(s.month))ui.month=s.month;ui.dense=s.dense===true;if(typeof s.card==='string')ui.card=s.card.slice(0,12);if(Array.isArray(s.sort)&&['date','name','amt','type','need','cat','sub'].includes(s.sort[0]))ui.sort=[s.sort[0],s.sort[1]>0?1:-1];}}catch(_){}
     ui.ins=BudgetInsightsView.clean((()=>{try{return JSON.parse(localStorage.getItem(UI_KEY)||'null')?.ins;}catch(_){return null;}})());
     // v082: cardBack = the card that was chosen before the home page showed every card. It stays the saved choice.
@@ -7396,9 +7396,9 @@
     const manyCards=()=>{const m=bg.months[ui.month];return !!m&&new Set([...Object.keys(m.cards),...m.rows.map(r=>r.card)]).size>1;};
     // v081: each picker of the bar is shown only on the screens it changes.
     // The month: the month, the fixed charges and card by card. The card: every screen that filters by it.
-    const MONTH_VIEWS=['month','fixed','cards'],CARD_VIEWS=['month','fixed','months','insights'];
+    const MONTH_VIEWS=['month','fixed','cards'],CARD_VIEWS=['month','charges','fixed','months','insights'];
     const monthMatters=()=>MONTH_VIEWS.includes(ui.view);
-    const cardMatters=()=>CARD_VIEWS.includes(ui.view)||(ui.view==='labels'&&ui.lab==='all');
+    const cardMatters=()=>CARD_VIEWS.includes(ui.view);
     function drawCardPick(){
       const list=cardsAll(),sel=q('budCard');
       if(ui.card&&(list.length<2||!list.some(x=>x.card===ui.card)))ui.card='';
@@ -7423,14 +7423,14 @@
       sel.hidden=!keys.length||!monthMatters();
       sel.innerHTML=keys.slice().reverse().map(k=>'<option value="'+k+'"'+(k===ui.month?' selected':'')+'>'+esc(B.monthName(k))+'</option>').join('');
       drawCardPick();
-      {const on=new Set((ui.view==='labels'&&ui.lab==='all'?allShown():vis()).map(r=>r.id));for(const id of [...ui.sel])if(!on.has(id))ui.sel.delete(id);}
+      {const on=new Set((ui.view==='charges'?allShown():vis()).map(r=>r.id));for(const id of [...ui.sel])if(!on.has(id))ui.sel.delete(id);}
       if(root.hidden)return;
       const body=q('budgetBody-'+ui.view),act=document.activeElement;
       // The view is rebuilt on every change: keep the place in the table and the field that was in use.
       const stage=body.closest('.invest-stage'),place=ui.view+'|'+ui.lab,stay=stage&&ui.place===place?stage.scrollTop:null;ui.place=place;
       const wrap=body.querySelector('.bud-wrap'),top=wrap?.scrollTop||0,left=wrap?.scrollLeft||0;
       const at=body.contains(act)?{id:act.id,row:act.closest('tr[data-id]')?.dataset.id,key:act.dataset.k||act.dataset.act,f:act.dataset.f,cat:act.dataset.cat,focus:act.dataset.focus,caret:['budSearch','budLabSearch','budAllSearch'].includes(act.id)?act.selectionStart:null}:null;
-      ({month:drawMonth,fixed:drawFixed,months:drawMonths,cards:drawCards,insights:drawInsights,labels:drawLabels})[ui.view](body);
+      ({month:drawMonth,charges:drawCharges,fixed:drawFixed,months:drawMonths,cards:drawCards,insights:drawInsights,labels:drawLabels})[ui.view](body);
       notice();
       const w2=body.querySelector('.bud-wrap');if(w2){w2.scrollTop=top;w2.scrollLeft=left;}
       if(stay!==null)stage.scrollTop=stay;
@@ -7649,16 +7649,26 @@
     function drawLabels(body){
       const shops=Object.keys(B.learnedOf(bg).shops).length,words=Object.keys(bg.words).length;
       const chip=(k,text,n)=>'<button type="button" class="inv-chip" data-lab="'+k+'" aria-pressed="'+(ui.lab===k)+'">'+text+' '+n+'</button>';
-      body.innerHTML='<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="מה לערוך">'+chip('all','כל החיובים',allRows().length)+chip('cats','קטגוריות',bg.tree.length)+chip('shops','בתי עסק',shops)+chip('words','מילים',words)+chip('dims','הסיווגים שלי',dims().length)+'</div>'+
+      body.innerHTML='<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="מה לערוך">'+chip('cats','קטגוריות',bg.tree.length)+chip('shops','בתי עסק',shops)+chip('words','מילים',words)+chip('dims','הסיווגים שלי',dims().length)+'</div>'+
         (ui.lab==='shops'?'<button type="button" class="invest-btn" data-act="import">לימוד מהאקסל שלי</button>'+(shops?'<input class="inv-search" id="budLabSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.labQ)+'">':''):'')+'</div>'+
-        (({all:listAll,cats:listCats,shops:listShops,words:listWords,dims:listDims})[ui.lab]||listAll)();
+        (({cats:listCats,shops:listShops,words:listWords,dims:listDims})[ui.lab]||listCats)();
+    }
+    // v086: "כל החיובים" is a tab of its own (it was the first list of "סיווגים").
+    function drawCharges(body){body.innerHTML=listAll();}
+    // Opens "כל החיובים" with the filters given; what is not given is cleared.
+    function openCharges(o={}){
+      Object.assign(ui,{allStatus:o.status||'all',allFrom:o.from||'',allTo:o.to||o.from||'',allCat:o.cat||'',allQ:o.q||'',allLimit:300});ui.sel.clear();
+      window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'charges'}}));render();
     }
     // v079: every charge of every month in one list, and what still waits for a category or for an approval.
     // The card picker in the bar filters it too. Edits, approve, ½, "not included" and the bulk bar work as in the month.
     const STATUS={wait:['מחכים',r=>r.share!==0&&!r.ok],nocat:['בלי קטגוריה',r=>r.share!==0&&!r.cat],review:['לאישור',r=>r.share!==0&&!!r.cat&&!r.ok],
       done:['מסווגים ומאושרים',r=>r.share!==0&&r.ok],off:['לא נכללים',r=>r.share===0],all:['הכול',()=>true]};
+    // v086: the months from–to, the category and the card of the bar make the scope; the status chips and the search narrow it.
     function allRows(){const out=[];for(const k of months())for(const r of bg.months[k].rows)out.push(r);return out;}
-    function inScope(){const out=[];for(const k of months().reverse()){if(ui.allMonth&&k!==ui.allMonth)continue;for(const r of bg.months[k].rows)if(!ui.card||r.card===ui.card)out.push(r);}return out;}
+    const inRange=k=>(!ui.allFrom||k>=ui.allFrom)&&(!ui.allTo||k<=ui.allTo);
+    const inCat=r=>!ui.allCat||(r.cat||NOCAT)===ui.allCat;
+    function inScope(){const out=[];for(const k of months().reverse()){if(!inRange(k))continue;for(const r of bg.months[k].rows)if((!ui.card||r.card===ui.card)&&inCat(r))out.push(r);}return out;}
     function allShown(){
       const st=(STATUS[ui.allStatus]||STATUS.wait)[1],s=ui.allQ.trim().toUpperCase();
       return inScope().filter(r=>st(r)&&(!s||(r.name+' '+(r.cat?catName(r.cat):'')+' '+subName(r.cat,r.sub)+' '+dims().map(d=>tagName(r,d)).join(' ')).toUpperCase().includes(s)))
@@ -7667,7 +7677,9 @@
     function listAll(){
       const keys=months();
       if(!keys.length)return EMPTY;
-      if(ui.allMonth&&!bg.months[ui.allMonth])ui.allMonth='';
+      if(ui.allFrom&&!keys.includes(ui.allFrom))ui.allFrom='';if(ui.allTo&&!keys.includes(ui.allTo))ui.allTo='';
+      if(ui.allFrom&&ui.allTo&&ui.allFrom>ui.allTo)[ui.allFrom,ui.allTo]=[ui.allTo,ui.allFrom];
+      if(ui.allCat&&ui.allCat!==NOCAT&&!cats().get(ui.allCat))ui.allCat='';
       const scope=inScope(),n=k=>scope.filter(STATUS[k][1]).length,list=allShown(),page=list.slice(0,ui.allLimit),tags=cardsAll().length>1&&!ui.card;
       const monthOf=new Map();for(const k of keys)for(const r of bg.months[k].rows)monthOf.set(r.id,k);
       const line=r=>{
@@ -7685,24 +7697,30 @@
           '<button type="button" data-act="off" aria-pressed="'+off+'" title="לא לכלול בסיכום" aria-label="לא לכלול בסיכום"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></td></tr>';
       };
       const chip=k=>'<button type="button" class="inv-chip'+(k==='nocat'||k==='review'?' bud-all-wait':'')+'" data-all-status="'+k+'" aria-pressed="'+(ui.allStatus===k)+'">'+STATUS[k][0]+' '+n(k)+'</button>';
-      const per=keys.slice().reverse().map(k=>{const rs=bg.months[k].rows.filter(r=>!ui.card||r.card===ui.card);return [k,rs.length,rs.filter(STATUS.nocat[1]).length,rs.filter(STATUS.review[1]).length];});
+      const sum=rs=>rs.reduce((a,r)=>a+(r.share===0?0:B.mine(r)),0);
+      const per=keys.slice().reverse().map(k=>{const rs=bg.months[k].rows.filter(r=>(!ui.card||r.card===ui.card)&&inCat(r));return [k,rs.length,sum(rs),rs.filter(STATUS.nocat[1]).length,rs.filter(STATUS.review[1]).length];});
       const cell=(k,v,st)=>'<td>'+(v?'<button type="button" class="bud-all-n'+(st!=='all'?' is-wait':'')+'" data-all-status="'+st+'" data-all-month="'+k+'" title="הצגת החיובים האלה">'+ltr(v)+'</button>':DASH)+'</td>';
-      const left=n('wait');
+      // The numbers of what is shown: in a table, not a sentence.
+      const span=keys.filter(inRange).length,total=sum(list),one=ui.allFrom&&ui.allFrom===ui.allTo;
+      const mopt=(v,first)=>'<option value="">'+first+'</option>'+keys.slice().reverse().map(k=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+esc(B.monthName(k))+'</option>').join('');
       return '<div class="bud-cols"><div class="bud-main">'+
-        '<p class="bud-all-sum">'+(left?'<b>'+plural(left,'חיוב אחד מחכה','חיובים מחכים')+'</b>: '+n('nocat')+' בלי קטגוריה, '+n('review')+' לאישור.':'<b>הכול מסווג ומאושר.</b>')+
-          ' '+(ui.allMonth?esc(B.monthName(ui.allMonth)):'בכל החודשים')+(ui.card?' · '+esc(cardText(ui.card)):'')+'.</p>'+
-        '<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="מצב הסיווג">'+['wait','nocat','review','done','off','all'].map(chip).join('')+'</div>'+
-          '<select class="bud-month" id="budAllMonth" aria-label="חודש"><option value="">כל החודשים</option>'+keys.slice().reverse().map(k=>'<option value="'+k+'"'+(k===ui.allMonth?' selected':'')+'>'+esc(B.monthName(k))+'</option>').join('')+'</select>'+
+        '<div class="inv-toolbar bud-all-filters"><div class="inv-chips" role="group" aria-label="מצב הסיווג">'+['all','wait','nocat','review','done','off'].map(chip).join('')+'</div>'+
+          '<label class="bud-all-pick"><span>מ־</span><select class="bud-month" id="budAllFrom" aria-label="מחודש">'+mopt(ui.allFrom,'הראשון')+'</select></label>'+
+          '<label class="bud-all-pick"><span>עד</span><select class="bud-month" id="budAllTo" aria-label="עד חודש">'+mopt(ui.allTo,'האחרון')+'</select></label>'+
+          '<select class="bud-month" id="budAllCat" aria-label="קטגוריה"><option value="">כל הקטגוריות</option>'+pairs(cats().list,ui.allCat)+'<option value="'+esc(NOCAT)+'"'+(ui.allCat===NOCAT?' selected':'')+'>'+esc(NOCAT)+'</option></select>'+
           (list.some(r=>!r.ok&&r.cat&&r.share!==0)?'<button type="button" class="invest-btn" data-act="approve">אישור ההצעות שמוצגות</button>':'')+
-          '<input class="inv-search" id="budAllSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.allQ)+'"></div>'+
+          '<input class="inv-search" id="budAllSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.allQ)+'">'+
+          (ui.allFrom||ui.allTo||ui.allCat||ui.allQ||ui.allStatus!=='all'?'<button type="button" class="invest-btn" data-act="all-reset">ניקוי הסינון</button>':'')+'</div>'+
+        '<div class="inv-table-wrap"><table class="inv-table bud-all-total"><thead><tr><th>חיובים</th><th>סה״כ</th><th>חודשים</th><th>ממוצע לחודש</th><th>מחכים</th></tr></thead><tbody><tr>'+
+          '<td>'+ltr(list.length)+'</td><td><b>'+ils(total)+'</b></td><td>'+ltr(span)+'</td><td>'+(span?ils(total/span):DASH)+'</td><td>'+(n('wait')?'<button type="button" class="bud-all-n is-wait" data-all-status="wait" title="הצגת מה שמחכה">'+ltr(n('wait'))+'</button>':'0')+'</td></tr></tbody></table></div>'+
         (ui.sel.size?'<div class="bud-bulk"><b>נבחרו '+ui.sel.size+'</b><select data-k="bulk-cat" aria-label="קטגוריה לנבחרים">'+catOpts('','קטגוריה')+'</select><select data-k="bulk-type" aria-label="שוטף או חד״פ לנבחרים">'+opts(B.TYPES,'','שוטף / חד״פ')+'</select>'+tagBulk()+'<button type="button" class="invest-btn" data-act="bulk-half">½ החלק שלי</button><button type="button" class="invest-btn" data-act="bulk-off">לא לכלול</button><button type="button" class="invest-btn" data-act="bulk-clear">ביטול בחירה</button></div>':'')+
         '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table bud-all"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(page.length&&page.every(r=>ui.sel.has(r.id))?' checked':'')+'></th><th>תאריך</th><th>בית עסק</th><th>סכום</th><th>שוטף / חד״פ</th><th>מותרות או צורך</th><th>קטגוריה</th><th>תת קטגוריה</th>'+tagHead()+'<th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
           (page.map(line).join('')||'<tr><td colspan="'+(10+dims().length)+'" class="bud-none">'+(ui.allStatus==='wait'?'אין חיובים שמחכים לסיווג או לאישור.':'אין חיובים שמתאימים לסינון.')+'</td></tr>')+'</tbody></table></div>'+
         (list.length>page.length?'<p class="inv-foot">מוצגים '+page.length+' מתוך '+list.length+'. <button type="button" class="invest-btn" data-act="all-more">עוד 300</button></p>':'')+
         '<p class="inv-foot">סיווג של חיוב נלמד לפי בית העסק ומסווג גם את שאר החיובים שלו שעוד לא סווגו, בכל החודשים.</p></div>'+
-        '<aside class="bud-side"><section class="bud-card"><h3>לפי חודש</h3><div class="inv-table-wrap"><table class="inv-table bud-all-months"><thead><tr><th>חודש</th><th>חיובים</th><th>בלי קטגוריה</th><th>לאישור</th></tr></thead><tbody>'+
-          per.map(([k,t,a,b])=>'<tr'+(k===ui.allMonth?' class="is-now"':'')+'><td><b>'+esc(B.monthName(k))+'</b></td>'+cell(k,t,'all')+cell(k,a,'nocat')+cell(k,b,'review')+'</tr>').join('')+'</tbody></table></div>'+
-          (ui.allMonth?'<button type="button" class="bud-goal-set" data-all-status="'+ui.allStatus+'" data-all-month="">כל החודשים</button>':'')+'</section></aside></div>';
+        '<aside class="bud-side"><section class="bud-card"><h3>לפי חודש'+(ui.allCat?' <small>'+esc(ui.allCat===NOCAT?NOCAT:catName(ui.allCat))+'</small>':'')+'</h3><div class="inv-table-wrap"><table class="inv-table bud-all-months"><thead><tr><th>חודש</th><th>חיובים</th><th>סה״כ</th><th>בלי קטגוריה</th><th>לאישור</th></tr></thead><tbody>'+
+          per.map(([k,t,v,a,b])=>'<tr'+(inRange(k)&&(ui.allFrom||ui.allTo)?' class="is-now"':'')+'><td><b>'+esc(B.monthName(k))+'</b></td>'+cell(k,t,'all')+'<td>'+(t?ils(v):DASH)+'</td>'+cell(k,a,'nocat')+cell(k,b,'review')+'</tr>').join('')+'</tbody></table></div>'+
+          (one||ui.allFrom||ui.allTo?'<button type="button" class="bud-goal-set" data-all-status="'+ui.allStatus+'" data-all-month="">כל החודשים</button>':'')+'</section></aside></div>';
     }
     const plural=(n,one,many)=>n===1?one:n+' '+many;
     function used(u){const a=[];if(u?.rows)a.push(plural(u.rows,'חיוב אחד','חיובים'));if(u?.shops)a.push(plural(u.shops,'סיווג אחד שנלמד','סיווגים שנלמדו'));return a.join(' ו־');}
@@ -7828,8 +7846,9 @@
       else if(name==='file-stop'){file.stop().then(()=>toast('השמירה לקובץ הופסקה. הקובץ נשאר בתיקייה.'));}
       else if(name==='import')openImport();
       else if(['ok','half','off'].includes(name))rowAct(el.closest('tr[data-id]').dataset.id,name);
-      else if(name==='approve'){const ids=new Set((ui.view==='labels'?allShown():shown()).filter(r=>!r.ok&&r.cat&&r.share!==0).map(r=>r.id));commit(mapIds(ids,x=>({...x,ok:true})),'אושרו '+ids.size+' הצעות',true);}
+      else if(name==='approve'){const ids=new Set((ui.view==='charges'?allShown():shown()).filter(r=>!r.ok&&r.cat&&r.share!==0).map(r=>r.id));commit(mapIds(ids,x=>({...x,ok:true})),'אושרו '+ids.size+' הצעות',true);}
       else if(name==='all-more'){ui.allLimit+=300;render();}
+      else if(name==='all-reset'){Object.assign(ui,{allStatus:'all',allFrom:'',allTo:'',allCat:'',allQ:'',allLimit:300});ui.sel.clear();render();}
       else if(name==='bulk-half')bulk({share:.5},'נרשם חצי');
       else if(name==='bulk-off')bulk({share:0},'לא ייכלל');
       else if(name==='bulk-clear'){ui.sel.clear();render();}
@@ -7861,7 +7880,7 @@
       else if(d.cat!==undefined){ui.cat=ui.cat===d.cat?'':d.cat;render();}
       else if(d.sort){ui.sort=ui.sort[0]===d.sort?[d.sort,-ui.sort[1]]:[d.sort,d.sort==='amt'?-1:1];saveUi();render();}
       else if(d.lab){ui.lab=d.lab;ui.del=null;render();}
-      else if(d.allStatus!==undefined){ui.allStatus=d.allStatus;if(d.allMonth!==undefined)ui.allMonth=d.allMonth;ui.allLimit=300;ui.sel.clear();render();}
+      else if(d.allStatus!==undefined){ui.allStatus=d.allStatus;if(d.allMonth!==undefined)ui.allFrom=ui.allTo=d.allMonth;ui.allLimit=300;ui.sel.clear();render();}
       else if(d.open){ui.month=d.open;saveUi();Object.assign(ui,{filter:'all',cat:'',q:''});ui.sel.clear();window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'month'}}));}
       else if(d.forget){const shops={...bg.shops};delete shops[d.forget];let history=bg.history;if(history&&history.shops[d.forget]){const s={...history.shops};delete s[d.forget];history={...history,shops:s};}commit(B.relabel({...bg,shops,history}),'"'+d.forget+'" נמחק מהסיווגים',true);}
     });
@@ -7875,9 +7894,10 @@
         const c=t.dataset.card,before=bg;bg=B.nameCard(bg,c,t.value).state;persist();t.value=t.defaultValue=bg.cardNames[c]||'';drawCardPick();
         toast(bg.cardNames[c]?'השם "'+bg.cardNames[c]+'" נשמר':'השם של הכרטיס נמחק','ביטול',()=>{bg=before;persist();render();});
       }
-      else if(t.id==='budAll'){for(const r of (ui.view==='labels'?allShown().slice(0,ui.allLimit):shown()))t.checked?ui.sel.add(r.id):ui.sel.delete(r.id);render();}
+      else if(t.id==='budAll'){for(const r of (ui.view==='charges'?allShown().slice(0,ui.allLimit):shown()))t.checked?ui.sel.add(r.id):ui.sel.delete(r.id);render();}
       else if(t.id==='budFile'||t.id==='budRestoreFile')return;
-      else if(t.id==='budAllMonth'){ui.allMonth=t.value;ui.allLimit=300;ui.sel.clear();render();}
+      else if(t.id==='budAllFrom'||t.id==='budAllTo'){ui[t.id==='budAllFrom'?'allFrom':'allTo']=t.value;ui.allLimit=300;ui.sel.clear();render();}
+      else if(t.id==='budAllCat'){ui.allCat=t.value;ui.allLimit=300;ui.sel.clear();render();}
       else if(t.dataset.set){const v=Number(t.value);if(t.value!==''&&Number.isFinite(v)&&v>=0&&v<=1e7)commit({...bg,settings:{...bg.settings,[t.dataset.set]:v}});else render();}
       else if(k==='sel'){t.checked?ui.sel.add(id):ui.sel.delete(id);render();}
       else if(k==='bulk-cat'&&t.value)bulk({cat:t.value},'נשמר '+catName(t.value));

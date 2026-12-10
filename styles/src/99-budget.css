@@ -329,3 +329,13 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-kpis.has-fc{grid-template-columns:repeat(10,minmax(0,1fr))}
 @media (max-width:1280px){.bud-kpis.has-fc{grid-template-columns:repeat(5,minmax(0,1fr))}.bud-kpis.has-fc .bud-kpi.bud-total{grid-column:span 2}}
 @media (max-width:1050px){.bud-kpis.has-fc{grid-template-columns:repeat(2,minmax(0,1fr))}.bud-kpis.has-fc .bud-kpi.bud-total{grid-column:span 2}.bud-kpis.has-fc .bud-kpi:last-child{grid-column:auto}}
+/* 16 · "כל החיובים" as a tab of its own: the filters and the numbers of what is shown (086). */
+.bud-all-filters{flex-wrap:wrap;row-gap:6px}
+.bud-all-pick{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--inv-muted)}
+.bud-all-total{width:auto;min-width:min(520px,100%);margin:0 0 10px;font-size:13px}
+.bud-all-total td,.bud-all-total th{padding:6px 12px;white-space:nowrap}
+.bud-all-total td b{font-size:15px}
+@media (max-width:640px){.bud-all-total{min-width:100%}.bud-all-total td,.bud-all-total th{padding:5px 6px}.bud-all-pick select{max-width:118px}}
+.bud-cols:has(.bud-all-months){grid-template-columns:minmax(0,1fr) 300px}
+.bud-all-months th:first-child{width:30%}
+@media (max-width:1180px){.bud-cols:has(.bud-all-months){grid-template-columns:minmax(0,1fr)}}

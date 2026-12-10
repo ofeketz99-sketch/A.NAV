@@ -217,6 +217,7 @@
     <div class="invest-bar">
       <nav class="invest-tabs" id="budgetTabs" role="tablist" aria-label="תצוגות התקציב">
         <button type="button" role="tab" id="budgetTab-month" data-budget-view="month" aria-controls="budgetView-month" aria-selected="true">החודש</button>
+        <button type="button" role="tab" id="budgetTab-charges" data-budget-view="charges" aria-controls="budgetView-charges" aria-selected="false" tabindex="-1">כל החיובים</button>
         <button type="button" role="tab" id="budgetTab-fixed" data-budget-view="fixed" aria-controls="budgetView-fixed" aria-selected="false" tabindex="-1">קבועים ותשלומים</button>
         <button type="button" role="tab" id="budgetTab-months" data-budget-view="months" aria-controls="budgetView-months" aria-selected="false" tabindex="-1">חודשים</button>
         <button type="button" role="tab" id="budgetTab-cards" data-budget-view="cards" aria-controls="budgetView-cards" aria-selected="false" tabindex="-1">לפי כרטיס</button>
@@ -250,6 +251,10 @@
         <header class="invest-head"><h2 id="budgetTitle-month">החודש</h2><p id="budgetMeta">מה חויב בכרטיס, לפי מה שסיווגת.</p></header>
         <div class="invest-body" id="budgetBody-month"></div>
       </section>
+      <section class="invest-view" id="budgetView-charges" role="tabpanel" aria-labelledby="budgetTab-charges" data-view="charges" hidden>
+        <header class="invest-head"><h2 id="budgetTitle-charges">כל החיובים</h2><p>כל החיובים מכל החודשים. אפשר לסנן לפי מצב הסיווג, תקופה, קטגוריה, כרטיס וחיפוש, ולסווג ישירות מהטבלה.</p></header>
+        <div class="invest-body" id="budgetBody-charges"></div>
+      </section>
       <section class="invest-view" id="budgetView-fixed" role="tabpanel" aria-labelledby="budgetTab-fixed" data-view="fixed" hidden>
         <header class="invest-head"><h2 id="budgetTitle-fixed">קבועים ותשלומים</h2><p>לפי "הוראת קבע" ו"תשלום X מתוך Y" שרשומים בקובץ של חברת האשראי. השינוי הוא מול הפעם הקודמת.</p></header>
         <div class="invest-body" id="budgetBody-fixed"></div>
@@ -267,7 +272,7 @@
         <div class="invest-body" id="budgetBody-insights"></div>
       </section>
       <section class="invest-view" id="budgetView-labels" role="tabpanel" aria-labelledby="budgetTab-labels" data-view="labels" hidden>
-        <header class="invest-head"><h2 id="budgetTitle-labels">סיווגים</h2><p>הקטגוריות שלך, ומה האתר למד ממך. הכול ניתן לעריכה, וחל גם על החודשים הקיימים וגם על הקבצים הבאים.</p></header>
+        <header class="invest-head"><h2 id="budgetTitle-labels">סיווגים</h2><p>בנק הסיווגים: הקטגוריות שלך, ומה האתר למד ממך. הכול ניתן לעריכה, וחל גם על החודשים הקיימים וגם על הקבצים הבאים.</p></header>
         <div class="invest-body" id="budgetBody-labels"></div>
       </section>
     </div>
