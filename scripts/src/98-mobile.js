@@ -6,16 +6,24 @@
     const phone=matchMedia('(max-width:760px)'),chrome=app.querySelector('.frame-chrome');
     const last=new WeakMap();
     function measure(){if(chrome&&!app.classList.contains('is-compact'))app.style.setProperty('--chrome-h',(chrome.offsetHeight+4)+'px');}
+    // Folding changes the height of the screen below, and so its scroll position (most of all at the end of a page, where the
+    // position is clamped). Those moves are not the user's: for a moment after a fold they are only recorded, not acted on.
+    let calmUntil=0;
+    function set(on){
+      if(app.classList.contains('is-compact')===on)return;
+      if(on)measure();app.classList.toggle('is-compact',on);calmUntil=performance.now()+380;
+    }
     function onScroll(e){
       const el=e.target;if(!phone.matches||!el.matches||!el.matches('.invest-stage,.home-stage'))return;
       const y=el.scrollTop,was=last.get(el)??0;last.set(el,y);
-      if(y<24){app.classList.remove('is-compact');return;}
-      if(y>was+6&&y>70){measure();app.classList.add('is-compact');}
-      else if(y<was-28)app.classList.remove('is-compact');
+      if(performance.now()<calmUntil)return;
+      if(y<24){set(false);return;}
+      if(y>was+6&&y>70)set(true);
+      else if(y<was-28)set(false);
     }
     document.addEventListener('scroll',onScroll,true);
     // Another area or view starts at its own top: the header shows again.
-    const show=()=>app.classList.remove('is-compact');
+    const show=()=>{set(false);calmUntil=performance.now()+450;};   // the place a tab returns to is not a scroll by the user
     function keepTab(nav){
       if(!phone.matches||!nav)return;
       const on=nav.querySelector('[aria-selected="true"]');if(!on)return;
