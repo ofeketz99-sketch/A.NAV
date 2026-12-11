@@ -4255,6 +4255,44 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-bank td,.bud-bank th{padding:4px 10px;white-space:nowrap}
 .bud-all-by bdi{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
 @media (max-width:540px){.bud-bank th:nth-child(4),.bud-bank td:nth-child(4){display:none}.bud-bank td,.bud-bank th{padding:4px 6px}}
+/* 18 · Quick classification: one waiting charge at a time, large buttons (092). */
+.bud-quick{width:min(640px,100%);max-height:min(760px,calc(100dvh - 28px))}
+.bud-quick-body{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.bq-card{padding:14px 16px;border:1px solid #e2d6c8;border-radius:14px;background:#fffdf9}
+.bq-card.is-done{background:#f6f2ec}
+.bq-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bq-name{font-size:19px;color:var(--inv-ink);min-width:0;overflow-wrap:anywhere}
+.bq-amt{font-size:21px;font-weight:800;color:var(--inv-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bq-meta{margin-top:5px;font-size:13px;color:var(--inv-muted)}
+.bq-meta .bud-ctag{margin:0}
+.bq-state{margin-top:8px;font-size:13px;color:var(--inv-pos)}
+.bq-suggest{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bud-warn-bg);font-size:14.5px}
+.bq-suggest .tool-primary{min-height:42px;padding:0 16px}
+.bq-h{margin:2px 2px -4px;font-size:13px;font-weight:700;color:var(--inv-muted)}
+.bq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:7px}
+.bq-cat{position:relative;min-height:50px;padding:8px 12px;border:1px solid #dacdbc;border-radius:12px;background:#fff;font:inherit;font-size:14.5px;font-weight:650;color:var(--inv-ink);cursor:pointer;text-align:center;line-height:1.2}
+.bq-cat:hover{background:#fbf6ef;border-color:#c9b8a3}
+.bq-cat:focus-visible{outline:2px solid #3a64a0;outline-offset:1px}
+.bq-cat.is-on{border-color:#3a64a0;background:#eaf0f8;color:#22436f}
+.bq-cat.bq-plain{font-weight:500;color:var(--inv-muted)}
+.bq-cat i{position:absolute;top:4px;inset-inline-start:7px;font-style:normal;font-size:10.5px;font-weight:700;color:#a69582}
+.bq-foot{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;padding-top:4px;border-top:1px solid #eee5d9}
+.bq-foot .invest-btn{min-height:40px}
+.bq-foot .invest-btn[aria-pressed="true"]{background:#eaf0f8;border-color:#3a64a0}
+.bq-done{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 10px;text-align:center}
+.bq-done strong{font-size:19px}
+.bud-quick kbd{font:inherit;font-size:11px;opacity:.75;margin-inline-start:4px}
+@media (hover:none),(pointer:coarse){.bq-cat i,.bud-quick kbd{display:none}}
+@media (max-width:760px){
+  .bud-quick{width:100%;height:100dvh;max-height:100dvh!important;border-radius:0;border:0}
+  #budQuickOverlay{padding:0!important;align-items:stretch}
+  .bud-quick-body{padding-bottom:0!important}
+  .bq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bq-cat{min-height:54px;font-size:15px}
+  .bq-foot{position:sticky;bottom:0;background:#fffdf9;padding:8px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+  .bq-foot{flex-wrap:nowrap;gap:5px}
+  .bq-foot .invest-btn{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;font-size:13.5px;justify-content:center}
+}
 
 /* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
 

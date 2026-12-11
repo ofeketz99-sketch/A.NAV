@@ -139,7 +139,7 @@
         // Waiting: no category yet, or a suggestion not approved. "Not included" charges wait for nothing.
         const waits=r=>r.share!==0&&!r.ok;
         const wait=keys.map(k=>[k,state.months[k].rows.filter(waits).length]).filter(x=>x[1]),n=wait.reduce((a,x)=>a+x[1],0);
-        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review'},false,'budget.charges',n);
+        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review',act:'quick'},false,'budget.charges',n);
         const shown=state.months[month]?month:keys[keys.length-1];
         tabs.budget.month=state.months[shown].rows.filter(waits).length;
         const gap=B.gaps(state.months),last=keys[keys.length-1],cur=today.slice(0,7);

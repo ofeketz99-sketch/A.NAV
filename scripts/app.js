@@ -5021,7 +5021,7 @@
         // Waiting: no category yet, or a suggestion not approved. "Not included" charges wait for nothing.
         const waits=r=>r.share!==0&&!r.ok;
         const wait=keys.map(k=>[k,state.months[k].rows.filter(waits).length]).filter(x=>x[1]),n=wait.reduce((a,x)=>a+x[1],0);
-        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review'},false,'budget.charges',n);
+        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review',act:'quick'},false,'budget.charges',n);
         const shown=state.months[month]?month:keys[keys.length-1];
         tabs.budget.month=state.months[shown].rows.filter(waits).length;
         const gap=B.gaps(state.months),last=keys[keys.length-1],cur=today.slice(0,7);
@@ -7335,7 +7335,11 @@
       '<header class="tool-head"><div><h2 id="budImpTitle">ייבוא קבצים</h2><p>הקבצים נקראים בדפדפן ולא נשלחים לשום מקום.</p></div><button type="button" class="tool-close" data-bud-close aria-label="סגירה">×</button></header>'+
       '<div class="tool-content bud-imp-body"><div class="bud-drop" id="budDrop"><strong>גוררים לכאן את הקבצים, אפשר כמה חודשים יחד</strong><span>פירוט עסקאות מישראכרט, קובץ לכל חודש, או האקסל "פיננסים" כדי ללמוד ממנו את הסיווגים</span><button type="button" class="invest-btn" id="budPick">בחירת קבצים</button></div><div class="bud-files" id="budFiles" aria-live="polite"></div></div>'+
       '<footer class="inv-imp-foot"><span>שום דבר לא נשמר לפני לחיצה על ייבוא.</span><button type="button" class="inv-ghost" data-bud-close>ביטול</button><button type="button" class="tool-primary" id="budGo" disabled>ייבוא</button></footer></section></div>'+
-      '<div class="inv-toast" id="budToast" role="status" hidden><span></span><button type="button"></button></div>');
+      '<div class="inv-toast" id="budToast" role="status" hidden><span></span><button type="button"></button></div>'+
+      // v092: quick classification, one waiting charge at a time.
+      '<div class="tool-overlay inv-overlay bud-overlay" id="budQuickOverlay" hidden><section class="tool-dialog inv-dialog bud-quick" role="dialog" aria-modal="true" aria-labelledby="budQuickTitle">'+
+      '<header class="tool-head"><div><h2 id="budQuickTitle">סיווג מהיר</h2><p id="budQuickMeta"></p></div><button type="button" class="tool-close" data-quick="close" aria-label="סגירה">×</button></header>'+
+      '<div class="tool-content bud-quick-body" id="budQuickBody" aria-live="polite"></div></section></div>');
     let toastTimer=null,opener=null;
     function toast(text,label,run){
       // An "undo" in the message is the same step as the button, while it is still the last one.
@@ -7582,6 +7586,7 @@
         (ui.card?'<button type="button" class="invest-btn bud-card-off" data-card-off title="חזרה לכל הכרטיסים">'+cardTag(ui.card)+' ×</button>':'')+
         (!ui.card&&ui.cardBack?'<button type="button" class="invest-btn bud-card-back" data-card-back title="דף הבית מציג את כל הכרטיסים. הבחירה שלך נשמרה">חזרה ל־'+cardTag(ui.cardBack)+'</button>':'')+
         (ui.cat?'<button type="button" class="invest-btn" data-cat="'+esc(ui.cat)+'">'+esc(catName(ui.cat))+' ×</button>':'')+
+        (s.review?'<button type="button" class="invest-btn invest-primary bud-quick-go" data-act="quick">סיווג מהיר · '+s.review+'</button>':'')+
         (list.some(r=>!r.ok&&r.cat)?'<button type="button" class="invest-btn" data-act="approve">אישור ההצעות שמוצגות</button>':'')+
         '<button type="button" class="invest-btn bud-dense-btn" data-act="dense" aria-pressed="'+ui.dense+'" title="'+(ui.dense?'חזרה לשורות רגילות':'שורות נמוכות וסיכום בשורה אחת, כדי לראות יותר חיובים')+'"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+(ui.dense?'M2.5 4h11M2.5 8h11M2.5 12h11':'M2.5 3h11M2.5 6h11M2.5 9h11M2.5 12h11')+'"/></svg>'+(ui.dense?'רגיל':'צפוף')+'</button>'+
         '<input class="inv-search" id="budSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.q)+'"></div>'+
@@ -7760,6 +7765,7 @@
           '<label class="bud-all-pick"><span>מ־</span><select class="bud-month" id="budAllFrom" aria-label="מחודש">'+mopt(ui.allFrom,'הראשון')+'</select></label>'+
           '<label class="bud-all-pick"><span>עד</span><select class="bud-month" id="budAllTo" aria-label="עד חודש">'+mopt(ui.allTo,'האחרון')+'</select></label>'+
           '<select class="bud-month" id="budAllCat" aria-label="קטגוריה"><option value="">כל הקטגוריות</option>'+pairs(cats().list,ui.allCat)+'<option value="'+esc(NOCAT)+'"'+(ui.allCat===NOCAT?' selected':'')+'>'+esc(NOCAT)+'</option></select>'+
+          (n('wait')?'<button type="button" class="invest-btn invest-primary bud-quick-go" data-act="quick">סיווג מהיר · '+n('wait')+'</button>':'')+
           (list.some(r=>!r.ok&&r.cat&&r.share!==0)?'<button type="button" class="invest-btn" data-act="approve">אישור ההצעות שמוצגות</button>':'')+
           '<input class="inv-search" id="budAllSearch" type="search" placeholder="חיפוש בית עסק או קטגוריה" aria-label="חיפוש" value="'+esc(ui.allQ)+'">'+
           (ui.allBy?'<button type="button" class="inv-chip bud-all-by" data-act="all-by-off" aria-pressed="true" title="הסרת הסינון הזה"><bdi>'+esc(ui.allBy.label)+'</bdi> ✕</button>':'')+
@@ -7868,6 +7874,89 @@
       const ids=new Set(ui.sel);ui.sel.clear();
       commit(mapIds(ids,x=>{const n={...x,...patch};if('cat' in patch){const c=cats().get(n.cat);n.need=c.need;n.sub=cats().sub(c,n.sub)?.id||'';}if('cat' in patch||'type' in patch){n.how='mine';n.ok=!!n.cat;}return n;}),text+' ל־'+ids.size+' חיובים',true);
     }
+    // ---------- v092: quick classification ----------
+    // The charges that wait, one at a time: large buttons for the categories (the most used first, 1–9 on the keyboard),
+    // Enter approves a suggestion, ← skips, → goes back, Esc closes. A choice is learned for the shop as in the table, so
+    // other charges of that shop that still waited are classified too and are passed over.
+    const quick={ids:[],at:0,sub:null,done:0,spread:0};
+    const waits=r=>!!r&&r.share!==0&&!r.ok;
+    const rowOf=id=>{for(const m of Object.values(bg.months)){const r=m.rows.find(x=>x.id===id);if(r)return r;}return null;};
+    function catOrder(){
+      const n={};for(const m of Object.values(bg.months))for(const r of m.rows)if(r.cat)n[r.cat]=(n[r.cat]||0)+1;
+      return cats().list.slice().sort((a,b)=>(n[b.id]||0)-(n[a.id]||0));
+    }
+    function openQuick(list){
+      quick.ids=list.filter(waits).map(r=>r.id);Object.assign(quick,{at:0,sub:null,done:0,spread:0});
+      if(!quick.ids.length)return void toast('אין חיובים שמחכים לסיווג');
+      opener=document.activeElement;q('budQuickOverlay').hidden=false;document.body.classList.add('schedule-open');drawQuick();
+    }
+    function closeQuick(){
+      q('budQuickOverlay').hidden=true;document.body.classList.remove('schedule-open');render();
+      if(quick.done)toast('סווגו '+plural(quick.done,'חיוב אחד','חיובים')+(quick.spread?'. עודכנו גם '+quick.spread+' חיובים של אותם בתי עסק':''));
+      if(opener?.isConnected)opener.focus();
+    }
+    // Forward: the next charge that still waits. Back: the one before, as it is now.
+    function moveQuick(step){
+      quick.sub=null;
+      if(step<0){quick.at=Math.max(0,quick.at-1);return drawQuick();}
+      do quick.at++;while(quick.at<quick.ids.length&&!waits(rowOf(quick.ids[quick.at])));
+      drawQuick();
+    }
+    function quickSet(patch){
+      const id=quick.ids[quick.at],r=B.setLabel(bg,id,patch);if(!r.row)return;
+      const was=rowOf(id);commit(r.state);
+      if('cat' in patch){if(waits(was))quick.done++;quick.spread+=r.changed||0;}
+    }
+    function drawQuick(){
+      const box=q('budQuickBody'),total=quick.ids.length,left=quick.ids.slice(quick.at).filter(id=>waits(rowOf(id))).length;
+      q('budQuickMeta').textContent=quick.at<total?(quick.at+1)+' מתוך '+total+' · נשארו '+left:'';
+      if(quick.at>=total){
+        box.innerHTML='<div class="bq-done"><strong>'+(quick.done?'סווגו '+plural(quick.done,'חיוב אחד','חיובים'):'אין עוד חיובים שמחכים')+'</strong>'+(quick.spread?'<p>עודכנו גם '+quick.spread+' חיובים אחרים של אותם בתי עסק.</p>':'')+
+          '<button type="button" class="tool-primary" data-quick="close">סיום</button></div>';
+        box.querySelector('[data-quick="close"]').focus();return;
+      }
+      const r=rowOf(quick.ids[quick.at]);if(!r){quick.at++;return drawQuick();}
+      const d=detail(r),c=r.cat?cats().get(r.cat):null,monthKey=Object.keys(bg.months).find(k=>bg.months[k].rows.includes(r))||'';
+      const head='<div class="bq-card'+(waits(r)?'':' is-done')+'"><div class="bq-top"><b class="bq-name"><bdi>'+esc(r.name)+'</bdi></b><span class="bq-amt">'+ils2(r.share===0?r.cents:B.mine(r))+'</span></div>'+
+        '<div class="bq-meta">'+dm(r.date)+' · '+esc(B.monthName(monthKey))+(manyCards()?' · '+cardTag(r.card):'')+(d?' · '+d:'')+'</div>'+
+        (waits(r)?'':'<div class="bq-state">'+(r.share===0?'לא נכלל':'מסווג: <b>'+esc(catName(r.cat))+(r.sub?' / '+esc(subName(r.cat,r.sub)):'')+'</b>')+'</div>')+'</div>';
+      let pick='';
+      if(quick.sub&&c&&c.subs.length){
+        pick='<h3 class="bq-h">תת קטגוריה ב'+esc(c.name)+'</h3><div class="bq-grid">'+c.subs.map((x,i)=>'<button type="button" class="bq-cat'+(r.sub===x.id?' is-on':'')+'" data-quick-sub="'+esc(x.id)+'">'+(i<9?'<i>'+(i+1)+'</i>':'')+esc(x.name)+'</button>').join('')+
+          '<button type="button" class="bq-cat bq-plain" data-quick="next">בלי תת קטגוריה</button></div>';
+      }else{
+        pick=(waits(r)&&r.cat?'<div class="bq-suggest"><span>הצעה: <b>'+esc(catName(r.cat))+(r.sub?' / '+esc(subName(r.cat,r.sub)):'')+'</b></span><button type="button" class="tool-primary" data-quick="ok">אישור <kbd>Enter</kbd></button></div><h3 class="bq-h">או קטגוריה אחרת</h3>':'<h3 class="bq-h">קטגוריה</h3>')+
+          '<div class="bq-grid">'+catOrder().map((x,i)=>'<button type="button" class="bq-cat'+(r.cat===x.id&&!waits(r)?' is-on':'')+'" data-quick-cat="'+esc(x.id)+'">'+(i<9?'<i>'+(i+1)+'</i>':'')+esc(x.name)+'</button>').join('')+'</div>';
+      }
+      box.innerHTML=head+pick+'<div class="bq-foot"><button type="button" class="invest-btn" data-quick="back"'+(quick.at?'':' disabled')+'>הקודם</button>'+
+        '<button type="button" class="invest-btn" data-quick="half" aria-pressed="'+(r.share===.5)+'">½ החלק שלי</button>'+
+        '<button type="button" class="invest-btn" data-quick="off" aria-pressed="'+(r.share===0)+'">לא לכלול</button>'+
+        '<button type="button" class="invest-btn" data-quick="next">דלג <kbd>←</kbd></button></div>';
+      (box.querySelector('[data-quick="ok"]')||box.querySelector('.bq-cat'))?.focus({preventScroll:true});
+    }
+    {
+      const over=q('budQuickOverlay');
+      over.addEventListener('pointerdown',e=>{if(e.target===over)closeQuick();});
+      over.addEventListener('click',e=>{
+        const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,id=quick.ids[quick.at];
+        if(d.quick==='close')closeQuick();
+        else if(d.quick==='next')moveQuick(1);
+        else if(d.quick==='back')moveQuick(-1);
+        else if(d.quick==='ok'){const r=rowOf(id);if(r&&r.cat){commit(mapIds(new Set([id]),x=>({...x,ok:true})));quick.done++;}moveQuick(1);}
+        else if(d.quick==='half'){commit(mapIds(new Set([id]),x=>({...x,share:x.share===.5?1:.5})));drawQuick();}
+        else if(d.quick==='off'){const was=waits(rowOf(id));commit(mapIds(new Set([id]),x=>({...x,share:x.share===0?1:0})));if(was&&!waits(rowOf(id)))moveQuick(1);else drawQuick();}
+        else if(d.quickCat!==undefined){quickSet({cat:d.quickCat});const c=cats().get(d.quickCat);if(c&&c.subs.length){quick.sub=d.quickCat;drawQuick();}else moveQuick(1);}
+        else if(d.quickSub!==undefined){quickSet({sub:d.quickSub});moveQuick(1);}
+      });
+      over.addEventListener('keydown',e=>{
+        if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;
+        const k=e.key;
+        if(/^[1-9]$/.test(k)){const b=over.querySelectorAll('[data-quick-cat],[data-quick-sub]')[+k-1];if(b){e.preventDefault();b.click();}}
+        else if(k==='Enter'&&!e.target.closest('button')){const b=over.querySelector('[data-quick="ok"]');if(b){e.preventDefault();b.click();}}
+        else if(k==='ArrowLeft'){e.preventDefault();moveQuick(1);}
+        else if(k==='ArrowRight'){e.preventDefault();moveQuick(-1);}
+      });
+    }
     function openLabels(lab){ui.lab=lab;ui.del=null;window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'labels'}}));}
     // Every edit of the lists: an error is said, anything else is saved and can be undone.
     function change(r,text){
@@ -7905,6 +7994,7 @@
       else if(['ok','half','off'].includes(name))rowAct(el.closest('tr[data-id]').dataset.id,name);
       else if(name==='approve'){const ids=new Set((ui.view==='charges'?allShown():shown()).filter(r=>!r.ok&&r.cat&&r.share!==0).map(r=>r.id));commit(mapIds(ids,x=>({...x,ok:true})),'אושרו '+ids.size+' הצעות',true);}
       else if(name==='all-more'){ui.allLimit+=300;render();}
+      else if(name==='quick')openQuick(ui.view==='charges'?inScope().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0):vis());
       else if(name==='all-reset'){Object.assign(ui,{allStatus:'all',allFrom:'',allTo:'',allCat:'',allBy:null,allQ:'',allLimit:300});ui.sel.clear();render();}
       else if(name==='all-by-off'){ui.allBy=null;ui.allLimit=300;ui.sel.clear();render();}
       else if(name==='bulk-half')bulk({share:.5},'נרשם חצי');
@@ -8007,6 +8097,7 @@
     document.addEventListener('keydown',e=>{
       if(e.key!=='Escape')return;
       if(!q('budImpOverlay').hidden){e.preventDefault();closeImport();}
+      else if(!q('budQuickOverlay').hidden){e.preventDefault();closeQuick();}
       else if(!q('budMenu').hidden){closeMenu();q('budMenuBtn').focus();}
     });
     window.addEventListener('anav:budget-view',e=>{ui.view=e.detail.view;render();});
@@ -8107,6 +8198,7 @@
         if(ui.card)ui.cardBack=ui.card;
         Object.assign(ui,{filter:filter||'all',cat:'',q:'',card:''});ui.sel.clear();saveUi();render();
         if(act==='import')openImport();
+        else if(act==='quick')openQuick(allRows().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0));
       }};
     render();
     if(file){
