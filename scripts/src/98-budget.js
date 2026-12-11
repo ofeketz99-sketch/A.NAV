@@ -325,7 +325,14 @@
       body.innerHTML='<div class="bud-two"><section class="bud-card"><h3>הוראות קבע ומינויים</h3><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>בית עסק</th><th>סכום אחרון</th><th>שינוי</th><th>הופיע</th></tr></thead><tbody>'+
         (list.map(f=>'<tr><td class="bud-shop"><b><bdi>'+esc(f.name)+'</bdi></b>'+(tags?cardTag(f.last.card):'')+(f.missing?'<small><span class="bud-how rev">לא הופיע ב'+name+'</span></small>':'')+'</td><td>'+ils2(f.last.cents)+'</td><td>'+(f.change?'<span class="bud-how '+(f.change>0?'up':'ok')+'">'+(f.change>0?'עלה ':'ירד ')+ils2(Math.abs(f.change))+'</span>':DASH)+'</td><td>'+f.months+' מתוך '+keys.length+'</td></tr>').join('')||'<tr><td colspan="4" class="bud-none">אין חיובים קבועים</td></tr>')+'</tbody></table></div></section>'+
         '<section class="bud-card"><h3>עסקאות בתשלומים, '+name+'</h3><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>בית עסק</th><th>החודש</th><th>נותרו</th><th>הערכה ליתרה</th></tr></thead><tbody>'+
-        (inst.map(x=>'<tr><td class="bud-shop"><b><bdi>'+esc(x.row.name)+'</bdi></b>'+(tags?cardTag(x.row.card):'')+'<small>תשלום '+x.row.inst.n+' מתוך '+x.row.inst.of+'</small></td><td>'+ils2(x.row.cents)+'</td><td>'+x.left+'</td><td>'+ils(x.rest)+'</td></tr>').join('')||'<tr><td colspan="4" class="bud-none">אין תשלומים בחודש הזה</td></tr>')+'</tbody></table></div><p class="inv-foot">היתרה היא התשלום של החודש כפול מספר התשלומים שנותרו.</p></section></div>';
+        (inst.map(x=>'<tr><td class="bud-shop"><b><bdi>'+esc(x.row.name)+'</bdi></b>'+(tags?cardTag(x.row.card):'')+'<small>תשלום '+x.row.inst.n+' מתוך '+x.row.inst.of+'</small></td><td>'+ils2(x.row.cents)+'</td><td>'+x.left+'</td><td>'+ils(x.rest)+'</td></tr>').join('')||'<tr><td colspan="4" class="bud-none">אין תשלומים בחודש הזה</td></tr>')+'</tbody></table></div><p class="inv-foot">היתרה היא התשלום של החודש כפול מספר התשלומים שנותרו.</p></section></div>'+repeatsCard(ms,name,tags);
+    }
+    // v100: what comes back every month without a standing order in the file (B.repeats): often a subscription paid by card.
+    function repeatsCard(ms,name,tags){
+      const list=B.repeats(ms,ui.month);if(!list.length)return '';
+      return '<section class="bud-card bud-repeats"><h3>חוזרים כל חודש, בלי הוראת קבע <small>אותו בית עסק פעם בחודש, בסכום דומה</small></h3><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>בית עסק</th><th>חיוב אחרון</th><th>ממוצע</th><th>שינוי</th><th>חודשים</th></tr></thead><tbody>'+
+        list.map(f=>'<tr><td class="bud-shop">'+toCharges({shop:f.name},'<b><bdi>'+esc(f.name)+'</bdi></b>')+(tags?cardTag(f.last.card):'')+(f.missing?'<small><span class="bud-how rev">לא הופיע ב'+name+'</span></small>':'')+'</td><td>'+ils2(f.last.cents)+'</td><td>'+ils2(f.avg)+'</td><td>'+(f.change?'<span class="bud-how '+(f.change>0?'up':'ok')+'">'+(f.change>0?'עלה ':'ירד ')+ils2(Math.abs(f.change))+'</span>':DASH)+'</td><td>'+f.months+' מתוך '+f.of+'</td></tr>').join('')+
+        '</tbody></table></div></section>';
     }
     function drawMonths(body){
       const ms=monthsShown(),keys=Object.keys(ms).sort();

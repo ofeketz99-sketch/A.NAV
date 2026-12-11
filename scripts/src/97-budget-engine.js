@@ -274,6 +274,30 @@
       }
       return out.sort((a,b)=>b.last.cents-a.last.cents);
     }
+    // v100: charges that come back every month without a standing order in the file (a subscription paid by card, a gym...):
+    // the same shop in at least 3 of the last 6 months up to now, once in each of those months, each amount within 25% of
+    // their median. Shops with a standing order are left to recurring(). missing: not (yet) in the month now.
+    function repeats(months,now){
+      const keys=Object.keys(months).sort().filter(k=>k<=now).slice(-6),g={},standing=new Set();
+      for(const k of keys)for(const r of months[k].rows){
+        const s=shop(r.name);if(r.standing){standing.add(s);continue;}
+        if(r.share===0||r.cents<=0||r.inst||r.sec==='pending')continue;
+        (g[s]=g[s]||[]).push({...r,month:k});
+      }
+      const out=[];
+      for(const [s,list] of Object.entries(g)){
+        if(standing.has(s))continue;
+        const per={};for(const r of list)per[r.month]=(per[r.month]||0)+1;
+        const ms=Object.keys(per);
+        if(ms.length<3||ms.some(m=>per[m]>1))continue;
+        const amts=list.map(r=>r.cents).sort((a,b)=>a-b),med=amts[Math.floor((amts.length-1)/2)];
+        if(amts.some(v=>Math.abs(v-med)>med*.25))continue;
+        list.sort((a,b)=>a.month<b.month?-1:1);
+        const last=list[list.length-1],prev=list[list.length-2];
+        out.push({name:last.name,last,prev,months:ms.length,of:keys.length,avg:Math.round(amts.reduce((a,b)=>a+b,0)/amts.length),change:last.cents-prev.cents,missing:!per[now]});
+      }
+      return out.sort((a,b)=>b.avg-a.avg);
+    }
     const installments=rows=>rows.filter(r=>r.inst).map(r=>({row:r,left:r.inst.of-r.inst.n,rest:r.cents*(r.inst.of-r.inst.n)}));
     function gaps(months){
       const keys=Object.keys(months).sort(),out=[];
@@ -541,5 +565,5 @@
       const clean2=mapTags(out,t=>{const n=normTags(t,D)||{};return Object.keys(n).length===Object.keys(t).length?t:n;}).state;
       return mapLabels(clean2,catalog(clean2).fit);
     }
-    return {addDim,editDim,removeDim,addDimValue,renameDimValue,removeDimValue,setTag,tagByShop,dimUsage,DIMS,setTarget,targetReport,MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
+    return {addDim,editDim,removeDim,addDimValue,renameDimValue,removeDimValue,setTag,tagByShop,dimUsage,DIMS,setTarget,targetReport,MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,repeats,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
   })();

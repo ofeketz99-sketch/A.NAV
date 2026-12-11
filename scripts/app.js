@@ -4405,6 +4405,30 @@
       }
       return out.sort((a,b)=>b.last.cents-a.last.cents);
     }
+    // v100: charges that come back every month without a standing order in the file (a subscription paid by card, a gym...):
+    // the same shop in at least 3 of the last 6 months up to now, once in each of those months, each amount within 25% of
+    // their median. Shops with a standing order are left to recurring(). missing: not (yet) in the month now.
+    function repeats(months,now){
+      const keys=Object.keys(months).sort().filter(k=>k<=now).slice(-6),g={},standing=new Set();
+      for(const k of keys)for(const r of months[k].rows){
+        const s=shop(r.name);if(r.standing){standing.add(s);continue;}
+        if(r.share===0||r.cents<=0||r.inst||r.sec==='pending')continue;
+        (g[s]=g[s]||[]).push({...r,month:k});
+      }
+      const out=[];
+      for(const [s,list] of Object.entries(g)){
+        if(standing.has(s))continue;
+        const per={};for(const r of list)per[r.month]=(per[r.month]||0)+1;
+        const ms=Object.keys(per);
+        if(ms.length<3||ms.some(m=>per[m]>1))continue;
+        const amts=list.map(r=>r.cents).sort((a,b)=>a-b),med=amts[Math.floor((amts.length-1)/2)];
+        if(amts.some(v=>Math.abs(v-med)>med*.25))continue;
+        list.sort((a,b)=>a.month<b.month?-1:1);
+        const last=list[list.length-1],prev=list[list.length-2];
+        out.push({name:last.name,last,prev,months:ms.length,of:keys.length,avg:Math.round(amts.reduce((a,b)=>a+b,0)/amts.length),change:last.cents-prev.cents,missing:!per[now]});
+      }
+      return out.sort((a,b)=>b.avg-a.avg);
+    }
     const installments=rows=>rows.filter(r=>r.inst).map(r=>({row:r,left:r.inst.of-r.inst.n,rest:r.cents*(r.inst.of-r.inst.n)}));
     function gaps(months){
       const keys=Object.keys(months).sort(),out=[];
@@ -4672,7 +4696,7 @@
       const clean2=mapTags(out,t=>{const n=normTags(t,D)||{};return Object.keys(n).length===Object.keys(t).length?t:n;}).state;
       return mapLabels(clean2,catalog(clean2).fit);
     }
-    return {addDim,editDim,removeDim,addDimValue,renameDimValue,removeDimValue,setTag,tagByShop,dimUsage,DIMS,setTarget,targetReport,MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
+    return {addDim,editDim,removeDim,addDimValue,renameDimValue,removeDimValue,setTag,tagByShop,dimUsage,DIMS,setTarget,targetReport,MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,repeats,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
   })();
 
   // Reads the card company's statement (Isracard, "פירוט עסקאות") and the user's own budget workbook. No DOM.
@@ -7661,7 +7685,14 @@
       body.innerHTML='<div class="bud-two"><section class="bud-card"><h3>הוראות קבע ומינויים</h3><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>בית עסק</th><th>סכום אחרון</th><th>שינוי</th><th>הופיע</th></tr></thead><tbody>'+
         (list.map(f=>'<tr><td class="bud-shop"><b><bdi>'+esc(f.name)+'</bdi></b>'+(tags?cardTag(f.last.card):'')+(f.missing?'<small><span class="bud-how rev">לא הופיע ב'+name+'</span></small>':'')+'</td><td>'+ils2(f.last.cents)+'</td><td>'+(f.change?'<span class="bud-how '+(f.change>0?'up':'ok')+'">'+(f.change>0?'עלה ':'ירד ')+ils2(Math.abs(f.change))+'</span>':DASH)+'</td><td>'+f.months+' מתוך '+keys.length+'</td></tr>').join('')||'<tr><td colspan="4" class="bud-none">אין חיובים קבועים</td></tr>')+'</tbody></table></div></section>'+
         '<section class="bud-card"><h3>עסקאות בתשלומים, '+name+'</h3><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>בית עסק</th><th>החודש</th><th>נותרו</th><th>הערכה ליתרה</th></tr></thead><tbody>'+
-        (inst.map(x=>'<tr><td class="bud-shop"><b><bdi>'+esc(x.row.name)+'</bdi></b>'+(tags?cardTag(x.row.card):'')+'<small>תשלום '+x.row.inst.n+' מתוך '+x.row.inst.of+'</small></td><td>'+ils2(x.row.cents)+'</td><td>'+x.left+'</td><td>'+ils(x.rest)+'</td></tr>').join('')||'<tr><td colspan="4" class="bud-none">אין תשלומים בחודש הזה</td></tr>')+'</tbody></table></div><p class="inv-foot">היתרה היא התשלום של החודש כפול מספר התשלומים שנותרו.</p></section></div>';
+        (inst.map(x=>'<tr><td class="bud-shop"><b><bdi>'+esc(x.row.name)+'</bdi></b>'+(tags?cardTag(x.row.card):'')+'<small>תשלום '+x.row.inst.n+' מתוך '+x.row.inst.of+'</small></td><td>'+ils2(x.row.cents)+'</td><td>'+x.left+'</td><td>'+ils(x.rest)+'</td></tr>').join('')||'<tr><td colspan="4" class="bud-none">אין תשלומים בחודש הזה</td></tr>')+'</tbody></table></div><p class="inv-foot">היתרה היא התשלום של החודש כפול מספר התשלומים שנותרו.</p></section></div>'+repeatsCard(ms,name,tags);
+    }
+    // v100: what comes back every month without a standing order in the file (B.repeats): often a subscription paid by card.
+    function repeatsCard(ms,name,tags){
+      const list=B.repeats(ms,ui.month);if(!list.length)return '';
+      return '<section class="bud-card bud-repeats"><h3>חוזרים כל חודש, בלי הוראת קבע <small>אותו בית עסק פעם בחודש, בסכום דומה</small></h3><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>בית עסק</th><th>חיוב אחרון</th><th>ממוצע</th><th>שינוי</th><th>חודשים</th></tr></thead><tbody>'+
+        list.map(f=>'<tr><td class="bud-shop">'+toCharges({shop:f.name},'<b><bdi>'+esc(f.name)+'</bdi></b>')+(tags?cardTag(f.last.card):'')+(f.missing?'<small><span class="bud-how rev">לא הופיע ב'+name+'</span></small>':'')+'</td><td>'+ils2(f.last.cents)+'</td><td>'+ils2(f.avg)+'</td><td>'+(f.change?'<span class="bud-how '+(f.change>0?'up':'ok')+'">'+(f.change>0?'עלה ':'ירד ')+ils2(Math.abs(f.change))+'</span>':DASH)+'</td><td>'+f.months+' מתוך '+f.of+'</td></tr>').join('')+
+        '</tbody></table></div></section>';
     }
     function drawMonths(body){
       const ms=monthsShown(),keys=Object.keys(ms).sort();
