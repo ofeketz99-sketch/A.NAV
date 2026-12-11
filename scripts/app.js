@@ -7495,7 +7495,7 @@
     const NONE='__none',dims=()=>bg.dims||[];
     const tagName=(r,d)=>d.values.find(v=>v.id===r.tags?.[d.id])?.name||'';
     const tagHead=()=>dims().map(d=>'<th>'+esc(d.name)+'</th>').join('');
-    const tagCells=r=>dims().map(d=>{const v=r.tags?.[d.id]||'';return '<td><select data-k="tag" data-dim="'+esc(d.id)+'" class="'+(v?'':'is-empty')+'" aria-label="'+esc(d.name)+'"><option value="">—</option>'+pairs(d.values,v)+'<option value="'+EDIT+'">עריכת הרשימה…</option></select></td>';}).join('');
+    const tagCells=r=>dims().map(d=>{const v=r.tags?.[d.id]||'';return '<td class="bud-tagcell" data-label="'+esc(d.name)+'"><select data-k="tag" data-dim="'+esc(d.id)+'" class="'+(v?'':'is-empty')+'" aria-label="'+esc(d.name)+'"><option value="">—</option>'+pairs(d.values,v)+'<option value="'+EDIT+'">עריכת הרשימה…</option></select></td>';}).join('');
     const tagBulk=()=>dims().map(d=>'<select data-k="bulk-tag" data-dim="'+esc(d.id)+'" aria-label="'+esc(d.name)+' לנבחרים"><option value="">'+esc(d.name)+'</option>'+pairs(d.values,null)+'<option value="'+NONE+'">בלי '+esc(d.name)+'</option></select>').join('');
     const pairs=(list,v)=>list.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===v?' selected':'')+'>'+esc(x.name)+'</option>').join('');
     const catOpts=(v,empty,edit)=>(empty!==null?'<option value="">'+empty+'</option>':'')+pairs(cats().list,v)+(edit?'<option value="'+EDIT+'">עריכת הרשימה…</option>':'');
