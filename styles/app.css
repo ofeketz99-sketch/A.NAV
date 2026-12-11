@@ -3420,6 +3420,166 @@ html.splash-run .splash-word .splash-dot{
     .fp-note {width:0;min-width:100%;margin:10px 0 0;padding-top:9px;border-top:1px solid #efe6da;font-size:11px;line-height:1.65;color:#83786b;}
     @media (max-width:540px) {.formula-pop {padding:12px 13px 11px;}.fp-eq {font-size:15px;padding:12px 11px;}}
     @media (prefers-reduced-motion:reduce) {.formula-pop {transition:none;}}
+/* v089 · Number badges on the tabs and the area buttons. Placed inside the button's corner, so the tab keeps its size
+   and the drop of the selected tab (99-liquid-switch) is measured as before. */
+.invest-tabs button:has(>.tab-badge),.area-switch button:has(>.tab-badge),#budFileBtn:has(>.tab-badge){position:relative}
+.tab-badge{
+  position:absolute;top:-6px;inset-inline-end:-5px;z-index:3;
+  min-width:18px;height:18px;padding:0 5px;border-radius:999px;box-sizing:border-box;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--badge,var(--accent,#3a64a0));color:#fff;border:2px solid #fffdf9;
+  font:700 10.5px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;
+  box-shadow:0 1px 3px #2b211833;pointer-events:none;
+}
+.tab-badge.is-bad{--badge:#c0392b}
+.tab-badge.is-dot{min-width:12px;width:12px;height:12px;padding:0;font-size:0}
+.invest-app .tab-badge{--badge:#3c7d52}
+.invest-app.budget-app .tab-badge{--badge:#3a64a0}
+#areaBudgetBtn .tab-badge{--badge:#3a64a0}
+#areaInvestBtn .tab-badge{--badge:#3c7d52}
+#areaBudgetBtn .tab-badge.is-bad,#areaInvestBtn .tab-badge.is-bad,.tab-badge.is-bad{--badge:#c0392b}
+@media (max-width:1050px){.tab-badge{top:-5px;inset-inline-end:-3px;min-width:16px;height:16px;font-size:9.5px;padding:0 4px}}
+/* v090 · Phones (≤760px), the investments, budget and home areas. The calculators keep their own paging layout.
+   One row of tabs that scrolls sideways, a short tool row, no footer, and a header that folds away while the screen is read. */
+@media (max-width:760px){
+  #financeApp:is([data-area="invest"],[data-area="budget"],[data-area="home"])>footer{display:none!important}
+  #financeApp .frame-chrome{transition:margin-top .22s ease,opacity .18s ease}
+  #financeApp.is-compact:is([data-area="invest"],[data-area="budget"],[data-area="home"]) .frame-chrome{margin-top:calc(-1 * var(--chrome-h,50px));opacity:0;pointer-events:none}
+  #financeApp .invest-tools{transition:max-height .22s ease,opacity .18s ease;max-height:60px}
+  #financeApp.is-compact .invest-tools{max-height:0;opacity:0;overflow:hidden;pointer-events:none}
+  #financeApp .invest-bar{flex-wrap:wrap;gap:4px;padding:3px 4px 4px;margin:0 0 5px;border-radius:13px}
+  #financeApp .invest-tabs{
+    display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:2px;width:100%;height:auto;
+    padding:7px 6px 2px;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:24px;
+    -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent);
+  }
+  #financeApp .invest-tabs::-webkit-scrollbar{display:none}
+  #financeApp .invest-tabs button{flex:none;height:36px;min-height:36px;padding:0 13px;font-size:13px;white-space:nowrap;line-height:1}
+  #financeApp .invest-tabs .tab-badge{top:-6px;inset-inline-end:-2px}
+  #financeApp .invest-tools{display:flex;flex-wrap:nowrap;gap:5px;width:100%;align-items:center;padding:0 2px 1px}
+  #financeApp .invest-tools .bud-month{flex:1 1 0;min-width:0;height:38px;font-size:16px}
+  #financeApp .invest-tools .invest-btn{height:38px;min-height:38px;padding:0 11px;font-size:13px;flex:none}
+  #financeApp .invest-tools .area-undo{width:38px;padding:0;justify-content:center}
+  #financeApp .invest-tools .area-undo span{display:none}
+  #financeApp #budImport{display:none}
+  #financeApp .invest-tools .invest-menu{margin-inline-start:auto;flex:none}
+  #financeApp .invest-menu-list button{min-height:42px;font-size:14px}
+  #financeApp .invest-view{padding:12px 11px 16px}
+  #financeApp .invest-head p:not(#budgetMeta){display:none}
+  #financeApp .invest-head h2{font-size:18px}
+  #financeApp .area-switch button{height:32px;font-size:12.5px}
+}
+.menu-phone{display:none!important}
+@media (max-width:760px){.menu-phone{display:block!important}}
+@media (prefers-reduced-motion:reduce){#financeApp .frame-chrome{transition:none}}
+/* v091 · Phones: in "החודש" and "כל החיובים" every charge is a card. The category is chosen at full width, without scrolling
+   sideways; the cells and their order in the markup stay as they are (positions: select, date, shop, amount, type, need,
+   category, sub-category, the user's own classifications, status, tools). */
+@media (max-width:760px){
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-wrap{max-height:none!important;overflow:visible;border:0;background:none;box-shadow:none}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table{display:block;border:0;background:none;min-width:0;width:100%}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table thead{display:none}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tbody{display:flex;flex-direction:column;gap:8px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]{
+    display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;
+    grid-template-areas:"shop shop shop amt" "date date badge badge";
+    gap:7px 8px;align-items:center;padding:11px 12px 10px;border:1px solid #e2d7c9;border-radius:14px;background:#fffdf9;box-shadow:0 1px 4px #4a3a2a0d;
+  }
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]:hover{background:#fffdf9}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td{display:block;padding:0;border:0;min-width:0;background:none;position:static;white-space:normal}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(1){order:4;grid-column:1}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(2){grid-area:date;font-size:12.5px;color:var(--inv-muted)}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(2) small{display:inline;margin-inline-start:6px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(3){grid-area:shop;font-size:15px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(3) small{display:block;margin:2px 0 0;font-size:12px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(4){grid-area:amt;justify-self:end;padding:4px 9px;border-radius:9px;font-size:16px;font-weight:760;text-align:end}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(5){order:6}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(6){order:5}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(7){order:1;grid-column:1/-1}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(8){order:2;grid-column:1/-1}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(8):not(:has(select)){display:none}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(n+9):nth-last-child(n+3){order:3;grid-column:1/-1}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-last-child(2){grid-area:badge;justify-self:end}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:last-child{order:7;display:flex;gap:4px;justify-content:flex-end}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id] select{width:100%;max-width:none!important;height:40px;padding:0 10px!important;font-size:16px;border:1px solid #d9ccbb!important;border-radius:10px;background-color:#fff}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(7) select{height:44px;font-weight:650}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:is(:nth-child(5),:nth-child(6)) select{font-size:15px;padding:0 6px!important}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id] input[type=checkbox]{width:22px;height:22px;margin:0}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id] .bud-tools button{width:40px;height:40px;min-width:40px;border-radius:10px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr.is-off td:not(:last-child){opacity:.45}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr:not([data-id])>td{display:block;border:0;padding:20px 8px;text-align:center}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-bulk{position:fixed;inset-inline:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:40;margin:0;flex-wrap:wrap;gap:6px;padding:9px 10px;border-radius:14px;background:#fffdf9;border:1px solid #d9ccbb;box-shadow:0 8px 26px #2a1d1240}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges):has(.bud-bulk) .bud-main{padding-bottom:150px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-bulk select,#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-bulk .invest-btn{height:40px;font-size:15px}
+}
+@media (max-width:760px){
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td.bud-tagcell{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td.bud-tagcell::before{content:attr(data-label);font-size:12.5px;color:var(--inv-muted);white-space:nowrap}
+}
+@media (max-width:760px){#financeApp:has(.bud-bulk) ~ .inv-toast,body:has(#budgetApp:not([hidden]) .bud-bulk) .inv-toast{bottom:calc(var(--bulk-h,140px) + 16px)!important}}
+/* v093 · Phones: the tiles of "החודש" and "מסקנות" in one row that scrolls sideways, so the list starts on the first screen;
+   wide tables keep their first column (the name) in place while the numbers scroll; less padding inside nested cards. */
+@media (max-width:760px){
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis{
+    display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:7px;margin:0 -11px;padding:2px 11px 6px;
+    scroll-snap-type:x proximity;scroll-padding-inline:11px;scrollbar-width:none;overscroll-behavior-x:contain;
+  }
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis::-webkit-scrollbar{display:none}
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis>.bud-kpi{flex:0 0 38%;min-width:0;scroll-snap-align:start;grid-column:auto!important}
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis>.bud-kpi:first-child{flex-basis:56%}
+  #financeApp #budgetBody-month .bud-kpi strong{font-size:19px}
+  #financeApp #budgetBody-month .bud-kpi.bud-total strong{font-size:24px}
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table :is(th,td):first-child{
+    position:sticky;inset-inline-start:0;z-index:2;background:#fffdf9;box-shadow:inset -1px 0 0 #e6dccf;
+  }
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table thead th:first-child{background:color-mix(in srgb,var(--accent-soft) 70%,#fffdf9)}
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table :is(th,td){padding-inline:7px}
+  #financeApp .invest-app .bud-card{padding:12px 10px}
+  #financeApp .invest-app .bud-cols,#financeApp .invest-app .bud-two{gap:10px}
+}
+@media (max-width:760px){
+  #financeApp #budgetApp .inv-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;overscroll-behavior-x:contain}
+  #financeApp #budgetApp .inv-chips::-webkit-scrollbar{display:none}
+  #financeApp #budgetApp .inv-chips>.inv-chip{flex:none;min-height:36px;padding-inline:12px;white-space:nowrap}
+}
+/* v094 · Phones: touch targets of at least 40px, no text under 11.5px, and fields of 16px so iOS does not zoom in when one is
+   tapped. In the bank of classifications a category shows its name and numbers, and opens for editing with "עריכה". */
+.bud-kat-open{display:none}
+@media (max-width:760px){
+  #financeApp :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){font-size:16px!important}
+  #financeApp .invest-app :is(.invest-btn,.inv-search,.bud-month,.inv-ghost){min-height:40px}
+  #financeApp .invest-app .inv-search{height:42px}
+  #financeApp .invest-app :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select){min-height:38px}
+  #financeApp .invest-app input[type=checkbox]{width:22px;height:22px}
+  #financeApp .invest-app .bud-all-n{min-height:34px;min-width:34px;padding:4px 8px}
+  #financeApp .invest-app :is(.bud-goal-set,summary){min-height:36px;display:inline-flex;align-items:center}
+  #financeApp .invest-app details>summary{display:list-item;padding:8px 0}
+  #financeApp .home-go{min-height:38px}
+  #financeApp .formula-help{min-width:30px;min-height:30px}
+  #financeApp .invest-app .bud-ctag,#financeApp .invest-app .bud-ctag bdi{font-size:12px}
+  #financeApp .invest-app .bud-how{font-size:11.5px}
+  #financeApp :is(.invest-app,.home-app) small{font-size:max(11.5px,.85em)}
+  #financeApp .tab-badge{font-size:10.5px}
+  /* the bank */
+  #financeApp .bud-kat{position:relative}
+  #financeApp .bud-kat-open{display:inline-flex;align-items:center;position:absolute;top:10px;inset-inline-end:10px;z-index:2;min-height:36px;padding:0 12px;border:1px solid #d9ccbb;border-radius:10px;background:#fff;font:inherit;font-size:13px;color:var(--inv-ink)}
+  #financeApp .bud-kat.is-open .bud-kat-open{background:#eaf0f8;border-color:#3a64a0}
+  #financeApp .bud-kat:not(.is-open) :is(.bud-kat-need,.bud-check,.bud-kat-target,.bud-kat-used,.bud-tools,.bud-kat-subs){display:none!important}
+  #financeApp .bud-kat:not(.is-open) .bud-name{pointer-events:none;border-color:transparent;background:transparent;font-weight:750;padding-inline:0}
+  #financeApp .bud-kat .bud-kat-head{padding-inline-end:84px}
+  #financeApp .bud-kat.is-open .bud-kat-head{padding-inline-end:0;padding-top:44px}
+  #financeApp .bud-kat-stat .bud-go{margin-inline-start:0;width:100%;gap:8px}
+}
+/* v097 · The comparison of two months fits the width of a phone: the difference is never off screen. */
+@media (max-width:760px){
+  #financeApp .bud-cmp-table{min-width:0!important;width:100%;table-layout:fixed;font-size:13px}
+  #financeApp .bud-cmp-table :is(th,td){white-space:normal;padding-inline:5px!important;vertical-align:top}
+  #financeApp .bud-cmp-table th:first-child,#financeApp .bud-cmp-table td:first-child{width:31%;position:static!important;box-shadow:none!important}
+  #financeApp .bud-cmp-table th .bud-how{display:block;width:max-content;margin-top:3px}
+  #financeApp .bud-cmp-table td small{display:block}
+  #financeApp #budgetBody-months .inv-table-wrap:has(.bud-cmp-table){overflow-x:visible}
+}
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
 .invest-app{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60}
@@ -4085,6 +4245,7 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .ins-key-bar{height:10px;border-radius:3px 3px 0 0;background:var(--accent)}
 .ins-key-avg{height:0;border-top:1.5px solid #6d6358}
 .ins-key-trend{height:0;border-top:2px dashed #2b2621}
+.ins-table{display:block}
 .ins-table summary{cursor:pointer;font-size:12px;color:var(--accent);margin-top:4px}
 .ins-table .inv-table-wrap{max-height:280px;margin-top:6px}
 .ins-groups tr[data-ins]{cursor:pointer}
@@ -4125,6 +4286,113 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-all-n{padding:1px 7px;border:0;border-radius:6px;background:transparent;font:inherit;color:var(--inv-ink);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .bud-all-n.is-wait{color:hsl(28 75% 34%);font-weight:700}
 .bud-all-n:hover{background:#f6f0e8}
+/* 13 · Pickers by screen (081). The bar's month picker is not on "חודשים": the month shown last is marked there instead. */
+.bud-bar.is-now{background:var(--accent-soft)}
+.bud-bar.is-now span{font-weight:750}
+.bud-months-table th.is-now{background:color-mix(in srgb,var(--accent-soft) 70%,#fffdf9)}
+/* 14 · Back to the card chosen before the home page showed every card (082). */
+.bud-card-back{gap:6px}
+.bud-card-back .bud-ctag{margin:0;font-size:12px;color:inherit}
+/* 15 · The end-of-month forecast tile; the row keeps its shape with one more tile (085). */
+.bud-kpi.bud-fc{border-style:dashed}
+.bud-kpi.bud-fc.is-over strong{color:var(--inv-neg)}
+.bud-kpis.has-fc{grid-template-columns:repeat(10,minmax(0,1fr))}
+@media (max-width:1280px){.bud-kpis.has-fc{grid-template-columns:repeat(5,minmax(0,1fr))}.bud-kpis.has-fc .bud-kpi.bud-total{grid-column:span 2}}
+@media (max-width:1050px){.bud-kpis.has-fc{grid-template-columns:repeat(2,minmax(0,1fr))}.bud-kpis.has-fc .bud-kpi.bud-total{grid-column:span 2}.bud-kpis.has-fc .bud-kpi:last-child{grid-column:auto}}
+/* 16 · "כל החיובים" as a tab of its own: the filters and the numbers of what is shown (086). */
+.bud-all-filters{flex-wrap:wrap;row-gap:6px}
+.bud-all-pick{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--inv-muted)}
+.bud-all-total{width:auto;min-width:min(520px,100%);margin:0 0 10px;font-size:13px}
+.bud-all-total td,.bud-all-total th{padding:6px 12px;white-space:nowrap}
+.bud-all-total td b{font-size:15px}
+@media (max-width:640px){.bud-all-total{min-width:100%}.bud-all-total td,.bud-all-total th{padding:5px 6px}.bud-all-pick select{max-width:118px}}
+.bud-cols:has(.bud-all-months){grid-template-columns:minmax(0,1fr) 300px}
+.bud-all-months th:first-child{width:30%}
+@media (max-width:1180px){.bud-cols:has(.bud-all-months){grid-template-columns:minmax(0,1fr)}}
+/* 17 · The bank of classifications: what each one took, with links to its charges and to "מסקנות" (087). */
+.bud-kat-stat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:6px 0 2px;font-size:12px;color:var(--inv-muted)}
+.bud-kat-stat b{color:var(--inv-ink);font-size:13px}
+.bud-go{display:inline-flex;gap:2px;margin-inline-start:auto}
+.bud-shop .bud-go{display:flex;margin:2px 0 0;font-size:11.5px}
+.bud-shop .bud-go .bud-all-n{padding:0 4px}
+.bud-bank{width:auto;min-width:min(420px,100%);margin-top:8px;font-size:12px}
+.bud-bank td,.bud-bank th{padding:4px 10px;white-space:nowrap}
+.bud-all-by bdi{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+@media (max-width:540px){.bud-bank th:nth-child(4),.bud-bank td:nth-child(4){display:none}.bud-bank td,.bud-bank th{padding:4px 6px}}
+/* 18 · Quick classification: one waiting charge at a time, large buttons (092). */
+.bud-quick{width:min(640px,100%);max-height:min(760px,calc(100dvh - 28px))}
+.bud-quick-body{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.bq-card{padding:14px 16px;border:1px solid #e2d6c8;border-radius:14px;background:#fffdf9}
+.bq-card.is-done{background:#f6f2ec}
+.bq-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bq-name{font-size:19px;color:var(--inv-ink);min-width:0;overflow-wrap:anywhere}
+.bq-amt{font-size:21px;font-weight:800;color:var(--inv-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bq-meta{margin-top:5px;font-size:13px;color:var(--inv-muted)}
+.bq-meta .bud-ctag{margin:0}
+.bq-state{margin-top:8px;font-size:13px;color:var(--inv-pos)}
+.bq-suggest{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bud-warn-bg);font-size:14.5px}
+.bq-suggest .tool-primary{min-height:42px;padding:0 16px}
+.bq-h{margin:2px 2px -4px;font-size:13px;font-weight:700;color:var(--inv-muted)}
+.bq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:7px}
+.bq-cat{position:relative;min-height:50px;padding:8px 12px;border:1px solid #dacdbc;border-radius:12px;background:#fff;font:inherit;font-size:14.5px;font-weight:650;color:var(--inv-ink);cursor:pointer;text-align:center;line-height:1.2}
+.bq-cat:hover{background:#fbf6ef;border-color:#c9b8a3}
+.bq-cat:focus-visible{outline:2px solid #3a64a0;outline-offset:1px}
+.bq-cat.is-on{border-color:#3a64a0;background:#eaf0f8;color:#22436f}
+.bq-cat.bq-plain{font-weight:500;color:var(--inv-muted)}
+.bq-cat i{position:absolute;top:4px;inset-inline-start:7px;font-style:normal;font-size:10.5px;font-weight:700;color:#a69582}
+.bq-foot{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;padding-top:4px;border-top:1px solid #eee5d9}
+.bq-foot .invest-btn{min-height:40px}
+.bq-foot .invest-btn[aria-pressed="true"]{background:#eaf0f8;border-color:#3a64a0}
+.bq-done{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 10px;text-align:center}
+.bq-done strong{font-size:19px}
+.bud-quick kbd{font:inherit;font-size:11px;opacity:.75;margin-inline-start:4px}
+@media (hover:none),(pointer:coarse){.bq-cat i,.bud-quick kbd{display:none}}
+@media (max-width:760px){
+  .bud-quick{width:100%;height:100dvh;max-height:100dvh!important;border-radius:0;border:0}
+  #budQuickOverlay{padding:0!important;align-items:stretch}
+  .bud-quick-body{padding-bottom:0!important}
+  .bq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bq-cat{min-height:54px;font-size:15px}
+  .bq-foot{position:sticky;bottom:0;background:#fffdf9;padding:8px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+  .bq-foot{flex-wrap:nowrap;gap:5px}
+  .bq-foot .invest-btn{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;font-size:13.5px;justify-content:center}
+}
+/* 19 · A number that opens its charges (096). */
+.bud-cell{all:unset;box-sizing:border-box;display:inline-block;padding:2px 4px;margin:-2px -4px;border-radius:6px;cursor:pointer;color:inherit;font:inherit}
+.bud-cell:hover{background:color-mix(in srgb,var(--accent-soft) 70%,#fff);text-decoration:underline;text-underline-offset:3px}
+.bud-cell:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.home-to{cursor:pointer;border-radius:8px}
+.home-to:hover{background:#fffdf9b3}
+.home-to:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 20 · A category month by month in "מסקנות", and two months side by side in "חודשים" (097). */
+.ins-table.ins-cat-trend{margin-top:10px;padding:10px 12px;border:1px solid #e3d8ca;border-radius:12px;background:#fffdf9}
+.ins-table.ins-cat-trend>summary{font-weight:750;color:var(--inv-ink)}
+.ins-cat-go{margin:6px 0 4px}
+.bud-cmp{margin-top:12px}
+.bud-cmp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.bud-cmp-head h3{margin:0}
+.bud-cmp-pick{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--inv-muted)}
+.bud-cmp-table td small{color:var(--inv-muted)}
+@media (max-width:760px){.bud-cmp-pick{width:100%}.bud-cmp-pick select{flex:1 1 0;min-width:0}}
+/* 21 · Tables instead of sentences: the measures of "מסקנות" and "מה השתנה" in the month (098). */
+.ins-measures td:first-child{color:var(--inv-muted);white-space:nowrap}
+.ins-measures td:nth-child(2){white-space:nowrap}
+.ins-measures td:last-child{color:var(--inv-muted);font-size:12px}
+.bud-changes-t{font-size:12px}
+.bud-changes-t :is(th,td){padding:5px 6px;white-space:nowrap}
+.bud-changes h3 small{font-weight:500;color:var(--inv-muted);font-size:11.5px}
+/* 22 · The forecast of a category next to its target (099). */
+.bud-goal-fc{color:var(--inv-muted)}
+.bud-goal-fc.is-risk{color:var(--inv-neg);font-weight:700}
+/* 23 · What stands out in the month (101). */
+.bud-odd-t{font-size:12px}
+.bud-odd-t :is(th,td){padding:5px 6px}
+.bud-odd-t{table-layout:fixed;width:100%}
+.bud-odd-t th:first-child{width:44%}
+.bud-odd-t td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.bud-odd-t td:nth-child(2){font-weight:700}
+.bud-odd-t td small{display:block;font-size:11px;color:var(--inv-muted);font-weight:500}
+.bud-odd-kind{margin-top:2px}
 
 /* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
 
@@ -4397,6 +4665,16 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 }
 @media (max-width:540px){.frame-home{gap:6px;margin:-2px -3px;padding:2px 3px}.home-diff>div{grid-template-columns:84px minmax(0,1fr) 108px;gap:7px}}
 @media print{.frame-home{background:none!important;box-shadow:none!important}}
+/* v098 · "דורש טיפול" and "מה השתנה" as tables. */
+.home-tablewrap{overflow:auto;max-height:100%;border-radius:10px}
+.home-todo-t,.home-diff-t{font-size:12.5px}
+.home-todo-t :is(th,td),.home-diff-t :is(th,td){padding:5px 8px;white-space:nowrap}
+.home-todo-t td:first-child{white-space:normal}
+.home-todo-t td:last-child{text-align:end}
+.home-todo-t .invest-btn{min-height:28px;padding:0 10px;font-size:12px}
+.home-todo-t tr.is-bad td{background:#fbe9e5}
+.home-diff-t tr.home-to:hover td{background:color-mix(in srgb,var(--t,#8a5a2b) 8%,#fffdf9)}
+.home-diff-t .inv-tri{margin-inline-end:4px}
 
 /* A.NAV 070 — one background per area, apart from the accent.
    --ambient is the background only (the same values are in 98-area-shell.js, for the sweep between areas).

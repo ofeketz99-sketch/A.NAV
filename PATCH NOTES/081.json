@@ -1,0 +1,13 @@
+{
+  "version": 81,
+  "date": "2026-12-10",
+  "branch": "dev",
+  "title": "Budget: the month and card pickers only where they change something",
+  "changes": [
+    "The month picker in the bar is shown only on 'החודש', 'קבועים ותשלומים' and 'לפי כרטיס'. On 'חודשים', 'מסקנות' and 'סיווגים' it did nothing, and it is gone there.",
+    "The card picker is shown on 'החודש', 'קבועים ותשלומים', 'חודשים', 'מסקנות' and 'סיווגים ← כל החיובים'. It is gone from 'לפי כרטיס', which always shows every card, and from the lists of categories, shops, words and your classifications.",
+    "'חודשים': the month chosen last is marked in the bars and in the table, instead of the picker.",
+    "Your choice of month and card is kept as it was; only where the pickers are shown changed."
+  ],
+  "backup": "backups/2026-12-10T14-22-02Z-081"
+}

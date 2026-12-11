@@ -61,3 +61,9 @@ test('end of a past period: quantities from the ledger, closing prices and dolla
   assert.deepEqual(plain(c.holdings.map(h=>[h.symbol,h.qty,h.value]).sort()),[['AAA',5,45000],['BBB',6,null]]);
   assert.equal(c.totalIls,null,'a missing price leaves the total empty, not partial');
 });
+
+test('the last days up to today: a month, 3 months, half a year, a year',()=>{
+  const m=plain(P.parse('r30',T));assert.equal(m.to,T);assert.equal(m.current,true);assert.equal(m.label,'חודש');assert.equal(m.rel,true);
+  assert.equal(m.from,new Date(Date.parse(T+'T00:00:00Z')-30*864e5).toISOString().slice(0,10));
+  assert.equal(P.parse('r365',T).label,'שנה');assert.equal(P.parse('r7',T).all,true,'only the four known lengths');
+});
