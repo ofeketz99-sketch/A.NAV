@@ -3892,7 +3892,9 @@
   })();
 
   // Reference periods for the investment screens: all, one year, a range of years, or two dates. Pure, no DOM.
-  // Keys (also what is stored): 'all', 'y2026', 'y2024-2026', 'd2025-03-01:2025-09-30'.
+  // Keys (also what is stored): 'all', 'y2026', 'y2024-2026', 'd2025-03-01:2025-09-30', and (v102) the last days up to today:
+  // 'r30', 'r91', 'r182', 'r365' (a month, 3 months, half a year, a year).
+  const REL={r30:'חודש',r91:'3 חודשים',r182:'חצי שנה',r365:'שנה'};
   // Which records belong to a period:
   //   closed trade → the period in which it closed (that is when its result became final);
   //   open trade   → every period that overlaps the time it has been held;
@@ -3905,6 +3907,7 @@
     function parse(key,today){
       const all={key:'all',all:true,from:'',to:'9999-12-31',label:'הכול',current:true};
       let m=/^y(\d{4})(?:-(\d{4}))?$/.exec(key||''),from,to,label;
+      if(REL[key]&&okDate(today)){const d=new Date(Date.parse(today+'T00:00:00Z')-(+key.slice(1))*864e5).toISOString().slice(0,10);return {key,all:false,from:d,to:today,label:REL[key],current:true,custom:false,rel:true};}
       if(m){const a=+m[1],b=+(m[2]||m[1]);if(b<a)return all;from=a+'-01-01';to=b+'-12-31';label=a===b?String(a):yy(a)+'–'+yy(b);}
       else if((m=/^d([\d-]{10}):([\d-]{10})$/.exec(key||''))&&okDate(m[1])&&okDate(m[2])){from=m[1]<m[2]?m[1]:m[2];to=m[1]<m[2]?m[2]:m[1];label=dmy(from)+'–'+dmy(to);}
       else return all;
@@ -3974,7 +3977,7 @@
       return out;
     }
     const upTo=(state,date)=>({...state,transactions:state.transactions.filter(t=>t.date<=date),snapshots:state.snapshots.filter(s=>s.date<=date)});
-    return {parse,has,years,ranges,tradeIn,slice,broker,marketAt,upTo};
+    return {parse,has,years,ranges,tradeIn,slice,broker,marketAt,upTo,REL};
   })();
 
   // Chart data layer: typed datasets built from the portfolio, aggregation rules, chart-type rules and drill-down.
@@ -5586,7 +5589,7 @@
         const rs=PeriodFilter.ranges(ys);
         const old=ys.length>5?'<select class="inv-period-more" data-act="period-year" data-view="'+view+'" aria-label="שנה קודמת"><option value="">שנים קודמות</option>'+ys.slice(5).map(y=>'<option value="y'+y+'"'+(p.key==='y'+y?' selected':'')+'>'+y+'</option>').join('')+'</select>':'';
         box.innerHTML='<span class="inv-period-label" id="invPeriod-'+view+'">תקופה</span><div class="inv-chips" role="group" aria-labelledby="invPeriod-'+view+'">'+
-          btn('all','הכול')+ys.slice(0,5).map(y=>btn('y'+y,y)).join('')+rs.map(k=>btn(k,'<bdi dir="ltr">'+PeriodFilter.parse(k,today).label+'</bdi>',k.slice(1,5)+' עד '+k.slice(6))).join('')+
+          btn('all','הכול')+['r30','r91','r365'].map(k=>btn(k,PeriodFilter.REL[k],'עד היום')).join('')+ys.slice(0,5).map(y=>btn('y'+y,y)).join('')+rs.map(k=>btn(k,'<bdi dir="ltr">'+PeriodFilter.parse(k,today).label+'</bdi>',k.slice(1,5)+' עד '+k.slice(6))).join('')+
           '<button type="button" class="inv-chip" data-act="period-edit" data-view="'+view+'" aria-pressed="'+!!p.custom+'" aria-expanded="'+editing+'">תאריכים</button></div>'+old+
           (editing?'<form class="inv-period-dates" data-form="period" data-view="'+view+'"><label><span>מ־</span><input type="date" name="from" required max="'+today+'" value="'+(p.all?'':p.from)+'"></label><label><span>עד</span><input type="date" name="to" required value="'+(p.all?today:p.to>today?today:p.to)+'"></label><button type="submit" class="invest-btn">הצגה</button></form>':'')+
           '<label class="inv-period-link" title="'+(ui.period.link?'הבחירה חלה על כל לשוניות ההשקעות':'הבחירה חלה רק על הלשונית הזו')+'"><input type="checkbox" data-act="period-link" data-view="'+view+'"'+(ui.period.link?' checked':'')+'><i aria-hidden="true"></i><span>לכל הלשוניות</span></label>';
@@ -5838,17 +5841,14 @@
         kpi(per.all?'תשואה מצטברת':'תשואה בתקופה',pct(twr,{signed:true}),last&&last.daily!==null?'מהרישום הקודם: '+pct(last.daily,{signed:true}):'שרשור התשואות בין הרישומים, בלי הפקדות','','twr')+
         '</div>'+form;
       if(rows.length<2){box.innerHTML=h+empty(ICON.line,'אין עדיין מספיק נקודות לגרף','רשום את שווי החשבון מהברוקר (כמו בגיליון סה״כ באקסל). מספיקות שתי נקודות כדי לראות קו. ימים שלא נרשמו לא ממולאים ולא מוצגים כאפס.');return;}
-      const cut=per.all?{'1m':30,'3m':91,'1y':365}[ui.range]:0;
-      const from=cut?new Date(Date.now()-cut*864e5).toISOString().slice(0,10):'';
-      const view=B.rows.filter(r=>r.date>=from);
-      if(per.all)h+=rangeChips();
+      // v102: one time control. The month, 3 months and year that were a second row of chips here are in the period picker.
+      const view=B.rows;
       h+=view.length<2?'<p class="inv-none">אין מספיק רישומים '+(per.all?'בטווח הזה':'בתקופה <bdi dir="ltr">'+esc(per.label)+'</bdi>')+'.</p>':equityChart(view);
       h+='<details class="inv-details"><summary>'+(per.all?'כל הרישומים':'הרישומים בתקופה')+' ('+B.rows.length+')</summary><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>תאריך</th><th>שווי</th><th>הפקדה / משיכה</th><th>הפקדות נטו</th><th>רווח / הפסד</th><th>שינוי מהרישום הקודם</th><th></th></tr></thead><tbody>'+
         B.rows.slice().reverse().map(r=>'<tr><td>'+date(r.date)+'</td><td>'+money(r.value,'ILS')+'</td><td>'+(r.flow?money(r.flow,'ILS',{signed:true}):DASH)+'</td><td>'+money(r.netDeposits,'ILS')+'</td><td>'+money(r.profit,'ILS',{signed:true})+'</td><td>'+pct(r.daily,{signed:true})+'</td><td class="inv-row-tools"><button type="button" data-act="del-snap" data-id="'+r.id+'">מחיקה</button></td></tr>').join('')+
         '</tbody></table></div></details><p class="inv-foot">שינוי = (שווי − הפקדות ומשיכות מאז הרישום הקודם) ÷ שווי ברישום הקודם − 1, כמו "תנועה אחוזית" באקסל. ברישום יומי זה השינוי היומי. התשואה המצטברת משרשרת את השינויים, כך שהפקדות לא נספרות כרווח.</p>';
       box.innerHTML=h;
     }
-    const rangeChips=()=>'<div class="inv-toolbar"><div class="inv-chips" role="group" aria-label="טווח">'+chip('range','1m','חודש')+chip('range','3m','3 חודשים')+chip('range','1y','שנה')+chip('range','all','הכול')+'</div></div>';
     // Deposits minus withdrawals recorded in a period, per currency.
     const depositsIn=(p,cur)=>pf.transactions.filter(t=>(t.type==='deposit'||t.type==='withdrawal')&&t.currency===cur&&PeriodFilter.has(p,t.date)).reduce((s,t)=>s+(t.type==='deposit'?1:-1)*E.cents(Math.abs(t.amount)),0);
     // Account value vs net deposits (the Excel line chart), with daily % bars underneath.
@@ -6437,7 +6437,7 @@
         (missingNames.length?'<span class="inv-muted" title="ימים שבהם חסר מחיר לנייר מוחזק או שער דולר">חסר: '+esc(missingNames.slice(0,6).join(', '))+(missingNames.length>6?'…':'')+'</span>':'')+
         (hs.msg?'<span class="inv-neg">'+esc(hs.msg)+'</span>':'')+
         '<button type="button" class="invest-btn" data-act="perf-load"'+(hs.running||(!noHist.length&&fxOk)?' disabled':'')+'>'+(!noHist.length&&fxOk?'הנתונים עדכניים':'טעינת מחירים ושערים')+'</button></div>';
-      const cut=per.all?{'1m':30,'3m':91,'1y':365}[ui.range]:0,from=per.all?(cut?TradeAnalysis.addDays(E.todayIso(),-cut):''):per.from;
+      const from=per.all?'':per.from;   // v102: the range comes from the period picker only
       const view=r.rows.filter(x=>x.date>=from&&x.date<=per.to);
       const full=view.filter(x=>x.value!==null),last=full[full.length-1];
       const lastD=[...view].reverse().find(x=>x.daily!==null);
@@ -6448,7 +6448,6 @@
         kpi('שינוי יומי אחרון',lastD?pct(lastD.daily,{signed:true}):DASH,lastD?date(lastD.date)+' מול '+date(prevOf(lastD.date)):'')+
         kpi('תשואה לתקופה',pct(twr,{signed:true}),view.length>full.length?'<span class="inv-stale">רק מימים מלאים: '+full.length+' מתוך '+view.length+'</span>':'שרשור השינויים היומיים, בלי הפקדות')+
         kpi('ימים חסרים',num(view.length-full.length),'לא מחושבים ולא מוצגים כאפס')+'</div>';
-      if(per.all)h+=rangeChips();
       h+=full.length>=2?computedChart(view,calc.performance.rows.filter(x=>x.date>=from&&x.date<=per.to)):empty(ICON.line,r.days?'אין מספיק ימים מלאים בטווח':'אין עדיין היסטוריה','לחץ "טעינת מחירים ושערים". הערך היומי נבנה מהפעולות, ממחירי הסגירה ומשער הדולר היומי.');
       h+='<p class="inv-foot">שווי יומי = כמות × מחיר סגירה (× שער דולר לנכס דולרי) + מזומן בשקלים + מזומן בדולרים × שער. <b>שינוי יומי</b> = סגירת יום המסחר מול יום המסחר הקודם שיש לו ערך מלא, אחרי ניטרול הפקדות ומשיכות. מניות ארה״ב לפי סגירת המסחר בניו יורק, קריפטו לפי יום UTC, דולר לפי שער ECB היומי (עד '+DailyPerformance.FX_CARRY_DAYS+' ימים אחורה). מחיר חסר ממולא ממחיר קודם של עד '+DailyPerformance.CARRY_DAYS+' ימים; מעבר לזה היום לא מחושב. נקודות כתומות: רישומי השווי מהברוקר, להשוואה.</p>';
       box.innerHTML=h;
