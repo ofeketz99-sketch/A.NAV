@@ -234,12 +234,15 @@
       const pace=today.slice(0,7)===ui.month?Number(today.slice(8,10))/days:null;
       const list=B.targetReport(bg,B.summary(rows(),bg.settings),pace);
       const over=list.filter(g=>g.over).length;
+      // v099: the forecast of each category to the end of the month (HomeData.budget, every card), next to its target.
+      const keys=months(),fc=ui.month===keys[keys.length-1]&&!HomeData.whole(ui.month,bg.months[ui.month])?(()=>{try{return HomeData.budget(bg,today)?.catForecast||{};}catch(_){return {};}})():{};
+      const risk=g=>!g.over&&fc[g.id]!==undefined&&fc[g.id]>g.target;
       return '<section class="bud-card bud-goals"><h3>יעדים לחודש'+(ui.card?' <small>כל הכרטיסים</small>':'')+'</h3>'+
         (over?'<p class="bud-goal-sum is-over">'+plural(over,'קטגוריה אחת עברה','קטגוריות עברו')+' את היעד</p>':'<p class="bud-goal-sum">'+(pace===null?'כל הקטגוריות בתוך היעד':'עד עכשיו בתוך היעד')+'</p>')+
         list.map(g=>'<button type="button" class="bud-cat bud-goal inv-tip-target'+(g.over?' is-over':g.ahead?' is-ahead':'')+'" data-cat="'+esc(g.id)+'" aria-pressed="'+(ui.cat===g.id)+'"'+
-          ChartTip.attr(ChartTip.card(esc(g.name),[['הוצא',ils2(g.spent)],['יעד',ils2(g.target)],[g.over?'מעל היעד':'נשאר',ils2(Math.abs(g.left))],['מהיעד',pct(g.pct)]].concat(pace===null?[]:[['עבר מהחודש',pct(pace*100)]])))+'>'+
+          ChartTip.attr(ChartTip.card(esc(g.name),[['הוצא',ils2(g.spent)],['יעד',ils2(g.target)],[g.over?'מעל היעד':'נשאר',ils2(Math.abs(g.left))],['מהיעד',pct(g.pct)]].concat(pace===null?[]:[['עבר מהחודש',pct(pace*100)]],fc[g.id]!==undefined?[['צפי לסוף החודש',ils2(fc[g.id])]]:[])))+'>'+
           '<span>'+esc(g.name)+'</span><b>'+ils(g.spent)+' <small>/ '+ils(g.target)+'</small></b><i data-tip-mark style="--w:'+Math.min(100,g.pct).toFixed(1)+'%"></i>'+
-          '<small class="bud-goal-left">'+(g.over?'מעל היעד ב־'+ils(-g.left):'נשאר '+ils(g.left)+(g.ahead?' · מהר מהקצב של החודש':''))+'</small></button>').join('')+
+          '<small class="bud-goal-left">'+(g.over?'מעל היעד ב־'+ils(-g.left):'נשאר '+ils(g.left)+(g.ahead?' · מהר מהקצב של החודש':''))+(fc[g.id]!==undefined?'<span class="bud-goal-fc'+(risk(g)?' is-risk':'')+'"> · צפי '+ils(fc[g.id])+'</span>':'')+'</small></button>').join('')+
         '<button type="button" class="bud-goal-set" data-act="targets">עריכת היעדים</button></section>';
     }
     // v085: the end-of-month forecast of the home page (HomeData.budget), for the latest month while it is not whole.

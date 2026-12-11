@@ -4966,6 +4966,13 @@
         if(Math.abs(v)>=100)changes.push({id,name:id?C.name(id)||'ללא קטגוריה':'ללא קטגוריה',diff:v,pct:was>0?v/was*100:null,now:now.cat[id]||0,was:Math.round(was)});
       }
       changes.sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
+      // v099: per category, what usually still comes after this day: today's sum plus the average rest of the month
+      // (the whole-month average less the average up to the same day). Only while the month is not whole, with two months to go by.
+      const catForecast={};
+      if(!full&&n>=2)for(const id of new Set([...ids,...wholes.flatMap(w=>Object.keys(w.cat))])){
+        const part=parts.reduce((a,p)=>a+(p.cat[id]||0),0)/n,all=wholes.reduce((a,w)=>a+(w.cat[id]||0),0)/n;
+        catForecast[id]=Math.round((now.cat[id]||0)+Math.max(0,all-part));
+      }
       const top=changes.slice(0,5).sort((a,b)=>a.diff-b.diff),s=B.summary(M.rows,set),high=set.high*100;
       const months=keys.slice(-6).map(k=>{const x=B.summary(state.months[k].rows,set);return {key:k,total:x.total,need:x.need['צורך']||0,lux:x.need['מותרות']||0,other:x.total-(x.need['צורך']||0)-(x.need['מותרות']||0),whole:whole(k,state.months[k])};});
       // Months in a row under the ceiling, up to the last whole one. A missing month ends the row.
@@ -4975,7 +4982,7 @@
       return {key,whole:full,asOf:cut,total:now.total,count:s.n,level:s.level,luxPct:s.total>0?(s.need['מותרות']||0)/s.total*100:null,base,n,
         change:base>0?(now.total/base-1)*100:null,diff:base===null?null:Math.round(now.total-base),
         forecast:!full&&n>=2&&base>0?Math.round(now.total*fullAvg/base):null,
-        changes:top,months,high,left,perDay:days&&left>0?left/days:null,days,streak,next:nextCharge(state,today),due:commitments(state,key,today)};
+        changes:top,catForecast,months,high,left,perDay:days&&left>0?left/days:null,days,streak,next:nextCharge(state,today),due:commitments(state,key,today)};
     }
     // The nearest charge to come that is written in a file: what the bank will take, so shares do not count here.
     function nextCharge(state,today){
@@ -7563,12 +7570,15 @@
       const pace=today.slice(0,7)===ui.month?Number(today.slice(8,10))/days:null;
       const list=B.targetReport(bg,B.summary(rows(),bg.settings),pace);
       const over=list.filter(g=>g.over).length;
+      // v099: the forecast of each category to the end of the month (HomeData.budget, every card), next to its target.
+      const keys=months(),fc=ui.month===keys[keys.length-1]&&!HomeData.whole(ui.month,bg.months[ui.month])?(()=>{try{return HomeData.budget(bg,today)?.catForecast||{};}catch(_){return {};}})():{};
+      const risk=g=>!g.over&&fc[g.id]!==undefined&&fc[g.id]>g.target;
       return '<section class="bud-card bud-goals"><h3>יעדים לחודש'+(ui.card?' <small>כל הכרטיסים</small>':'')+'</h3>'+
         (over?'<p class="bud-goal-sum is-over">'+plural(over,'קטגוריה אחת עברה','קטגוריות עברו')+' את היעד</p>':'<p class="bud-goal-sum">'+(pace===null?'כל הקטגוריות בתוך היעד':'עד עכשיו בתוך היעד')+'</p>')+
         list.map(g=>'<button type="button" class="bud-cat bud-goal inv-tip-target'+(g.over?' is-over':g.ahead?' is-ahead':'')+'" data-cat="'+esc(g.id)+'" aria-pressed="'+(ui.cat===g.id)+'"'+
-          ChartTip.attr(ChartTip.card(esc(g.name),[['הוצא',ils2(g.spent)],['יעד',ils2(g.target)],[g.over?'מעל היעד':'נשאר',ils2(Math.abs(g.left))],['מהיעד',pct(g.pct)]].concat(pace===null?[]:[['עבר מהחודש',pct(pace*100)]])))+'>'+
+          ChartTip.attr(ChartTip.card(esc(g.name),[['הוצא',ils2(g.spent)],['יעד',ils2(g.target)],[g.over?'מעל היעד':'נשאר',ils2(Math.abs(g.left))],['מהיעד',pct(g.pct)]].concat(pace===null?[]:[['עבר מהחודש',pct(pace*100)]],fc[g.id]!==undefined?[['צפי לסוף החודש',ils2(fc[g.id])]]:[])))+'>'+
           '<span>'+esc(g.name)+'</span><b>'+ils(g.spent)+' <small>/ '+ils(g.target)+'</small></b><i data-tip-mark style="--w:'+Math.min(100,g.pct).toFixed(1)+'%"></i>'+
-          '<small class="bud-goal-left">'+(g.over?'מעל היעד ב־'+ils(-g.left):'נשאר '+ils(g.left)+(g.ahead?' · מהר מהקצב של החודש':''))+'</small></button>').join('')+
+          '<small class="bud-goal-left">'+(g.over?'מעל היעד ב־'+ils(-g.left):'נשאר '+ils(g.left)+(g.ahead?' · מהר מהקצב של החודש':''))+(fc[g.id]!==undefined?'<span class="bud-goal-fc'+(risk(g)?' is-risk':'')+'"> · צפי '+ils(fc[g.id])+'</span>':'')+'</small></button>').join('')+
         '<button type="button" class="bud-goal-set" data-act="targets">עריכת היעדים</button></section>';
     }
     // v085: the end-of-month forecast of the home page (HomeData.budget), for the latest month while it is not whole.

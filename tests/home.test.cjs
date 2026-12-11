@@ -118,6 +118,14 @@ test('badges: one count for the tabs and the home table, each item counted once 
   assert.equal(H.attention({...o,budget:ex,file:{state:'ok'}}).tabs.budget.charges,0,'charges that are not included wait for nothing');
   assert.equal(H.attention({budget:base(),calc:null,mk,file:{state:'ok'},today:'2026-10-05',now:0}).area.budget.n,0);
 });
+test('forecast by category: today plus what usually still comes after this day',()=>{
+  let s=B.normalize(null);
+  for(const k of ['2026-08','2026-09'])s=month(s,k,[row('קפה דמיון',100,k+'-05'),row('קפה דמיון',300,k+'-25')],{charge:B.shift(k,1)+'-10',asOf:B.shift(k,1)+'-11'});
+  s=month(s,'2026-10',[row('קפה דמיון',150,'2026-10-04')],{final:false,asOf:'2026-10-10',charge:'2026-11-10'});
+  const b=H.budget(s,'2026-10-10'),id=s.months['2026-10'].rows[0].cat;
+  assert.equal(b.catForecast[id],(150+300)*100,'150 so far, and 300 usually comes after the 10th');
+  assert.deepEqual(plain(H.budget(month(s,'2026-10',[],{asOf:'2026-11-11'}),'2026-11-20').catForecast),{},'nothing for a whole month');
+});
 test('wiring: the logo opens it, the modules load in order, no figures in the HTML',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),man=require('../tools/manifest.json'),at=n=>man.javascript.indexOf(n);
   assert.match(html,/<button type="button" class="frame-home" id="homeBtn"[^>]*><img class="frame-monogram"[\s\S]{0,400}<\/button><nav class="area-switch"/);

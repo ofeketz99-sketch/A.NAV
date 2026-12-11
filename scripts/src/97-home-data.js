@@ -84,6 +84,13 @@
         if(Math.abs(v)>=100)changes.push({id,name:id?C.name(id)||'ללא קטגוריה':'ללא קטגוריה',diff:v,pct:was>0?v/was*100:null,now:now.cat[id]||0,was:Math.round(was)});
       }
       changes.sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
+      // v099: per category, what usually still comes after this day: today's sum plus the average rest of the month
+      // (the whole-month average less the average up to the same day). Only while the month is not whole, with two months to go by.
+      const catForecast={};
+      if(!full&&n>=2)for(const id of new Set([...ids,...wholes.flatMap(w=>Object.keys(w.cat))])){
+        const part=parts.reduce((a,p)=>a+(p.cat[id]||0),0)/n,all=wholes.reduce((a,w)=>a+(w.cat[id]||0),0)/n;
+        catForecast[id]=Math.round((now.cat[id]||0)+Math.max(0,all-part));
+      }
       const top=changes.slice(0,5).sort((a,b)=>a.diff-b.diff),s=B.summary(M.rows,set),high=set.high*100;
       const months=keys.slice(-6).map(k=>{const x=B.summary(state.months[k].rows,set);return {key:k,total:x.total,need:x.need['צורך']||0,lux:x.need['מותרות']||0,other:x.total-(x.need['צורך']||0)-(x.need['מותרות']||0),whole:whole(k,state.months[k])};});
       // Months in a row under the ceiling, up to the last whole one. A missing month ends the row.
@@ -93,7 +100,7 @@
       return {key,whole:full,asOf:cut,total:now.total,count:s.n,level:s.level,luxPct:s.total>0?(s.need['מותרות']||0)/s.total*100:null,base,n,
         change:base>0?(now.total/base-1)*100:null,diff:base===null?null:Math.round(now.total-base),
         forecast:!full&&n>=2&&base>0?Math.round(now.total*fullAvg/base):null,
-        changes:top,months,high,left,perDay:days&&left>0?left/days:null,days,streak,next:nextCharge(state,today),due:commitments(state,key,today)};
+        changes:top,catForecast,months,high,left,perDay:days&&left>0?left/days:null,days,streak,next:nextCharge(state,today),due:commitments(state,key,today)};
     }
     // The nearest charge to come that is written in a file: what the bank will take, so shares do not count here.
     function nextCharge(state,today){
