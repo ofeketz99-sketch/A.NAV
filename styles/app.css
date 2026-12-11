@@ -3517,6 +3517,32 @@ html.splash-run .splash-word .splash-dot{
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td.bud-tagcell::before{content:attr(data-label);font-size:12.5px;color:var(--inv-muted);white-space:nowrap}
 }
 @media (max-width:760px){#financeApp:has(.bud-bulk) ~ .inv-toast,body:has(#budgetApp:not([hidden]) .bud-bulk) .inv-toast{bottom:calc(var(--bulk-h,140px) + 16px)!important}}
+/* v093 · Phones: the tiles of "החודש" and "מסקנות" in one row that scrolls sideways, so the list starts on the first screen;
+   wide tables keep their first column (the name) in place while the numbers scroll; less padding inside nested cards. */
+@media (max-width:760px){
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis{
+    display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:7px;margin:0 -11px;padding:2px 11px 6px;
+    scroll-snap-type:x proximity;scroll-padding-inline:11px;scrollbar-width:none;overscroll-behavior-x:contain;
+  }
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis::-webkit-scrollbar{display:none}
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis>.bud-kpi{flex:0 0 38%;min-width:0;scroll-snap-align:start;grid-column:auto!important}
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis>.bud-kpi:first-child{flex-basis:56%}
+  #financeApp #budgetBody-month .bud-kpi strong{font-size:19px}
+  #financeApp #budgetBody-month .bud-kpi.bud-total strong{font-size:24px}
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table :is(th,td):first-child{
+    position:sticky;inset-inline-start:0;z-index:2;background:#fffdf9;box-shadow:inset -1px 0 0 #e6dccf;
+  }
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table thead th:first-child{background:color-mix(in srgb,var(--accent-soft) 70%,#fffdf9)}
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table :is(th,td){padding-inline:7px}
+  #financeApp .invest-app .bud-card{padding:12px 10px}
+  #financeApp .invest-app .bud-cols,#financeApp .invest-app .bud-two{gap:10px}
+}
+@media (max-width:760px){
+  #financeApp #budgetApp .inv-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;overscroll-behavior-x:contain}
+  #financeApp #budgetApp .inv-chips::-webkit-scrollbar{display:none}
+  #financeApp #budgetApp .inv-chips>.inv-chip{flex:none;min-height:36px;padding-inline:12px;white-space:nowrap}
+}
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
 .invest-app{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60}
