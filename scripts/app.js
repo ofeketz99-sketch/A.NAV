@@ -2128,11 +2128,25 @@
   });
   // Touch contextual actions instead of relying on hover or tiny drag handles.
   const menu=document.createElement('div');menu.className='action-menu';menu.hidden=true;document.body.append(menu);
+  let menuAnchor=null;
+  const hideMenu=()=>{if(!menu.hidden){menu.hidden=true;menuAnchor=null;}};
   function showActionMenu(anchor,items){
-    menu.replaceChildren();items.forEach(([text,action])=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',()=>{menu.hidden=true;action();});menu.append(b);});
+    // v103: a second tap on the same "⋯" closes it.
+    if(!menu.hidden&&menuAnchor===anchor){hideMenu();return;}
+    menuAnchor=anchor;
+    menu.replaceChildren();items.forEach(([text,action])=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',()=>{hideMenu();action();});menu.append(b);});
     menu.hidden=false;const r=anchor.getBoundingClientRect();menu.style.top=Math.min(window.innerHeight-170,r.bottom+5)+'px';menu.style.left=Math.max(10,Math.min(window.innerWidth-160,r.left))+'px';
   }
-  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!e.target.closest('.field-mobile-menu,.tab-mobile-menu'))menu.hidden=true;});
+  // v103: the menu closes on any tap outside it, also where the control under the finger stops the event (so in the capture
+  // phase), and when the page moves on: a scroll, another screen or area, a new size, Escape, or leaving the page.
+  document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!e.target.closest('.field-mobile-menu,.tab-mobile-menu'))hideMenu();},true);
+  document.addEventListener('scroll',e=>{if(!menu.hidden&&!menu.contains(e.target))hideMenu();},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){hideMenu();e.stopPropagation();}},true);
+  document.addEventListener('visibilitychange',hideMenu);
+  window.addEventListener('resize',hideMenu);
+  for(const ev of ['anav:budget-view','anav:invest-view','anav:home-view'])window.addEventListener(ev,hideMenu);
+  {const mo=new MutationObserver(hideMenu);mo.observe(document.body,{attributes:true,attributeFilter:['data-screen-panel']});
+   const app=document.getElementById('financeApp');if(app)mo.observe(app,{attributes:true,attributeFilter:['data-area','data-theme']});}
   controlList.addEventListener('click',e=>{
     const set=e.target.closest('[data-set-reset]');
     if(set){e.preventDefault();setResetPoint(set.dataset.setReset);return;}
@@ -9108,6 +9122,11 @@
     }
     for(const ev of ['anav:budget-view','anav:invest-view','anav:home-view'])window.addEventListener(ev,()=>{show();requestAnimationFrame(()=>{keepTab(q('budgetTabs'));keepTab(q('investTabs'));});});
     phone.addEventListener?.('change',()=>{show();measure();});
+    // v103: on the narrowest phones the calculator tabs scroll too; the one chosen is brought into view.
+    q('tabList')?.addEventListener('click',()=>setTimeout(()=>{
+      const l=q('tabList'),on=l?.querySelector('.tab[aria-selected="true"]');
+      if(on&&l.scrollWidth>l.clientWidth+1)on.scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'});
+    },60));
     measure();
   })();
 

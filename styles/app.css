@@ -3580,6 +3580,27 @@ html.splash-run .splash-word .splash-dot{
   #financeApp .bud-cmp-table td small{display:block}
   #financeApp #budgetBody-months .inv-table-wrap:has(.bud-cmp-table){overflow-x:visible}
 }
+/* v103 · Touch screens: the "⋯" of the calculator tabs is shown on the selected tab only, in room kept for it, so it no longer
+   lies over the names of the other tabs. */
+@media (hover:none),(pointer:coarse){
+  #financeApp .tabs-bar .tab-slot .tab-mobile-menu{display:none}
+  #financeApp .tabs-bar .tab-slot:has(.tab[aria-selected="true"]) .tab-mobile-menu{display:grid;background:transparent;width:24px;height:24px;padding:0;inset-inline-end:3px;font-size:15px;line-height:1;color:#9a8a78;border-inline-start:1px solid #dccfbf;border-radius:0}
+  #financeApp .tabs-bar .tab-slot .tab[aria-selected="true"]{padding-inline-end:32px!important}
+}
+@media (hover:none),(pointer:coarse){
+  #financeApp .tabs-bar #tabList{display:flex!important;gap:2px}
+  #financeApp .tabs-bar #tabList>.tab-slot{flex:1 1 auto!important;width:auto!important;min-width:0!important}
+  #financeApp .tabs-bar #tabList>.tab-slot:has(.tab[aria-selected="true"]){flex:0 0 auto!important;min-width:max-content!important}
+  #financeApp .tabs-bar .tab-slot .tab{width:100%;padding-inline:3px!important}
+  #financeApp .tabs-bar .tab-slot .tab[aria-selected="true"]{padding-inline:8px 32px!important;text-overflow:clip}
+}
+@media (hover:none) and (max-width:380px),(pointer:coarse) and (max-width:380px){
+  #financeApp .tabs-bar #tabList{overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;overscroll-behavior-x:contain}
+  #financeApp .tabs-bar #tabList::-webkit-scrollbar{display:none}
+  #financeApp .tabs-bar #tabList>.tab-slot{flex:0 0 auto!important;min-width:max-content!important}
+  #financeApp .tabs-bar .tab-slot .tab{padding-inline:7px!important}
+  #financeApp .tabs-bar .tab-slot .tab[aria-selected="true"]{padding-inline:8px 32px!important}
+}
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
 .invest-app{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60}

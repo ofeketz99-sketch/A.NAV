@@ -32,5 +32,10 @@
     }
     for(const ev of ['anav:budget-view','anav:invest-view','anav:home-view'])window.addEventListener(ev,()=>{show();requestAnimationFrame(()=>{keepTab(q('budgetTabs'));keepTab(q('investTabs'));});});
     phone.addEventListener?.('change',()=>{show();measure();});
+    // v103: on the narrowest phones the calculator tabs scroll too; the one chosen is brought into view.
+    q('tabList')?.addEventListener('click',()=>setTimeout(()=>{
+      const l=q('tabList'),on=l?.querySelector('.tab[aria-selected="true"]');
+      if(on&&l.scrollWidth>l.clientWidth+1)on.scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'});
+    },60));
     measure();
   })();
