@@ -4347,6 +4347,13 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
   .bq-foot{flex-wrap:nowrap;gap:5px}
   .bq-foot .invest-btn{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;font-size:13.5px;justify-content:center}
 }
+/* 19 · A number that opens its charges (096). */
+.bud-cell{all:unset;box-sizing:border-box;display:inline-block;padding:2px 4px;margin:-2px -4px;border-radius:6px;cursor:pointer;color:inherit;font:inherit}
+.bud-cell:hover{background:color-mix(in srgb,var(--accent-soft) 70%,#fff);text-decoration:underline;text-underline-offset:3px}
+.bud-cell:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.home-to{cursor:pointer;border-radius:8px}
+.home-to:hover{background:#fffdf9b3}
+.home-to:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 /* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
 

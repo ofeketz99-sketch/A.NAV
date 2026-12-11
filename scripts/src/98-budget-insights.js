@@ -147,11 +147,14 @@
       const grpLabel=a.group==='dim'?a.by.name:a.group==='sub'?'תת קטגוריה':'קטגוריה';
       // Group by category (the default) or by one of the user's own classifications.
       const byPick=dims.length?'<label class="ins-sel ins-by">לפי <select data-ins="by" aria-label="לפי מה לחלק"><option value="">קטגוריה</option>'+dims.map(d=>'<option value="'+h.esc(d.id)+'"'+(a.by&&a.by.id===d.id?' selected':'')+'>'+h.esc(d.name)+'</option>').join('')+'</select></label>':'';
+      // v096: the rows lead to their charges in "כל החיובים", over the same months.
+      const range=a.series.length?{from:a.series[0].key,to:a.series[a.series.length-1].key}:{};
+      const chargesOf=g=>a.group==='cat'?{cat:g.id||I.NOCAT,...range}:a.group==='dim'&&g.id!==I.NOCAT?{tag:a.by.id+'|'+g.id,...range}:null;
       const gall=Math.max(1,...G.map(g=>g.all||0)),groupRows=G.map(g=>{
         const click=a.group==='cat'&&g.id!==I.NOCAT?' data-ins="cat" data-val="'+h.esc(g.id)+'" tabindex="0" role="button" title="הצגת הקטגוריה בלבד"':
           a.group==='dim'?' data-ins="tag" data-val="'+h.esc(a.by.id+'|'+g.id)+'" tabindex="0" role="button" title="הצגת הערך הזה בלבד"':'';
         return '<tr'+click+'><td><b>'+h.esc(g.name)+'</b></td><td class="ins-avgcell"><i style="--w:'+(Math.max(0,g.all)/gall*100).toFixed(1)+'%"></i>'+h.ils(g.all)+'</td><td>'+(g.avg===null?h.DASH:h.ils(g.avg))+'</td><td>'+(g.share===null?h.DASH:h.pct(g.share))+'</td>'+
-          '<td>'+spark(g.values)+'</td><td>'+(g.diff===null?h.DASH:'<span class="ins-chg'+(g.diff>0?' up':g.diff<0?' down':'')+'">'+(g.diff?tri(g.diff>0):'')+signed(h,g.diff)+(g.pct!==null&&g.diff?' · '+h.pct(Math.abs(g.pct)):'')+'</span>')+'</td></tr>';
+          '<td>'+spark(g.values)+'</td><td>'+(g.diff===null?h.DASH:'<span class="ins-chg'+(g.diff>0?' up':g.diff<0?' down':'')+'">'+(g.diff?tri(g.diff>0):'')+signed(h,g.diff)+(g.pct!==null&&g.diff?' · '+h.pct(Math.abs(g.pct)):'')+'</span>')+'</td><td>'+(chargesOf(g)?'<button type="button" class="bud-all-n" data-charges="'+h.esc(JSON.stringify(chargesOf(g)))+'">החיובים</button>':'')+'</td></tr>';
       }).join('');
       const shops=a.shops.slice(0,10),smax=Math.max(1,...shops.map(x=>x.total));
       const wmax=Math.max(1,...a.weekdays.map(d=>d.total)),zmax=Math.max(1,...a.sizes.map(z=>z.n));
@@ -165,14 +168,14 @@
           '<div class="ins-chart" data-chart="total"></div>'+seriesTable+'</section>'+
         '<div class="bud-two">'+
           '<section class="bud-card">'+byPick+'<h3>לפי '+grpLabel+' <small>סה״כ בתקופה, ממוצע לחודש ושינוי '+(a.used.length>=6?'בשלושת החודשים האחרונים מול השלושה שלפניהם':'בחודש האחרון מול הקודמים')+'</small></h3>'+
-            '<div class="inv-table-wrap"><table class="inv-table ins-groups"><thead><tr><th>'+grpLabel+'</th><th>סה״כ בתקופה</th><th>ממוצע לחודש</th><th>מהסך</th><th>לאורך החודשים</th><th>שינוי</th></tr></thead><tbody>'+(groupRows||'<tr><td colspan="6" class="bud-none">אין נתונים</td></tr>')+'</tbody></table></div>'+
+            '<div class="inv-table-wrap"><table class="inv-table ins-groups"><thead><tr><th>'+grpLabel+'</th><th>סה״כ בתקופה</th><th>ממוצע לחודש</th><th>מהסך</th><th>לאורך החודשים</th><th>שינוי</th><th><span class="inv-sr">החיובים</span></th></tr></thead><tbody>'+(groupRows||'<tr><td colspan="7" class="bud-none">אין נתונים</td></tr>')+'</tbody></table></div>'+
             (a.groups.length>G.length?'<p class="inv-foot">ועוד '+(a.groups.length-G.length)+' קטנות יותר.</p>':'')+'</section>'+
           '<section class="bud-card"><div class="ins-head"><h3>חלוקה בכל חודש</h3>'+chips('split',[['need','צורך ומותרות'],['type','שוטף וחד״פ']],s.split)+'</div>'+
             '<div class="bud-legend">'+stacks.map(st=>'<span><i class="bud-sw" style="--c:'+st.color+'"></i>'+h.esc(st.name)+'</span>').join('')+'</div><div class="ins-chart" data-chart="split"></div></section>'+
         '</div>'+
         '<div class="bud-two">'+
           '<section class="bud-card"><h3>בתי העסק שהכי הרבה כסף הלך אליהם</h3>'+(shops.length?'<div class="inv-table-wrap"><table class="inv-table ins-shops"><thead><tr><th>בית עסק</th><th>סה״כ</th><th>חיובים</th><th>חודשים</th><th>ממוצע לחיוב</th></tr></thead><tbody>'+
-            shops.map(x=>'<tr><td class="bud-shop"><b><bdi>'+h.esc(x.name)+'</bdi></b></td><td class="ins-avgcell"><i style="--w:'+(x.total/smax*100).toFixed(1)+'%"></i>'+h.ils(x.total)+'</td><td>'+h.ltr(x.n)+'</td><td>'+h.ltr(x.months)+' / '+h.ltr(a.used.length)+'</td><td>'+h.ils(x.avg)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="inv-none">אין חיובים</p>')+'</section>'+
+            shops.map(x=>'<tr><td class="bud-shop"><button type="button" class="bud-cell" data-charges="'+h.esc(JSON.stringify({shop:x.name,...range}))+'" title="החיובים"><b><bdi>'+h.esc(x.name)+'</bdi></b></button></td><td class="ins-avgcell"><i style="--w:'+(x.total/smax*100).toFixed(1)+'%"></i>'+h.ils(x.total)+'</td><td>'+h.ltr(x.n)+'</td><td>'+h.ltr(x.months)+' / '+h.ltr(a.used.length)+'</td><td>'+h.ils(x.avg)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="inv-none">אין חיובים</p>')+'</section>'+
           '<section class="bud-card"><h3>לפי יום בשבוע <small>תאריך הקנייה</small></h3>'+hbars(a.weekdays.map(d=>({label:DAYS[d.day],value:d.total,text:h.ils(d.total),tip:[['סה״כ',h.ils2(d.total)],['חיובים',h.ltr(d.n)],['ממוצע לחיוב',d.n?h.ils(d.total/d.n):h.DASH]]})),wmax,h)+
             '<h3 class="ins-sub">לפי גודל החיוב</h3>'+hbars(a.sizes.map(z=>({label:z.label,value:z.n,text:h.ltr(z.n)+' · '+h.ils(z.total),tip:[['חיובים',h.ltr(z.n)+' · '+h.pct(a.charges?z.n/a.charges*100:0)],['סה״כ',h.ils2(z.total)+' · '+h.pct(a.chargesTotal?z.total/a.chargesTotal*100:0)]]})),zmax,h)+'</section>'+
         '</div>';
@@ -189,6 +192,7 @@
     // ---------- events: the view keeps its own state and asks 98-budget to save and draw ----------
     function onClick(e){
       if(!ctx)return;
+      const c=e.target.closest('[data-charges]');if(c&&ctx.charges){try{ctx.charges(JSON.parse(c.dataset.charges));}catch(_){}return;}
       const m=e.target.closest('[data-month]');if(m){ctx.openMonth(m.dataset.month);return;}
       const b=e.target.closest('[data-ins]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT')return;
       const s=ctx.ins,k=b.dataset.ins,v=b.dataset.val??'';

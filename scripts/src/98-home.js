@@ -77,7 +77,7 @@
       const b=d.bud;
       if(!b||!b.n||!b.changes.length)return card('home-bud home-mid','מה השתנה בחיובים','budget/months','',none(b?'ההשוואה תופיע כשיהיה חודש מלא נוסף.':'אין עדיין חיובים.'));
       const max=Math.max(...b.changes.map(c=>Math.abs(c.diff)));
-      return card('home-bud home-mid','מה השתנה בחיובים','budget/months','<small>'+(b.whole?'מול הממוצע':'מול אותו יום בממוצע')+' של '+(b.n===1?'חודש אחד':b.n+' חודשים')+'</small>','<div class="home-diff">'+b.changes.map(c=>'<div class="inv-tip-target"'+ChartTip.attr(ChartTip.card(esc(c.name),[['החודש',ils(c.now)],['ממוצע',ils(c.was)],['הפרש',signed(c.diff)]]))+'><span>'+esc(c.name)+'</span><i class="'+(c.diff<0?'dn':'up')+'" data-tip-mark><u style="width:'+(Math.abs(c.diff)/max*48).toFixed(1)+'%"></u></i><b class="'+(c.diff<0?'is-pos':'is-neg')+'">'+(c.diff<0?DOWN:UP)+ils(Math.abs(c.diff))+(c.pct===null?'':' <small>('+pct(c.pct)+')</small>')+'</b></div>').join('')+'</div><p class="home-say">'+H.sentence({...b,changes:b.changes.map(c=>({...c,name:esc(c.name)}))},ils)+'</p>');
+      return card('home-bud home-mid','מה השתנה בחיובים','budget/months','<small>'+(b.whole?'מול הממוצע':'מול אותו יום בממוצע')+' של '+(b.n===1?'חודש אחד':b.n+' חודשים')+'</small>','<div class="home-diff">'+b.changes.map(c=>'<div class="inv-tip-target home-to" role="button" tabindex="0" data-charges="'+esc(JSON.stringify({cat:c.id||'ללא קטגוריה',from:(b.months[0]||{key:b.key}).key,to:b.key}))+'"'+ChartTip.attr(ChartTip.card(esc(c.name),[['החודש',ils(c.now)],['ממוצע',ils(c.was)],['הפרש',signed(c.diff)]]))+'><span>'+esc(c.name)+'</span><i class="'+(c.diff<0?'dn':'up')+'" data-tip-mark><u style="width:'+(Math.abs(c.diff)/max*48).toFixed(1)+'%"></u></i><b class="'+(c.diff<0?'is-pos':'is-neg')+'">'+(c.diff<0?DOWN:UP)+ils(Math.abs(c.diff))+(c.pct===null?'':' <small>('+pct(c.pct)+')</small>')+'</b></div>').join('')+'</div><p class="home-say">'+H.sentence({...b,changes:b.changes.map(c=>({...c,name:esc(c.name)}))},ils)+'</p>');
     }
     const monthsCard=d=>card('home-bud home-mid','חודש אחר חודש','budget/months',d.bud?key([[C.need,'צורך'],[C.lux,'מותרות'],...(d.bud.months.some(m=>m.other>0)?[[C.other,'אחר']]:[])]):'',d.bud?'<div class="home-chart" data-chart="months"></div>':none('אין עדיין חיובים.'));
     const dueCard=d=>card('home-bud home-small','תשלומים שכבר התחייבת','budget/fixed',d.bud?.due.total?'<small>'+ils(d.bud.due.total)+'</small>':'',d.bud?.due.months.length?'<div class="home-chart" data-chart="due"></div>':none(d.bud?'אין תשלומים פתוחים.':'אין עדיין חיובים.'));
@@ -140,11 +140,14 @@
       if(g.area==='budget')BudgetAPI.show(g);
     }
     root.addEventListener('click',e=>{
-      const t=e.target.closest('[data-period],[data-todo],[data-go]');if(!t)return;const d=t.dataset;
-      if(d.period){ui.period=d.period;save();draw();}
+      const t=e.target.closest('[data-period],[data-todo],[data-go],[data-charges]');if(!t)return;const d=t.dataset;
+      // v096: a row of "מה השתנה" opens its charges of that month.
+      if(d.charges){window.dispatchEvent(new CustomEvent('anav:go',{detail:{area:'budget',view:'charges'}}));try{BudgetAPI.charges(JSON.parse(d.charges));}catch(_){}}
+      else if(d.period){ui.period=d.period;save();draw();}
       else if(d.todo!==undefined)go(data.todo[+d.todo].go);
       else{const [area,view,x]=d.go.split('/');go({area,view,month:B.isMonth(x)?x:'',act:x==='import'?x:''});}
     });
+    root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-charges]')){e.preventDefault();e.target.click();}});
     window.addEventListener('anav:home-view',e=>{if(e.detail.area==='home')draw();});
     A.onRefresh(()=>draw());BudgetAPI.onChange(()=>draw());
     let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!root.hidden&&data)charts();},150);});
