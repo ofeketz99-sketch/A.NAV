@@ -7313,7 +7313,7 @@
     let bg=loaded.state;
     // v078: undo history (UndoHistory). Every save records the state before it; the "ביטול" button and Ctrl+Z step back.
     const undos=UndoHistory.create(40);undos.start(bg);
-    const ui={month:'',card:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'cats',allStatus:'all',allFrom:'',allTo:'',allCat:'',allBy:null,allQ:'',allLimit:300,labQ:'',del:null,dense:false,cardBack:''};
+    const ui={month:'',card:'',filter:'all',cat:'',q:'',sort:['amt',-1],sel:new Set(),view:'month',lab:'cats',allStatus:'all',allFrom:'',allTo:'',allCat:'',allBy:null,allQ:'',allLimit:300,labQ:'',del:null,dense:false,cardBack:'',katOpen:new Set()};
     try{const s=JSON.parse(localStorage.getItem(UI_KEY)||'null');if(isObj(s)){if(B.isMonth(s.month))ui.month=s.month;ui.dense=s.dense===true;if(typeof s.card==='string')ui.card=s.card.slice(0,12);if(Array.isArray(s.sort)&&['date','name','amt','type','need','cat','sub'].includes(s.sort[0]))ui.sort=[s.sort[0],s.sort[1]>0?1:-1];}}catch(_){}
     ui.ins=BudgetInsightsView.clean((()=>{try{return JSON.parse(localStorage.getItem(UI_KEY)||'null')?.ins;}catch(_){return null;}})());
     // v082: cardBack = the card that was chosen before the home page showed every card. It stays the saved choice.
@@ -7791,7 +7791,8 @@
         '<div class="bud-kats">'+bg.tree.map((c,i)=>{
           const u=U[c.id],id=esc(c.id),n=esc(c.name),asks=ui.del&&ui.del.cat===c.id&&(!ui.del.sub||c.subs.some(s=>s.id===ui.del.sub));
           const btn=(act,title,icon,off)=>'<button type="button" data-act="'+act+'" data-focus="'+act+id+'" title="'+title+'" aria-label="'+title+': '+n+'"'+(off?' disabled':'')+'>'+icon+'</button>';
-          return '<article class="bud-kat" data-kat="'+id+'"><div class="bud-kat-head"><input class="bud-name" data-k="cat-name" data-focus="name'+id+'" maxlength="40" value="'+n+'" aria-label="שם הקטגוריה" autocomplete="off">'+
+          // v094: on a phone a category opens for editing with "עריכה"; its numbers and links are always shown.
+          return '<article class="bud-kat'+(ui.katOpen.has(c.id)||asks?' is-open':'')+'" data-kat="'+id+'"><button type="button" class="bud-kat-open" data-act="kat-open" data-focus="open'+id+'" aria-expanded="'+(ui.katOpen.has(c.id)||!!asks)+'">עריכה</button><div class="bud-kat-head"><input class="bud-name" data-k="cat-name" data-focus="name'+id+'" maxlength="40" value="'+n+'" aria-label="שם הקטגוריה" autocomplete="off">'+
             '<label class="bud-kat-need">ברירת מחדל <select data-k="cat-need" data-focus="need'+id+'" aria-label="צורך או מותרות: '+n+'">'+opts(B.NEEDS,c.need,null)+'</select></label>'+
             '<label class="bud-check" title="כמו טיול או קיזוז: הסיווג נשמר לחיוב הזה בלבד ולא נלמד לפי בית העסק"><input type="checkbox" data-k="cat-once" data-focus="once'+id+'"'+(c.once?' checked':'')+'> לחיוב בודד</label>'+
             '<label class="bud-kat-target" title="כמה מתכננים להוציא בקטגוריה הזו בחודש, בכל הכרטיסים יחד. ריק = בלי יעד">יעד לחודש <input type="number" min="0" step="1" inputmode="numeric" data-k="cat-target" data-focus="target'+id+'" value="'+(bg.targets[c.id]?bg.targets[c.id]/100:'')+'" placeholder="—" aria-label="יעד חודשי בשקלים: '+n+'"> ₪</label>'+
@@ -7994,6 +7995,7 @@
       else if(['ok','half','off'].includes(name))rowAct(el.closest('tr[data-id]').dataset.id,name);
       else if(name==='approve'){const ids=new Set((ui.view==='charges'?allShown():shown()).filter(r=>!r.ok&&r.cat&&r.share!==0).map(r=>r.id));commit(mapIds(ids,x=>({...x,ok:true})),'אושרו '+ids.size+' הצעות',true);}
       else if(name==='all-more'){ui.allLimit+=300;render();}
+      else if(name==='kat-open'){const k=el.closest('[data-kat]')?.dataset.kat;if(k!==undefined){ui.katOpen.has(k)?ui.katOpen.delete(k):ui.katOpen.add(k);render();}}
       else if(name==='quick')openQuick(ui.view==='charges'?inScope().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0):vis());
       else if(name==='all-reset'){Object.assign(ui,{allStatus:'all',allFrom:'',allTo:'',allCat:'',allBy:null,allQ:'',allLimit:300});ui.sel.clear();render();}
       else if(name==='all-by-off'){ui.allBy=null;ui.allLimit=300;ui.sel.clear();render();}

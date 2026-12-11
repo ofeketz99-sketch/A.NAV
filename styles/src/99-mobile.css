@@ -102,3 +102,31 @@
   #financeApp #budgetApp .inv-chips::-webkit-scrollbar{display:none}
   #financeApp #budgetApp .inv-chips>.inv-chip{flex:none;min-height:36px;padding-inline:12px;white-space:nowrap}
 }
+/* v094 · Phones: touch targets of at least 40px, no text under 11.5px, and fields of 16px so iOS does not zoom in when one is
+   tapped. In the bank of classifications a category shows its name and numbers, and opens for editing with "עריכה". */
+.bud-kat-open{display:none}
+@media (max-width:760px){
+  #financeApp :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){font-size:16px!important}
+  #financeApp .invest-app :is(.invest-btn,.inv-search,.bud-month,.inv-ghost){min-height:40px}
+  #financeApp .invest-app .inv-search{height:42px}
+  #financeApp .invest-app :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select){min-height:38px}
+  #financeApp .invest-app input[type=checkbox]{width:22px;height:22px}
+  #financeApp .invest-app .bud-all-n{min-height:34px;min-width:34px;padding:4px 8px}
+  #financeApp .invest-app :is(.bud-goal-set,summary){min-height:36px;display:inline-flex;align-items:center}
+  #financeApp .invest-app details>summary{display:list-item;padding:8px 0}
+  #financeApp .home-go{min-height:38px}
+  #financeApp .formula-help{min-width:30px;min-height:30px}
+  #financeApp .invest-app .bud-ctag,#financeApp .invest-app .bud-ctag bdi{font-size:12px}
+  #financeApp .invest-app .bud-how{font-size:11.5px}
+  #financeApp :is(.invest-app,.home-app) small{font-size:max(11.5px,.85em)}
+  #financeApp .tab-badge{font-size:10.5px}
+  /* the bank */
+  #financeApp .bud-kat{position:relative}
+  #financeApp .bud-kat-open{display:inline-flex;align-items:center;position:absolute;top:10px;inset-inline-end:10px;z-index:2;min-height:36px;padding:0 12px;border:1px solid #d9ccbb;border-radius:10px;background:#fff;font:inherit;font-size:13px;color:var(--inv-ink)}
+  #financeApp .bud-kat.is-open .bud-kat-open{background:#eaf0f8;border-color:#3a64a0}
+  #financeApp .bud-kat:not(.is-open) :is(.bud-kat-need,.bud-check,.bud-kat-target,.bud-kat-used,.bud-tools,.bud-kat-subs){display:none!important}
+  #financeApp .bud-kat:not(.is-open) .bud-name{pointer-events:none;border-color:transparent;background:transparent;font-weight:750;padding-inline:0}
+  #financeApp .bud-kat .bud-kat-head{padding-inline-end:84px}
+  #financeApp .bud-kat.is-open .bud-kat-head{padding-inline-end:0;padding-top:44px}
+  #financeApp .bud-kat-stat .bud-go{margin-inline-start:0;width:100%;gap:8px}
+}
