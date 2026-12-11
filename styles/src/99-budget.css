@@ -405,3 +405,10 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-cmp-pick{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--inv-muted)}
 .bud-cmp-table td small{color:var(--inv-muted)}
 @media (max-width:760px){.bud-cmp-pick{width:100%}.bud-cmp-pick select{flex:1 1 0;min-width:0}}
+/* 21 · Tables instead of sentences: the measures of "מסקנות" and "מה השתנה" in the month (098). */
+.ins-measures td:first-child{color:var(--inv-muted);white-space:nowrap}
+.ins-measures td:nth-child(2){white-space:nowrap}
+.ins-measures td:last-child{color:var(--inv-muted);font-size:12px}
+.bud-changes-t{font-size:12px}
+.bud-changes-t :is(th,td){padding:5px 6px;white-space:nowrap}
+.bud-changes h3 small{font-weight:500;color:var(--inv-muted);font-size:11.5px}

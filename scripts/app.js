@@ -5014,40 +5014,41 @@
     function attention({budget:state,calc,mk,file,today,now,month,stores}){
       const B=BudgetEngine,out=[],keys=state?Object.keys(state.months).sort():[],nm=k=>B.monthName(k);
       const tabs={budget:{month:0,charges:0,fixed:0,months:0,cards:0},invest:{log:0,holdings:0}};
-      const add=(text,action,go,bad,tab,n)=>{out.push({text,action,go,bad:!!bad,tab:tab||''});if(tab){const [a,t]=tab.split('.');tabs[a][t]+=n||1;}};
+      // label: the topic in a word or two, for a table; n: how many (null when it is not a count).
+      const add=(text,action,go,bad,tab,n,label)=>{out.push({text,action,go,bad:!!bad,tab:tab||'',label:label||text,n:n??null});if(tab){const [a,t]=tab.split('.');tabs[a][t]+=n||1;}};
       const fileBad=!!file&&['bad','error','missing','ask','newer'].includes(file.state);
       if(fileBad)add({bad:'קובץ התקציב פגום',error:'קובץ התקציב לא נשמר',missing:'התיקייה של קובץ התקציב לא נמצאה',ask:'קובץ התקציב מחכה לאישור גישה',newer:'קובץ התקציב מגרסה חדשה יותר'}[file.state],'לתקציב',{area:'budget',view:'month'},true);
       if(keys.length){
         // Waiting: no category yet, or a suggestion not approved. "Not included" charges wait for nothing.
         const waits=r=>r.share!==0&&!r.ok;
         const wait=keys.map(k=>[k,state.months[k].rows.filter(waits).length]).filter(x=>x[1]),n=wait.reduce((a,x)=>a+x[1],0);
-        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review',act:'quick'},false,'budget.charges',n);
+        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review',act:'quick'},false,'budget.charges',n,'חיובים לסיווג');
         const shown=state.months[month]?month:keys[keys.length-1];
         tabs.budget.month=state.months[shown].rows.filter(waits).length;
         const gap=B.gaps(state.months),last=keys[keys.length-1],cur=today.slice(0,7);
         // The file of a month is out once its charge day passed, the 10th of the next month.
         for(let k=B.shift(last,1);k<cur&&(B.shift(k,1)<cur||today.slice(8)>='10');k=B.shift(k,1))gap.push(k);
-        if(gap.length)add((gap.length===1?'חסר קובץ: ':'חסרים '+gap.length+' חודשים: ')+gap.slice(0,3).map(nm).join(', ')+(gap.length>3?'…':''),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',gap.length);
+        if(gap.length)add((gap.length===1?'חסר קובץ: ':'חסרים '+gap.length+' חודשים: ')+gap.slice(0,3).map(nm).join(', ')+(gap.length>3?'…':''),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',gap.length,'חסר קובץ: '+gap.slice(0,2).map(nm).join(', ')+(gap.length>2?'…':''));
         const soft=keys.filter(k=>Object.values(state.months[k].cards).some(c=>!c.final&&c.chargeDate&&c.chargeDate<today));
-        if(soft.length)add((soft.length===1?nm(soft[0])+' הורד לפני שהחיוב היה סופי':soft.length+' חודשים הורדו לפני שהחיוב היה סופי'),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',soft.length);
+        if(soft.length)add((soft.length===1?nm(soft[0])+' הורד לפני שהחיוב היה סופי':soft.length+' חודשים הורדו לפני שהחיוב היה סופי'),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',soft.length,'הורד לפני שהחיוב היה סופי');
         const rec=B.recurring(state.months,last,B.catalog(state));
         const rise=rec.filter(x=>x.change>0&&x.last.month===last&&x.change>=x.last.cents*.01);
-        if(rise.length)add(rise.length===1?'"'+rise[0].name+'" התייקר':rise.length+' חיובים קבועים התייקרו','לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',rise.length);
+        if(rise.length)add(rise.length===1?'"'+rise[0].name+'" התייקר':rise.length+' חיובים קבועים התייקרו','לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',rise.length,'חיוב קבוע שהתייקר');
         // A standing charge that did not come in the latest month, once that month is whole (before that it may still come).
         const miss=whole(last,state.months[last])?rec.filter(x=>x.missing&&x.prev!==null&&x.last.month===B.shift(last,-1)):[];
-        if(miss.length)add(miss.length===1?'"'+miss[0].name+'" לא חויב ב'+nm(last):miss.length+' חיובים קבועים לא חויבו ב'+nm(last),'לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',miss.length);
+        if(miss.length)add(miss.length===1?'"'+miss[0].name+'" לא חויב ב'+nm(last):miss.length+' חיובים קבועים לא חויבו ב'+nm(last),'לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',miss.length,'חיוב קבוע שלא חויב ב'+nm(last));
         // A card that had a file the month before the latest, and has none in the latest one.
         if(keys.length>1){
           const prevKey=keys[keys.length-2],had=Object.keys(state.months[prevKey].cards||{}),inLast=state.months[last].cards||{};
           const gone=B.shift(last,-1)===prevKey?had.filter(c=>!inLast[c]):[];
-          if(gone.length&&Object.keys(inLast).length)add((gone.length===1?'אין קובץ של כרטיס '+gone[0]:'אין קבצים של '+gone.length+' כרטיסים')+' ב'+nm(last),'ייבוא',{area:'budget',view:'cards',act:'import'},false,'budget.cards',gone.length);
+          if(gone.length&&Object.keys(inLast).length)add((gone.length===1?'אין קובץ של כרטיס '+gone[0]:'אין קבצים של '+gone.length+' כרטיסים')+' ב'+nm(last),'ייבוא',{area:'budget',view:'cards',act:'import'},false,'budget.cards',gone.length,'כרטיס בלי קובץ ב'+nm(last));
         }
       }else add('עדיין לא יובא קובץ חיובים','ייבוא',{area:'budget',view:'month',act:'import'});
       if(calc&&calc.holdings.length){
-        if(calc.missingPrices.length)add(calc.missingPrices.length===1?'חסר מחיר לנייר אחד':'חסר מחיר ל־'+calc.missingPrices.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',calc.missingPrices.length);
+        if(calc.missingPrices.length)add(calc.missingPrices.length===1?'חסר מחיר לנייר אחד':'חסר מחיר ל־'+calc.missingPrices.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',calc.missingPrices.length,'ניירות בלי מחיר');
         const old=calc.holdings.filter(h=>h.price!==null&&MarketData.isStale(mk.quotes[h.symbol],MarketData.kindOf(h.symbol,h.market),now));
-        if(old.length)add(old.length===1?'מחיר ישן לנייר אחד':'מחירים ישנים ל־'+old.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',old.length);
-        if(calc.issues.length)add(calc.issues.length===1?'פעולה אחת בלוג דורשת בדיקה':calc.issues.length+' פעולות בלוג דורשות בדיקה','ללוג',{area:'invest',view:'log'},false,'invest.log',calc.issues.length);
+        if(old.length)add(old.length===1?'מחיר ישן לנייר אחד':'מחירים ישנים ל־'+old.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',old.length,'מחיר ישן');
+        if(calc.issues.length)add(calc.issues.length===1?'פעולה אחת בלוג דורשת בדיקה':calc.issues.length+' פעולות בלוג דורשות בדיקה','ללוג',{area:'invest',view:'log'},false,'invest.log',calc.issues.length,'פעולות לבדיקה בלוג');
       }
       const T=tabs.budget,I=tabs.invest,bBad=fileBad||!!stores?.budget,iBad=!!stores?.invest;
       // The area counts different items once: the waiting charges of "החודש" are among those of "כל החיובים".
@@ -7143,22 +7144,22 @@
     }
 
     // ---------- findings in words ----------
-    function words(c,a){
-      const h=c.h,F=I.findings(a),out=[];
+    // v098: what the data shows, as a table of measures (measure, value, against what), not as sentences.
+    function measures(c,a){
+      const h=c.h,F=I.findings(a),out=[],pc=v=>h.pct(Math.abs(v)),sg=v=>signed(h,v),sp=v=>h.ltr((v>0?'+':v<0?'−':'')+Math.round(Math.abs(v))+'%');
       const name=g=>'<b>'+h.esc(g.name)+'</b>';
       for(const f of F){
-        if(f.kind==='trend')out.push('ההוצאה '+(f.up?'עולה':'יורדת')+' בכ־'+h.ils(Math.abs(f.slope))+' בכל חודש ('+h.pct(Math.abs(f.pct))+' מהממוצע).');
-        else if(f.kind==='flat')out.push('אין מגמה ברורה: ההוצאה עולה ויורדת סביב הממוצע.');
-        else if(f.kind==='recent')out.push(f.last?'החודש המלא האחרון: '+h.ils(f.now)+', '+h.pct(Math.abs(f.pct))+' '+(f.diff>0?'מעל':'מתחת ל')+'ממוצע החודשים שלפניו.'
-          :'בשלושת החודשים האחרונים: '+h.ils(f.now)+' בממוצע, '+h.pct(Math.abs(f.pct))+' '+(f.diff>0?'יותר':'פחות')+' משלושת החודשים שלפניהם.');
-        else if(f.kind==='group-up')out.push(name(f.group)+' עלתה הכי הרבה: '+signed(h,f.group.diff)+' לחודש ('+h.pct(Math.abs(f.group.pct))+').');
-        else if(f.kind==='group-down')out.push(name(f.group)+' ירדה הכי הרבה: '+signed(h,f.group.diff)+' לחודש ('+h.pct(Math.abs(f.group.pct))+').');
-        else if(f.kind==='biggest')out.push(name(f.group)+' היא '+h.pct(f.group.share)+' מההוצאה, '+h.ils(f.group.avg)+' בחודש בממוצע.');
-        else if(f.kind==='lux')out.push('מותרות: '+h.pct(f.pct)+' מההוצאה.');
-        else if(f.kind==='small')out.push(f.n+' חיובים של עד ₪50 הם '+h.pct(f.share)+' מהחיובים, ויחד '+h.ils(f.total)+'.');
-        else if(f.kind==='standing')out.push('הוראות קבע: '+h.pct(f.pct)+' מהחיובים, כ־'+h.ils(f.avg)+' בחודש.');
-        else if(f.kind==='every-month')out.push('חיוב בכל אחד מהחודשים: '+f.shops.map(s=>'<bdi>'+h.esc(s.name)+'</bdi>').join(', ')+'.');
-        else if(f.kind==='peak')out.push('החודש הגבוה: '+h.esc(h.monthName(f.month.key))+', '+h.ils(f.month.total)+' ('+h.pct((f.month.total/a.avg-1)*100)+' מעל הממוצע).');
+        if(f.kind==='trend')out.push(['מגמה לחודש',sg(f.slope),pc(f.pct)+' מהממוצע · '+(f.up?'עולה':'יורדת')]);
+        else if(f.kind==='flat')out.push(['מגמה לחודש','לא ברורה','עולה ויורדת סביב הממוצע']);
+        else if(f.kind==='recent')out.push([f.last?'החודש המלא האחרון':'ממוצע 3 חודשים אחרונים',h.ils(f.now),'מול '+h.ils(f.before)+' · '+sp(f.diff>0?Math.abs(f.pct):-Math.abs(f.pct))]);
+        else if(f.kind==='group-up')out.push(['עלתה הכי הרבה',name(f.group),sg(f.group.diff)+' לחודש · '+sp(Math.abs(f.group.pct))]);
+        else if(f.kind==='group-down')out.push(['ירדה הכי הרבה',name(f.group),sg(f.group.diff)+' לחודש · '+sp(-Math.abs(f.group.pct))]);
+        else if(f.kind==='biggest')out.push(['הגדולה ביותר',name(f.group),h.pct(f.group.share)+' מהסך · '+h.ils(f.group.avg)+' לחודש']);
+        else if(f.kind==='lux')out.push(['מותרות מהסך',h.pct(f.pct),'']);
+        else if(f.kind==='small')out.push(['חיובים עד ₪50',h.ltr(f.n),h.pct(f.share)+' מהחיובים · '+h.ils(f.total)]);
+        else if(f.kind==='standing')out.push(['הוראות קבע',h.pct(f.pct)+' מהחיובים',h.ils(f.avg)+' לחודש']);
+        else if(f.kind==='every-month')out.push(['חיוב בכל חודש',h.ltr(f.shops.length),f.shops.slice(0,3).map(x=>'<bdi>'+h.esc(x.name)+'</bdi>').join(', ')+(f.shops.length>3?'…':'')]);
+        else if(f.kind==='peak')out.push(['החודש הגבוה',h.esc(h.monthName(f.month.key)),h.ils(f.month.total)+' · '+sp((f.month.total/a.avg-1)*100)+' מהממוצע']);
       }
       return out;
     }
@@ -7231,7 +7232,7 @@
       const any=s.cat||s.need||s.type||s.tag||c.card,dims=c.state.dims||[];
       if(!a.series.length){body.innerHTML=filters(c,a)+'<p class="inv-none">אין חודשים בטווח הזה'+(c.card?' בכרטיס הזה':'')+'.</p>';return;}
       const span=h.esc(h.monthName(a.series[0].key))+(a.series.length>1?' – '+h.esc(h.monthName(a.series[a.series.length-1].key)):'');
-      const list=words(c,a);
+      const list=measures(c,a);
       const sp=SPLIT[s.split]||SPLIT.need,parts=s.split==='type'?a.type:a.need;
       const stacks=sp.order.map((n,i)=>{const p=parts.find(x=>x.name===n);return p&&p.values.some(v=>v)?{name:sp.names[n]||n,color:n==='ללא'?GREY:COLORS[i]||GREY,values:p.values}:null;}).filter(Boolean);
       const G=a.groups.slice(0,14);
@@ -7259,7 +7260,7 @@
         a.series.map((m,i)=>'<tr><td>'+h.esc(h.monthName(m.key))+(m.whole?'':' <span class="bud-how rev">לא מלא</span>')+'</td><td>'+h.ils(m.total)+'</td><td>'+h.ltr(m.n)+'</td><td>'+chg(st[i])+'</td><td>'+(st[i].ma3===null?h.DASH:h.ils(st[i].ma3))+'</td>'+stacks.map(x=>'<td>'+h.ils(x.values[i])+'</td>').join('')+(a.trend?'<td>'+h.ils(a.trend.line[i].value)+'</td>':'')+'</tr>').join('')+'</tbody></table></div></details>';
       body.innerHTML=filters(c,a)+
         '<p class="ins-span">'+span+' · '+a.series.length+' חודשים'+(a.gaps.length?' · חסרים: '+h.esc(a.gaps.map(h.monthName).join(', ')):'')+(any?' · לפי הסינון':'')+'</p>'+
-        '<section class="bud-card ins-find"><h3>מה רואים בנתונים</h3>'+(list.length?'<ul>'+list.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p class="inv-none">צריך לפחות חודש מלא אחד כדי להסיק משהו.</p>')+'</section>'+
+        '<section class="bud-card ins-find"><h3>מה רואים בנתונים</h3>'+(list.length?'<div class="inv-table-wrap"><table class="inv-table ins-measures"><thead><tr><th>מדד</th><th>ערך</th><th>לעומת</th></tr></thead><tbody>'+list.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+(r[2]||h.DASH)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="inv-none">צריך לפחות חודש מלא אחד כדי להסיק משהו.</p>')+'</section>'+
         tiles(c,a)+
         '<section class="bud-card"><div class="ins-head"><h3>סה״כ בכל חודש</h3><div class="bud-legend"><span><i class="ins-key ins-key-bar"></i>חודש</span>'+(a.avg!==null?'<span><i class="ins-key ins-key-avg"></i>ממוצע</span>':'')+(a.trend?'<span><i class="ins-key ins-key-trend"></i>מגמה</span>':'')+'<span>* לא מלא</span></div></div>'+
           '<div class="ins-chart" data-chart="total"></div>'+seriesTable+'</section>'+
@@ -7572,12 +7573,24 @@
     }
     // v085: the end-of-month forecast of the home page (HomeData.budget), for the latest month while it is not whole.
     // With one card chosen, it is worked out from that card's rows only.
-    function forecast(){
+    // v098: the same report for "מה השתנה" in the side column. Both only for the latest month, as on the home page.
+    function latestReport(){
       const keys=Object.keys(bg.months).sort();
-      if(!ui.month||ui.month!==keys[keys.length-1]||HomeData.whole(ui.month,bg.months[ui.month]))return null;
+      if(!ui.month||ui.month!==keys[keys.length-1])return null;
       const one=m=>({...m,rows:m.rows.filter(r=>r.card===ui.card),cards:Object.fromEntries(Object.entries(m.cards).filter(([c])=>c===ui.card))});
       const st=ui.card?{...bg,months:Object.fromEntries(keys.map(k=>[k,one(bg.months[k])]))}:bg;
-      try{const x=HomeData.budget(st,todayIso());return x&&x.forecast!==null?x:null;}catch(_){return null;}
+      try{return HomeData.budget(st,todayIso());}catch(_){return null;}
+    }
+    function forecast(){
+      if(!ui.month||HomeData.whole(ui.month,bg.months[ui.month]||{cards:{}}))return null;
+      const x=latestReport();return x&&x.forecast!==null?x:null;
+    }
+    function changesSide(){
+      const b=latestReport();if(!b||!b.n||!b.changes.length)return '';
+      const from=(b.months[0]||{key:b.key}).key,rows=b.changes.slice().sort((x,y)=>Math.abs(y.diff)-Math.abs(x.diff));
+      const dv=v=>'<span class="bud-how '+(v>0?'up':'ok')+'">'+(v>0?'+':'−')+ils(Math.abs(v))+'</span>';
+      return '<section class="bud-card bud-changes"><h3>מה השתנה <small>'+(b.whole?'מול הממוצע':'מול אותו יום בממוצע')+'</small></h3><div class="inv-table-wrap"><table class="inv-table bud-changes-t"><thead><tr><th>קטגוריה</th><th>החודש</th><th>ממוצע</th><th>הפרש</th></tr></thead><tbody>'+
+        rows.map(c=>'<tr><td>'+toCharges({cat:c.id||NOCAT,from,to:b.key},'<b>'+esc(c.name)+'</b>')+'</td><td>'+ils(c.now)+'</td><td>'+ils(c.was)+'</td><td>'+dv(c.diff)+'</td></tr>').join('')+'</tbody></table></div></section>';
     }
     function drawMonth(body){
       const all=vis(),S=bg.settings,tags=!ui.card&&manyCards();
@@ -7626,7 +7639,7 @@
         '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(list.length&&list.every(r=>ui.sel.has(r.id))?' checked':'')+'></th>'+th('date','תאריך')+th('name','בית עסק')+th('amt','סכום')+th('type','שוטף / חד״פ')+th('need','מותרות או צורך')+th('cat','קטגוריה')+th('sub','תת קטגוריה')+tagHead()+'<th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
         (list.map(line).join('')||'<tr><td colspan="'+(10+dims().length)+'" class="bud-none">'+(ui.cat&&!all.some(r=>(r.cat||NOCAT)===ui.cat&&r.share!==0)?'אין חיובים ב"'+esc(catName(ui.cat))+'" ב'+esc(B.monthName(ui.month))+'.':'אין חיובים שמתאימים לסינון')+'</td></tr>')+'</tbody></table></div>'+
         '<p class="inv-foot"><i class="bud-dot" aria-hidden="true"></i> החיובים הגדולים שמרכיבים יחד עד '+S.top+'% מהחודש: '+s.top.size+', בסך '+ils(s.topSum)+'.</p></div>'+
-        '<aside class="bud-side">'+goals()+'<section class="bud-card"><h3>לפי קטגוריה</h3>'+byCat.map(([k,v])=>'<button type="button" class="bud-cat inv-tip-target" data-cat="'+esc(k)+'" aria-pressed="'+(ui.cat===k)+'"'+ChartTip.attr(ChartTip.card(esc(catName(k)),[['סכום',ils2(v)],['חיובים',ltr(all.filter(r=>(r.cat||NOCAT)===k&&r.share!==0).length)],['מהחודש',pct(s.total>0?v/s.total*100:0)]]))+'><span>'+esc(catName(k))+'</span><b>'+ils(v)+'</b><i data-tip-mark style="--w:'+(v>0?Math.max(.8,v/max*100):0).toFixed(1)+'%"></i></button>'+
+        '<aside class="bud-side">'+changesSide()+goals()+'<section class="bud-card"><h3>לפי קטגוריה</h3>'+byCat.map(([k,v])=>'<button type="button" class="bud-cat inv-tip-target" data-cat="'+esc(k)+'" aria-pressed="'+(ui.cat===k)+'"'+ChartTip.attr(ChartTip.card(esc(catName(k)),[['סכום',ils2(v)],['חיובים',ltr(all.filter(r=>(r.cat||NOCAT)===k&&r.share!==0).length)],['מהחודש',pct(s.total>0?v/s.total*100:0)]]))+'><span>'+esc(catName(k))+'</span><b>'+ils(v)+'</b><i data-tip-mark style="--w:'+(v>0?Math.max(.8,v/max*100):0).toFixed(1)+'%"></i></button>'+
         (ui.cat===k?subsOf(k).map(([a,b])=>'<div class="bud-sub"><span>'+esc(a)+'</span><b>'+ils(b)+'</b></div>').join(''):'')).join('')+
         (Object.keys(bg.targets).length?'':'<button type="button" class="bud-goal-set" data-act="targets">קביעת יעד חודשי לקטגוריות</button>')+'</section>'+
         '<details class="bud-card bud-limits"'+(ui.limits?' open':'')+'><summary>הספים שלי</summary>'+[['low','ירוק מתחת ל־'],['high','אדום מעל'],['small','הוצאה קטנה עד'],['top','החיובים הגדולים, %']].map(([k,t])=>'<label class="bud-set"><span>'+t+'</span><input type="number" min="0" inputmode="decimal" id="budSet-'+k+'" data-set="'+k+'" value="'+S[k]+'"></label>').join('')+'</details></aside></div>';
@@ -8282,7 +8295,7 @@
     const ui={period:'year',spy:null};
     try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&H.PERIODS[s.period])ui.period=s.period;if(Array.isArray(s?.spy?.bars))ui.spy=s.spy;}catch(_){}
     const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ui));}catch(_){}};
-    const esc=F.esc,NF=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+    const esc=F.esc,DASH=F.DASH,NF=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
     const ltr=s=>'<span class="inv-num">'+s+'</span>',ils=c=>ltr((c<0?'−':'')+'₪'+NF.format(Math.abs(c)/100)),pct=v=>ltr(Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%');
     const short=c=>{const v=Math.abs(c)/100;return (c<0?'−':'')+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v));};
     const dm=d=>F.date(d),mon=k=>['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'][+k.slice(5)-1],signed=c=>ltr((c<0?'−':'+')+'₪'+NF.format(Math.abs(c)/100));
@@ -8339,19 +8352,27 @@
         '<div class="home-row">'+(b.base===null?'<span>אין עדיין חודש מלא להשוואה</span>':'<span>'+(b.whole?'ממוצע':'ממוצע עד אותו יום')+' ('+(b.n===1?'חודש אחד':b.n+' חודשים')+') <b>'+ils(b.base)+'</b></span>')+(b.forecast?'<span title="הממוצע לחודש מלא, כפול היחס עד היום">צפי לסוף החודש <b>'+ils(b.forecast)+'</b></span>':'')+(b.luxPct===null?'':'<span>מותרות <b>'+pct(b.luxPct)+'</b></span>')+'</div>'+
         '<div class="home-row home-facts">'+facts.join('')+'</div>');
     }
+    // v098: what needs handling, as a table: the topic, how many, and the way there. The same count as the badges.
     function todoCard(d){
       const l=d.todo;
-      return card('home-mix','דורש טיפול','',l.length?'<small>'+l.length+'</small>':'',l.length?'<ul class="home-todo">'+l.map((t,i)=>'<li'+(t.bad?' class="is-bad"':'')+'><span>'+esc(t.text)+'</span><button type="button" data-todo="'+i+'">'+t.action+'</button></li>').join('')+'</ul>':none('הכול מסודר.'));
+      return card('home-mix','דורש טיפול','',l.length?'<small>'+l.length+'</small>':'',l.length?'<div class="home-tablewrap"><table class="inv-table home-todo-t"><thead><tr><th>נושא</th><th>כמה</th><th><span class="inv-sr">פעולה</span></th></tr></thead><tbody>'+
+        l.map((t,i)=>'<tr'+(t.bad?' class="is-bad"':'')+' title="'+esc(t.text)+'"><td>'+esc(t.label||t.text)+'</td><td>'+(t.n===null?'':'<b>'+ltr(t.n)+'</b>')+'</td><td><button type="button" class="invest-btn" data-todo="'+i+'">'+t.action+'</button></td></tr>').join('')+'</tbody></table></div>':none('אין כרגע מה לטפל בו.'));
     }
     function valueCard(d){
       const s=d.inv?.series||[],dep=s.some(r=>r.dep!==null);
       return card('home-inv home-wide','שווי התיק'+(dep?' מול מה שהופקד':''),'invest/performance',s.length>1?key([[C.value,'שווי'],...(dep?[[C.dep,'הופקד']]:[])]):'',s.length>1?'<div class="home-chart" data-chart="value"></div>':none(d.inv?'אין מספיק ערכים בתקופה "'+H.PERIODS[ui.period]+'".':'הגרף יופיע אחרי שיהיו שני ערכים של התיק.'));
     }
+    // v098: what changed in the charges, as a table: each category this month against its average, and the total.
+    // A row opens its charges over the months of the comparison.
     function changesCard(d){
       const b=d.bud;
       if(!b||!b.n||!b.changes.length)return card('home-bud home-mid','מה השתנה בחיובים','budget/months','',none(b?'ההשוואה תופיע כשיהיה חודש מלא נוסף.':'אין עדיין חיובים.'));
-      const max=Math.max(...b.changes.map(c=>Math.abs(c.diff)));
-      return card('home-bud home-mid','מה השתנה בחיובים','budget/months','<small>'+(b.whole?'מול הממוצע':'מול אותו יום בממוצע')+' של '+(b.n===1?'חודש אחד':b.n+' חודשים')+'</small>','<div class="home-diff">'+b.changes.map(c=>'<div class="inv-tip-target home-to" role="button" tabindex="0" data-charges="'+esc(JSON.stringify({cat:c.id||'ללא קטגוריה',from:(b.months[0]||{key:b.key}).key,to:b.key}))+'"'+ChartTip.attr(ChartTip.card(esc(c.name),[['החודש',ils(c.now)],['ממוצע',ils(c.was)],['הפרש',signed(c.diff)]]))+'><span>'+esc(c.name)+'</span><i class="'+(c.diff<0?'dn':'up')+'" data-tip-mark><u style="width:'+(Math.abs(c.diff)/max*48).toFixed(1)+'%"></u></i><b class="'+(c.diff<0?'is-pos':'is-neg')+'">'+(c.diff<0?DOWN:UP)+ils(Math.abs(c.diff))+(c.pct===null?'':' <small>('+pct(c.pct)+')</small>')+'</b></div>').join('')+'</div><p class="home-say">'+H.sentence({...b,changes:b.changes.map(c=>({...c,name:esc(c.name)}))},ils)+'</p>');
+      const from=(b.months[0]||{key:b.key}).key,rows=b.changes.slice().sort((x,y)=>Math.abs(y.diff)-Math.abs(x.diff));
+      const dv=v=>'<span class="'+(v<0?'is-pos':v>0?'is-neg':'')+'">'+(v?(v<0?DOWN:UP):'')+signed(v)+'</span>',sp=v=>ltr((v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%'),pv=(v,was)=>v===null||was<5000?DASH:sp(v);
+      return card('home-bud home-mid','מה השתנה בחיובים','budget/months','<small>'+(b.whole?'מול הממוצע':'מול אותו יום בממוצע')+' של '+(b.n===1?'חודש אחד':b.n+' חודשים')+'</small>',
+        '<div class="home-tablewrap"><table class="inv-table home-diff-t"><thead><tr><th>קטגוריה</th><th>החודש</th><th>ממוצע</th><th>הפרש</th><th>%</th></tr></thead><tbody>'+
+        rows.map(c=>'<tr class="home-to" role="button" tabindex="0" data-charges="'+esc(JSON.stringify({cat:c.id||'ללא קטגוריה',from,to:b.key}))+'" title="החיובים"><td><b>'+esc(c.name)+'</b></td><td>'+ils(c.now)+'</td><td>'+ils(c.was)+'</td><td>'+dv(c.diff)+'</td><td>'+pv(c.pct,c.was)+'</td></tr>').join('')+
+        (b.base===null?'':'<tr class="bud-sum"><td><b>סה״כ</b></td><td><b>'+ils(b.total)+'</b></td><td><b>'+ils(b.base)+'</b></td><td>'+dv(b.diff)+'</td><td>'+(b.change===null?DASH:sp(b.change))+'</td></tr>')+'</tbody></table></div>');
     }
     const monthsCard=d=>card('home-bud home-mid','חודש אחר חודש','budget/months',d.bud?key([[C.need,'צורך'],[C.lux,'מותרות'],...(d.bud.months.some(m=>m.other>0)?[[C.other,'אחר']]:[])]):'',d.bud?'<div class="home-chart" data-chart="months"></div>':none('אין עדיין חיובים.'));
     const dueCard=d=>card('home-bud home-small','תשלומים שכבר התחייבת','budget/fixed',d.bud?.due.total?'<small>'+ils(d.bud.due.total)+'</small>':'',d.bud?.due.months.length?'<div class="home-chart" data-chart="due"></div>':none(d.bud?'אין תשלומים פתוחים.':'אין עדיין חיובים.'));

@@ -4374,6 +4374,13 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-cmp-pick{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--inv-muted)}
 .bud-cmp-table td small{color:var(--inv-muted)}
 @media (max-width:760px){.bud-cmp-pick{width:100%}.bud-cmp-pick select{flex:1 1 0;min-width:0}}
+/* 21 · Tables instead of sentences: the measures of "מסקנות" and "מה השתנה" in the month (098). */
+.ins-measures td:first-child{color:var(--inv-muted);white-space:nowrap}
+.ins-measures td:nth-child(2){white-space:nowrap}
+.ins-measures td:last-child{color:var(--inv-muted);font-size:12px}
+.bud-changes-t{font-size:12px}
+.bud-changes-t :is(th,td){padding:5px 6px;white-space:nowrap}
+.bud-changes h3 small{font-weight:500;color:var(--inv-muted);font-size:11.5px}
 
 /* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
 
@@ -4646,6 +4653,16 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 }
 @media (max-width:540px){.frame-home{gap:6px;margin:-2px -3px;padding:2px 3px}.home-diff>div{grid-template-columns:84px minmax(0,1fr) 108px;gap:7px}}
 @media print{.frame-home{background:none!important;box-shadow:none!important}}
+/* v098 · "דורש טיפול" and "מה השתנה" as tables. */
+.home-tablewrap{overflow:auto;max-height:100%;border-radius:10px}
+.home-todo-t,.home-diff-t{font-size:12.5px}
+.home-todo-t :is(th,td),.home-diff-t :is(th,td){padding:5px 8px;white-space:nowrap}
+.home-todo-t td:first-child{white-space:normal}
+.home-todo-t td:last-child{text-align:end}
+.home-todo-t .invest-btn{min-height:28px;padding:0 10px;font-size:12px}
+.home-todo-t tr.is-bad td{background:#fbe9e5}
+.home-diff-t tr.home-to:hover td{background:color-mix(in srgb,var(--t,#8a5a2b) 8%,#fffdf9)}
+.home-diff-t .inv-tri{margin-inline-end:4px}
 
 /* A.NAV 070 — one background per area, apart from the accent.
    --ambient is the background only (the same values are in 98-area-shell.js, for the sweep between areas).

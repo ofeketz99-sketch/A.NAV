@@ -132,40 +132,41 @@
     function attention({budget:state,calc,mk,file,today,now,month,stores}){
       const B=BudgetEngine,out=[],keys=state?Object.keys(state.months).sort():[],nm=k=>B.monthName(k);
       const tabs={budget:{month:0,charges:0,fixed:0,months:0,cards:0},invest:{log:0,holdings:0}};
-      const add=(text,action,go,bad,tab,n)=>{out.push({text,action,go,bad:!!bad,tab:tab||''});if(tab){const [a,t]=tab.split('.');tabs[a][t]+=n||1;}};
+      // label: the topic in a word or two, for a table; n: how many (null when it is not a count).
+      const add=(text,action,go,bad,tab,n,label)=>{out.push({text,action,go,bad:!!bad,tab:tab||'',label:label||text,n:n??null});if(tab){const [a,t]=tab.split('.');tabs[a][t]+=n||1;}};
       const fileBad=!!file&&['bad','error','missing','ask','newer'].includes(file.state);
       if(fileBad)add({bad:'קובץ התקציב פגום',error:'קובץ התקציב לא נשמר',missing:'התיקייה של קובץ התקציב לא נמצאה',ask:'קובץ התקציב מחכה לאישור גישה',newer:'קובץ התקציב מגרסה חדשה יותר'}[file.state],'לתקציב',{area:'budget',view:'month'},true);
       if(keys.length){
         // Waiting: no category yet, or a suggestion not approved. "Not included" charges wait for nothing.
         const waits=r=>r.share!==0&&!r.ok;
         const wait=keys.map(k=>[k,state.months[k].rows.filter(waits).length]).filter(x=>x[1]),n=wait.reduce((a,x)=>a+x[1],0);
-        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review',act:'quick'},false,'budget.charges',n);
+        if(n)add(n===1?'חיוב אחד ממתין לסיווג':n+' חיובים ממתינים לסיווג','לסיווג',{area:'budget',view:'month',month:wait[wait.length-1][0],filter:'review',act:'quick'},false,'budget.charges',n,'חיובים לסיווג');
         const shown=state.months[month]?month:keys[keys.length-1];
         tabs.budget.month=state.months[shown].rows.filter(waits).length;
         const gap=B.gaps(state.months),last=keys[keys.length-1],cur=today.slice(0,7);
         // The file of a month is out once its charge day passed, the 10th of the next month.
         for(let k=B.shift(last,1);k<cur&&(B.shift(k,1)<cur||today.slice(8)>='10');k=B.shift(k,1))gap.push(k);
-        if(gap.length)add((gap.length===1?'חסר קובץ: ':'חסרים '+gap.length+' חודשים: ')+gap.slice(0,3).map(nm).join(', ')+(gap.length>3?'…':''),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',gap.length);
+        if(gap.length)add((gap.length===1?'חסר קובץ: ':'חסרים '+gap.length+' חודשים: ')+gap.slice(0,3).map(nm).join(', ')+(gap.length>3?'…':''),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',gap.length,'חסר קובץ: '+gap.slice(0,2).map(nm).join(', ')+(gap.length>2?'…':''));
         const soft=keys.filter(k=>Object.values(state.months[k].cards).some(c=>!c.final&&c.chargeDate&&c.chargeDate<today));
-        if(soft.length)add((soft.length===1?nm(soft[0])+' הורד לפני שהחיוב היה סופי':soft.length+' חודשים הורדו לפני שהחיוב היה סופי'),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',soft.length);
+        if(soft.length)add((soft.length===1?nm(soft[0])+' הורד לפני שהחיוב היה סופי':soft.length+' חודשים הורדו לפני שהחיוב היה סופי'),'ייבוא',{area:'budget',view:'month',act:'import'},false,'budget.months',soft.length,'הורד לפני שהחיוב היה סופי');
         const rec=B.recurring(state.months,last,B.catalog(state));
         const rise=rec.filter(x=>x.change>0&&x.last.month===last&&x.change>=x.last.cents*.01);
-        if(rise.length)add(rise.length===1?'"'+rise[0].name+'" התייקר':rise.length+' חיובים קבועים התייקרו','לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',rise.length);
+        if(rise.length)add(rise.length===1?'"'+rise[0].name+'" התייקר':rise.length+' חיובים קבועים התייקרו','לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',rise.length,'חיוב קבוע שהתייקר');
         // A standing charge that did not come in the latest month, once that month is whole (before that it may still come).
         const miss=whole(last,state.months[last])?rec.filter(x=>x.missing&&x.prev!==null&&x.last.month===B.shift(last,-1)):[];
-        if(miss.length)add(miss.length===1?'"'+miss[0].name+'" לא חויב ב'+nm(last):miss.length+' חיובים קבועים לא חויבו ב'+nm(last),'לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',miss.length);
+        if(miss.length)add(miss.length===1?'"'+miss[0].name+'" לא חויב ב'+nm(last):miss.length+' חיובים קבועים לא חויבו ב'+nm(last),'לפרטים',{area:'budget',view:'fixed'},false,'budget.fixed',miss.length,'חיוב קבוע שלא חויב ב'+nm(last));
         // A card that had a file the month before the latest, and has none in the latest one.
         if(keys.length>1){
           const prevKey=keys[keys.length-2],had=Object.keys(state.months[prevKey].cards||{}),inLast=state.months[last].cards||{};
           const gone=B.shift(last,-1)===prevKey?had.filter(c=>!inLast[c]):[];
-          if(gone.length&&Object.keys(inLast).length)add((gone.length===1?'אין קובץ של כרטיס '+gone[0]:'אין קבצים של '+gone.length+' כרטיסים')+' ב'+nm(last),'ייבוא',{area:'budget',view:'cards',act:'import'},false,'budget.cards',gone.length);
+          if(gone.length&&Object.keys(inLast).length)add((gone.length===1?'אין קובץ של כרטיס '+gone[0]:'אין קבצים של '+gone.length+' כרטיסים')+' ב'+nm(last),'ייבוא',{area:'budget',view:'cards',act:'import'},false,'budget.cards',gone.length,'כרטיס בלי קובץ ב'+nm(last));
         }
       }else add('עדיין לא יובא קובץ חיובים','ייבוא',{area:'budget',view:'month',act:'import'});
       if(calc&&calc.holdings.length){
-        if(calc.missingPrices.length)add(calc.missingPrices.length===1?'חסר מחיר לנייר אחד':'חסר מחיר ל־'+calc.missingPrices.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',calc.missingPrices.length);
+        if(calc.missingPrices.length)add(calc.missingPrices.length===1?'חסר מחיר לנייר אחד':'חסר מחיר ל־'+calc.missingPrices.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',calc.missingPrices.length,'ניירות בלי מחיר');
         const old=calc.holdings.filter(h=>h.price!==null&&MarketData.isStale(mk.quotes[h.symbol],MarketData.kindOf(h.symbol,h.market),now));
-        if(old.length)add(old.length===1?'מחיר ישן לנייר אחד':'מחירים ישנים ל־'+old.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',old.length);
-        if(calc.issues.length)add(calc.issues.length===1?'פעולה אחת בלוג דורשת בדיקה':calc.issues.length+' פעולות בלוג דורשות בדיקה','ללוג',{area:'invest',view:'log'},false,'invest.log',calc.issues.length);
+        if(old.length)add(old.length===1?'מחיר ישן לנייר אחד':'מחירים ישנים ל־'+old.length+' ניירות','לתיק',{area:'invest',view:'holdings'},false,'invest.holdings',old.length,'מחיר ישן');
+        if(calc.issues.length)add(calc.issues.length===1?'פעולה אחת בלוג דורשת בדיקה':calc.issues.length+' פעולות בלוג דורשות בדיקה','ללוג',{area:'invest',view:'log'},false,'invest.log',calc.issues.length,'פעולות לבדיקה בלוג');
       }
       const T=tabs.budget,I=tabs.invest,bBad=fileBad||!!stores?.budget,iBad=!!stores?.invest;
       // The area counts different items once: the waiting charges of "החודש" are among those of "כל החיובים".

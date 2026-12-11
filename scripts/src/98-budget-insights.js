@@ -52,22 +52,22 @@
     }
 
     // ---------- findings in words ----------
-    function words(c,a){
-      const h=c.h,F=I.findings(a),out=[];
+    // v098: what the data shows, as a table of measures (measure, value, against what), not as sentences.
+    function measures(c,a){
+      const h=c.h,F=I.findings(a),out=[],pc=v=>h.pct(Math.abs(v)),sg=v=>signed(h,v),sp=v=>h.ltr((v>0?'+':v<0?'−':'')+Math.round(Math.abs(v))+'%');
       const name=g=>'<b>'+h.esc(g.name)+'</b>';
       for(const f of F){
-        if(f.kind==='trend')out.push('ההוצאה '+(f.up?'עולה':'יורדת')+' בכ־'+h.ils(Math.abs(f.slope))+' בכל חודש ('+h.pct(Math.abs(f.pct))+' מהממוצע).');
-        else if(f.kind==='flat')out.push('אין מגמה ברורה: ההוצאה עולה ויורדת סביב הממוצע.');
-        else if(f.kind==='recent')out.push(f.last?'החודש המלא האחרון: '+h.ils(f.now)+', '+h.pct(Math.abs(f.pct))+' '+(f.diff>0?'מעל':'מתחת ל')+'ממוצע החודשים שלפניו.'
-          :'בשלושת החודשים האחרונים: '+h.ils(f.now)+' בממוצע, '+h.pct(Math.abs(f.pct))+' '+(f.diff>0?'יותר':'פחות')+' משלושת החודשים שלפניהם.');
-        else if(f.kind==='group-up')out.push(name(f.group)+' עלתה הכי הרבה: '+signed(h,f.group.diff)+' לחודש ('+h.pct(Math.abs(f.group.pct))+').');
-        else if(f.kind==='group-down')out.push(name(f.group)+' ירדה הכי הרבה: '+signed(h,f.group.diff)+' לחודש ('+h.pct(Math.abs(f.group.pct))+').');
-        else if(f.kind==='biggest')out.push(name(f.group)+' היא '+h.pct(f.group.share)+' מההוצאה, '+h.ils(f.group.avg)+' בחודש בממוצע.');
-        else if(f.kind==='lux')out.push('מותרות: '+h.pct(f.pct)+' מההוצאה.');
-        else if(f.kind==='small')out.push(f.n+' חיובים של עד ₪50 הם '+h.pct(f.share)+' מהחיובים, ויחד '+h.ils(f.total)+'.');
-        else if(f.kind==='standing')out.push('הוראות קבע: '+h.pct(f.pct)+' מהחיובים, כ־'+h.ils(f.avg)+' בחודש.');
-        else if(f.kind==='every-month')out.push('חיוב בכל אחד מהחודשים: '+f.shops.map(s=>'<bdi>'+h.esc(s.name)+'</bdi>').join(', ')+'.');
-        else if(f.kind==='peak')out.push('החודש הגבוה: '+h.esc(h.monthName(f.month.key))+', '+h.ils(f.month.total)+' ('+h.pct((f.month.total/a.avg-1)*100)+' מעל הממוצע).');
+        if(f.kind==='trend')out.push(['מגמה לחודש',sg(f.slope),pc(f.pct)+' מהממוצע · '+(f.up?'עולה':'יורדת')]);
+        else if(f.kind==='flat')out.push(['מגמה לחודש','לא ברורה','עולה ויורדת סביב הממוצע']);
+        else if(f.kind==='recent')out.push([f.last?'החודש המלא האחרון':'ממוצע 3 חודשים אחרונים',h.ils(f.now),'מול '+h.ils(f.before)+' · '+sp(f.diff>0?Math.abs(f.pct):-Math.abs(f.pct))]);
+        else if(f.kind==='group-up')out.push(['עלתה הכי הרבה',name(f.group),sg(f.group.diff)+' לחודש · '+sp(Math.abs(f.group.pct))]);
+        else if(f.kind==='group-down')out.push(['ירדה הכי הרבה',name(f.group),sg(f.group.diff)+' לחודש · '+sp(-Math.abs(f.group.pct))]);
+        else if(f.kind==='biggest')out.push(['הגדולה ביותר',name(f.group),h.pct(f.group.share)+' מהסך · '+h.ils(f.group.avg)+' לחודש']);
+        else if(f.kind==='lux')out.push(['מותרות מהסך',h.pct(f.pct),'']);
+        else if(f.kind==='small')out.push(['חיובים עד ₪50',h.ltr(f.n),h.pct(f.share)+' מהחיובים · '+h.ils(f.total)]);
+        else if(f.kind==='standing')out.push(['הוראות קבע',h.pct(f.pct)+' מהחיובים',h.ils(f.avg)+' לחודש']);
+        else if(f.kind==='every-month')out.push(['חיוב בכל חודש',h.ltr(f.shops.length),f.shops.slice(0,3).map(x=>'<bdi>'+h.esc(x.name)+'</bdi>').join(', ')+(f.shops.length>3?'…':'')]);
+        else if(f.kind==='peak')out.push(['החודש הגבוה',h.esc(h.monthName(f.month.key)),h.ils(f.month.total)+' · '+sp((f.month.total/a.avg-1)*100)+' מהממוצע']);
       }
       return out;
     }
@@ -140,7 +140,7 @@
       const any=s.cat||s.need||s.type||s.tag||c.card,dims=c.state.dims||[];
       if(!a.series.length){body.innerHTML=filters(c,a)+'<p class="inv-none">אין חודשים בטווח הזה'+(c.card?' בכרטיס הזה':'')+'.</p>';return;}
       const span=h.esc(h.monthName(a.series[0].key))+(a.series.length>1?' – '+h.esc(h.monthName(a.series[a.series.length-1].key)):'');
-      const list=words(c,a);
+      const list=measures(c,a);
       const sp=SPLIT[s.split]||SPLIT.need,parts=s.split==='type'?a.type:a.need;
       const stacks=sp.order.map((n,i)=>{const p=parts.find(x=>x.name===n);return p&&p.values.some(v=>v)?{name:sp.names[n]||n,color:n==='ללא'?GREY:COLORS[i]||GREY,values:p.values}:null;}).filter(Boolean);
       const G=a.groups.slice(0,14);
@@ -168,7 +168,7 @@
         a.series.map((m,i)=>'<tr><td>'+h.esc(h.monthName(m.key))+(m.whole?'':' <span class="bud-how rev">לא מלא</span>')+'</td><td>'+h.ils(m.total)+'</td><td>'+h.ltr(m.n)+'</td><td>'+chg(st[i])+'</td><td>'+(st[i].ma3===null?h.DASH:h.ils(st[i].ma3))+'</td>'+stacks.map(x=>'<td>'+h.ils(x.values[i])+'</td>').join('')+(a.trend?'<td>'+h.ils(a.trend.line[i].value)+'</td>':'')+'</tr>').join('')+'</tbody></table></div></details>';
       body.innerHTML=filters(c,a)+
         '<p class="ins-span">'+span+' · '+a.series.length+' חודשים'+(a.gaps.length?' · חסרים: '+h.esc(a.gaps.map(h.monthName).join(', ')):'')+(any?' · לפי הסינון':'')+'</p>'+
-        '<section class="bud-card ins-find"><h3>מה רואים בנתונים</h3>'+(list.length?'<ul>'+list.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p class="inv-none">צריך לפחות חודש מלא אחד כדי להסיק משהו.</p>')+'</section>'+
+        '<section class="bud-card ins-find"><h3>מה רואים בנתונים</h3>'+(list.length?'<div class="inv-table-wrap"><table class="inv-table ins-measures"><thead><tr><th>מדד</th><th>ערך</th><th>לעומת</th></tr></thead><tbody>'+list.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+(r[2]||h.DASH)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="inv-none">צריך לפחות חודש מלא אחד כדי להסיק משהו.</p>')+'</section>'+
         tiles(c,a)+
         '<section class="bud-card"><div class="ins-head"><h3>סה״כ בכל חודש</h3><div class="bud-legend"><span><i class="ins-key ins-key-bar"></i>חודש</span>'+(a.avg!==null?'<span><i class="ins-key ins-key-avg"></i>ממוצע</span>':'')+(a.trend?'<span><i class="ins-key ins-key-trend"></i>מגמה</span>':'')+'<span>* לא מלא</span></div></div>'+
           '<div class="ins-chart" data-chart="total"></div>'+seriesTable+'</section>'+

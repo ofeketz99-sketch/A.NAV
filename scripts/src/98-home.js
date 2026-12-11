@@ -8,7 +8,7 @@
     const ui={period:'year',spy:null};
     try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&H.PERIODS[s.period])ui.period=s.period;if(Array.isArray(s?.spy?.bars))ui.spy=s.spy;}catch(_){}
     const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ui));}catch(_){}};
-    const esc=F.esc,NF=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+    const esc=F.esc,DASH=F.DASH,NF=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
     const ltr=s=>'<span class="inv-num">'+s+'</span>',ils=c=>ltr((c<0?'−':'')+'₪'+NF.format(Math.abs(c)/100)),pct=v=>ltr(Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%');
     const short=c=>{const v=Math.abs(c)/100;return (c<0?'−':'')+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v));};
     const dm=d=>F.date(d),mon=k=>['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'][+k.slice(5)-1],signed=c=>ltr((c<0?'−':'+')+'₪'+NF.format(Math.abs(c)/100));
@@ -65,19 +65,27 @@
         '<div class="home-row">'+(b.base===null?'<span>אין עדיין חודש מלא להשוואה</span>':'<span>'+(b.whole?'ממוצע':'ממוצע עד אותו יום')+' ('+(b.n===1?'חודש אחד':b.n+' חודשים')+') <b>'+ils(b.base)+'</b></span>')+(b.forecast?'<span title="הממוצע לחודש מלא, כפול היחס עד היום">צפי לסוף החודש <b>'+ils(b.forecast)+'</b></span>':'')+(b.luxPct===null?'':'<span>מותרות <b>'+pct(b.luxPct)+'</b></span>')+'</div>'+
         '<div class="home-row home-facts">'+facts.join('')+'</div>');
     }
+    // v098: what needs handling, as a table: the topic, how many, and the way there. The same count as the badges.
     function todoCard(d){
       const l=d.todo;
-      return card('home-mix','דורש טיפול','',l.length?'<small>'+l.length+'</small>':'',l.length?'<ul class="home-todo">'+l.map((t,i)=>'<li'+(t.bad?' class="is-bad"':'')+'><span>'+esc(t.text)+'</span><button type="button" data-todo="'+i+'">'+t.action+'</button></li>').join('')+'</ul>':none('הכול מסודר.'));
+      return card('home-mix','דורש טיפול','',l.length?'<small>'+l.length+'</small>':'',l.length?'<div class="home-tablewrap"><table class="inv-table home-todo-t"><thead><tr><th>נושא</th><th>כמה</th><th><span class="inv-sr">פעולה</span></th></tr></thead><tbody>'+
+        l.map((t,i)=>'<tr'+(t.bad?' class="is-bad"':'')+' title="'+esc(t.text)+'"><td>'+esc(t.label||t.text)+'</td><td>'+(t.n===null?'':'<b>'+ltr(t.n)+'</b>')+'</td><td><button type="button" class="invest-btn" data-todo="'+i+'">'+t.action+'</button></td></tr>').join('')+'</tbody></table></div>':none('אין כרגע מה לטפל בו.'));
     }
     function valueCard(d){
       const s=d.inv?.series||[],dep=s.some(r=>r.dep!==null);
       return card('home-inv home-wide','שווי התיק'+(dep?' מול מה שהופקד':''),'invest/performance',s.length>1?key([[C.value,'שווי'],...(dep?[[C.dep,'הופקד']]:[])]):'',s.length>1?'<div class="home-chart" data-chart="value"></div>':none(d.inv?'אין מספיק ערכים בתקופה "'+H.PERIODS[ui.period]+'".':'הגרף יופיע אחרי שיהיו שני ערכים של התיק.'));
     }
+    // v098: what changed in the charges, as a table: each category this month against its average, and the total.
+    // A row opens its charges over the months of the comparison.
     function changesCard(d){
       const b=d.bud;
       if(!b||!b.n||!b.changes.length)return card('home-bud home-mid','מה השתנה בחיובים','budget/months','',none(b?'ההשוואה תופיע כשיהיה חודש מלא נוסף.':'אין עדיין חיובים.'));
-      const max=Math.max(...b.changes.map(c=>Math.abs(c.diff)));
-      return card('home-bud home-mid','מה השתנה בחיובים','budget/months','<small>'+(b.whole?'מול הממוצע':'מול אותו יום בממוצע')+' של '+(b.n===1?'חודש אחד':b.n+' חודשים')+'</small>','<div class="home-diff">'+b.changes.map(c=>'<div class="inv-tip-target home-to" role="button" tabindex="0" data-charges="'+esc(JSON.stringify({cat:c.id||'ללא קטגוריה',from:(b.months[0]||{key:b.key}).key,to:b.key}))+'"'+ChartTip.attr(ChartTip.card(esc(c.name),[['החודש',ils(c.now)],['ממוצע',ils(c.was)],['הפרש',signed(c.diff)]]))+'><span>'+esc(c.name)+'</span><i class="'+(c.diff<0?'dn':'up')+'" data-tip-mark><u style="width:'+(Math.abs(c.diff)/max*48).toFixed(1)+'%"></u></i><b class="'+(c.diff<0?'is-pos':'is-neg')+'">'+(c.diff<0?DOWN:UP)+ils(Math.abs(c.diff))+(c.pct===null?'':' <small>('+pct(c.pct)+')</small>')+'</b></div>').join('')+'</div><p class="home-say">'+H.sentence({...b,changes:b.changes.map(c=>({...c,name:esc(c.name)}))},ils)+'</p>');
+      const from=(b.months[0]||{key:b.key}).key,rows=b.changes.slice().sort((x,y)=>Math.abs(y.diff)-Math.abs(x.diff));
+      const dv=v=>'<span class="'+(v<0?'is-pos':v>0?'is-neg':'')+'">'+(v?(v<0?DOWN:UP):'')+signed(v)+'</span>',sp=v=>ltr((v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%'),pv=(v,was)=>v===null||was<5000?DASH:sp(v);
+      return card('home-bud home-mid','מה השתנה בחיובים','budget/months','<small>'+(b.whole?'מול הממוצע':'מול אותו יום בממוצע')+' של '+(b.n===1?'חודש אחד':b.n+' חודשים')+'</small>',
+        '<div class="home-tablewrap"><table class="inv-table home-diff-t"><thead><tr><th>קטגוריה</th><th>החודש</th><th>ממוצע</th><th>הפרש</th><th>%</th></tr></thead><tbody>'+
+        rows.map(c=>'<tr class="home-to" role="button" tabindex="0" data-charges="'+esc(JSON.stringify({cat:c.id||'ללא קטגוריה',from,to:b.key}))+'" title="החיובים"><td><b>'+esc(c.name)+'</b></td><td>'+ils(c.now)+'</td><td>'+ils(c.was)+'</td><td>'+dv(c.diff)+'</td><td>'+pv(c.pct,c.was)+'</td></tr>').join('')+
+        (b.base===null?'':'<tr class="bud-sum"><td><b>סה״כ</b></td><td><b>'+ils(b.total)+'</b></td><td><b>'+ils(b.base)+'</b></td><td>'+dv(b.diff)+'</td><td>'+(b.change===null?DASH:sp(b.change))+'</td></tr>')+'</tbody></table></div>');
     }
     const monthsCard=d=>card('home-bud home-mid','חודש אחר חודש','budget/months',d.bud?key([[C.need,'צורך'],[C.lux,'מותרות'],...(d.bud.months.some(m=>m.other>0)?[[C.other,'אחר']]:[])]):'',d.bud?'<div class="home-chart" data-chart="months"></div>':none('אין עדיין חיובים.'));
     const dueCard=d=>card('home-bud home-small','תשלומים שכבר התחייבת','budget/fixed',d.bud?.due.total?'<small>'+ils(d.bud.due.total)+'</small>':'',d.bud?.due.months.length?'<div class="home-chart" data-chart="due"></div>':none(d.bud?'אין תשלומים פתוחים.':'אין עדיין חיובים.'));

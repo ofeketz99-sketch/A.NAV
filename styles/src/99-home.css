@@ -87,3 +87,13 @@
 }
 @media (max-width:540px){.frame-home{gap:6px;margin:-2px -3px;padding:2px 3px}.home-diff>div{grid-template-columns:84px minmax(0,1fr) 108px;gap:7px}}
 @media print{.frame-home{background:none!important;box-shadow:none!important}}
+/* v098 · "דורש טיפול" and "מה השתנה" as tables. */
+.home-tablewrap{overflow:auto;max-height:100%;border-radius:10px}
+.home-todo-t,.home-diff-t{font-size:12.5px}
+.home-todo-t :is(th,td),.home-diff-t :is(th,td){padding:5px 8px;white-space:nowrap}
+.home-todo-t td:first-child{white-space:normal}
+.home-todo-t td:last-child{text-align:end}
+.home-todo-t .invest-btn{min-height:28px;padding:0 10px;font-size:12px}
+.home-todo-t tr.is-bad td{background:#fbe9e5}
+.home-diff-t tr.home-to:hover td{background:color-mix(in srgb,var(--t,#8a5a2b) 8%,#fffdf9)}
+.home-diff-t .inv-tri{margin-inline-end:4px}
