@@ -109,3 +109,20 @@ test('own classification: group by it and filter by a value',()=>{
   assert.equal(I.analyze(s,{tag:d+'|'+me}).total,100000);
   assert.equal(I.analyze(s,{tag:d+'|'+I.NOCAT}).total,a.total-150000);
 });
+
+test('steps: the change from the whole month before, and a three-month average of whole months',()=>{
+  const st=plain(I.steps(I.analyze(state(),{cat:'כלב',wholeOnly:false}).series));
+  assert.deepEqual(st.map(x=>x.key),['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07']);
+  assert.equal(st[0].diff,null);assert.equal(st[1].diff,10000);assert.equal(st[1].pct,10);
+  assert.equal(st[1].ma3,null);assert.equal(st[2].ma3,110000);assert.equal(st[5].ma3,140000);
+  assert.equal(st[6].whole,false);assert.equal(st[6].diff,null,'a month still running is not compared');assert.equal(st[6].ma3,null);
+});
+test('compare: two months by category, the largest difference first; not included and other cards are left out',()=>{
+  const s=state();s.months['2026-06'].rows.push(row('2026-06-20',9000,'ביגוד',{card:'2222'}),row('2026-06-21',7000,'ביגוד',{share:0}));
+  const c=plain(I.compare(s,'2026-06','2026-05'));
+  assert.equal(c.rows[0].id,'כלב');assert.equal(c.rows[0].diff,10000);assert.equal(c.rows[0].pct,10000/140000*100);
+  assert.equal(c.rows.find(r=>r.id==='ביגוד').a,9000,'the excluded one is left out');assert.equal(c.rows.find(r=>r.id==='ביגוד').pct,null);
+  assert.equal(c.total.diff,19000);assert.equal(c.n.a,4);
+  assert.equal(plain(I.compare(s,'2026-06','2026-05',{card:'1111'})).rows.find(r=>r.id==='ביגוד'),undefined);
+  assert.equal(plain(I.compare(s,'2026-06','2030-01')).total.b,0,'a month that is not there is zero');
+});

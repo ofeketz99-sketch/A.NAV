@@ -158,8 +158,14 @@
       }).join('');
       const shops=a.shops.slice(0,10),smax=Math.max(1,...shops.map(x=>x.total));
       const wmax=Math.max(1,...a.weekdays.map(d=>d.total)),zmax=Math.max(1,...a.sizes.map(z=>z.n));
-      const seriesTable='<details class="ins-table"><summary>הנתונים בטבלה</summary><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>חודש</th><th>סה״כ</th><th>חיובים</th>'+stacks.map(st=>'<th>'+h.esc(st.name)+'</th>').join('')+(a.trend?'<th>קו המגמה</th>':'')+'</tr></thead><tbody>'+
-        a.series.map((m,i)=>'<tr><td>'+h.esc(h.monthName(m.key))+(m.whole?'':' <span class="bud-how rev">לא מלא</span>')+'</td><td>'+h.ils(m.total)+'</td><td>'+h.ltr(m.n)+'</td>'+stacks.map(st=>'<td>'+h.ils(st.values[i])+'</td>').join('')+(a.trend?'<td>'+h.ils(a.trend.line[i].value)+'</td>':'')+'</tr>').join('')+'</tbody></table></div></details>';
+      // v097: month by month, with the change from the month before and the average of three months. When a category or a value
+      // of the user's own classification is chosen, this is its trend: the table is open and leads to its charges.
+      const st=I.steps(a.series),one=s.cat||s.tag,oneName=s.cat?(s.cat===I.NOCAT?'ללא קטגוריה':(c.cats.find(x=>x.id===s.cat)?.name||'')):s.tag?(()=>{const [di,vi]=s.tag.split('|'),d=dims.find(x=>x.id===di);return d?(vi===I.NOCAT?'בלי '+d.name:(d.values.find(v=>v.id===vi)?.name||'')):'';})():'';
+      const chg=x=>x.diff===null?h.DASH:'<span class="ins-chg'+(x.diff>0?' up':x.diff<0?' down':'')+'">'+(x.diff?tri(x.diff>0):'')+signed(h,x.diff)+(x.pct!==null&&x.diff?' · '+h.pct(Math.abs(x.pct)):'')+'</span>';
+      const trendLink=one&&c.charges?'<button type="button" class="bud-all-n" data-charges="'+h.esc(JSON.stringify({...(s.cat?{cat:s.cat}:{tag:s.tag}),from:a.series[0].key,to:a.series[a.series.length-1].key}))+'">החיובים</button>':'';
+      const seriesTable='<details class="ins-table'+(one?' ins-cat-trend':'')+'"'+(one?' open':'')+'><summary>'+(one?h.esc(oneName)+' חודש אחר חודש':'הנתונים בטבלה')+'</summary>'+(trendLink?'<div class="ins-cat-go">'+trendLink+'</div>':'')+
+        '<div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>חודש</th><th>סה״כ</th><th>חיובים</th><th>שינוי מהחודש הקודם</th><th>ממוצע 3 חודשים</th>'+stacks.map(x=>'<th>'+h.esc(x.name)+'</th>').join('')+(a.trend?'<th>קו המגמה</th>':'')+'</tr></thead><tbody>'+
+        a.series.map((m,i)=>'<tr><td>'+h.esc(h.monthName(m.key))+(m.whole?'':' <span class="bud-how rev">לא מלא</span>')+'</td><td>'+h.ils(m.total)+'</td><td>'+h.ltr(m.n)+'</td><td>'+chg(st[i])+'</td><td>'+(st[i].ma3===null?h.DASH:h.ils(st[i].ma3))+'</td>'+stacks.map(x=>'<td>'+h.ils(x.values[i])+'</td>').join('')+(a.trend?'<td>'+h.ils(a.trend.line[i].value)+'</td>':'')+'</tr>').join('')+'</tbody></table></div></details>';
       body.innerHTML=filters(c,a)+
         '<p class="ins-span">'+span+' · '+a.series.length+' חודשים'+(a.gaps.length?' · חסרים: '+h.esc(a.gaps.map(h.monthName).join(', ')):'')+(any?' · לפי הסינון':'')+'</p>'+
         '<section class="bud-card ins-find"><h3>מה רואים בנתונים</h3>'+(list.length?'<ul>'+list.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p class="inv-none">צריך לפחות חודש מלא אחד כדי להסיק משהו.</p>')+'</section>'+

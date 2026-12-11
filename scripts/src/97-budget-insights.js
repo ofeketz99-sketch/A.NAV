@@ -119,5 +119,27 @@
       if(a.max&&a.avg>0&&a.max.total>a.avg*1.3)out.push({kind:'peak',month:a.max});
       return out;
     }
-    return {analyze,findings,median,fit,whole,NOCAT};
+    // v097: month by month (a category, when one is filtered): the change from the whole month before it and the average of the
+    // last three whole months. A month that is not whole gets neither, and does not enter the average.
+    function steps(series){
+      const out=[],win=[];let prev=null;
+      for(const s of series){
+        const diff=s.whole&&prev?s.total-prev.total:null;
+        if(s.whole){win.push(s.total);if(win.length>3)win.shift();}
+        out.push({key:s.key,total:s.total,n:s.n,whole:s.whole,diff,pct:diff!==null&&prev.total>0?diff/prev.total*100:null,ma3:s.whole&&win.length===3?mean(win):null});
+        if(s.whole)prev=s;
+      }
+      return out;
+    }
+    // v097: two months side by side, category by category: each month, the difference (a − b) and the change in percent of b.
+    // "Not included" charges are left out and a half counts as half, as everywhere. card: one card only, when given.
+    function compare(state,a,b,o={}){
+      const of=k=>{const t={total:0,n:0,cat:{}},m=state.months[k];if(!m)return t;
+        for(const r of m.rows){if(r.share===0||(o.card&&r.card!==o.card))continue;const v=B.mine(r),c=r.cat||NOCAT;t.total+=v;t.n++;t.cat[c]=(t.cat[c]||0)+v;}return t;};
+      const A=of(a),Z=of(b),pct=(x,y)=>y>0?(x-y)/y*100:null;
+      const rows=[...new Set([...Object.keys(A.cat),...Object.keys(Z.cat)])].map(id=>{const x=A.cat[id]||0,y=Z.cat[id]||0;return {id,a:x,b:y,diff:x-y,pct:pct(x,y)};})
+        .sort((p,q)=>Math.abs(q.diff)-Math.abs(p.diff)||q.a-p.a);
+      return {a,b,rows,total:{a:A.total,b:Z.total,diff:A.total-Z.total,pct:pct(A.total,Z.total)},n:{a:A.n,b:Z.n}};
+    }
+    return {analyze,findings,steps,compare,median,fit,whole,NOCAT};
   })();

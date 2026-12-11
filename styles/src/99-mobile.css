@@ -130,3 +130,12 @@
   #financeApp .bud-kat.is-open .bud-kat-head{padding-inline-end:0;padding-top:44px}
   #financeApp .bud-kat-stat .bud-go{margin-inline-start:0;width:100%;gap:8px}
 }
+/* v097 · The comparison of two months fits the width of a phone: the difference is never off screen. */
+@media (max-width:760px){
+  #financeApp .bud-cmp-table{min-width:0!important;width:100%;table-layout:fixed;font-size:13px}
+  #financeApp .bud-cmp-table :is(th,td){white-space:normal;padding-inline:5px!important;vertical-align:top}
+  #financeApp .bud-cmp-table th:first-child,#financeApp .bud-cmp-table td:first-child{width:31%;position:static!important;box-shadow:none!important}
+  #financeApp .bud-cmp-table th .bud-how{display:block;width:max-content;margin-top:3px}
+  #financeApp .bud-cmp-table td small{display:block}
+  #financeApp #budgetBody-months .inv-table-wrap:has(.bud-cmp-table){overflow-x:visible}
+}

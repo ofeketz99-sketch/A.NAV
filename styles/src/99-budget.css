@@ -276,6 +276,7 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .ins-key-bar{height:10px;border-radius:3px 3px 0 0;background:var(--accent)}
 .ins-key-avg{height:0;border-top:1.5px solid #6d6358}
 .ins-key-trend{height:0;border-top:2px dashed #2b2621}
+.ins-table{display:block}
 .ins-table summary{cursor:pointer;font-size:12px;color:var(--accent);margin-top:4px}
 .ins-table .inv-table-wrap{max-height:280px;margin-top:6px}
 .ins-groups tr[data-ins]{cursor:pointer}
@@ -394,3 +395,13 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .home-to{cursor:pointer;border-radius:8px}
 .home-to:hover{background:#fffdf9b3}
 .home-to:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 20 · A category month by month in "מסקנות", and two months side by side in "חודשים" (097). */
+.ins-table.ins-cat-trend{margin-top:10px;padding:10px 12px;border:1px solid #e3d8ca;border-radius:12px;background:#fffdf9}
+.ins-table.ins-cat-trend>summary{font-weight:750;color:var(--inv-ink)}
+.ins-cat-go{margin:6px 0 4px}
+.bud-cmp{margin-top:12px}
+.bud-cmp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.bud-cmp-head h3{margin:0}
+.bud-cmp-pick{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--inv-muted)}
+.bud-cmp-table td small{color:var(--inv-muted)}
+@media (max-width:760px){.bud-cmp-pick{width:100%}.bud-cmp-pick select{flex:1 1 0;min-width:0}}
