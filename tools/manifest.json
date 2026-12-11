@@ -67,6 +67,7 @@
     "98-formula-help",
     "98-liquid-switch",
     "98-tab-badges",
+    "98-mobile",
     "99-startup"
   ],
   "css": [
@@ -119,6 +120,7 @@
     "99-area-shell",
     "99-formula-help",
     "99-tab-badges",
+    "99-mobile",
     "99-investments",
     "99-calc-mobile-fix",
     "99-budget",
