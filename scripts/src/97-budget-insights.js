@@ -141,5 +141,37 @@
         .sort((p,q)=>Math.abs(q.diff)-Math.abs(p.diff)||q.a-p.a);
       return {a,b,rows,total:{a:A.total,b:Z.total,diff:A.total-Z.total,pct:pct(A.total,Z.total)},n:{a:A.n,b:Z.n}};
     }
-    return {analyze,findings,steps,compare,median,fit,whole,NOCAT};
+    // v101: what stands out in one month. Thresholds, kept here in one place:
+    //   charges: a charge at least ×3 the usual one at the same shop (the median of at least 3 charges there in the months before)
+    //            and ₪100 above it;
+    //   cats:    a category ₪200 or more above its average in the whole months before (at least 4), and above it by two standard
+    //            deviations;
+    //   dups:    the same shop, card, day and amount more than once.
+    // "Not included" charges and refunds are left out. card: one card only, when given.
+    const ODD={times:3,shopOver:10000,shopMin:3,catOver:20000,catSd:2,catMin:4};
+    function anomalies(state,month,o={}){
+      const M=state.months[month],out={charges:[],cats:[],dups:[]};if(!M)return out;
+      const keys=Object.keys(state.months).sort(),before=keys.filter(k=>k<month),ok=r=>r.share!==0&&r.cents>0&&(!o.card||r.card===o.card);
+      const hist={};for(const k of before)for(const r of state.months[k].rows)if(ok(r))(hist[B.shop(r.name)]=hist[B.shop(r.name)]||[]).push(r.cents);
+      for(const r of M.rows){
+        if(!ok(r))continue;const h=hist[B.shop(r.name)];if(!h||h.length<ODD.shopMin)continue;
+        const usual=median(h);if(r.cents>=usual*ODD.times&&r.cents-usual>=ODD.shopOver)out.charges.push({row:r,usual,times:r.cents/usual});
+      }
+      out.charges.sort((a,b)=>b.times-a.times);
+      const wb=before.filter(k=>whole({key:k,cards:state.months[k].cards})).slice(-12);
+      if(wb.length>=ODD.catMin){
+        const per=k=>{const t={};for(const r of state.months[k].rows)if(r.share!==0&&(!o.card||r.card===o.card)){const c=r.cat||NOCAT;t[c]=(t[c]||0)+B.mine(r);}return t;};
+        const past=wb.map(per),now=per(month);
+        for(const [id,v] of Object.entries(now)){
+          if(id===NOCAT)continue;   // charges still to classify are a gap in the classification, not spending
+          const vals=past.map(t=>t[id]||0),avg=mean(vals),sd=Math.sqrt(mean(vals.map(x=>(x-avg)**2)));
+          if(v-avg>=ODD.catOver&&v>avg+ODD.catSd*sd)out.cats.push({id,now:v,avg,sd});
+        }
+        out.cats.sort((a,b)=>(b.now-b.avg)-(a.now-a.avg));
+      }
+      const seen={};for(const r of M.rows)if(ok(r)){const k=B.shop(r.name)+'|'+r.card+'|'+r.date+'|'+r.cents;(seen[k]=seen[k]||[]).push(r);}
+      out.dups=Object.values(seen).filter(l=>l.length>1).map(l=>({row:l[0],n:l.length}));
+      return out;
+    }
+    return {analyze,findings,steps,compare,anomalies,ODD,median,fit,whole,NOCAT};
   })();

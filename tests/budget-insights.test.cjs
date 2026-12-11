@@ -126,3 +126,15 @@ test('compare: two months by category, the largest difference first; not include
   assert.equal(plain(I.compare(s,'2026-06','2026-05',{card:'1111'})).rows.find(r=>r.id==='ביגוד'),undefined);
   assert.equal(plain(I.compare(s,'2026-06','2030-01')).total.b,0,'a month that is not there is zero');
 });
+
+test('anomalies: a charge far above the usual one at its shop, a category far above its average, a charge twice',()=>{
+  const s=state();
+  s.months['2026-07'].rows.push(row('2026-07-08',300000,'רכב',{name:'תחנת דלק'}),row('2026-07-09',2500,'שירותים',{name:'קיוסק'}),row('2026-07-09',2500,'שירותים',{name:'קיוסק'}));
+  const a=plain(I.anomalies(s,'2026-07'));
+  assert.equal(a.charges.length,1);assert.equal(a.charges[0].row.name,'תחנת דלק');assert.equal(a.charges[0].usual,50000);assert.equal(a.charges[0].times,6);
+  assert.deepEqual(a.cats.map(c=>c.id),['רכב'],'car went from 500 to 3000; food rises slowly and is not odd');
+  assert.equal(a.dups.length,1);assert.equal(a.dups[0].n,2);
+  assert.equal(plain(I.anomalies(s,'2026-07',{card:'9999'})).charges.length,0,'another card');
+  assert.deepEqual(plain(I.anomalies(s,'2026-02')),{charges:[],cats:[],dups:[]},'too little history');
+  assert.deepEqual(plain(I.anomalies(s,'2030-01')),{charges:[],cats:[],dups:[]});
+});

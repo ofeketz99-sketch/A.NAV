@@ -259,6 +259,18 @@
       if(!ui.month||HomeData.whole(ui.month,bg.months[ui.month]||{cards:{}}))return null;
       const x=latestReport();return x&&x.forecast!==null?x:null;
     }
+    // v101: what stands out in the month shown (BudgetInsights.anomalies), as a table. Each row opens its charges.
+    function oddSide(){
+      if(!ui.month)return '';
+      const a=BudgetInsights.anomalies(bg,ui.month,{card:ui.card}),O=BudgetInsights.ODD,rows=[];
+      for(const x of a.charges.slice(0,5))rows.push(['חיוב גבוה',toCharges({shop:x.row.name,from:ui.month},'<b><bdi>'+esc(x.row.name)+'</bdi></b>'),ils2(x.row.cents),ils2(x.usual)+' <small>(×'+(Math.round(x.times*10)/10)+')</small>']);
+      for(const x of a.cats.slice(0,4))rows.push(['קטגוריה גבוהה',toCharges({cat:x.id===BudgetInsights.NOCAT?NOCAT:x.id,from:ui.month},'<b>'+esc(x.id===BudgetInsights.NOCAT?NOCAT:catName(x.id))+'</b>'),ils(x.now),ils(x.avg)+' <small>ממוצע</small>']);
+      for(const x of a.dups.slice(0,5))rows.push(['פעמיים באותו יום',toCharges({shop:x.row.name,from:ui.month},'<b><bdi>'+esc(x.row.name)+'</bdi></b>'),ils2(x.row.cents)+' ×'+x.n,dm(x.row.date)]);
+      if(!rows.length)return '';
+      return '<section class="bud-card bud-odd"><h3>חריגות בחודש</h3><div class="inv-table-wrap"><table class="inv-table bud-odd-t"><thead><tr><th>מה</th><th>סכום</th><th>בדרך כלל</th></tr></thead><tbody>'+
+        rows.map(r=>'<tr><td>'+r[1]+'<small class="bud-odd-kind">'+r[0]+'</small></td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('')+'</tbody></table></div>'+
+        '<p class="inv-foot">חיוב גבוה: פי '+O.times+' לפחות מהרגיל בבית העסק. קטגוריה גבוהה: ₪'+NF0.format(O.catOver/100)+' לפחות מעל הממוצע, ומעל הפיזור הרגיל שלה.</p></section>';
+    }
     function changesSide(){
       const b=latestReport();if(!b||!b.n||!b.changes.length)return '';
       const from=(b.months[0]||{key:b.key}).key,rows=b.changes.slice().sort((x,y)=>Math.abs(y.diff)-Math.abs(x.diff));
@@ -313,7 +325,7 @@
         '<div class="inv-table-wrap bud-wrap"><table class="inv-table bud-table"><thead><tr><th><input type="checkbox" id="budAll" aria-label="בחירת כל החיובים שמוצגים"'+(list.length&&list.every(r=>ui.sel.has(r.id))?' checked':'')+'></th>'+th('date','תאריך')+th('name','בית עסק')+th('amt','סכום')+th('type','שוטף / חד״פ')+th('need','מותרות או צורך')+th('cat','קטגוריה')+th('sub','תת קטגוריה')+tagHead()+'<th>סיווג</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>'+
         (list.map(line).join('')||'<tr><td colspan="'+(10+dims().length)+'" class="bud-none">'+(ui.cat&&!all.some(r=>(r.cat||NOCAT)===ui.cat&&r.share!==0)?'אין חיובים ב"'+esc(catName(ui.cat))+'" ב'+esc(B.monthName(ui.month))+'.':'אין חיובים שמתאימים לסינון')+'</td></tr>')+'</tbody></table></div>'+
         '<p class="inv-foot"><i class="bud-dot" aria-hidden="true"></i> החיובים הגדולים שמרכיבים יחד עד '+S.top+'% מהחודש: '+s.top.size+', בסך '+ils(s.topSum)+'.</p></div>'+
-        '<aside class="bud-side">'+changesSide()+goals()+'<section class="bud-card"><h3>לפי קטגוריה</h3>'+byCat.map(([k,v])=>'<button type="button" class="bud-cat inv-tip-target" data-cat="'+esc(k)+'" aria-pressed="'+(ui.cat===k)+'"'+ChartTip.attr(ChartTip.card(esc(catName(k)),[['סכום',ils2(v)],['חיובים',ltr(all.filter(r=>(r.cat||NOCAT)===k&&r.share!==0).length)],['מהחודש',pct(s.total>0?v/s.total*100:0)]]))+'><span>'+esc(catName(k))+'</span><b>'+ils(v)+'</b><i data-tip-mark style="--w:'+(v>0?Math.max(.8,v/max*100):0).toFixed(1)+'%"></i></button>'+
+        '<aside class="bud-side">'+changesSide()+oddSide()+goals()+'<section class="bud-card"><h3>לפי קטגוריה</h3>'+byCat.map(([k,v])=>'<button type="button" class="bud-cat inv-tip-target" data-cat="'+esc(k)+'" aria-pressed="'+(ui.cat===k)+'"'+ChartTip.attr(ChartTip.card(esc(catName(k)),[['סכום',ils2(v)],['חיובים',ltr(all.filter(r=>(r.cat||NOCAT)===k&&r.share!==0).length)],['מהחודש',pct(s.total>0?v/s.total*100:0)]]))+'><span>'+esc(catName(k))+'</span><b>'+ils(v)+'</b><i data-tip-mark style="--w:'+(v>0?Math.max(.8,v/max*100):0).toFixed(1)+'%"></i></button>'+
         (ui.cat===k?subsOf(k).map(([a,b])=>'<div class="bud-sub"><span>'+esc(a)+'</span><b>'+ils(b)+'</b></div>').join(''):'')).join('')+
         (Object.keys(bg.targets).length?'':'<button type="button" class="bud-goal-set" data-act="targets">קביעת יעד חודשי לקטגוריות</button>')+'</section>'+
         '<details class="bud-card bud-limits"'+(ui.limits?' open':'')+'><summary>הספים שלי</summary>'+[['low','ירוק מתחת ל־'],['high','אדום מעל'],['small','הוצאה קטנה עד'],['top','החיובים הגדולים, %']].map(([k,t])=>'<label class="bud-set"><span>'+t+'</span><input type="number" min="0" inputmode="decimal" id="budSet-'+k+'" data-set="'+k+'" value="'+S[k]+'"></label>').join('')+'</details></aside></div>';

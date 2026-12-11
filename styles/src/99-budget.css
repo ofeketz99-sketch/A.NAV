@@ -415,3 +415,12 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 /* 22 · The forecast of a category next to its target (099). */
 .bud-goal-fc{color:var(--inv-muted)}
 .bud-goal-fc.is-risk{color:var(--inv-neg);font-weight:700}
+/* 23 · What stands out in the month (101). */
+.bud-odd-t{font-size:12px}
+.bud-odd-t :is(th,td){padding:5px 6px}
+.bud-odd-t{table-layout:fixed;width:100%}
+.bud-odd-t th:first-child{width:44%}
+.bud-odd-t td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.bud-odd-t td:nth-child(2){font-weight:700}
+.bud-odd-t td small{display:block;font-size:11px;color:var(--inv-muted);font-weight:500}
+.bud-odd-kind{margin-top:2px}
