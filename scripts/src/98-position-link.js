@@ -1,4 +1,4 @@
-  // v081: the position calculator and the investments area. Both directions go through InvestAPI and a click:
+  // v104: the position calculator and the investments area. Both directions go through InvestAPI and a click:
   // "גודל תיק מההשקעות" reads the account value and the dollar rate; "נכנסתי · לרשום בלוג" opens the buy form,
   // filled with the market, quantity, price, fee, note and a trade plan (stop, target). Nothing is saved until the form is.
   function positionActionsHtml(){

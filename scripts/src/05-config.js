@@ -26,7 +26,7 @@
     position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
   };
   const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[],position:['maxPos','fee','fx']};
-  // v081: the position calculator's markets, the same three as the investments area.
+  // v104: the position calculator's markets, the same three as the investments area.
   const positionMarkets={US:{label:'ארה״ב',cur:'USD',sign:'$',frac:false},TASE:{label:'ת״א',cur:'ILS',sign:'₪',frac:false},CRYPTO:{label:'קריפטו',cur:'USD',sign:'$',frac:true}};
   const loanTermYears=s=>Number.isFinite(s?.months)?s.months/12:(Number.isFinite(s?.years)?s.years:5);
   const configs={
@@ -67,7 +67,7 @@
       ['spending','בזבוזים',0,15000,100,0,'₪'],
       ['savings','חיסכון חודשי',0,15000,250,2000,'₪']
     )},
-    // v081. Units '$' and '₪.' are prices: '$' follows the chosen market (fieldUnit), '₪.' is shekels with agorot.
+    // v104. Units '$' and '₪.' are prices: '$' follows the chosen market (fieldUnit), '₪.' is shekels with agorot.
     position:{title:'מחשבון כניסה לפוזיציה',subtitle:'גודל פוזיציה לפי סיכון.',foot:'הכמות מעוגלת כלפי מטה · עמלה בקנייה ובמכירה · לא כולל מס, פער מחירים והחלקה.',fields:fields(
       ['account','גודל תיק',1000,10000000,1000,100000,'₪'],
       ['risk','סיכון לעסקה',0.1,10,0.1,1,'%'],

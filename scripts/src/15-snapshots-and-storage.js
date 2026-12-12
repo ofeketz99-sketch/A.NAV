@@ -49,7 +49,7 @@
     if(allowedKinds.includes(saved.values.mortgage?.kind))states.mortgage.kind=saved.values.mortgage.kind;
     if(Object.hasOwn(positionMarkets,saved.values.position?.market))states.position.market=saved.values.position.market;
     if(Object.hasOwn(configs,saved.active))active=saved.active;
-    // v081: an order saved before a tab existed keeps its order; the new tab goes last.
+    // v104: an order saved before a tab existed keeps its order; the new tab goes last.
     if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&
        new Set(saved.tabOrder).size===saved.tabOrder.length && saved.tabOrder.every(x=>defaultOrder.includes(x))) {
       tabOrder=[...saved.tabOrder,...defaultOrder.filter(x=>!saved.tabOrder.includes(x))];

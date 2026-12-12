@@ -1,5 +1,5 @@
 'use strict';
-// v081: position entry calculator — sizing math, its wiring, and old saved data.
+// v104: position entry calculator — sizing math, its wiring, and old saved data.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');

@@ -1,18 +1,13 @@
 {
   "version": 81,
-  "date": "2026-12-13",
+  "date": "2026-12-10",
   "branch": "dev",
-  "title": "Calculators: a position-entry calculator, and a link to the investments log",
+  "title": "Budget: the month and card pickers only where they change something",
   "changes": [
-    "'פוזיציה': a sixth calculator tab. Inputs: market (US $, TASE ₪, crypto with part units), account size, risk per trade, entry price, stop distance, reward-to-risk (R), a cap on the position as a share of the account, fee per side, and the dollar rate.",
-    "Result: how many units to buy so that a stop-out loses the chosen share of the account, fees included; the smaller of 'by risk' and 'by cap', rounded down. Also the position value and its share of the account, the loss at the stop, the stop and target prices, the profit at the target after fees, break-even, and the net reward-to-risk.",
-    "A price line (stop, entry, target, loss and gain zones, break-even) and the two limits side by side, marking the one that decided.",
-    "Like the other tabs: sliders, reset points, renamed and reordered fields, scenarios and live compare, formula cards for every result, detail cards, color, notes, undo, Excel export and backup.",
-    "'נכנסתי · לרשום בלוג' opens the investments buy form, filled with the market, quantity, price, fee and a note, and with a trade plan (stop and target) that shows in the trade analysis. Nothing is saved until the form is.",
-    "'גודל תיק מההשקעות' takes the account value and the dollar rate from the investments area.",
-    "Saved calculators from before keep their tab order and colors; the new tab goes last. Storage key and backup format unchanged (version 1).",
-    "A formula card that was open when the area changes now closes.",
-    "AGENTS.md: backing up is mandatory on every change; every push and merge, to any branch including dev, needs the user's explicit approval first."
+    "The month picker in the bar is shown only on 'החודש', 'קבועים ותשלומים' and 'לפי כרטיס'. On 'חודשים', 'מסקנות' and 'סיווגים' it did nothing, and it is gone there.",
+    "The card picker is shown on 'החודש', 'קבועים ותשלומים', 'חודשים', 'מסקנות' and 'סיווגים ← כל החיובים'. It is gone from 'לפי כרטיס', which always shows every card, and from the lists of categories, shops, words and your classifications.",
+    "'חודשים': the month chosen last is marked in the bars and in the table, instead of the picker.",
+    "Your choice of month and card is kept as it was; only where the pickers are shown changed."
   ],
-  "backup": "backups/2026-12-12T22-08-04Z-081"
+  "backup": "backups/2026-12-10T14-22-02Z-081"
 }

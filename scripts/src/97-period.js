@@ -1,6 +1,8 @@
 
   // Reference periods for the investment screens: all, one year, a range of years, or two dates. Pure, no DOM.
-  // Keys (also what is stored): 'all', 'y2026', 'y2024-2026', 'd2025-03-01:2025-09-30'.
+  // Keys (also what is stored): 'all', 'y2026', 'y2024-2026', 'd2025-03-01:2025-09-30', and (v102) the last days up to today:
+  // 'r30', 'r91', 'r182', 'r365' (a month, 3 months, half a year, a year).
+  const REL={r30:'חודש',r91:'3 חודשים',r182:'חצי שנה',r365:'שנה'};
   // Which records belong to a period:
   //   closed trade → the period in which it closed (that is when its result became final);
   //   open trade   → every period that overlaps the time it has been held;
@@ -13,6 +15,7 @@
     function parse(key,today){
       const all={key:'all',all:true,from:'',to:'9999-12-31',label:'הכול',current:true};
       let m=/^y(\d{4})(?:-(\d{4}))?$/.exec(key||''),from,to,label;
+      if(REL[key]&&okDate(today)){const d=new Date(Date.parse(today+'T00:00:00Z')-(+key.slice(1))*864e5).toISOString().slice(0,10);return {key,all:false,from:d,to:today,label:REL[key],current:true,custom:false,rel:true};}
       if(m){const a=+m[1],b=+(m[2]||m[1]);if(b<a)return all;from=a+'-01-01';to=b+'-12-31';label=a===b?String(a):yy(a)+'–'+yy(b);}
       else if((m=/^d([\d-]{10}):([\d-]{10})$/.exec(key||''))&&okDate(m[1])&&okDate(m[2])){from=m[1]<m[2]?m[1]:m[2];to=m[1]<m[2]?m[2]:m[1];label=dmy(from)+'–'+dmy(to);}
       else return all;
@@ -82,5 +85,5 @@
       return out;
     }
     const upTo=(state,date)=>({...state,transactions:state.transactions.filter(t=>t.date<=date),snapshots:state.snapshots.filter(s=>s.date<=date)});
-    return {parse,has,years,ranges,tradeIn,slice,broker,marketAt,upTo};
+    return {parse,has,years,ranges,tradeIn,slice,broker,marketAt,upTo,REL};
   })();

@@ -320,7 +320,7 @@
     formulaAnchor=null;formulaKey='';formulaPinned=false;
     formulaPop.classList.remove('is-open','is-pinned');formulaPop.hidden=true;
   }
-  // v081: switching area hides the "?" a card points at (98-area-shell sends anav:invest-view on every switch).
+  // v104: switching area hides the "?" a card points at (98-area-shell sends anav:invest-view on every switch).
   window.addEventListener('anav:invest-view',()=>{if(formulaAnchor&&!formulaAnchor.getClientRects().length)closeFormula();});
   // Results re-render on every slider move; keep an open card attached and current.
   function refreshFormulaPop(){

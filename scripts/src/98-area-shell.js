@@ -11,7 +11,7 @@
     const CALC_COLOR='#8e2350';
     const AREAS={
       invest:{root:q('investApp'),tabs:q('investTabs'),attr:'[data-invest-view]',data:'investView',saved:'view',color:'#3c7d52',views:['log','holdings','performance','cash','analysis','boards']},
-      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#3a64a0',views:['month','fixed','months','cards','insights','labels']},
+      budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#3a64a0',views:['month','charges','fixed','months','cards','insights','labels']},
       // Opened from the logo; it has no views of its own and nothing to remember.
       home:{root:q('homeApp'),tabs:null,color:'#8a5a2b',views:[]}
     };

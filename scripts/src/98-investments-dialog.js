@@ -92,7 +92,7 @@
         h+=field('fee','עמלה ('+c+')',inp('fee',draft.fee),'ברירת מחדל ל'+E.MARKETS[market].label+': '+pf.settings.fees[market]+' '+c);
         h+=dateField;   // after the numbers: symbol → quantity → price → fee, then the date (defaults to today)
         if(cur==='USD')h+=field('fxRate','שער דולר ביום העסקה'+(draft.fxSource==='ecb'?' (ECB)':''),inp('fxRate',draft.fxRate)+'<button type="button" class="inv-mini" data-fx-fill>שער ECB לתאריך</button>',draft.opening?'מומלץ באחזקת פתיחה בדולרים: כך העלות נכנסת להון הפתיחה בשקלים.':'לא חובה. מאפשר לחשב רווח בשקלים ולהפריד את השפעת הדולר.');
-        // v081: a buy sent from the position calculator carries its stop and target; the engine keeps a plan on a trade's first buy.
+        // v104: a buy sent from the position calculator carries its stop and target; the engine keeps a plan on a trade's first buy.
         if(t==='buy'&&!editing&&draft.tradePlan){
           const pl=draft.tradePlan,sy=E.cleanSymbol(draft.symbol),open=sy&&E.heldOn(pf,sy,draft.date||E.todayIso(),null)>0;
           h+='<div class="inv-wide inv-plan-note"><span><b>תוכנית מהמחשבון:</b> סטופ <bdi dir="ltr">'+c+esc(String(pl.stop??DASH))+'</bdi> · יעד <bdi dir="ltr">'+c+esc(String(pl.target??DASH))+'</bdi>. '+
@@ -122,7 +122,7 @@
         tx.symbol=E.cleanSymbol(draft.symbol);tx.qty=parseNum(draft.qty);tx.price=parseNum(draft.price);tx.fee=parseNum(draft.fee)??0;
         const fx=parseNum(draft.fxRate);if(fx!==undefined){tx.fxRate=fx;if(draft.fxSource==='ecb')tx.fxSource='ecb';}
         const old=editing&&pf.transactions.find(x=>x.id===editing);if(old?.tradePlan)tx.tradePlan=old.tradePlan;
-        else if(!editing&&t==='buy'&&draft.tradePlan){const plan=E.normalizePlan(draft.tradePlan);if(plan)tx.tradePlan=plan;} // v081: from the position calculator
+        else if(!editing&&t==='buy'&&draft.tradePlan){const plan=E.normalizePlan(draft.tradePlan);if(plan)tx.tradePlan=plan;} // v104: from the position calculator
         if(t==='buy'&&draft.opening)tx.opening=true;
       }else if(t==='fx'){tx.from=draft.from==='USD'?'USD':'ILS';tx.amount=parseNum(draft.amount);tx.rate=parseNum(draft.rate);}
       else{tx.currency=draft.currency==='USD'?'USD':'ILS';tx.amount=parseNum(draft.amount);}
@@ -193,7 +193,7 @@
       if(n==='opening'){renderFields();return;}
       if(n==='symbol'||n==='market'){
         if(n==='symbol'){draft.symbol=e.target.value.toUpperCase();ac.open=true;ac.idx=0;}
-        // v081: a market chosen in the position calculator stays until the symbol is one the log already knows.
+        // v104: a market chosen in the position calculator stays until the symbol is one the log already knows.
         const m=n==='market'?e.target.value:draft.fromCalc&&!pf.instruments[E.cleanSymbol(draft.symbol)]?draft.market:marketFor(draft.symbol);draft.market=m;
         if(!feeTouched&&!editing)draft.fee=pf.settings.fees[m];
         const pos=e.target.selectionStart;renderFields();const el=form.querySelector('[name="'+n+'"]');el?.focus();if(n==='symbol')try{el.setSelectionRange(pos,pos);}catch(_){}

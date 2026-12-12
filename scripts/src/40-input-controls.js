@@ -3,7 +3,7 @@
     if(unit==='R')return positionR(v);
     return unit==='₪'?money(v):unit==='%'?pct(v):count(v)+' '+unit;
   }
-  // v081: price fields of the position calculator follow the chosen market ('$' or shekels with agorot).
+  // v104: price fields of the position calculator follow the chosen market ('$' or shekels with agorot).
   function fieldUnit(tab,id,unit){return tab==='position'&&unit==='$'&&positionMarkets[states.position.market]?.cur==='ILS'?'₪.':unit;}
   const unitText=unit=>unit==='₪.'?'₪':unit;
   function renderControls(){

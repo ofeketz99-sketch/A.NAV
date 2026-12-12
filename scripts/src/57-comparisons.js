@@ -9,7 +9,7 @@
     if(tab==='position')values.market=states.position.market; // the market is a choice, not a slider
     return values;
   }
-  // v081: the position calculator's headline is a number of units, not shekels.
+  // v104: the position calculator's headline is a number of units, not shekels.
   function headlineText(tab,v){return tab==='position'?positionUnits(v):money(v);}
   function headlineValue(tab,s,events=[]){
     if(tab==='mortgage')return schedule(Math.max(0,s.price-s.equity),s.rate,s.years,s.extra).payment+advanced.mortgage.insurance;

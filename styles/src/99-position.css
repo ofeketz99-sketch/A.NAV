@@ -1,4 +1,4 @@
-/* v081: position entry calculator (sixth calculator) and its link to the investments log. */
+/* v104: position entry calculator (sixth calculator) and its link to the investments log. */
 
 /* Six calculator tabs on narrow screens (99-dialog-pages lays out five). */
 @media(max-width:1050px){.tabs-bar .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}

@@ -390,3 +390,17 @@ test('own classification: two tabs merge; a value removed in one tab leaves no c
   assert.equal(m.dims[0].values.length,0);
   assert.ok(m.months['2026-03'].rows.every(x=>!x.tags));
 });
+
+test('repeats: a charge that comes every month without a standing order',()=>{
+  const r=(name,cents,date,o={})=>({id:name+date,name,cents,date,share:1,inst:null,sec:'regular',standing:false,...o});
+  const months={};
+  [['2026-01',[r('חדר כושר דמיון',20000,'2026-01-03'),r('מכולת דמיון',5000,'2026-01-04'),r('מכולת דמיון',7000,'2026-01-09'),r('סטרים דמיון',3990,'2026-01-02',{standing:true})]],
+   ['2026-02',[r('חדר כושר דמיון',20000,'2026-02-03'),r('מכולת דמיון',6000,'2026-02-04'),r('חנות פעם דמיון',9000,'2026-02-10')]],
+   ['2026-03',[r('חדר כושר דמיון',21000,'2026-03-03'),r('סטרים דמיון',3990,'2026-03-02'),r('חנות פעם דמיון',30000,'2026-03-10')]],
+   ['2026-04',[r('חדר כושר דמיון',22000,'2026-04-03'),r('חנות פעם דמיון',9500,'2026-04-11')]]].forEach(([k,rows])=>{months[k]={cards:{},rows};});
+  const list=plain(B.repeats(months,'2026-04'));
+  assert.deepEqual(list.map(x=>x.name),['חדר כושר דמיון'],'the shop with a standing order, the one visited twice a month and the one with a far amount are not');
+  assert.equal(list[0].months,4);assert.equal(list[0].change,1000);assert.equal(list[0].missing,false);
+  assert.equal(plain(B.repeats(months,'2026-05'))[0].missing,true,'not in the month asked for');
+  assert.equal(plain(B.repeats(months,'2026-02')).length,0,'two months are not a pattern');
+});

@@ -1,0 +1,12 @@
+{
+  "version": 82,
+  "date": "2026-12-10",
+  "branch": "dev",
+  "title": "Budget: the home page no longer erases the chosen card",
+  "changes": [
+    "Opening the budget from the home page shows every card, as before, but your chosen card is no longer erased.",
+    "'החודש' shows a 'חזרה ל־…' button with the card you had chosen; after a reload the chosen card is back too.",
+    "Choosing 'כל הכרטיסים' yourself is saved as before."
+  ],
+  "backup": "backups/2026-12-10T14-23-08Z-082"
+}

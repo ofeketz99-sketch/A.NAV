@@ -276,6 +276,7 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .ins-key-bar{height:10px;border-radius:3px 3px 0 0;background:var(--accent)}
 .ins-key-avg{height:0;border-top:1.5px solid #6d6358}
 .ins-key-trend{height:0;border-top:2px dashed #2b2621}
+.ins-table{display:block}
 .ins-table summary{cursor:pointer;font-size:12px;color:var(--accent);margin-top:4px}
 .ins-table .inv-table-wrap{max-height:280px;margin-top:6px}
 .ins-groups tr[data-ins]{cursor:pointer}
@@ -316,3 +317,110 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-all-n{padding:1px 7px;border:0;border-radius:6px;background:transparent;font:inherit;color:var(--inv-ink);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .bud-all-n.is-wait{color:hsl(28 75% 34%);font-weight:700}
 .bud-all-n:hover{background:#f6f0e8}
+/* 13 · Pickers by screen (081). The bar's month picker is not on "חודשים": the month shown last is marked there instead. */
+.bud-bar.is-now{background:var(--accent-soft)}
+.bud-bar.is-now span{font-weight:750}
+.bud-months-table th.is-now{background:color-mix(in srgb,var(--accent-soft) 70%,#fffdf9)}
+/* 14 · Back to the card chosen before the home page showed every card (082). */
+.bud-card-back{gap:6px}
+.bud-card-back .bud-ctag{margin:0;font-size:12px;color:inherit}
+/* 15 · The end-of-month forecast tile; the row keeps its shape with one more tile (085). */
+.bud-kpi.bud-fc{border-style:dashed}
+.bud-kpi.bud-fc.is-over strong{color:var(--inv-neg)}
+.bud-kpis.has-fc{grid-template-columns:repeat(10,minmax(0,1fr))}
+@media (max-width:1280px){.bud-kpis.has-fc{grid-template-columns:repeat(5,minmax(0,1fr))}.bud-kpis.has-fc .bud-kpi.bud-total{grid-column:span 2}}
+@media (max-width:1050px){.bud-kpis.has-fc{grid-template-columns:repeat(2,minmax(0,1fr))}.bud-kpis.has-fc .bud-kpi.bud-total{grid-column:span 2}.bud-kpis.has-fc .bud-kpi:last-child{grid-column:auto}}
+/* 16 · "כל החיובים" as a tab of its own: the filters and the numbers of what is shown (086). */
+.bud-all-filters{flex-wrap:wrap;row-gap:6px}
+.bud-all-pick{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--inv-muted)}
+.bud-all-total{width:auto;min-width:min(520px,100%);margin:0 0 10px;font-size:13px}
+.bud-all-total td,.bud-all-total th{padding:6px 12px;white-space:nowrap}
+.bud-all-total td b{font-size:15px}
+@media (max-width:640px){.bud-all-total{min-width:100%}.bud-all-total td,.bud-all-total th{padding:5px 6px}.bud-all-pick select{max-width:118px}}
+.bud-cols:has(.bud-all-months){grid-template-columns:minmax(0,1fr) 300px}
+.bud-all-months th:first-child{width:30%}
+@media (max-width:1180px){.bud-cols:has(.bud-all-months){grid-template-columns:minmax(0,1fr)}}
+/* 17 · The bank of classifications: what each one took, with links to its charges and to "מסקנות" (087). */
+.bud-kat-stat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:6px 0 2px;font-size:12px;color:var(--inv-muted)}
+.bud-kat-stat b{color:var(--inv-ink);font-size:13px}
+.bud-go{display:inline-flex;gap:2px;margin-inline-start:auto}
+.bud-shop .bud-go{display:flex;margin:2px 0 0;font-size:11.5px}
+.bud-shop .bud-go .bud-all-n{padding:0 4px}
+.bud-bank{width:auto;min-width:min(420px,100%);margin-top:8px;font-size:12px}
+.bud-bank td,.bud-bank th{padding:4px 10px;white-space:nowrap}
+.bud-all-by bdi{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+@media (max-width:540px){.bud-bank th:nth-child(4),.bud-bank td:nth-child(4){display:none}.bud-bank td,.bud-bank th{padding:4px 6px}}
+/* 18 · Quick classification: one waiting charge at a time, large buttons (092). */
+.bud-quick{width:min(640px,100%);max-height:min(760px,calc(100dvh - 28px))}
+.bud-quick-body{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.bq-card{padding:14px 16px;border:1px solid #e2d6c8;border-radius:14px;background:#fffdf9}
+.bq-card.is-done{background:#f6f2ec}
+.bq-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bq-name{font-size:19px;color:var(--inv-ink);min-width:0;overflow-wrap:anywhere}
+.bq-amt{font-size:21px;font-weight:800;color:var(--inv-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bq-meta{margin-top:5px;font-size:13px;color:var(--inv-muted)}
+.bq-meta .bud-ctag{margin:0}
+.bq-state{margin-top:8px;font-size:13px;color:var(--inv-pos)}
+.bq-suggest{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bud-warn-bg);font-size:14.5px}
+.bq-suggest .tool-primary{min-height:42px;padding:0 16px}
+.bq-h{margin:2px 2px -4px;font-size:13px;font-weight:700;color:var(--inv-muted)}
+.bq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:7px}
+.bq-cat{position:relative;min-height:50px;padding:8px 12px;border:1px solid #dacdbc;border-radius:12px;background:#fff;font:inherit;font-size:14.5px;font-weight:650;color:var(--inv-ink);cursor:pointer;text-align:center;line-height:1.2}
+.bq-cat:hover{background:#fbf6ef;border-color:#c9b8a3}
+.bq-cat:focus-visible{outline:2px solid #3a64a0;outline-offset:1px}
+.bq-cat.is-on{border-color:#3a64a0;background:#eaf0f8;color:#22436f}
+.bq-cat.bq-plain{font-weight:500;color:var(--inv-muted)}
+.bq-cat i{position:absolute;top:4px;inset-inline-start:7px;font-style:normal;font-size:10.5px;font-weight:700;color:#a69582}
+.bq-foot{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;padding-top:4px;border-top:1px solid #eee5d9}
+.bq-foot .invest-btn{min-height:40px}
+.bq-foot .invest-btn[aria-pressed="true"]{background:#eaf0f8;border-color:#3a64a0}
+.bq-done{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 10px;text-align:center}
+.bq-done strong{font-size:19px}
+.bud-quick kbd{font:inherit;font-size:11px;opacity:.75;margin-inline-start:4px}
+@media (hover:none),(pointer:coarse){.bq-cat i,.bud-quick kbd{display:none}}
+@media (max-width:760px){
+  .bud-quick{width:100%;height:100dvh;max-height:100dvh!important;border-radius:0;border:0}
+  #budQuickOverlay{padding:0!important;align-items:stretch}
+  .bud-quick-body{padding-bottom:0!important}
+  .bq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bq-cat{min-height:54px;font-size:15px}
+  .bq-foot{position:sticky;bottom:0;background:#fffdf9;padding:8px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+  .bq-foot{flex-wrap:nowrap;gap:5px}
+  .bq-foot .invest-btn{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;font-size:13.5px;justify-content:center}
+}
+/* 19 · A number that opens its charges (096). */
+.bud-cell{all:unset;box-sizing:border-box;display:inline-block;padding:2px 4px;margin:-2px -4px;border-radius:6px;cursor:pointer;color:inherit;font:inherit}
+.bud-cell:hover{background:color-mix(in srgb,var(--accent-soft) 70%,#fff);text-decoration:underline;text-underline-offset:3px}
+.bud-cell:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.home-to{cursor:pointer;border-radius:8px}
+.home-to:hover{background:#fffdf9b3}
+.home-to:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 20 · A category month by month in "מסקנות", and two months side by side in "חודשים" (097). */
+.ins-table.ins-cat-trend{margin-top:10px;padding:10px 12px;border:1px solid #e3d8ca;border-radius:12px;background:#fffdf9}
+.ins-table.ins-cat-trend>summary{font-weight:750;color:var(--inv-ink)}
+.ins-cat-go{margin:6px 0 4px}
+.bud-cmp{margin-top:12px}
+.bud-cmp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.bud-cmp-head h3{margin:0}
+.bud-cmp-pick{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--inv-muted)}
+.bud-cmp-table td small{color:var(--inv-muted)}
+@media (max-width:760px){.bud-cmp-pick{width:100%}.bud-cmp-pick select{flex:1 1 0;min-width:0}}
+/* 21 · Tables instead of sentences: the measures of "מסקנות" and "מה השתנה" in the month (098). */
+.ins-measures td:first-child{color:var(--inv-muted);white-space:nowrap}
+.ins-measures td:nth-child(2){white-space:nowrap}
+.ins-measures td:last-child{color:var(--inv-muted);font-size:12px}
+.bud-changes-t{font-size:12px}
+.bud-changes-t :is(th,td){padding:5px 6px;white-space:nowrap}
+.bud-changes h3 small{font-weight:500;color:var(--inv-muted);font-size:11.5px}
+/* 22 · The forecast of a category next to its target (099). */
+.bud-goal-fc{color:var(--inv-muted)}
+.bud-goal-fc.is-risk{color:var(--inv-neg);font-weight:700}
+/* 23 · What stands out in the month (101). */
+.bud-odd-t{font-size:12px}
+.bud-odd-t :is(th,td){padding:5px 6px}
+.bud-odd-t{table-layout:fixed;width:100%}
+.bud-odd-t th:first-child{width:44%}
+.bud-odd-t td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.bud-odd-t td:nth-child(2){font-weight:700}
+.bud-odd-t td small{display:block;font-size:11px;color:var(--inv-muted);font-weight:500}
+.bud-odd-kind{margin-top:2px}

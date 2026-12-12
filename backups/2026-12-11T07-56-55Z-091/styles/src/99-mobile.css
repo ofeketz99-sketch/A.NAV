@@ -1,0 +1,33 @@
+/* v090 · Phones (≤760px), the investments, budget and home areas. The calculators keep their own paging layout.
+   One row of tabs that scrolls sideways, a short tool row, no footer, and a header that folds away while the screen is read. */
+@media (max-width:760px){
+  #financeApp:is([data-area="invest"],[data-area="budget"],[data-area="home"])>footer{display:none!important}
+  #financeApp .frame-chrome{transition:margin-top .22s ease,opacity .18s ease}
+  #financeApp.is-compact:is([data-area="invest"],[data-area="budget"],[data-area="home"]) .frame-chrome{margin-top:calc(-1 * var(--chrome-h,50px));opacity:0;pointer-events:none}
+  #financeApp .invest-tools{transition:max-height .22s ease,opacity .18s ease;max-height:60px}
+  #financeApp.is-compact .invest-tools{max-height:0;opacity:0;overflow:hidden;pointer-events:none}
+  #financeApp .invest-bar{flex-wrap:wrap;gap:4px;padding:3px 4px 4px;margin:0 0 5px;border-radius:13px}
+  #financeApp .invest-tabs{
+    display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:2px;width:100%;height:auto;
+    padding:7px 6px 2px;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:24px;
+    -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent);
+  }
+  #financeApp .invest-tabs::-webkit-scrollbar{display:none}
+  #financeApp .invest-tabs button{flex:none;height:36px;min-height:36px;padding:0 13px;font-size:13px;white-space:nowrap;line-height:1}
+  #financeApp .invest-tabs .tab-badge{top:-6px;inset-inline-end:-2px}
+  #financeApp .invest-tools{display:flex;flex-wrap:nowrap;gap:5px;width:100%;align-items:center;padding:0 2px 1px}
+  #financeApp .invest-tools .bud-month{flex:1 1 0;min-width:0;height:38px;font-size:16px}
+  #financeApp .invest-tools .invest-btn{height:38px;min-height:38px;padding:0 11px;font-size:13px;flex:none}
+  #financeApp .invest-tools .area-undo{width:38px;padding:0;justify-content:center}
+  #financeApp .invest-tools .area-undo span{display:none}
+  #financeApp #budImport{display:none}
+  #financeApp .invest-tools .invest-menu{margin-inline-start:auto;flex:none}
+  #financeApp .invest-menu-list button{min-height:42px;font-size:14px}
+  #financeApp .invest-view{padding:12px 11px 16px}
+  #financeApp .invest-head p:not(#budgetMeta){display:none}
+  #financeApp .invest-head h2{font-size:18px}
+  #financeApp .area-switch button{height:32px;font-size:12.5px}
+}
+.menu-phone{display:none!important}
+@media (max-width:760px){.menu-phone{display:block!important}}
+@media (prefers-reduced-motion:reduce){#financeApp .frame-chrome{transition:none}}

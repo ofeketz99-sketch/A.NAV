@@ -1,0 +1,104 @@
+/* v090 · Phones (≤760px), the investments, budget and home areas. The calculators keep their own paging layout.
+   One row of tabs that scrolls sideways, a short tool row, no footer, and a header that folds away while the screen is read. */
+@media (max-width:760px){
+  #financeApp:is([data-area="invest"],[data-area="budget"],[data-area="home"])>footer{display:none!important}
+  #financeApp .frame-chrome{transition:margin-top .22s ease,opacity .18s ease}
+  #financeApp.is-compact:is([data-area="invest"],[data-area="budget"],[data-area="home"]) .frame-chrome{margin-top:calc(-1 * var(--chrome-h,50px));opacity:0;pointer-events:none}
+  #financeApp .invest-tools{transition:max-height .22s ease,opacity .18s ease;max-height:60px}
+  #financeApp.is-compact .invest-tools{max-height:0;opacity:0;overflow:hidden;pointer-events:none}
+  #financeApp .invest-bar{flex-wrap:wrap;gap:4px;padding:3px 4px 4px;margin:0 0 5px;border-radius:13px}
+  #financeApp .invest-tabs{
+    display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:2px;width:100%;height:auto;
+    padding:7px 6px 2px;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:24px;
+    -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent);
+  }
+  #financeApp .invest-tabs::-webkit-scrollbar{display:none}
+  #financeApp .invest-tabs button{flex:none;height:36px;min-height:36px;padding:0 13px;font-size:13px;white-space:nowrap;line-height:1}
+  #financeApp .invest-tabs .tab-badge{top:-6px;inset-inline-end:-2px}
+  #financeApp .invest-tools{display:flex;flex-wrap:nowrap;gap:5px;width:100%;align-items:center;padding:0 2px 1px}
+  #financeApp .invest-tools .bud-month{flex:1 1 0;min-width:0;height:38px;font-size:16px}
+  #financeApp .invest-tools .invest-btn{height:38px;min-height:38px;padding:0 11px;font-size:13px;flex:none}
+  #financeApp .invest-tools .area-undo{width:38px;padding:0;justify-content:center}
+  #financeApp .invest-tools .area-undo span{display:none}
+  #financeApp #budImport{display:none}
+  #financeApp .invest-tools .invest-menu{margin-inline-start:auto;flex:none}
+  #financeApp .invest-menu-list button{min-height:42px;font-size:14px}
+  #financeApp .invest-view{padding:12px 11px 16px}
+  #financeApp .invest-head p:not(#budgetMeta){display:none}
+  #financeApp .invest-head h2{font-size:18px}
+  #financeApp .area-switch button{height:32px;font-size:12.5px}
+}
+.menu-phone{display:none!important}
+@media (max-width:760px){.menu-phone{display:block!important}}
+@media (prefers-reduced-motion:reduce){#financeApp .frame-chrome{transition:none}}
+/* v091 · Phones: in "החודש" and "כל החיובים" every charge is a card. The category is chosen at full width, without scrolling
+   sideways; the cells and their order in the markup stay as they are (positions: select, date, shop, amount, type, need,
+   category, sub-category, the user's own classifications, status, tools). */
+@media (max-width:760px){
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-wrap{max-height:none!important;overflow:visible;border:0;background:none;box-shadow:none}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table{display:block;border:0;background:none;min-width:0;width:100%}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table thead{display:none}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tbody{display:flex;flex-direction:column;gap:8px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]{
+    display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;
+    grid-template-areas:"shop shop shop amt" "date date badge badge";
+    gap:7px 8px;align-items:center;padding:11px 12px 10px;border:1px solid #e2d7c9;border-radius:14px;background:#fffdf9;box-shadow:0 1px 4px #4a3a2a0d;
+  }
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]:hover{background:#fffdf9}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td{display:block;padding:0;border:0;min-width:0;background:none;position:static;white-space:normal}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(1){order:4;grid-column:1}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(2){grid-area:date;font-size:12.5px;color:var(--inv-muted)}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(2) small{display:inline;margin-inline-start:6px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(3){grid-area:shop;font-size:15px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(3) small{display:block;margin:2px 0 0;font-size:12px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(4){grid-area:amt;justify-self:end;padding:4px 9px;border-radius:9px;font-size:16px;font-weight:760;text-align:end}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(5){order:6}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(6){order:5}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(7){order:1;grid-column:1/-1}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(8){order:2;grid-column:1/-1}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(8):not(:has(select)){display:none}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(n+9):nth-last-child(n+3){order:3;grid-column:1/-1}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-last-child(2){grid-area:badge;justify-self:end}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:last-child{order:7;display:flex;gap:4px;justify-content:flex-end}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id] select{width:100%;max-width:none!important;height:40px;padding:0 10px!important;font-size:16px;border:1px solid #d9ccbb!important;border-radius:10px;background-color:#fff}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(7) select{height:44px;font-weight:650}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:is(:nth-child(5),:nth-child(6)) select{font-size:15px;padding:0 6px!important}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id] input[type=checkbox]{width:22px;height:22px;margin:0}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id] .bud-tools button{width:40px;height:40px;min-width:40px;border-radius:10px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr.is-off td:not(:last-child){opacity:.45}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr:not([data-id])>td{display:block;border:0;padding:20px 8px;text-align:center}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-bulk{position:fixed;inset-inline:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:40;margin:0;flex-wrap:wrap;gap:6px;padding:9px 10px;border-radius:14px;background:#fffdf9;border:1px solid #d9ccbb;box-shadow:0 8px 26px #2a1d1240}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges):has(.bud-bulk) .bud-main{padding-bottom:150px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-bulk select,#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-bulk .invest-btn{height:40px;font-size:15px}
+}
+@media (max-width:760px){
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td.bud-tagcell{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td.bud-tagcell::before{content:attr(data-label);font-size:12.5px;color:var(--inv-muted);white-space:nowrap}
+}
+@media (max-width:760px){#financeApp:has(.bud-bulk) ~ .inv-toast,body:has(#budgetApp:not([hidden]) .bud-bulk) .inv-toast{bottom:calc(var(--bulk-h,140px) + 16px)!important}}
+/* v093 · Phones: the tiles of "החודש" and "מסקנות" in one row that scrolls sideways, so the list starts on the first screen;
+   wide tables keep their first column (the name) in place while the numbers scroll; less padding inside nested cards. */
+@media (max-width:760px){
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis{
+    display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:7px;margin:0 -11px;padding:2px 11px 6px;
+    scroll-snap-type:x proximity;scroll-padding-inline:11px;scrollbar-width:none;overscroll-behavior-x:contain;
+  }
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis::-webkit-scrollbar{display:none}
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis>.bud-kpi{flex:0 0 38%;min-width:0;scroll-snap-align:start;grid-column:auto!important}
+  #financeApp :is(#budgetBody-month,#budgetBody-insights) .bud-kpis>.bud-kpi:first-child{flex-basis:56%}
+  #financeApp #budgetBody-month .bud-kpi strong{font-size:19px}
+  #financeApp #budgetBody-month .bud-kpi.bud-total strong{font-size:24px}
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table :is(th,td):first-child{
+    position:sticky;inset-inline-start:0;z-index:2;background:#fffdf9;box-shadow:inset -1px 0 0 #e6dccf;
+  }
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table thead th:first-child{background:color-mix(in srgb,var(--accent-soft) 70%,#fffdf9)}
+  #financeApp :is(#budgetBody-fixed,#budgetBody-months,#budgetBody-cards,#budgetBody-insights,#budgetBody-labels,#investApp) .inv-table :is(th,td){padding-inline:7px}
+  #financeApp .invest-app .bud-card{padding:12px 10px}
+  #financeApp .invest-app .bud-cols,#financeApp .invest-app .bud-two{gap:10px}
+}
+@media (max-width:760px){
+  #financeApp #budgetApp .inv-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;overscroll-behavior-x:contain}
+  #financeApp #budgetApp .inv-chips::-webkit-scrollbar{display:none}
+  #financeApp #budgetApp .inv-chips>.inv-chip{flex:none;min-height:36px;padding-inline:12px;white-space:nowrap}
+}

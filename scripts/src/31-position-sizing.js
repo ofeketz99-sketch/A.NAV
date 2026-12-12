@@ -1,4 +1,4 @@
-  // v081: position entry. How many units to buy so that a stop-out costs a chosen share of the account.
+  // v104: position entry. How many units to buy so that a stop-out costs a chosen share of the account.
   // Pure (no DOM). The account and every result in ₪; prices and the fee in the instrument's currency,
   // converted with the dollar rate (1 for shekel markets). positionMarkets is in 05-config (storage reads it first).
   function positionPlan(s){

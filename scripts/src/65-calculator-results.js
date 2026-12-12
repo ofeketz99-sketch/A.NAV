@@ -67,7 +67,7 @@
     if(active!=='budget')return;
     budgetFlowMode=!budgetFlowMode;renderResults();saveState();
   });
-  // v081: the position as a price line, low prices on the left like the other charts: stop, entry, target,
+  // v104: the position as a price line, low prices on the left like the other charts: stop, entry, target,
   // the loss and gain zones between them, and the break-even after fees. Plain HTML, so it fits any width.
   function positionLadder(p){
     if(!(p.entry>0)||!(p.perUnit>0))return '<div class="pos-chart pos-chart-empty">צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.</div>';
