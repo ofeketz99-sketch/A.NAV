@@ -45,6 +45,18 @@ test('crypto keeps six decimals; stocks never buy part of a unit',()=>{
  assert.equal(s.qty,0);
  assert.equal(s.limit,'risk');
 });
+test('v105: fractional shares keep four decimals, only when ticked',()=>{
+ const whole=M.positionPlan(base),part=M.positionPlan({...base,fractional:true});
+ assert.equal(whole.qty,57);assert.equal(whole.dec,0);assert.equal(whole.frac,false);
+ assert.equal(part.qty,57.1428);       // ₪1,000 ÷ ($5 × 3.5) = 57.142857…, down to four decimals
+ assert.equal(part.dec,4);assert.equal(part.frac,true);
+ assert.ok(part.loss<=part.budget+1e-9);
+ const pricey=M.positionPlan({...base,entry:60000,stop:4,fractional:true});
+ assert.ok(pricey.qty>0&&pricey.qty<1);   // a share that costs more than the risk can still be bought in part
+ assert.equal(Number(pricey.qty.toFixed(4)),pricey.qty);
+ assert.equal(M.positionPlan({...base,fractional:'yes'}).qty,57);   // only a real true turns it on
+ assert.equal(M.positionPlan({...base,market:'CRYPTO',fractional:false}).dec,6); // crypto is always fractional
+});
 test('nothing to buy when the fees eat the risk, or the inputs are empty',()=>{
  const f=M.positionPlan({...base,account:1000,risk:.5,fee:7.5});
  assert.equal(f.limit,'fees');assert.equal(f.qty,0);assert.equal(f.loss,0);assert.equal(f.gain,0);
@@ -90,4 +102,9 @@ test('a calculator snapshot saved before the sixth tab keeps its order and color
  assert.equal(states.position.market,'CRYPTO');
  assert.equal(states.position.entry,60000);
  assert.equal(states.position.risk,10); // clamped to the field's range
+ assert.equal(states.position.fractional,false);
+ restoreSnapshot({version:1,values:{position:{fractional:true}}});
+ assert.equal(states.position.fractional,true);
+ restoreSnapshot({version:1,values:{position:{fractional:'yes'}}});
+ assert.equal(states.position.fractional,false); // a reset first, and a non-boolean is ignored
 });

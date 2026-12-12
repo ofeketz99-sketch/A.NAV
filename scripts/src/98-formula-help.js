@@ -205,7 +205,7 @@
           fxEq('כמות',FX.w('הקטן מהשניים, מעוגל למטה')));
         D('תיק',M(p.account));D('סיכון',R(p.riskPct));D('עמלות',M(p.fees),'קנייה ומכירה');D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('תקרה',R(p.capPct));rateLegend();
         D('לפי הסיכון',fxNum(Number(p.byRisk.toFixed(4)).toLocaleString('en-US')));D('לפי התקרה',fxNum(Number(p.byCap.toFixed(4)).toLocaleString('en-US')));
-        spec.note=p.frac?'בקריפטו הכמות מעוגלת למטה לשש ספרות אחרי הנקודה.':'הכמות מעוגלת למטה ליחידה שלמה, כך שההפסד בסטופ לא עובר את הסיכון שנבחר.';
+        spec.note=p.dec===6?'בקריפטו הכמות מעוגלת למטה לשש ספרות אחרי הנקודה.':p.dec?'עם שברי מניות הכמות מעוגלת למטה לארבע ספרות אחרי הנקודה.':'הכמות מעוגלת למטה ליחידה שלמה, כך שההפסד בסטופ לא עובר את הסיכון שנבחר.';
       }else if(slot==='stat:0'){
         L(fxEq('שווי',FX.v('כמות')+X+FX.v('כניסה')+rate));D('כמות',U(p.qty));D('כניסה',P(p.entry));rateLegend();
       }else if(slot==='stat:1'){

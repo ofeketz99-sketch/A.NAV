@@ -7,6 +7,15 @@
 #controlsBody .field.is-idle{opacity:.45}
 #controlsBody .field.is-idle .range-control,#controlsBody .field.is-idle .value-box{pointer-events:none}
 
+/* v105: the market and, beside it, fractional shares. */
+.pos-market-row{display:flex;align-items:center;gap:10px}
+.pos-market-row select{flex:1 1 auto;min-width:0}
+.pos-market-row .pos-frac{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;margin:0!important;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--ink)}
+.pos-frac input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+.pos-frac:has(input:disabled){opacity:.55;cursor:default}
+.pos-frac:has(input:disabled) input{cursor:default}
+@media (hover:none),(pointer:coarse){.pos-market-row .pos-frac{min-height:40px;padding-inline:4px}.pos-frac input{width:20px;height:20px}}
+
 /* Price line: stop and target above, entry below, low prices on the left. */
 .pos-chart{display:flex;flex-direction:column;gap:8px;width:100%;padding:0 2px;box-sizing:border-box}
 .pos-chart-empty{padding:22px 10px;text-align:center;color:#7a6c5d;font-size:12px}

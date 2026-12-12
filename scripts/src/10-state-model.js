@@ -5,7 +5,7 @@
   const states={};
   for (const [key,c] of Object.entries(configs)) states[key]=Object.fromEntries(c.fields.map(f=>[f[0],f[5]]));
   states.mortgage.kind='first';
-  states.position.market='US';
+  states.position.market='US';states.position.fractional=false;
   const allowedKinds=['first','upgrade','invest'];
   const defaultOrder=Object.keys(configs);
   const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'};

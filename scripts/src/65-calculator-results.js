@@ -35,7 +35,7 @@
       const p=positionPlan(s),P=v=>positionPrice(v,p.sign),usd=p.cur==='USD',none=!(p.qty>0);
       const reason=p.limit==='input'?'צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.'
         :p.limit==='fees'?`העמלות בקנייה ובמכירה (${money(p.fees)}) גדולות מהסיכון שנבחר (${money(p.budget)}). אפשר להגדיל את הסיכון או את התיק.`
-        :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ או לבחור קריפטו עם יחידות שבורות.`
+        :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ${p.frac?'':' או לסמן שברי מניות'}.`
         :p.limit==='cap'?`הכמות נעצרה בתקרה של ${positionPct(p.capPct)} מהתיק (${money(p.capValue)}), ולכן הסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`
         :`אם הסטופ נפגע: הפסד של ${money(p.loss)}, ${positionPct(p.lossPct)} מהתיק, כולל עמלות. לא כולל פער מחירים בפתיחה.`;
       show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה',`כניסה ${P(p.entry)} · סטופ ${P(p.stop)} · יעד ${P(p.target)}`,[
@@ -84,8 +84,8 @@
       (none?'':`<i class="pos-be" style="left:${x(p.breakeven)}" aria-hidden="true"></i>`)+`</div>`+
       mark('stop',p.stop,'סטופ')+mark('entry',p.entry,'כניסה')+mark('target',p.target,'יעד')+`</div>`+
       `<div class="pos-whys">`+
-      cell('לפי הסיכון',positionUnits(p.frac?Math.floor(p.byRisk*1e6)/1e6:Math.floor(p.byRisk+1e-9),''),p.limit==='risk')+
-      cell('לפי התקרה',positionUnits(p.frac?Math.floor(p.byCap*1e6)/1e6:Math.floor(p.byCap+1e-9),''),p.limit==='cap')+
+      cell('לפי הסיכון',positionUnits(positionFloor(p.byRisk,p.dec),''),p.limit==='risk')+
+      cell('לפי התקרה',positionUnits(positionFloor(p.byCap,p.dec),''),p.limit==='cap')+
       cell('סיכון ליחידה',escapeHtml(positionPrice(p.perUnit,p.sign)),false)+
       cell('עמלות הלוך ושוב',money(p.fees),p.limit==='fees')+
       `</div></div>`;

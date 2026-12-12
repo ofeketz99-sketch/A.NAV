@@ -24,7 +24,7 @@
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
       tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';states.position.market='US';tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -48,6 +48,7 @@
     states.mortgage.equity=Math.min(states.mortgage.equity,states.mortgage.price);
     if(allowedKinds.includes(saved.values.mortgage?.kind))states.mortgage.kind=saved.values.mortgage.kind;
     if(Object.hasOwn(positionMarkets,saved.values.position?.market))states.position.market=saved.values.position.market;
+    if(typeof saved.values.position?.fractional==='boolean')states.position.fractional=saved.values.position.fractional;
     if(Object.hasOwn(configs,saved.active))active=saved.active;
     // v104: an order saved before a tab existed keeps its order; the new tab goes last.
     if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&

@@ -35,7 +35,7 @@
       const tax=tab==='index'&&rec.advanced?.taxEnabled?Math.max(0,r.value-Math.max(r.contributed,r.inflationBasis||r.contributed))*(Number(rec.advanced.taxRate)||0)/100:0;
       return {value:r.value-tax,series:r.monthlySeries,years:s.years};
     }
-    if(tab==='position')return {value:positionPlan({...s,market:s.market||states.position.market}).qty,series:null,years:1};
+    if(tab==='position')return {value:positionPlan({...s,market:s.market||states.position.market,fractional:typeof s.fractional==='boolean'?s.fractional:states.position.fractional}).qty,series:null,years:1};
     if(tab==='budget'){const a=(rec.advanced?.annualItems||[]).reduce((total,x)=>total+(Number(x.amount)||0),0)/12;return {value:s.income-s.housing-s.bills-s.living-(s.spending||0)-s.savings-a,series:null,years:1};}
     return null;
   }

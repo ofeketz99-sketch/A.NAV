@@ -166,7 +166,7 @@
   const states={};
   for (const [key,c] of Object.entries(configs)) states[key]=Object.fromEntries(c.fields.map(f=>[f[0],f[5]]));
   states.mortgage.kind='first';
-  states.position.market='US';
+  states.position.market='US';states.position.fractional=false;
   const allowedKinds=['first','upgrade','invest'];
   const defaultOrder=Object.keys(configs);
   const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'};
@@ -272,7 +272,7 @@
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
       tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';states.position.market='US';tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -296,6 +296,7 @@
     states.mortgage.equity=Math.min(states.mortgage.equity,states.mortgage.price);
     if(allowedKinds.includes(saved.values.mortgage?.kind))states.mortgage.kind=saved.values.mortgage.kind;
     if(Object.hasOwn(positionMarkets,saved.values.position?.market))states.position.market=saved.values.position.market;
+    if(typeof saved.values.position?.fractional==='boolean')states.position.fractional=saved.values.position.fractional;
     if(Object.hasOwn(configs,saved.active))active=saved.active;
     // v104: an order saved before a tab existed keeps its order; the new tab goes last.
     if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&
@@ -520,7 +521,7 @@
         overview.push([tabLabels[tab],'שווי בסוף תקופה',r.value,'₪']);
       }else if(tab==='position'){
         const p=positionPlan(s);
-        rows.push(['שוק',positionMarkets[p.market].label],['כמות לקנייה',p.qty,'יחידות'],['מחיר סטופ',p.stop,p.sign],['מחיר יעד',p.target,p.sign],
+        rows.push(['שוק',positionMarkets[p.market].label],['שברי יחידות',p.dec?'כן, '+p.dec+' ספרות':'לא, יחידות שלמות'],['כמות לקנייה',p.qty,'יחידות'],['מחיר סטופ',p.stop,p.sign],['מחיר יעד',p.target,p.sign],
           ['שווי הפוזיציה',p.valueIls,'₪'],['חלק מהתיק',p.share,'%'],['הפסד בסטופ, כולל עמלות',p.loss,'₪'],['רווח ביעד, אחרי עמלות',p.gain,'₪'],
           ['נקודת איזון',p.breakeven,p.sign],['כמות לפי הסיכון',p.byRisk,'יחידות'],['כמות לפי התקרה',p.byCap,'יחידות']);
         overview.push([tabLabels[tab],'כמות לקנייה',p.qty,'יחידות']);
@@ -656,14 +657,16 @@
     const byRisk=perUnit>0?Math.max(0,(budget-fees)/(perUnit*fx)):0;
     const byCap=entry>0?capValue/(entry*fx):0;
     const raw=Math.min(byRisk,byCap);
-    // Rounded down, so the loss at the stop never passes the chosen risk. Crypto keeps six decimals.
-    const qty=raw>0?(m.frac?Math.floor(raw*1e6+1e-6)/1e6:Math.floor(raw+1e-9)):0;
+    // Rounded down, so the loss at the stop never passes the chosen risk. Crypto keeps six decimals;
+    // v105: stocks keep four when the broker sells fractional shares (the user ticks it), else whole units.
+    const fractional=s?.fractional===true,dec=m.frac?6:fractional?4:0;
+    const qty=positionFloor(raw,dec);
     const limit=entry<=0||perUnit<=0?'input':budget<=fees?'fees':byCap<byRisk?'cap':'risk';
     const value=qty*entry,valueIls=value*fx;
     const loss=qty>0?qty*perUnit*fx+fees:0;
     const target=entry+rr*perUnit;
     const gain=qty>0?qty*rr*perUnit*fx-fees:0;
-    return {market,cur:m.cur,sign:m.sign,frac:m.frac,fx,account,riskPct,entry,stopPct,stop,perUnit,rr,capPct,capValue,fee,fees,budget,
+    return {market,cur:m.cur,sign:m.sign,frac:dec>0,dec,fractional,fx,account,riskPct,entry,stopPct,stop,perUnit,rr,capPct,capValue,fee,fees,budget,
       byRisk,byCap,qty,limit,value,valueIls,loss,gain,target,
       targetPct:entry>0?100*(target-entry)/entry:0,
       lossPct:account>0?100*loss/account:0,
@@ -672,6 +675,8 @@
       breakeven:qty>0?entry+fees/(qty*fx):entry,
       unused:Math.max(0,budget-loss)};
   }
+  // Down to a number of decimals (0: whole units); a hair of tolerance so 57.0000000001 floating errors stay 57.
+  function positionFloor(v,dec){const k=10**(dec||0);return v>0?Math.floor(v*k+1e-6)/k:0;}
   // A price with as many decimals as it needs: 2 from 1 up, 4 under 1, 8 under 0.01.
   function positionPrice(v,sign){
     const x=Number.isFinite(v)?v:0,a=Math.abs(x),d=a>=1||a===0?2:a>=.01?4:8;
@@ -826,7 +831,9 @@
     if(isSaving)q('scheduleCount').textContent=contributions[active].length||'';
     let html='';
     if(active==='mortgage')html='<div class="select-field"><label for="propertyKind">סוג הנכס</label><select id="propertyKind"><option value="first">דירה יחידה · 75%</option><option value="upgrade">דירה חליפית · 70%</option><option value="invest">להשקעה · 50%</option></select></div>';
-    if(active==='position')html='<div class="select-field"><label for="positionMarket">שוק</label><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select></div>';
+    if(active==='position')html='<div class="select-field pos-market"><label for="positionMarket">שוק</label><div class="pos-market-row"><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select>'+
+      // v105: fractional shares, for brokers that sell part of a share. Crypto is always fractional.
+      '<label class="pos-frac" for="positionFractional"><input type="checkbox" id="positionFractional"><span>שברי מניות</span></label></div></div>';
     const byId=Object.fromEntries(c.fields.map(f=>[f[0],f]));
     for(const id of fieldOrder[active]){
       const [,defaultLabel,min,max,step,,configUnit]=byId[id],unit=fieldUnit(active,id,configUnit);
@@ -847,6 +854,9 @@
     if(active==='mortgage')q('propertyKind').value=s.kind;
     if(active==='position'){
       q('positionMarket').value=s.market;
+      const frac=q('positionFractional'),always=positionMarkets[s.market]?.frac;
+      frac.checked=always||s.fractional===true;frac.disabled=!!always;
+      frac.closest('.pos-frac').title=always?'בקריפטו הכמות תמיד בשברים, עד שש ספרות אחרי הנקודה':'סמנו אם הברוקר מוכר חלק ממניה. הכמות תעוגל למטה לארבע ספרות אחרי הנקודה.';
       // A shekel market has no dollar rate: the field stays in place (its order is saved from the page) but is idle.
       const fxField=q('controlsBody').querySelector('[data-field="fx"]');
       if(fxField&&positionMarkets[s.market]?.cur!=='USD'){
@@ -922,6 +932,10 @@
     if(active==='position')q('positionMarket').addEventListener('change',e=>{
       if(!Object.hasOwn(positionMarkets,e.target.value))return;
       s.market=e.target.value;renderControls();renderResults();saveState();q('positionMarket')?.focus();
+    });
+    if(active==='position')q('positionFractional').addEventListener('change',e=>{
+      if(positionMarkets[s.market]?.frac)return;
+      s.fractional=e.target.checked;renderResults();saveState();
     });
     syncReleaseLocksButton();
     if(isSaving){
@@ -1220,7 +1234,7 @@
       values.equity=Math.min(values.equity,values.price);
       values.kind='first';
     }
-    if(tab==='position')values.market=states.position.market; // the market is a choice, not a slider
+    if(tab==='position'){values.market=states.position.market;values.fractional=states.position.fractional;} // choices, not sliders
     return values;
   }
   // v104: the position calculator's headline is a number of units, not shekels.
@@ -1323,7 +1337,7 @@
       const tax=tab==='index'&&rec.advanced?.taxEnabled?Math.max(0,r.value-Math.max(r.contributed,r.inflationBasis||r.contributed))*(Number(rec.advanced.taxRate)||0)/100:0;
       return {value:r.value-tax,series:r.monthlySeries,years:s.years};
     }
-    if(tab==='position')return {value:positionPlan({...s,market:s.market||states.position.market}).qty,series:null,years:1};
+    if(tab==='position')return {value:positionPlan({...s,market:s.market||states.position.market,fractional:typeof s.fractional==='boolean'?s.fractional:states.position.fractional}).qty,series:null,years:1};
     if(tab==='budget'){const a=(rec.advanced?.annualItems||[]).reduce((total,x)=>total+(Number(x.amount)||0),0)/12;return {value:s.income-s.housing-s.bills-s.living-(s.spending||0)-s.savings-a,series:null,years:1};}
     return null;
   }
@@ -1472,7 +1486,7 @@
       const p=positionPlan(s),P=v=>positionPrice(v,p.sign),usd=p.cur==='USD',none=!(p.qty>0);
       const reason=p.limit==='input'?'צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.'
         :p.limit==='fees'?`העמלות בקנייה ובמכירה (${money(p.fees)}) גדולות מהסיכון שנבחר (${money(p.budget)}). אפשר להגדיל את הסיכון או את התיק.`
-        :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ או לבחור קריפטו עם יחידות שבורות.`
+        :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ${p.frac?'':' או לסמן שברי מניות'}.`
         :p.limit==='cap'?`הכמות נעצרה בתקרה של ${positionPct(p.capPct)} מהתיק (${money(p.capValue)}), ולכן הסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`
         :`אם הסטופ נפגע: הפסד של ${money(p.loss)}, ${positionPct(p.lossPct)} מהתיק, כולל עמלות. לא כולל פער מחירים בפתיחה.`;
       show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה',`כניסה ${P(p.entry)} · סטופ ${P(p.stop)} · יעד ${P(p.target)}`,[
@@ -1521,8 +1535,8 @@
       (none?'':`<i class="pos-be" style="left:${x(p.breakeven)}" aria-hidden="true"></i>`)+`</div>`+
       mark('stop',p.stop,'סטופ')+mark('entry',p.entry,'כניסה')+mark('target',p.target,'יעד')+`</div>`+
       `<div class="pos-whys">`+
-      cell('לפי הסיכון',positionUnits(p.frac?Math.floor(p.byRisk*1e6)/1e6:Math.floor(p.byRisk+1e-9),''),p.limit==='risk')+
-      cell('לפי התקרה',positionUnits(p.frac?Math.floor(p.byCap*1e6)/1e6:Math.floor(p.byCap+1e-9),''),p.limit==='cap')+
+      cell('לפי הסיכון',positionUnits(positionFloor(p.byRisk,p.dec),''),p.limit==='risk')+
+      cell('לפי התקרה',positionUnits(positionFloor(p.byCap,p.dec),''),p.limit==='cap')+
       cell('סיכון ליחידה',escapeHtml(positionPrice(p.perUnit,p.sign)),false)+
       cell('עמלות הלוך ושוב',money(p.fees),p.limit==='fees')+
       `</div></div>`;
@@ -2082,6 +2096,7 @@
       states.mortgage.equity=Math.min(states.mortgage.equity,states.mortgage.price);
     }
     if(tab==='position'&&Object.hasOwn(positionMarkets,rec.values.market))states.position.market=rec.values.market;
+    if(tab==='position'&&typeof rec.values.fractional==='boolean')states.position.fractional=rec.values.fractional;
     if(tab==='savings'||tab==='index'){
       contributions[tab]=Array.isArray(rec.events)?structuredClone(rec.events):[];
       const locks=normalizeScenarioLockState(tab,rec.lockState);
@@ -9085,7 +9100,7 @@
           fxEq('כמות',FX.w('הקטן מהשניים, מעוגל למטה')));
         D('תיק',M(p.account));D('סיכון',R(p.riskPct));D('עמלות',M(p.fees),'קנייה ומכירה');D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('תקרה',R(p.capPct));rateLegend();
         D('לפי הסיכון',fxNum(Number(p.byRisk.toFixed(4)).toLocaleString('en-US')));D('לפי התקרה',fxNum(Number(p.byCap.toFixed(4)).toLocaleString('en-US')));
-        spec.note=p.frac?'בקריפטו הכמות מעוגלת למטה לשש ספרות אחרי הנקודה.':'הכמות מעוגלת למטה ליחידה שלמה, כך שההפסד בסטופ לא עובר את הסיכון שנבחר.';
+        spec.note=p.dec===6?'בקריפטו הכמות מעוגלת למטה לשש ספרות אחרי הנקודה.':p.dec?'עם שברי מניות הכמות מעוגלת למטה לארבע ספרות אחרי הנקודה.':'הכמות מעוגלת למטה ליחידה שלמה, כך שההפסד בסטופ לא עובר את הסיכון שנבחר.';
       }else if(slot==='stat:0'){
         L(fxEq('שווי',FX.v('כמות')+X+FX.v('כניסה')+rate));D('כמות',U(p.qty));D('כניסה',P(p.entry));rateLegend();
       }else if(slot==='stat:1'){

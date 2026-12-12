@@ -6,7 +6,7 @@
       values.equity=Math.min(values.equity,values.price);
       values.kind='first';
     }
-    if(tab==='position')values.market=states.position.market; // the market is a choice, not a slider
+    if(tab==='position'){values.market=states.position.market;values.fractional=states.position.fractional;} // choices, not sliders
     return values;
   }
   // v104: the position calculator's headline is a number of units, not shekels.

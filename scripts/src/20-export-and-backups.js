@@ -31,7 +31,7 @@
         overview.push([tabLabels[tab],'שווי בסוף תקופה',r.value,'₪']);
       }else if(tab==='position'){
         const p=positionPlan(s);
-        rows.push(['שוק',positionMarkets[p.market].label],['כמות לקנייה',p.qty,'יחידות'],['מחיר סטופ',p.stop,p.sign],['מחיר יעד',p.target,p.sign],
+        rows.push(['שוק',positionMarkets[p.market].label],['שברי יחידות',p.dec?'כן, '+p.dec+' ספרות':'לא, יחידות שלמות'],['כמות לקנייה',p.qty,'יחידות'],['מחיר סטופ',p.stop,p.sign],['מחיר יעד',p.target,p.sign],
           ['שווי הפוזיציה',p.valueIls,'₪'],['חלק מהתיק',p.share,'%'],['הפסד בסטופ, כולל עמלות',p.loss,'₪'],['רווח ביעד, אחרי עמלות',p.gain,'₪'],
           ['נקודת איזון',p.breakeven,p.sign],['כמות לפי הסיכון',p.byRisk,'יחידות'],['כמות לפי התקרה',p.byCap,'יחידות']);
         overview.push([tabLabels[tab],'כמות לקנייה',p.qty,'יחידות']);

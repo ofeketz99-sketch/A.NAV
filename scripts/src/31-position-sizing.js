@@ -14,14 +14,16 @@
     const byRisk=perUnit>0?Math.max(0,(budget-fees)/(perUnit*fx)):0;
     const byCap=entry>0?capValue/(entry*fx):0;
     const raw=Math.min(byRisk,byCap);
-    // Rounded down, so the loss at the stop never passes the chosen risk. Crypto keeps six decimals.
-    const qty=raw>0?(m.frac?Math.floor(raw*1e6+1e-6)/1e6:Math.floor(raw+1e-9)):0;
+    // Rounded down, so the loss at the stop never passes the chosen risk. Crypto keeps six decimals;
+    // v105: stocks keep four when the broker sells fractional shares (the user ticks it), else whole units.
+    const fractional=s?.fractional===true,dec=m.frac?6:fractional?4:0;
+    const qty=positionFloor(raw,dec);
     const limit=entry<=0||perUnit<=0?'input':budget<=fees?'fees':byCap<byRisk?'cap':'risk';
     const value=qty*entry,valueIls=value*fx;
     const loss=qty>0?qty*perUnit*fx+fees:0;
     const target=entry+rr*perUnit;
     const gain=qty>0?qty*rr*perUnit*fx-fees:0;
-    return {market,cur:m.cur,sign:m.sign,frac:m.frac,fx,account,riskPct,entry,stopPct,stop,perUnit,rr,capPct,capValue,fee,fees,budget,
+    return {market,cur:m.cur,sign:m.sign,frac:dec>0,dec,fractional,fx,account,riskPct,entry,stopPct,stop,perUnit,rr,capPct,capValue,fee,fees,budget,
       byRisk,byCap,qty,limit,value,valueIls,loss,gain,target,
       targetPct:entry>0?100*(target-entry)/entry:0,
       lossPct:account>0?100*loss/account:0,
@@ -30,6 +32,8 @@
       breakeven:qty>0?entry+fees/(qty*fx):entry,
       unused:Math.max(0,budget-loss)};
   }
+  // Down to a number of decimals (0: whole units); a hair of tolerance so 57.0000000001 floating errors stay 57.
+  function positionFloor(v,dec){const k=10**(dec||0);return v>0?Math.floor(v*k+1e-6)/k:0;}
   // A price with as many decimals as it needs: 2 from 1 up, 4 under 1, 8 under 0.01.
   function positionPrice(v,sign){
     const x=Number.isFinite(v)?v:0,a=Math.abs(x),d=a>=1||a===0?2:a>=.01?4:8;

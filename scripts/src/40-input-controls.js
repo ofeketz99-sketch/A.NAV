@@ -18,7 +18,9 @@
     if(isSaving)q('scheduleCount').textContent=contributions[active].length||'';
     let html='';
     if(active==='mortgage')html='<div class="select-field"><label for="propertyKind">סוג הנכס</label><select id="propertyKind"><option value="first">דירה יחידה · 75%</option><option value="upgrade">דירה חליפית · 70%</option><option value="invest">להשקעה · 50%</option></select></div>';
-    if(active==='position')html='<div class="select-field"><label for="positionMarket">שוק</label><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select></div>';
+    if(active==='position')html='<div class="select-field pos-market"><label for="positionMarket">שוק</label><div class="pos-market-row"><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select>'+
+      // v105: fractional shares, for brokers that sell part of a share. Crypto is always fractional.
+      '<label class="pos-frac" for="positionFractional"><input type="checkbox" id="positionFractional"><span>שברי מניות</span></label></div></div>';
     const byId=Object.fromEntries(c.fields.map(f=>[f[0],f]));
     for(const id of fieldOrder[active]){
       const [,defaultLabel,min,max,step,,configUnit]=byId[id],unit=fieldUnit(active,id,configUnit);
@@ -39,6 +41,9 @@
     if(active==='mortgage')q('propertyKind').value=s.kind;
     if(active==='position'){
       q('positionMarket').value=s.market;
+      const frac=q('positionFractional'),always=positionMarkets[s.market]?.frac;
+      frac.checked=always||s.fractional===true;frac.disabled=!!always;
+      frac.closest('.pos-frac').title=always?'בקריפטו הכמות תמיד בשברים, עד שש ספרות אחרי הנקודה':'סמנו אם הברוקר מוכר חלק ממניה. הכמות תעוגל למטה לארבע ספרות אחרי הנקודה.';
       // A shekel market has no dollar rate: the field stays in place (its order is saved from the page) but is idle.
       const fxField=q('controlsBody').querySelector('[data-field="fx"]');
       if(fxField&&positionMarkets[s.market]?.cur!=='USD'){
@@ -114,6 +119,10 @@
     if(active==='position')q('positionMarket').addEventListener('change',e=>{
       if(!Object.hasOwn(positionMarkets,e.target.value))return;
       s.market=e.target.value;renderControls();renderResults();saveState();q('positionMarket')?.focus();
+    });
+    if(active==='position')q('positionFractional').addEventListener('change',e=>{
+      if(positionMarkets[s.market]?.frac)return;
+      s.fractional=e.target.checked;renderResults();saveState();
     });
     syncReleaseLocksButton();
     if(isSaving){
