@@ -102,9 +102,12 @@
     savings:{rate:'תשואה שנתית משוערת עם צבירה חודשית; אינה מובטחת.',goal:'יעד נומינלי מחושב בהנחת תשואה קבועה. אפשר לנעול אותו ולפתור משתנה אחר.'},
     index:{goal:'יעד שווי נומינלי לפני מס ובלא קיזוז אינפלציה. נעילת היעד תחשב משתנה נבחר.',rate:'ממוצע שנתי משוער, לפני אינפלציה. היסטורית מדד S&P 500 הניב בערך 10% לשנה בדולרים כולל דיבידנדים לאורך עשרות שנים, אך לא ברצף ולא כהבטחה.',fees:'דמי ניהול מקטינים את הצמיחה המצטברת.',inflation:'שחיקת כוח הקנייה; משמשת לחישוב ערך בכסף של היום.'},
     loan:{months:'בחרו את מספר חודשי ההחזר. כל צעד בסליידר הוא חודש אחד.',rate:'ריבית נומינלית שנתית; חישוב חודשי לפי חלוקה ב־12.',extra:'תשלום נוסף להפחתת קרן, לפני עמלות פירעון.'},
-    budget:{spending:'הוצאות נוספות.',savings:'חיסכון חודשי.'}
+    budget:{spending:'הוצאות נוספות.',savings:'חיסכון חודשי.'},
+    position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
   };
-  const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[]};
+  const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[],position:['maxPos','fee','fx']};
+  // v081: the position calculator's markets, the same three as the investments area.
+  const positionMarkets={US:{label:'ארה״ב',cur:'USD',sign:'$',frac:false},TASE:{label:'ת״א',cur:'ILS',sign:'₪',frac:false},CRYPTO:{label:'קריפטו',cur:'USD',sign:'$',frac:true}};
   const loanTermYears=s=>Number.isFinite(s?.months)?s.months/12:(Number.isFinite(s?.years)?s.years:5);
   const configs={
     mortgage:{title:'מחשבון משכנתא',subtitle:'החזר משכנתא.',foot:'ריבית קבועה לא צמודה · עלויות נוספות בהגדרות מתקדמות.',fields:fields(
@@ -143,6 +146,17 @@
       ['living','מחיה ותחבורה',0,20000,250,5500,'₪'],
       ['spending','בזבוזים',0,15000,100,0,'₪'],
       ['savings','חיסכון חודשי',0,15000,250,2000,'₪']
+    )},
+    // v081. Units '$' and '₪.' are prices: '$' follows the chosen market (fieldUnit), '₪.' is shekels with agorot.
+    position:{title:'מחשבון כניסה לפוזיציה',subtitle:'גודל פוזיציה לפי סיכון.',foot:'הכמות מעוגלת כלפי מטה · עמלה בקנייה ובמכירה · לא כולל מס, פער מחירים והחלקה.',fields:fields(
+      ['account','גודל תיק',1000,10000000,1000,100000,'₪'],
+      ['risk','סיכון לעסקה',0.1,10,0.1,1,'%'],
+      ['entry','מחיר כניסה',0.01,1000000,0.01,100,'$'],
+      ['stop','מרחק לסטופ',0.1,50,0.1,5,'%'],
+      ['rr','יחס רווח לסיכון',0.5,10,0.5,2,'R'],
+      ['maxPos','תקרת פוזיציה',1,100,1,25,'%'],
+      ['fee','עמלה לכל צד',0,100,0.5,7.5,'$'],
+      ['fx','שער דולר',1,10,0.01,3.6,'₪.']
     )}
   };
   // Each calculator keeps its own inputs. The same snapshot is also stored locally
@@ -152,9 +166,10 @@
   const states={};
   for (const [key,c] of Object.entries(configs)) states[key]=Object.fromEntries(c.fields.map(f=>[f[0],f[5]]));
   states.mortgage.kind='first';
+  states.position.market='US';
   const allowedKinds=['first','upgrade','invest'];
   const defaultOrder=Object.keys(configs);
-  const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי'};
+  const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'};
   const fieldLabels=Object.fromEntries(defaultOrder.map(tab=>[tab,{}]));
   // Missing entries keep the original (factory) reset point.
   const resetPoints=Object.fromEntries(defaultOrder.map(tab=>[tab,{}]));
@@ -205,7 +220,7 @@
     {id:'charcoal',name:'פחם',dark:'#1f2528',soft:'#e6e0d6'}
   ];
   const legacyTabColors={mortgage:'charcoal',savings:'cognac',index:'olive',loan:'clay',budget:'ocean'};
-  const defaultTabColors={mortgage:'indigo',savings:'bronze',index:'olive',loan:'plum',budget:'ocean'};
+  const defaultTabColors={mortgage:'indigo',savings:'bronze',index:'olive',loan:'plum',budget:'ocean',position:'teal'};
   const tabColors={...defaultTabColors};
   function applyTabAccent(){
     const tone=accentBank.find(x=>x.id===tabColors[active])||accentBank[0];
@@ -255,9 +270,9 @@
       Object.assign(states[tab],Object.fromEntries(configs[tab].fields.map(f=>[f[0],f[5]])));
       fieldLabels[tab]={};resetPoints[tab]={};fieldOrder[tab]=configs[tab].fields.map(f=>f[0]);
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
-      tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי'})[tab];
+      tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -280,10 +295,12 @@
     // The equity limit also depends on the apartment price.
     states.mortgage.equity=Math.min(states.mortgage.equity,states.mortgage.price);
     if(allowedKinds.includes(saved.values.mortgage?.kind))states.mortgage.kind=saved.values.mortgage.kind;
+    if(Object.hasOwn(positionMarkets,saved.values.position?.market))states.position.market=saved.values.position.market;
     if(Object.hasOwn(configs,saved.active))active=saved.active;
-    if(Array.isArray(saved.tabOrder) && saved.tabOrder.length===defaultOrder.length &&
-       new Set(saved.tabOrder).size===defaultOrder.length && saved.tabOrder.every(x=>defaultOrder.includes(x))) {
-      tabOrder=[...saved.tabOrder];
+    // v081: an order saved before a tab existed keeps its order; the new tab goes last.
+    if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&
+       new Set(saved.tabOrder).size===saved.tabOrder.length && saved.tabOrder.every(x=>defaultOrder.includes(x))) {
+      tabOrder=[...saved.tabOrder,...defaultOrder.filter(x=>!saved.tabOrder.includes(x))];
     }
     if(saved.tabLabels && typeof saved.tabLabels==='object'){
       for(const tab of defaultOrder){
@@ -364,7 +381,7 @@
       }
     }
     // Accept older backups without color data, and never allow two tabs to claim one color.
-    if(saved.tabColors && typeof saved.tabColors==='object' && !Array.isArray(saved.tabColors) && !defaultOrder.every(tab=>saved.tabColors[tab]===legacyTabColors[tab])){
+    if(saved.tabColors && typeof saved.tabColors==='object' && !Array.isArray(saved.tabColors) && !Object.keys(legacyTabColors).every(tab=>saved.tabColors[tab]===legacyTabColors[tab])){
       const requested=defaultOrder.map(tab=>[tab,saved.tabColors[tab]]).filter(([tab,id])=>accentBank.some(t=>t.id===id));
       const taken=new Set();
       for(const [tab,id] of requested){if(!taken.has(id)){tabColors[tab]=id;taken.add(id);}}
@@ -480,7 +497,7 @@
     for(const tab of defaultOrder){
       const c=configs[tab],s=states[tab];
       const rows=[[tabLabels[tab]],[ 'מועד ייצוא',now],[],['פרמטר','ערך','יחידה','נקודת איפוס']];
-      for(const f of c.fields)rows.push([fieldLabels[tab][f[0]]||f[1],s[f[0]],f[6],getResetPoint(tab,f[0])]);
+      for(const f of c.fields)rows.push([fieldLabels[tab][f[0]]||f[1],s[f[0]],unitText(fieldUnit(tab,f[0],f[6])),getResetPoint(tab,f[0])]);
       rows.push([],['מדד','ערך','יחידה']);
       if(tab==='mortgage'||tab==='loan'){
         const debt=tab==='mortgage'?Math.max(0,s.price-s.equity):s.principal;
@@ -501,6 +518,12 @@
         rows.push([],['שינויים בהפקדות'],['חודש','סוג שינוי','סכום (₪)']);
         for(const e of contributions[tab])rows.push([e.month,e.type==='monthly'?'הפקדה חודשית חדשה':'הפקדה חד פעמית',e.amount]);
         overview.push([tabLabels[tab],'שווי בסוף תקופה',r.value,'₪']);
+      }else if(tab==='position'){
+        const p=positionPlan(s);
+        rows.push(['שוק',positionMarkets[p.market].label],['כמות לקנייה',p.qty,'יחידות'],['מחיר סטופ',p.stop,p.sign],['מחיר יעד',p.target,p.sign],
+          ['שווי הפוזיציה',p.valueIls,'₪'],['חלק מהתיק',p.share,'%'],['הפסד בסטופ, כולל עמלות',p.loss,'₪'],['רווח ביעד, אחרי עמלות',p.gain,'₪'],
+          ['נקודת איזון',p.breakeven,p.sign],['כמות לפי הסיכון',p.byRisk,'יחידות'],['כמות לפי התקרה',p.byCap,'יחידות']);
+        overview.push([tabLabels[tab],'כמות לקנייה',p.qty,'יחידות']);
       }else{
         const extra=advanced.budget.annualItems.reduce((sum,x)=>sum+Number(x.amount||0),0)/12;
         const expense=s.housing+s.bills+s.living+s.spending+extra;
@@ -510,7 +533,7 @@
         advanced.budget.annualItems.forEach(item=>rows.push([item.title,item.amount,item.amount/12]));
         overview.push([tabLabels[tab],'יתרה חודשית',free,'₪']);
       }
-      addSheet(({mortgage:'משכנתא',savings:'חיסכון',index:'השקעות',loan:'הלוואה',budget:'תקציב'}[tab]),rows);
+      addSheet(({mortgage:'משכנתא',savings:'חיסכון',index:'השקעות',loan:'הלוואה',budget:'תקציב',position:'פוזיציה'}[tab]),rows);
     }
     const scenariosRows=[['לשונית','תרחיש','פרמטר','ערך']];
     for(const tab of defaultOrder)for(const rec of scenarios[tab]||[])for(const [key,value] of Object.entries(rec.values||{}))scenariosRows.push([tabLabels[tab],rec.name,key,value]);
@@ -617,6 +640,52 @@
     }
     return {value:balance,series,monthlySeries,contributionSeries,contributed,reachedMonth,inflationBasis};
   }
+  // v081: position entry. How many units to buy so that a stop-out costs a chosen share of the account.
+  // Pure (no DOM). The account and every result in ₪; prices and the fee in the instrument's currency,
+  // converted with the dollar rate (1 for shekel markets). positionMarkets is in 05-config (storage reads it first).
+  function positionPlan(s){
+    const market=Object.hasOwn(positionMarkets,s?.market)?s.market:'US',m=positionMarkets[market];
+    const n=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(Number(v))?Number(v):0));
+    const fx=m.cur==='USD'?(Number(s.fx)>0?Number(s.fx):1):1;
+    const account=n(s.account,0,1e12),riskPct=n(s.risk,0,100),entry=n(s.entry,0,1e12);
+    const stopPct=n(s.stop,0,99.99),rr=n(s.rr,0,1000),capPct=n(s.maxPos,0,100),fee=n(s.fee,0,1e9);
+    const stop=entry*(1-stopPct/100),perUnit=entry-stop;
+    const budget=account*riskPct/100;   // ₪ the user agrees to lose at the stop
+    const fees=2*fee*fx;                // buy and sell, ₪
+    const capValue=account*capPct/100;
+    const byRisk=perUnit>0?Math.max(0,(budget-fees)/(perUnit*fx)):0;
+    const byCap=entry>0?capValue/(entry*fx):0;
+    const raw=Math.min(byRisk,byCap);
+    // Rounded down, so the loss at the stop never passes the chosen risk. Crypto keeps six decimals.
+    const qty=raw>0?(m.frac?Math.floor(raw*1e6+1e-6)/1e6:Math.floor(raw+1e-9)):0;
+    const limit=entry<=0||perUnit<=0?'input':budget<=fees?'fees':byCap<byRisk?'cap':'risk';
+    const value=qty*entry,valueIls=value*fx;
+    const loss=qty>0?qty*perUnit*fx+fees:0;
+    const target=entry+rr*perUnit;
+    const gain=qty>0?qty*rr*perUnit*fx-fees:0;
+    return {market,cur:m.cur,sign:m.sign,frac:m.frac,fx,account,riskPct,entry,stopPct,stop,perUnit,rr,capPct,capValue,fee,fees,budget,
+      byRisk,byCap,qty,limit,value,valueIls,loss,gain,target,
+      targetPct:entry>0?100*(target-entry)/entry:0,
+      lossPct:account>0?100*loss/account:0,
+      share:account>0?100*valueIls/account:0,
+      ratio:loss>0?gain/loss:0,
+      breakeven:qty>0?entry+fees/(qty*fx):entry,
+      unused:Math.max(0,budget-loss)};
+  }
+  // A price with as many decimals as it needs: 2 from 1 up, 4 under 1, 8 under 0.01.
+  function positionPrice(v,sign){
+    const x=Number.isFinite(v)?v:0,a=Math.abs(x),d=a>=1||a===0?2:a>=.01?4:8;
+    return (x<0?'−':'')+(sign||'')+a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:d});
+  }
+  // Units: whole numbers, or up to six decimals for crypto.
+  function positionUnits(v,suffix=' יח׳'){
+    const x=Number.isFinite(v)?v:0;
+    return (x<0?'−':'')+Math.abs(x).toLocaleString('en-US',{maximumFractionDigits:6})+suffix;
+  }
+  // Percent with up to two decimals: 0.25% stays 0.25%.
+  function positionPct(v){return (Number.isFinite(v)?Number(v.toFixed(2)):0).toLocaleString('en-US',{maximumFractionDigits:2})+'%';}
+  function positionR(v){return (Number.isFinite(v)?Number(v.toFixed(2)):0)+'R';}
+
   // Inverse future-value solver. Uses exactly the same engine as the chart and
   // includes dated deposits and annual management fees; no independent formula drift.
   function goalIsActive(tab=active){return (tab==='savings'||tab==='index') && !!goalPlans[tab].locked;}
@@ -737,7 +806,14 @@
     syncReleaseLocksButton();
   }
 
-  function formatField(v,unit) {return unit==='₪'?money(v):unit==='%'?pct(v):count(v)+' '+unit;}
+  function formatField(v,unit) {
+    if(unit==='$'||unit==='₪.')return positionPrice(v,unit==='$'?'$':'₪');
+    if(unit==='R')return positionR(v);
+    return unit==='₪'?money(v):unit==='%'?pct(v):count(v)+' '+unit;
+  }
+  // v081: price fields of the position calculator follow the chosen market ('$' or shekels with agorot).
+  function fieldUnit(tab,id,unit){return tab==='position'&&unit==='$'&&positionMarkets[states.position.market]?.cur==='ILS'?'₪.':unit;}
+  const unitText=unit=>unit==='₪.'?'₪':unit;
   function renderControls(){
     const c=configs[active],s=states[active];
     q('controlTitle').textContent='נתונים';q('controlSubtitle').textContent='';
@@ -750,9 +826,10 @@
     if(isSaving)q('scheduleCount').textContent=contributions[active].length||'';
     let html='';
     if(active==='mortgage')html='<div class="select-field"><label for="propertyKind">סוג הנכס</label><select id="propertyKind"><option value="first">דירה יחידה · 75%</option><option value="upgrade">דירה חליפית · 70%</option><option value="invest">להשקעה · 50%</option></select></div>';
+    if(active==='position')html='<div class="select-field"><label for="positionMarket">שוק</label><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select></div>';
     const byId=Object.fromEntries(c.fields.map(f=>[f[0],f]));
     for(const id of fieldOrder[active]){
-      const [,defaultLabel,min,max,step,,unit]=byId[id];
+      const [,defaultLabel,min,max,step,,configUnit]=byId[id],unit=fieldUnit(active,id,configUnit);
       const rawLabel=fieldLabels[active][id]||defaultLabel;
       const label=compactFieldLabel(rawLabel);
       const upper=active==='mortgage'&&id==='equity'?Math.min(max,s.price):max;
@@ -763,11 +840,20 @@
       const goalButton=isGoal?`<button type="button" class="goal-lock-btn" id="goalLock" aria-pressed="${goalIsActive()}">${goalIsActive()?'שחרור':'נעילה'}</button>`:'';
       const pinned=isSaving&&!isGoal&&goalPinned[active].includes(id);
       const pinButton=isSaving&&!isGoal?`<button type="button" class="field-pin-btn" data-pin-field="${id}" aria-pressed="${pinned}" aria-label="${pinned?'בטל נעילה':'נעל'}: ${escapeHtml(label)}" title="${pinned?'שחרר ערך נעול לעריכה':'נעל את הערך כך שלא ישתנה בחישוב היעד'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="${pinned?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 8 0'}"/></svg></button>`:'';
-      html+=`<div class="field ${secondaryFields[active]?.includes(id)?'is-secondary':''} ${isGoal?'goal-field':''}" data-field="${id}"><div class="field-top"><div class="field-heading"><button type="button" class="field-handle" aria-label="גרור לשינוי סדר של ${escapeHtml(label)}. במקלדת: חץ למעלה או למטה" title="שנה סדר">⠿</button><label for="range-${id}" title="${escapeHtml(label)}">${escapeHtml(label)}</label>${goalButton}${pinButton}${active==='budget'&&id==='savings'?`<button type="button" class="allocation-field-trigger" data-open-allocation aria-label="פתח פילוח חיסכון חודשי" title="עריכת יעדי חיסכון חודשיים">פילוח ₪</button>`:''}${helpText[active]?.[id]?`<button type="button" class="field-help" aria-label="הסבר על ${escapeHtml(label)}">?<span class="help-pop">${escapeHtml(helpText[active][id])}</span></button>`:''}<button type="button" class="field-reset-point ${isCustom?'is-custom':''}" data-set-reset="${id}" aria-label="קבע את ${escapeHtml(formatField(val,unit))} כנקודת האיפוס של ${escapeHtml(label)}" title="קבע נקודת איפוס · כעת: ${escapeHtml(resetLabel)}">◎</button><button type="button" class="field-reset-original" data-clear-reset="${id}" aria-label="החזר נקודת איפוס מקורית של ${escapeHtml(label)}" title="החזר נקודת איפוס מקורית" ${isCustom?'':'hidden'}>↶</button><button type="button" class="field-rename" data-rename-field="${id}" aria-label="שנה שם ${escapeHtml(label)}" title="עריכת שם">✎</button><button type="button" class="field-mobile-menu" data-field-menu="${id}" aria-label="אפשרויות עבור ${escapeHtml(label)}">⋯</button></div><div class="value-box"><input aria-label="ערך ${escapeHtml(label)}" class="number-input" id="number-${id}" type="number" inputmode="decimal" min="${min}" max="${upper}" step="any" value="${val}"><span>${unit}</span></div></div><div class="range-control"><input id="range-${id}" type="range" min="${min}" max="${upper}" step="any" data-slide-step="${step}" value="${val}" aria-label="${escapeHtml(label)}"><span class="default-tick" title="איפוס: ${escapeHtml(resetLabel)}" aria-hidden="true"></span><div class="range-touch-layer" aria-hidden="true"></div></div><div class="limits"><span>${formatField(min,unit)}</span><span>${formatField(upper,unit)}</span></div>${isGoal?`<div class="goal-options" id="goalOptions" ${goalIsActive()?'':'hidden'}><div class="goal-mode-line"><label for="goalSolve" title="משתנה מחושב">חישוב</label><select id="goalSolve" aria-label="בחר משתנה שיחושב אוטומטית">${goalSolveChoices.map(([key,title])=>`<option value="${key}" ${goalPlans[active].solve===key?'selected':''}>${title}</option>`).join('')}</select></div><div id="goalFeedback" class="goal-feedback" aria-live="polite"></div></div>`:''}</div>`;
+      html+=`<div class="field ${secondaryFields[active]?.includes(id)?'is-secondary':''} ${isGoal?'goal-field':''}" data-field="${id}"><div class="field-top"><div class="field-heading"><button type="button" class="field-handle" aria-label="גרור לשינוי סדר של ${escapeHtml(label)}. במקלדת: חץ למעלה או למטה" title="שנה סדר">⠿</button><label for="range-${id}" title="${escapeHtml(label)}">${escapeHtml(label)}</label>${goalButton}${pinButton}${active==='budget'&&id==='savings'?`<button type="button" class="allocation-field-trigger" data-open-allocation aria-label="פתח פילוח חיסכון חודשי" title="עריכת יעדי חיסכון חודשיים">פילוח ₪</button>`:''}${helpText[active]?.[id]?`<button type="button" class="field-help" aria-label="הסבר על ${escapeHtml(label)}">?<span class="help-pop">${escapeHtml(helpText[active][id])}</span></button>`:''}<button type="button" class="field-reset-point ${isCustom?'is-custom':''}" data-set-reset="${id}" aria-label="קבע את ${escapeHtml(formatField(val,unit))} כנקודת האיפוס של ${escapeHtml(label)}" title="קבע נקודת איפוס · כעת: ${escapeHtml(resetLabel)}">◎</button><button type="button" class="field-reset-original" data-clear-reset="${id}" aria-label="החזר נקודת איפוס מקורית של ${escapeHtml(label)}" title="החזר נקודת איפוס מקורית" ${isCustom?'':'hidden'}>↶</button><button type="button" class="field-rename" data-rename-field="${id}" aria-label="שנה שם ${escapeHtml(label)}" title="עריכת שם">✎</button><button type="button" class="field-mobile-menu" data-field-menu="${id}" aria-label="אפשרויות עבור ${escapeHtml(label)}">⋯</button></div><div class="value-box"><input aria-label="ערך ${escapeHtml(label)}" class="number-input" id="number-${id}" type="number" inputmode="decimal" min="${min}" max="${upper}" step="any" value="${val}"><span>${unitText(unit)}</span></div></div><div class="range-control"><input id="range-${id}" type="range" min="${min}" max="${upper}" step="any" data-slide-step="${step}" value="${val}" aria-label="${escapeHtml(label)}"><span class="default-tick" title="איפוס: ${escapeHtml(resetLabel)}" aria-hidden="true"></span><div class="range-touch-layer" aria-hidden="true"></div></div><div class="limits"><span>${formatField(min,unit)}</span><span>${formatField(upper,unit)}</span></div>${isGoal?`<div class="goal-options" id="goalOptions" ${goalIsActive()?'':'hidden'}><div class="goal-mode-line"><label for="goalSolve" title="משתנה מחושב">חישוב</label><select id="goalSolve" aria-label="בחר משתנה שיחושב אוטומטית">${goalSolveChoices.map(([key,title])=>`<option value="${key}" ${goalPlans[active].solve===key?'selected':''}>${title}</option>`).join('')}</select></div><div id="goalFeedback" class="goal-feedback" aria-live="polite"></div></div>`:''}</div>`;
     }
     q('controlsBody').innerHTML=html;
     applyViewportLayout();
     if(active==='mortgage')q('propertyKind').value=s.kind;
+    if(active==='position'){
+      q('positionMarket').value=s.market;
+      // A shekel market has no dollar rate: the field stays in place (its order is saved from the page) but is idle.
+      const fxField=q('controlsBody').querySelector('[data-field="fx"]');
+      if(fxField&&positionMarkets[s.market]?.cur!=='USD'){
+        fxField.classList.add('is-idle');fxField.title='לא בשימוש: מחירי '+positionMarkets[s.market].label+' בשקלים';
+        fxField.querySelectorAll('input').forEach(input=>input.disabled=true);
+      }
+    }
     for(const [id,,,,,,] of c.fields){
       const slider=q('range-'+id),number=q('number-'+id);
       const spec=byId[id],unit=spec[6],zeroStep=spec[4];
@@ -833,6 +919,10 @@
       // Double-click is handled once by the delegated range-control handler below.
     }
     if(active==='mortgage')q('propertyKind').addEventListener('change',e=>{s.kind=e.target.value;renderResults();saveState();});
+    if(active==='position')q('positionMarket').addEventListener('change',e=>{
+      if(!Object.hasOwn(positionMarkets,e.target.value))return;
+      s.market=e.target.value;renderControls();renderResults();saveState();q('positionMarket')?.focus();
+    });
     syncReleaseLocksButton();
     if(isSaving){
       q('controlsBody').querySelectorAll('[data-pin-field]').forEach(button=>button.addEventListener('click',()=>{
@@ -927,7 +1017,7 @@
       // Align vertically to the actual native range track, not a guessed
       // percentage of its containing element (which has unequal margins).
       tick.style.top=(el.offsetTop+el.offsetHeight/2)+'px';
-      tick.title='נקודת איפוס: '+formatField(reset,f[6]);
+      tick.title='נקודת איפוס: '+formatField(reset,fieldUnit(active,id,f[6]));
     }
   }
   function updateResetControls(id){
@@ -939,8 +1029,8 @@
     const clearButton=field.querySelector('[data-clear-reset]');
     if(setButton){
       setButton.classList.toggle('is-custom',custom);
-      setButton.title='קבע את הערך הנוכחי כנקודת איפוס · כעת: '+formatField(getResetPoint(active,id),f[6]);
-      setButton.setAttribute('aria-label','קבע את '+formatField(current,f[6])+' כנקודת האיפוס');
+      setButton.title='קבע את הערך הנוכחי כנקודת איפוס · כעת: '+formatField(getResetPoint(active,id),fieldUnit(active,id,f[6]));
+      setButton.setAttribute('aria-label','קבע את '+formatField(current,fieldUnit(active,id,f[6]))+' כנקודת האיפוס');
     }
     if(clearButton)clearButton.hidden=!custom;
     paintSlider(q('range-'+id));
@@ -1004,6 +1094,9 @@
       negative=gain<0;
       if(negative){a=Math.max(0,r.value);b=-gain;al='שווי נוכחי';bl='הפסד משוער';}
       else{a=Math.max(0,r.contributed);b=gain;al='הפקדות';bl='רווח משוער';}
+    }else if(active==='position'){
+      const p=positionPlan(s);
+      a=p.loss;b=Math.max(0,p.gain);al='הפסד בסטופ';bl='רווח ביעד';
     }else if(active==='budget'){
       const annual=(advanced.budget.annualItems||[]).reduce((sum,e)=>sum+Number(e.amount||0),0)/12;
       const committed=s.housing+s.living+s.bills+s.spending+s.savings+annual;
@@ -1045,6 +1138,10 @@
       const r=schedule(s.principal,s.rate,loanTermYears(s),s.extra);
       const total=s.principal+r.interest;
       return {value:total>0?100*r.interest/total:0,label:'חלק הריבית',detail:'אחוז הריבית מסך התשלומים לאורך חיי ההלוואה'};
+    }
+    if(active==='position'){
+      const p=positionPlan(s);
+      return {value:p.share,label:'מהתיק',detail:'שווי הפוזיציה כאחוז מגודל התיק'};
     }
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     const out=s.housing+s.bills+s.living+s.spending+s.savings+annual;
@@ -1094,7 +1191,7 @@
     meter.setAttribute('aria-label',m.label+': '+pct(raw)+'. '+m.detail+multiHint);
     // The detail is shown in the formula card (98-formula-help); a native title would cover it.
     setMeterRings(target);
-    meter.dataset.state=active==='budget'&&raw>100?'alert':active==='savings'&&raw>=100?'complete':'normal';
+    meter.dataset.state=active==='budget'&&raw>100?'alert':active==='savings'&&raw>=100?'complete':active==='position'&&!(positionPlan(states.position).qty>0)?'alert':'normal';
     if(meterFrame)cancelAnimationFrame(meterFrame);
     const from=meterValue;
     meterTarget=target;
@@ -1123,11 +1220,15 @@
       values.equity=Math.min(values.equity,values.price);
       values.kind='first';
     }
+    if(tab==='position')values.market=states.position.market; // the market is a choice, not a slider
     return values;
   }
+  // v081: the position calculator's headline is a number of units, not shekels.
+  function headlineText(tab,v){return tab==='position'?positionUnits(v):money(v);}
   function headlineValue(tab,s,events=[]){
     if(tab==='mortgage')return schedule(Math.max(0,s.price-s.equity),s.rate,s.years,s.extra).payment+advanced.mortgage.insurance;
     if(tab==='loan')return schedule(s.principal,s.rate,loanTermYears(s),s.extra).payment;
+    if(tab==='position')return positionPlan(s).qty;
     if(tab==='savings'||tab==='index')return futureValue(s,s.rate,tab==='index'?s.fees:0,events).value;
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     return s.income-s.housing-s.bills-s.living-s.spending-s.savings-annual;
@@ -1159,6 +1260,11 @@
       const r=schedule(s.principal,s.rate,loanTermYears(s),s.extra);
       return {label:'החזר לכל ₪1,000',value:money(1000*(s.principal+r.interest)/s.principal),detail:'סך החזר קרן וריבית לאורך התקופה'};
     }
+    if(active==='position'){
+      const p=positionPlan(s);
+      if(!(p.qty>0))return {label:'יחס רווח לסיכון נטו',value:'—',detail:'אין כמות לקנייה בנתונים האלה'};
+      return {label:'יחס רווח לסיכון נטו',value:'1 : '+Number(p.ratio.toFixed(2)),detail:'רווח ביעד מול הפסד בסטופ, אחרי עמלות'};
+    }
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     const monthly=s.income-s.housing-s.bills-s.living-s.spending-s.savings-annual;
     return {label:monthly<0?'גירעון שנתי צפוי':'עודף שנתי צפוי',value:money(monthly*12),detail:'אם התקציב החודשי יישאר קבוע'};
@@ -1170,14 +1276,14 @@
     q('heroSecondaryDesc').textContent=metric.detail;
     const current=headlineValue(active,states[active],contributions[active]||[]);
     const original=headlineValue(active,resetBaseline(active));
-    const difference=current-original;
-    const nearlyEqual=Math.abs(difference)<.5;
-    const delta=nearlyEqual?'ללא שינוי':(difference>0?'+':'−')+(Math.abs(difference)>=1000000?'₪'+compactMoney(Math.abs(difference)):money(Math.abs(difference)));
+    const difference=current-original,units=active==='position',F=v=>headlineText(active,v);
+    const nearlyEqual=Math.abs(difference)<(units?1e-9:.5);
+    const delta=nearlyEqual?'ללא שינוי':(difference>0?'+':'−')+(units?positionUnits(Math.abs(difference)):Math.abs(difference)>=1000000?'₪'+compactMoney(Math.abs(difference)):money(Math.abs(difference)));
     const baseline=q('heroBaselineDelta');
     baseline.textContent=delta;
     baseline.classList.toggle('is-equal',nearlyEqual);
-    q('heroBaseline').dataset.info='תרחיש הבסיס מבוסס על ערכי האיפוס שהגדרת לסליידרים · תוצאה בסיסית: '+money(original)+' · תוצאה נוכחית: '+money(current)+' · הפרש: '+money(difference);
-    q('heroBaseline').setAttribute('aria-label','הפרש מתרחיש בסיס נבחר: '+(nearlyEqual?'ללא שינוי':money(difference)));
+    q('heroBaseline').dataset.info='תרחיש הבסיס מבוסס על ערכי האיפוס שהגדרת לסליידרים · תוצאה בסיסית: '+F(original)+' · תוצאה נוכחית: '+F(current)+' · הפרש: '+F(difference);
+    q('heroBaseline').setAttribute('aria-label','הפרש מתרחיש בסיס נבחר: '+(nearlyEqual?'ללא שינוי':F(difference)));
   }
 
   let currentStats=[];
@@ -1217,12 +1323,13 @@
       const tax=tab==='index'&&rec.advanced?.taxEnabled?Math.max(0,r.value-Math.max(r.contributed,r.inflationBasis||r.contributed))*(Number(rec.advanced.taxRate)||0)/100:0;
       return {value:r.value-tax,series:r.monthlySeries,years:s.years};
     }
+    if(tab==='position')return {value:positionPlan({...s,market:s.market||states.position.market}).qty,series:null,years:1};
     if(tab==='budget'){const a=(rec.advanced?.annualItems||[]).reduce((total,x)=>total+(Number(x.amount)||0),0)/12;return {value:s.income-s.housing-s.bills-s.living-(s.spending||0)-s.savings-a,series:null,years:1};}
     return null;
   }
   function currentScenarioValue(){return scenarioOutput(active,{values:states[active],events:contributions[active]||[],advanced:advanced[active]||{}});}
   function comparisonText(){const rec=scenarioFor(active),base=rec&&scenarioOutput(active,rec),current=currentScenarioValue();if(!base||!current)return '';
-    const delta=current.value-base.value;return ` · מול ״${rec.name}״: ${money(base.value)} (פער ${delta>=0?'+':''}${money(delta)})`;
+    const delta=current.value-base.value,F=v=>headlineText(active,v);return ` · מול ״${rec.name}״: ${F(base.value)} (פער ${delta>=0?'+':''}${F(delta)})`;
   }
   let hoverChartModel=null;
   function lineChart(data,years,events=[],principalSeries=null){
@@ -1361,6 +1468,21 @@
       show('החזר חודשי כולל',money(r.payment),'הלוואה',`החזר בסיסי ${money(r.base)} ${s.extra>0?`+ ${money(s.extra)} להקדמת פירעון`:''}.`,[
         ['סך הריבית',money(r.interest),'עלות המימון'],['סה״כ החזרים',money(s.principal+r.interest),'קרן וריבית'],['זמן לסיום',`${count(r.months)} חודשים`,'בכפוף לתשלומים שהוגדרו'],['חיסכון בריבית',money(saved),'ללא עמלות פירעון מוקדם']
       ],'יתרת ההלוואה','לוח סילוקין',lineChart(r.monthlySeries,r.months/12),`עלות ההלוואה ביחס לקרן: ${pct(s.principal?r.interest/s.principal*100:0)}.`,`תשלום נוסף מקצר תקופה; ייתכנו עמלות.`,saved>1?'good':'info',saved>1?'קיצור תקופת ההחזר':'החזר מתוכנן');
+    }else if(active==='position'){
+      const p=positionPlan(s),P=v=>positionPrice(v,p.sign),usd=p.cur==='USD',none=!(p.qty>0);
+      const reason=p.limit==='input'?'צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.'
+        :p.limit==='fees'?`העמלות בקנייה ובמכירה (${money(p.fees)}) גדולות מהסיכון שנבחר (${money(p.budget)}). אפשר להגדיל את הסיכון או את התיק.`
+        :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ או לבחור קריפטו עם יחידות שבורות.`
+        :p.limit==='cap'?`הכמות נעצרה בתקרה של ${positionPct(p.capPct)} מהתיק (${money(p.capValue)}), ולכן הסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`
+        :`אם הסטופ נפגע: הפסד של ${money(p.loss)}, ${positionPct(p.lossPct)} מהתיק, כולל עמלות. לא כולל פער מחירים בפתיחה.`;
+      show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה',`כניסה ${P(p.entry)} · סטופ ${P(p.stop)} · יעד ${P(p.target)}`,[
+        ['שווי הפוזיציה',money(p.valueIls),`${positionPct(p.share)} מהתיק${usd?' · '+P(p.value):''}`],
+        ['הפסד בסטופ',money(p.loss),`${positionPct(p.lossPct)} מהתיק · כולל עמלות`],
+        ['מחיר סטופ',P(p.stop),`−${positionPct(p.stopPct)} · ${P(p.perUnit)} ליחידה`],
+        ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · +${positionPct(p.targetPct)}`]
+      ],'סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p),
+      `נקודת איזון אחרי עמלות: ${P(p.breakeven)} · סיכון מתוכנן ${money(p.budget)}${!none&&p.unused>=1?` · לא נוצל ${money(p.unused)}`:''}.`,
+      reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'נעצר בתקרה':'בתוך הסיכון');
     }else{
       const annualMonthly=advanced.budget.annualItems.reduce((sum,item)=>sum+item.amount,0)/12;
       const expenses=s.housing+s.bills+s.living+s.spending+annualMonthly,left=s.income-expenses-s.savings;
@@ -1382,6 +1504,29 @@
     if(active!=='budget')return;
     budgetFlowMode=!budgetFlowMode;renderResults();saveState();
   });
+  // v081: the position as a price line, low prices on the left like the other charts: stop, entry, target,
+  // the loss and gain zones between them, and the break-even after fees. Plain HTML, so it fits any width.
+  function positionLadder(p){
+    if(!(p.entry>0)||!(p.perUnit>0))return '<div class="pos-chart pos-chart-empty">צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.</div>';
+    const pad=p.perUnit*.45,lo=Math.max(0,p.stop-pad),hi=Math.max(p.target,p.entry)+pad,span=Math.max(1e-12,hi-lo);
+    const x=v=>(100*(Math.min(hi,Math.max(lo,v))-lo)/span).toFixed(3)+'%';
+    const w=(a,b)=>(100*Math.max(0,b-a)/span).toFixed(3)+'%';
+    const P=v=>escapeHtml(positionPrice(v,p.sign));
+    const mark=(kind,v,label)=>`<span class="pos-mark pos-mark-${kind}" style="left:${x(v)}"><b>${label}</b><bdi dir="ltr">${P(v)}</bdi></span>`;
+    const none=!(p.qty>0),gain=none?'—':(p.gain>=0?'+':'')+money(p.gain),loss=none?'—':'−'+money(p.loss);
+    const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
+    return `<div class="pos-chart"><div class="pos-ladder" dir="ltr" role="img" aria-label="${escapeHtml(`סטופ ${positionPrice(p.stop,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, יעד ${positionPrice(p.target,p.sign)}. בסטופ ${loss}, ביעד ${gain}.`)}">`+
+      `<div class="pos-track"><span class="pos-zone pos-loss" style="left:${x(p.stop)};width:${w(p.stop,p.entry)}"><em>${loss}</em></span>`+
+      `<span class="pos-zone pos-gain" style="left:${x(p.entry)};width:${w(p.entry,p.target)}"><em>${gain}</em></span>`+
+      (none?'':`<i class="pos-be" style="left:${x(p.breakeven)}" aria-hidden="true"></i>`)+`</div>`+
+      mark('stop',p.stop,'סטופ')+mark('entry',p.entry,'כניסה')+mark('target',p.target,'יעד')+`</div>`+
+      `<div class="pos-whys">`+
+      cell('לפי הסיכון',positionUnits(p.frac?Math.floor(p.byRisk*1e6)/1e6:Math.floor(p.byRisk+1e-9),''),p.limit==='risk')+
+      cell('לפי התקרה',positionUnits(p.frac?Math.floor(p.byCap*1e6)/1e6:Math.floor(p.byCap+1e-9),''),p.limit==='cap')+
+      cell('סיכון ליחידה',escapeHtml(positionPrice(p.perUnit,p.sign)),false)+
+      cell('עמלות הלוך ושוב',money(p.fees),p.limit==='fees')+
+      `</div></div>`;
+  }
   // Future contribution planner; each calculator has an independent timeline.
   let plannerType='monthly',editingEventId=null,plannerFrom=null;
   const scheduleOverlay=q('scheduleOverlay');
@@ -1524,7 +1669,7 @@
     }
   }
   function compactTabName(value){
-    return value==='השקעה ב־S&P 500'?'S&P 500':value==='תקציב חודשי'?'תקציב':value;
+    return value==='השקעה ב־S&P 500'?'S&P 500':value==='תקציב חודשי'?'תקציב':value==='כניסה לפוזיציה'?'פוזיציה':value;
   }
   // Direct manipulation: each tab has its own grip and inline edit control.
   // No extra arrangement menu or nested editable input inside a button.
@@ -1936,6 +2081,7 @@
       if(allowedKinds.includes(rec.values.kind))states.mortgage.kind=rec.values.kind;
       states.mortgage.equity=Math.min(states.mortgage.equity,states.mortgage.price);
     }
+    if(tab==='position'&&Object.hasOwn(positionMarkets,rec.values.market))states.position.market=rec.values.market;
     if(tab==='savings'||tab==='index'){
       contributions[tab]=Array.isArray(rec.events)?structuredClone(rec.events):[];
       const locks=normalizeScenarioLockState(tab,rec.lockState);
@@ -1965,7 +2111,8 @@
     savings:['initial','monthly','years','rate'],
     index:['initial','monthly','years','rate'],
     loan:['principal','rate','months','extra'],
-    budget:['income','housing','living','savings']
+    budget:['income','housing','living','savings'],
+    position:['account','risk','entry','stop']
   };
   function updateCompareSummary(){
     const container=q('compareWorkbench');
@@ -1973,10 +2120,10 @@
     const present=currentScenarioValue(),comparison=scenarioOutput(active,scenarioFor(active));
     if(!present||!comparison)return;
     const delta=present.value-comparison.value;
-    q('compareCurrentValue').textContent=money(present.value);
-    q('compareDraftValue').textContent=money(comparison.value);
-    q('compareDifference').textContent=(delta>=0?'+':'−')+money(Math.abs(delta));
-    q('compareDifference').dataset.tone=Math.abs(delta)<.5?'neutral':delta>=0?'positive':'negative';
+    q('compareCurrentValue').textContent=headlineText(active,present.value);
+    q('compareDraftValue').textContent=headlineText(active,comparison.value);
+    q('compareDifference').textContent=(delta>=0?'+':'−')+headlineText(active,Math.abs(delta));
+    q('compareDifference').dataset.tone=Math.abs(delta)<(active==='position'?1e-9:.5)?'neutral':delta>=0?'positive':'negative';
   }
   function renderCompareWorkbench(){
     const wrapper=q('compareWorkbench'),rec=scenarios[active].find(x=>x.id===compareIds[active]);
@@ -2202,6 +2349,7 @@
     savings:['הסכום ההתחלתי וכל ההפקדות.','ההפרש בין שווי החיסכון לסך ההפקדות.','הרווח מתוך השווי הסופי של החיסכון.','הפער בין הצבירה העתידית ליעד.'],
     index:['סך ההפקדות לתיק.','הרווח המשוער מעבר להפקדות.','שווי עתידי במונחי כוח קנייה של היום.','עלות דמי הניהול או השפעת המס בהגדרות.'],
     loan:['סך הריבית שתשולם.','הקרן והריבית יחד.','מספר שנות ההחזר בפועל.','פער ריבית לעומת תרחיש ללא תשלום נוסף.'],
+    position:['הכמות כפול מחיר הכניסה, בשקלים.','מה יורד מהתיק אם הסטופ נפגע: המרחק לסטופ על כל הכמות, ועוד עמלת קנייה ומכירה.','מחיר הכניסה פחות המרחק לסטופ.','מה נשאר אם המחיר מגיע ליעד, אחרי שתי העמלות.'],
     budget:['הוצאות חודשיות, כולל חלק יחסי של הוצאות שנתיות, ללא חיסכון.','ההפרשה החודשית כפול 12.','עלויות הדיור כאחוז מההכנסה.','החיסכון החודשי כאחוז מההכנסה.']
   };
 
@@ -2240,6 +2388,12 @@
       else if(index===1){add('סכום הקרן',money(s.principal));add('סך הריבית',money(r.interest));add('עלות כוללת',money(s.principal+r.interest));}
       else if(index===2){add('חודשי החזר',count(r.months));add('ללא תוספת החזר',count(base.months)+' חודשים');add('חודשים שנחסכו',count(Math.max(0,base.months-r.months)));}
       else{add('ללא תוספת החזר',money(base.interest));add('עם התשלום הנוסף',money(r.interest));add('חיסכון ריבית משוער',money(Math.max(0,base.interest-r.interest)));}
+    }else if(tab==='position'){
+      const p=positionPlan(s),P=v=>positionPrice(v,p.sign);
+      if(index===0){add('כמות',positionUnits(p.qty));add('מחיר כניסה',P(p.entry));if(p.cur==='USD'){add('שווי בדולרים',P(p.value));add('שער דולר',positionPrice(p.fx,'₪'));}add('שווי בשקלים',money(p.valueIls));add('חלק מהתיק',positionPct(p.share));}
+      else if(index===1){add('סיכון ליחידה',P(p.perUnit));add('כמות',positionUnits(p.qty));add('עמלות קנייה ומכירה',money(p.fees));add('הפסד בסטופ',money(p.loss));add('הסיכון שנבחר',money(p.budget)+' · '+positionPct(p.riskPct));}
+      else if(index===2){add('מחיר כניסה',P(p.entry));add('מרחק לסטופ',positionPct(p.stopPct));add('מחיר סטופ',P(p.stop));}
+      else{add('מחיר יעד',P(p.target));add('יחס רווח לסיכון',positionR(p.rr));add('רווח לפני עמלות',money(p.qty>0?p.gain+p.fees:0));add('רווח אחרי עמלות',money(p.gain));}
     }else if(tab==='budget'){
       const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+Number(item.amount||0),0)/12;
       const total=s.housing+s.living+s.bills+s.spending+annual;
@@ -2371,6 +2525,7 @@
   }
   function updateTransferActions(){
     const holder=q('transferActions'),routes=availableTransfers(active);
+    if(active==='position'){holder.hidden=false;holder.innerHTML=positionActionsHtml();return;} // 98-position-link
     holder.hidden=!routes.length;
     if(!routes.length){holder.innerHTML='';return;}
     holder.innerHTML='<span class="transfer-prefix">העברת נתונים:</span>'+
@@ -5898,6 +6053,13 @@
         h+=field('fee','עמלה ('+c+')',inp('fee',draft.fee),'ברירת מחדל ל'+E.MARKETS[market].label+': '+pf.settings.fees[market]+' '+c);
         h+=dateField;   // after the numbers: symbol → quantity → price → fee, then the date (defaults to today)
         if(cur==='USD')h+=field('fxRate','שער דולר ביום העסקה'+(draft.fxSource==='ecb'?' (ECB)':''),inp('fxRate',draft.fxRate)+'<button type="button" class="inv-mini" data-fx-fill>שער ECB לתאריך</button>',draft.opening?'מומלץ באחזקת פתיחה בדולרים: כך העלות נכנסת להון הפתיחה בשקלים.':'לא חובה. מאפשר לחשב רווח בשקלים ולהפריד את השפעת הדולר.');
+        // v081: a buy sent from the position calculator carries its stop and target; the engine keeps a plan on a trade's first buy.
+        if(t==='buy'&&!editing&&draft.tradePlan){
+          const pl=draft.tradePlan,sy=E.cleanSymbol(draft.symbol),open=sy&&E.heldOn(pf,sy,draft.date||E.todayIso(),null)>0;
+          h+='<div class="inv-wide inv-plan-note"><span><b>תוכנית מהמחשבון:</b> סטופ <bdi dir="ltr">'+c+esc(String(pl.stop??DASH))+'</bdi> · יעד <bdi dir="ltr">'+c+esc(String(pl.target??DASH))+'</bdi>. '+
+            (open?'יש כבר עסקה פתוחה ב־'+esc(sy)+', והתוכנית נשמרת רק בקנייה הראשונה של עסקה.':'נשמרת עם הקנייה ומופיעה בניתוח העסקה.')+'</span>'+
+            '<button type="button" class="inv-mini" tabindex="-1" data-drop-plan>בלי תוכנית</button></div>';
+        }
         if(t==='buy')h+='<label class="inv-check inv-wide"><input type="checkbox" name="opening"'+(draft.opening?' checked':'')+'><span><b>אחזקה מלפני תחילת התיעוד</b> · לא יורדת מהמזומן, והעלות שלה נספרת כהון שהבאת (לא כרווח)</span></label>';
         h+=marketField;
       }else if(t==='fx'){
@@ -5921,6 +6083,7 @@
         tx.symbol=E.cleanSymbol(draft.symbol);tx.qty=parseNum(draft.qty);tx.price=parseNum(draft.price);tx.fee=parseNum(draft.fee)??0;
         const fx=parseNum(draft.fxRate);if(fx!==undefined){tx.fxRate=fx;if(draft.fxSource==='ecb')tx.fxSource='ecb';}
         const old=editing&&pf.transactions.find(x=>x.id===editing);if(old?.tradePlan)tx.tradePlan=old.tradePlan;
+        else if(!editing&&t==='buy'&&draft.tradePlan){const plan=E.normalizePlan(draft.tradePlan);if(plan)tx.tradePlan=plan;} // v081: from the position calculator
         if(t==='buy'&&draft.opening)tx.opening=true;
       }else if(t==='fx'){tx.from=draft.from==='USD'?'USD':'ILS';tx.amount=parseNum(draft.amount);tx.rate=parseNum(draft.rate);}
       else{tx.currency=draft.currency==='USD'?'USD':'ILS';tx.amount=parseNum(draft.amount);}
@@ -5947,7 +6110,7 @@
       opener=document.activeElement;editing=id||null;feeTouched=!!id;
       const t=id&&pf.transactions.find(x=>x.id===id);
       if(t){draft={...t,market:t.symbol?E.instrumentOf(pf,t.symbol).market:undefined,qty:t.qty,price:t.price,fee:t.fee,fxRate:t.fxRate,amount:t.amount,rate:t.rate};}
-      else{draft={type:type||'buy',date:E.todayIso(),note:'',currency:'ILS',from:'ILS'};draft.market='US';draft.fee=pf.settings.fees.US;if(prefill){Object.assign(draft,prefill);if(prefill.market&&prefill.fee===undefined)draft.fee=pf.settings.fees[prefill.market]??draft.fee;}
+      else{draft={type:type||'buy',date:E.todayIso(),note:'',currency:'ILS',from:'ILS'};draft.market='US';draft.fee=pf.settings.fees.US;if(prefill){Object.assign(draft,prefill);if(prefill.market&&prefill.fee===undefined)draft.fee=pf.settings.fees[prefill.market]??draft.fee;if(prefill.fromCalc)feeTouched=true;}
         if(draft.type==='close'&&draft.symbol)fillClose(draft.symbol);}
       q('invTxTitle').textContent=t?'עריכת '+TYPE_LABEL[t.type]:'פעולה חדשה';
       q('invTxDelete').hidden=!t;
@@ -5968,6 +6131,7 @@
     form.addEventListener('mousedown',e=>{if(e.target.closest('[data-ac]'))e.preventDefault();});
     form.addEventListener('click',async e=>{
       const opt=e.target.closest('[data-ac]');if(opt){chooseSymbol(opt.dataset.ac);return;}
+      if(e.target.closest('[data-drop-plan]')){delete draft.tradePlan;renderFields();form.querySelector('[name="symbol"]')?.focus();return;}
       const pick=e.target.closest('[data-pick]');if(pick){fillClose(pick.dataset.pick);renderFields();form.querySelector('[name="price"]')?.focus();return;}
       const quick=e.target.closest('[data-date-set],[data-fill-qty],[data-fill-price]');
       if(quick){if(quick.dataset.dateSet)draft.date=quick.dataset.dateSet;if(quick.dataset.fillQty)draft.qty=quick.dataset.fillQty;if(quick.dataset.fillPrice)draft.price=quick.dataset.fillPrice;renderFields();
@@ -5990,7 +6154,8 @@
       if(n==='opening'){renderFields();return;}
       if(n==='symbol'||n==='market'){
         if(n==='symbol'){draft.symbol=e.target.value.toUpperCase();ac.open=true;ac.idx=0;}
-        const m=n==='market'?e.target.value:marketFor(draft.symbol);draft.market=m;
+        // v081: a market chosen in the position calculator stays until the symbol is one the log already knows.
+        const m=n==='market'?e.target.value:draft.fromCalc&&!pf.instruments[E.cleanSymbol(draft.symbol)]?draft.market:marketFor(draft.symbol);draft.market=m;
         if(!feeTouched&&!editing)draft.fee=pf.settings.fees[m];
         const pos=e.target.selectionStart;renderFields();const el=form.querySelector('[name="'+n+'"]');el?.focus();if(n==='symbol')try{el.setSelectionRange(pos,pos);}catch(_){}
         return;
@@ -6747,11 +6912,56 @@
 
     InvestAPI={get pf(){return pf;},get calc(){return calc;},get hist(){return hist;},get mk(){return mk;},E,
       get perfSource(){return ui.perfSource||(calc.performance.rows.length>=2?'broker':'computed');},
-      fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
+      fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,openTx,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
       daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download,restoreBackup};
     refresh();
     if(!root.hidden)setTimeout(autoPrices,600);
   })();
+  // v081: the position calculator and the investments area. Both directions go through InvestAPI and a click:
+  // "גודל תיק מההשקעות" reads the account value and the dollar rate; "נכנסתי · לרשום בלוג" opens the buy form,
+  // filled with the market, quantity, price, fee, note and a trade plan (stop, target). Nothing is saved until the form is.
+  function positionActionsHtml(){
+    return '<span class="transfer-prefix">השקעות:</span>'+
+      '<button type="button" class="transfer-button pos-log-button" data-pos-act="log" title="פותח טופס קנייה בלוג ההשקעות, ממולא מהמחשבון. נשמר רק אחרי שמירה בטופס">נכנסתי · לרשום בלוג</button>'+
+      '<button type="button" class="transfer-button" data-pos-act="fill" title="שווי התיק ושער הדולר מאזור ההשקעות">גודל תיק מההשקעות</button>';
+  }
+  function fillPositionFromPortfolio(){
+    const c=InvestAPI?.calc;
+    if(!c){alert('אזור ההשקעות עוד לא נטען.');return;}
+    const field=id=>configs.position.fields.find(f=>f[0]===id),s=states.position,done=[];
+    if(Number.isFinite(c.totalIls)&&c.totalIls>0){
+      const [, ,min,max]=field('account');
+      s.account=clamp(Math.round(c.totalIls/100),min,max);done.push('גודל תיק '+money(s.account));
+    }
+    if(Number.isFinite(c.usdIls)&&c.usdIls>0){
+      const [, ,min,max]=field('fx');
+      s.fx=clamp(Number(c.usdIls.toFixed(4)),min,max);done.push('שער '+positionPrice(s.fx,'₪'));
+    }
+    if(!done.length){
+      alert(c.missingPrices?.length?'אין עדיין שווי לתיק: חסרים מחירים ל־'+c.missingPrices.join(', ')+'. אפשר לעדכן מחירים בפילוח התיק.':'אין עדיין שווי לתיק באזור ההשקעות.');
+      return;
+    }
+    activate('position');
+    const gap=c.totalIls>0?'':' · שווי התיק חסר'+(c.missingPrices?.length?' (אין מחיר ל־'+c.missingPrices.join(', ')+')':'');
+    q('saveStatus').textContent='מההשקעות: '+done.join(' · ')+gap+' · ניתן לבטל';
+  }
+  function logPosition(){
+    if(!InvestAPI?.openTx){alert('אזור ההשקעות עוד לא נטען.');return;}
+    const s=states.position,p=positionPlan(s);
+    if(!(p.qty>0)){alert('אין כמות לקנייה בנתונים האלה, ולכן אין מה לרשום.');return;}
+    const P=v=>positionPrice(v,p.sign),r=v=>Number(v.toFixed(v>=1?4:8));
+    const note='מחשבון כניסה: סיכון '+positionPct(p.riskPct)+' ('+money(p.budget)+') · סטופ '+P(p.stop)+' (−'+positionPct(p.stopPct)+') · יעד '+P(p.target)+' ('+positionR(p.rr)+')';
+    window.dispatchEvent(new CustomEvent('anav:go',{detail:{area:'invest',view:'log'}}));
+    InvestAPI.openTx('buy',null,{market:p.market,qty:String(p.qty),price:String(r(p.entry)),fee:s.fee,note,
+      tradePlan:{stop:r(p.stop),target:r(p.target)},fromCalc:true});
+  }
+  q('transferActions').addEventListener('click',event=>{
+    const button=event.target.closest('[data-pos-act]');
+    if(!button||active!=='position')return;
+    if(button.dataset.posAct==='fill')fillPositionFromPortfolio();
+    else logPosition();
+  });
+
 
   // Dashboards and the chart builder. Every chart is a saved configuration over ChartData datasets, so it
   // updates when the data changes. Storage: anav.dashboards.v1. Colours are inline so exported SVG/PNG keep them.
@@ -8295,7 +8505,7 @@
     if(slot==='baseline'){
       const current=headlineValue(tab,s,contributions[tab]||[]),original=headlineValue(tab,resetBaseline(tab));
       L(fxEq('הפרש',FX.v('תוצאה נוכחית')+MINUS+FX.v('תוצאה בתרחיש הבסיס')));
-      D('תוצאה נוכחית',fxNum(money(current)));D('תרחיש הבסיס',fxNum(money(original)));D('הפרש',fxNum(money(current-original)));
+      D('תוצאה נוכחית',fxNum(headlineText(tab,current)));D('תרחיש הבסיס',fxNum(headlineText(tab,original)));D('הפרש',fxNum(headlineText(tab,current-original)));
       spec.note='תרחיש הבסיס הוא אותו חישוב בדיוק, עם ערכי האיפוס של הסליידרים'+(tab==='savings'||tab==='index'?' וללא שינויי הפקדות מתוזמנים':'')+'.';
       return spec;
     }
@@ -8446,6 +8656,37 @@
       }
       return spec;
     }
+    if(tab==='position'){
+      const p=positionPlan(s),usd=p.cur==='USD';
+      const P=v=>fxNum(escapeHtml(positionPrice(v,p.sign))),M=v=>fxNum(money(v)),U=v=>fxNum(positionUnits(v)),R=v=>fxNum(positionPct(v));
+      const rate=usd?X+FX.v('שער'):'',rateLegend=()=>{if(usd)D('שער',fxNum(positionPrice(p.fx,'₪')),'שקלים לדולר');};
+      const perUnit=()=>FX.par(FX.v('כניסה')+MINUS+FX.v('סטופ'));
+      if(slot==='hero'){
+        L(fxEq('לפי הסיכון',FX.frac(FX.v('תיק')+X+FX.v('סיכון')+MINUS+FX.v('עמלות'),perUnit()+rate)),
+          fxEq('לפי התקרה',FX.frac(FX.v('תיק')+X+FX.v('תקרה'),FX.v('כניסה')+rate)),
+          fxEq('כמות',FX.w('הקטן מהשניים, מעוגל למטה')));
+        D('תיק',M(p.account));D('סיכון',R(p.riskPct));D('עמלות',M(p.fees),'קנייה ומכירה');D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('תקרה',R(p.capPct));rateLegend();
+        D('לפי הסיכון',fxNum(Number(p.byRisk.toFixed(4)).toLocaleString('en-US')));D('לפי התקרה',fxNum(Number(p.byCap.toFixed(4)).toLocaleString('en-US')));
+        spec.note=p.frac?'בקריפטו הכמות מעוגלת למטה לשש ספרות אחרי הנקודה.':'הכמות מעוגלת למטה ליחידה שלמה, כך שההפסד בסטופ לא עובר את הסיכון שנבחר.';
+      }else if(slot==='stat:0'){
+        L(fxEq('שווי',FX.v('כמות')+X+FX.v('כניסה')+rate));D('כמות',U(p.qty));D('כניסה',P(p.entry));rateLegend();
+      }else if(slot==='stat:1'){
+        L(fxEq('הפסד בסטופ',FX.v('כמות')+X+perUnit()+rate+PLUS+FX.v('עמלות')));
+        D('כמות',U(p.qty));D('כניסה',P(p.entry));D('סטופ',P(p.stop));rateLegend();D('עמלות',M(p.fees),'קנייה ומכירה');
+        spec.note='הסטופ הוא הוראה, לא הבטחה: פער בפתיחת המסחר יכול לסגור במחיר נמוך יותר.';
+      }else if(slot==='stat:2'){
+        L(fxEq('סטופ',FX.v('כניסה')+X+FX.par(FX.n('1')+MINUS+FX.v('מרחק'))));D('כניסה',P(p.entry));D('מרחק',R(p.stopPct));
+      }else if(slot==='stat:3'){
+        L(fxEq('יעד',FX.v('כניסה')+PLUS+FX.v('R')+X+perUnit()),fxEq('רווח ביעד',FX.v('כמות')+X+FX.par(FX.v('יעד')+MINUS+FX.v('כניסה'))+rate+MINUS+FX.v('עמלות')));
+        D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('R',fxNum(positionR(p.rr)),'יחס רווח לסיכון');D('יעד',P(p.target));D('כמות',U(p.qty));rateLegend();D('עמלות',M(p.fees));
+      }else if(slot==='secondary'){
+        L(fxEq('יחס נטו',FX.frac(FX.v('רווח ביעד'),FX.v('הפסד בסטופ'))));D('רווח ביעד',M(p.gain));D('הפסד בסטופ',M(p.loss));
+        spec.note='העמלות מקטינות את הרווח ומגדילות את ההפסד, ולכן היחס נמוך מ־R שנבחר.';
+      }else if(slot==='meter'){
+        L(fxEq('מהתיק',ratioPct(FX.v('שווי הפוזיציה'),FX.v('תיק'))));D('שווי הפוזיציה',M(p.valueIls));D('תיק',M(p.account));
+      }
+      return spec;
+    }
     // Budget
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
     const expenses=s.housing+s.bills+s.living+s.spending+annual/12,left=s.income-expenses-s.savings;
@@ -8541,6 +8782,8 @@
     formulaAnchor=null;formulaKey='';formulaPinned=false;
     formulaPop.classList.remove('is-open','is-pinned');formulaPop.hidden=true;
   }
+  // v081: switching area hides the "?" a card points at (98-area-shell sends anav:invest-view on every switch).
+  window.addEventListener('anav:invest-view',()=>{if(formulaAnchor&&!formulaAnchor.getClientRects().length)closeFormula();});
   // Results re-render on every slider move; keep an open card attached and current.
   function refreshFormulaPop(){
     if(typeof formulaPop==='undefined'||formulaPop.hidden||!formulaKey)return;

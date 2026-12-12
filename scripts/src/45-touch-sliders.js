@@ -65,7 +65,7 @@
       // Align vertically to the actual native range track, not a guessed
       // percentage of its containing element (which has unequal margins).
       tick.style.top=(el.offsetTop+el.offsetHeight/2)+'px';
-      tick.title='נקודת איפוס: '+formatField(reset,f[6]);
+      tick.title='נקודת איפוס: '+formatField(reset,fieldUnit(active,id,f[6]));
     }
   }
   function updateResetControls(id){
@@ -77,8 +77,8 @@
     const clearButton=field.querySelector('[data-clear-reset]');
     if(setButton){
       setButton.classList.toggle('is-custom',custom);
-      setButton.title='קבע את הערך הנוכחי כנקודת איפוס · כעת: '+formatField(getResetPoint(active,id),f[6]);
-      setButton.setAttribute('aria-label','קבע את '+formatField(current,f[6])+' כנקודת האיפוס');
+      setButton.title='קבע את הערך הנוכחי כנקודת איפוס · כעת: '+formatField(getResetPoint(active,id),fieldUnit(active,id,f[6]));
+      setButton.setAttribute('aria-label','קבע את '+formatField(current,fieldUnit(active,id,f[6]))+' כנקודת האיפוס');
     }
     if(clearButton)clearButton.hidden=!custom;
     paintSlider(q('range-'+id));

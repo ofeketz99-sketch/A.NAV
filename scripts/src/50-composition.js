@@ -12,6 +12,9 @@
       negative=gain<0;
       if(negative){a=Math.max(0,r.value);b=-gain;al='שווי נוכחי';bl='הפסד משוער';}
       else{a=Math.max(0,r.contributed);b=gain;al='הפקדות';bl='רווח משוער';}
+    }else if(active==='position'){
+      const p=positionPlan(s);
+      a=p.loss;b=Math.max(0,p.gain);al='הפסד בסטופ';bl='רווח ביעד';
     }else if(active==='budget'){
       const annual=(advanced.budget.annualItems||[]).reduce((sum,e)=>sum+Number(e.amount||0),0)/12;
       const committed=s.housing+s.living+s.bills+s.spending+s.savings+annual;

@@ -6,11 +6,15 @@
       values.equity=Math.min(values.equity,values.price);
       values.kind='first';
     }
+    if(tab==='position')values.market=states.position.market; // the market is a choice, not a slider
     return values;
   }
+  // v081: the position calculator's headline is a number of units, not shekels.
+  function headlineText(tab,v){return tab==='position'?positionUnits(v):money(v);}
   function headlineValue(tab,s,events=[]){
     if(tab==='mortgage')return schedule(Math.max(0,s.price-s.equity),s.rate,s.years,s.extra).payment+advanced.mortgage.insurance;
     if(tab==='loan')return schedule(s.principal,s.rate,loanTermYears(s),s.extra).payment;
+    if(tab==='position')return positionPlan(s).qty;
     if(tab==='savings'||tab==='index')return futureValue(s,s.rate,tab==='index'?s.fees:0,events).value;
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     return s.income-s.housing-s.bills-s.living-s.spending-s.savings-annual;
@@ -42,6 +46,11 @@
       const r=schedule(s.principal,s.rate,loanTermYears(s),s.extra);
       return {label:'החזר לכל ₪1,000',value:money(1000*(s.principal+r.interest)/s.principal),detail:'סך החזר קרן וריבית לאורך התקופה'};
     }
+    if(active==='position'){
+      const p=positionPlan(s);
+      if(!(p.qty>0))return {label:'יחס רווח לסיכון נטו',value:'—',detail:'אין כמות לקנייה בנתונים האלה'};
+      return {label:'יחס רווח לסיכון נטו',value:'1 : '+Number(p.ratio.toFixed(2)),detail:'רווח ביעד מול הפסד בסטופ, אחרי עמלות'};
+    }
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     const monthly=s.income-s.housing-s.bills-s.living-s.spending-s.savings-annual;
     return {label:monthly<0?'גירעון שנתי צפוי':'עודף שנתי צפוי',value:money(monthly*12),detail:'אם התקציב החודשי יישאר קבוע'};
@@ -53,13 +62,13 @@
     q('heroSecondaryDesc').textContent=metric.detail;
     const current=headlineValue(active,states[active],contributions[active]||[]);
     const original=headlineValue(active,resetBaseline(active));
-    const difference=current-original;
-    const nearlyEqual=Math.abs(difference)<.5;
-    const delta=nearlyEqual?'ללא שינוי':(difference>0?'+':'−')+(Math.abs(difference)>=1000000?'₪'+compactMoney(Math.abs(difference)):money(Math.abs(difference)));
+    const difference=current-original,units=active==='position',F=v=>headlineText(active,v);
+    const nearlyEqual=Math.abs(difference)<(units?1e-9:.5);
+    const delta=nearlyEqual?'ללא שינוי':(difference>0?'+':'−')+(units?positionUnits(Math.abs(difference)):Math.abs(difference)>=1000000?'₪'+compactMoney(Math.abs(difference)):money(Math.abs(difference)));
     const baseline=q('heroBaselineDelta');
     baseline.textContent=delta;
     baseline.classList.toggle('is-equal',nearlyEqual);
-    q('heroBaseline').dataset.info='תרחיש הבסיס מבוסס על ערכי האיפוס שהגדרת לסליידרים · תוצאה בסיסית: '+money(original)+' · תוצאה נוכחית: '+money(current)+' · הפרש: '+money(difference);
-    q('heroBaseline').setAttribute('aria-label','הפרש מתרחיש בסיס נבחר: '+(nearlyEqual?'ללא שינוי':money(difference)));
+    q('heroBaseline').dataset.info='תרחיש הבסיס מבוסס על ערכי האיפוס שהגדרת לסליידרים · תוצאה בסיסית: '+F(original)+' · תוצאה נוכחית: '+F(current)+' · הפרש: '+F(difference);
+    q('heroBaseline').setAttribute('aria-label','הפרש מתרחיש בסיס נבחר: '+(nearlyEqual?'ללא שינוי':F(difference)));
   }
 

@@ -35,10 +35,11 @@
       const tax=tab==='index'&&rec.advanced?.taxEnabled?Math.max(0,r.value-Math.max(r.contributed,r.inflationBasis||r.contributed))*(Number(rec.advanced.taxRate)||0)/100:0;
       return {value:r.value-tax,series:r.monthlySeries,years:s.years};
     }
+    if(tab==='position')return {value:positionPlan({...s,market:s.market||states.position.market}).qty,series:null,years:1};
     if(tab==='budget'){const a=(rec.advanced?.annualItems||[]).reduce((total,x)=>total+(Number(x.amount)||0),0)/12;return {value:s.income-s.housing-s.bills-s.living-(s.spending||0)-s.savings-a,series:null,years:1};}
     return null;
   }
   function currentScenarioValue(){return scenarioOutput(active,{values:states[active],events:contributions[active]||[],advanced:advanced[active]||{}});}
   function comparisonText(){const rec=scenarioFor(active),base=rec&&scenarioOutput(active,rec),current=currentScenarioValue();if(!base||!current)return '';
-    const delta=current.value-base.value;return ` · מול ״${rec.name}״: ${money(base.value)} (פער ${delta>=0?'+':''}${money(delta)})`;
+    const delta=current.value-base.value,F=v=>headlineText(active,v);return ` · מול ״${rec.name}״: ${F(base.value)} (פער ${delta>=0?'+':''}${F(delta)})`;
   }

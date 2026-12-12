@@ -43,7 +43,7 @@
     if(slot==='baseline'){
       const current=headlineValue(tab,s,contributions[tab]||[]),original=headlineValue(tab,resetBaseline(tab));
       L(fxEq('הפרש',FX.v('תוצאה נוכחית')+MINUS+FX.v('תוצאה בתרחיש הבסיס')));
-      D('תוצאה נוכחית',fxNum(money(current)));D('תרחיש הבסיס',fxNum(money(original)));D('הפרש',fxNum(money(current-original)));
+      D('תוצאה נוכחית',fxNum(headlineText(tab,current)));D('תרחיש הבסיס',fxNum(headlineText(tab,original)));D('הפרש',fxNum(headlineText(tab,current-original)));
       spec.note='תרחיש הבסיס הוא אותו חישוב בדיוק, עם ערכי האיפוס של הסליידרים'+(tab==='savings'||tab==='index'?' וללא שינויי הפקדות מתוזמנים':'')+'.';
       return spec;
     }
@@ -194,6 +194,37 @@
       }
       return spec;
     }
+    if(tab==='position'){
+      const p=positionPlan(s),usd=p.cur==='USD';
+      const P=v=>fxNum(escapeHtml(positionPrice(v,p.sign))),M=v=>fxNum(money(v)),U=v=>fxNum(positionUnits(v)),R=v=>fxNum(positionPct(v));
+      const rate=usd?X+FX.v('שער'):'',rateLegend=()=>{if(usd)D('שער',fxNum(positionPrice(p.fx,'₪')),'שקלים לדולר');};
+      const perUnit=()=>FX.par(FX.v('כניסה')+MINUS+FX.v('סטופ'));
+      if(slot==='hero'){
+        L(fxEq('לפי הסיכון',FX.frac(FX.v('תיק')+X+FX.v('סיכון')+MINUS+FX.v('עמלות'),perUnit()+rate)),
+          fxEq('לפי התקרה',FX.frac(FX.v('תיק')+X+FX.v('תקרה'),FX.v('כניסה')+rate)),
+          fxEq('כמות',FX.w('הקטן מהשניים, מעוגל למטה')));
+        D('תיק',M(p.account));D('סיכון',R(p.riskPct));D('עמלות',M(p.fees),'קנייה ומכירה');D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('תקרה',R(p.capPct));rateLegend();
+        D('לפי הסיכון',fxNum(Number(p.byRisk.toFixed(4)).toLocaleString('en-US')));D('לפי התקרה',fxNum(Number(p.byCap.toFixed(4)).toLocaleString('en-US')));
+        spec.note=p.frac?'בקריפטו הכמות מעוגלת למטה לשש ספרות אחרי הנקודה.':'הכמות מעוגלת למטה ליחידה שלמה, כך שההפסד בסטופ לא עובר את הסיכון שנבחר.';
+      }else if(slot==='stat:0'){
+        L(fxEq('שווי',FX.v('כמות')+X+FX.v('כניסה')+rate));D('כמות',U(p.qty));D('כניסה',P(p.entry));rateLegend();
+      }else if(slot==='stat:1'){
+        L(fxEq('הפסד בסטופ',FX.v('כמות')+X+perUnit()+rate+PLUS+FX.v('עמלות')));
+        D('כמות',U(p.qty));D('כניסה',P(p.entry));D('סטופ',P(p.stop));rateLegend();D('עמלות',M(p.fees),'קנייה ומכירה');
+        spec.note='הסטופ הוא הוראה, לא הבטחה: פער בפתיחת המסחר יכול לסגור במחיר נמוך יותר.';
+      }else if(slot==='stat:2'){
+        L(fxEq('סטופ',FX.v('כניסה')+X+FX.par(FX.n('1')+MINUS+FX.v('מרחק'))));D('כניסה',P(p.entry));D('מרחק',R(p.stopPct));
+      }else if(slot==='stat:3'){
+        L(fxEq('יעד',FX.v('כניסה')+PLUS+FX.v('R')+X+perUnit()),fxEq('רווח ביעד',FX.v('כמות')+X+FX.par(FX.v('יעד')+MINUS+FX.v('כניסה'))+rate+MINUS+FX.v('עמלות')));
+        D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('R',fxNum(positionR(p.rr)),'יחס רווח לסיכון');D('יעד',P(p.target));D('כמות',U(p.qty));rateLegend();D('עמלות',M(p.fees));
+      }else if(slot==='secondary'){
+        L(fxEq('יחס נטו',FX.frac(FX.v('רווח ביעד'),FX.v('הפסד בסטופ'))));D('רווח ביעד',M(p.gain));D('הפסד בסטופ',M(p.loss));
+        spec.note='העמלות מקטינות את הרווח ומגדילות את ההפסד, ולכן היחס נמוך מ־R שנבחר.';
+      }else if(slot==='meter'){
+        L(fxEq('מהתיק',ratioPct(FX.v('שווי הפוזיציה'),FX.v('תיק'))));D('שווי הפוזיציה',M(p.valueIls));D('תיק',M(p.account));
+      }
+      return spec;
+    }
     // Budget
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
     const expenses=s.housing+s.bills+s.living+s.spending+annual/12,left=s.income-expenses-s.savings;
@@ -289,6 +320,8 @@
     formulaAnchor=null;formulaKey='';formulaPinned=false;
     formulaPop.classList.remove('is-open','is-pinned');formulaPop.hidden=true;
   }
+  // v081: switching area hides the "?" a card points at (98-area-shell sends anav:invest-view on every switch).
+  window.addEventListener('anav:invest-view',()=>{if(formulaAnchor&&!formulaAnchor.getClientRects().length)closeFormula();});
   // Results re-render on every slider move; keep an open card attached and current.
   function refreshFormulaPop(){
     if(typeof formulaPop==='undefined'||formulaPop.hidden||!formulaKey)return;

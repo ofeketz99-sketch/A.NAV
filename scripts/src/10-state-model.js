@@ -5,9 +5,10 @@
   const states={};
   for (const [key,c] of Object.entries(configs)) states[key]=Object.fromEntries(c.fields.map(f=>[f[0],f[5]]));
   states.mortgage.kind='first';
+  states.position.market='US';
   const allowedKinds=['first','upgrade','invest'];
   const defaultOrder=Object.keys(configs);
-  const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי'};
+  const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'};
   const fieldLabels=Object.fromEntries(defaultOrder.map(tab=>[tab,{}]));
   // Missing entries keep the original (factory) reset point.
   const resetPoints=Object.fromEntries(defaultOrder.map(tab=>[tab,{}]));

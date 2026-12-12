@@ -8,7 +8,7 @@
     for(const tab of defaultOrder){
       const c=configs[tab],s=states[tab];
       const rows=[[tabLabels[tab]],[ 'מועד ייצוא',now],[],['פרמטר','ערך','יחידה','נקודת איפוס']];
-      for(const f of c.fields)rows.push([fieldLabels[tab][f[0]]||f[1],s[f[0]],f[6],getResetPoint(tab,f[0])]);
+      for(const f of c.fields)rows.push([fieldLabels[tab][f[0]]||f[1],s[f[0]],unitText(fieldUnit(tab,f[0],f[6])),getResetPoint(tab,f[0])]);
       rows.push([],['מדד','ערך','יחידה']);
       if(tab==='mortgage'||tab==='loan'){
         const debt=tab==='mortgage'?Math.max(0,s.price-s.equity):s.principal;
@@ -29,6 +29,12 @@
         rows.push([],['שינויים בהפקדות'],['חודש','סוג שינוי','סכום (₪)']);
         for(const e of contributions[tab])rows.push([e.month,e.type==='monthly'?'הפקדה חודשית חדשה':'הפקדה חד פעמית',e.amount]);
         overview.push([tabLabels[tab],'שווי בסוף תקופה',r.value,'₪']);
+      }else if(tab==='position'){
+        const p=positionPlan(s);
+        rows.push(['שוק',positionMarkets[p.market].label],['כמות לקנייה',p.qty,'יחידות'],['מחיר סטופ',p.stop,p.sign],['מחיר יעד',p.target,p.sign],
+          ['שווי הפוזיציה',p.valueIls,'₪'],['חלק מהתיק',p.share,'%'],['הפסד בסטופ, כולל עמלות',p.loss,'₪'],['רווח ביעד, אחרי עמלות',p.gain,'₪'],
+          ['נקודת איזון',p.breakeven,p.sign],['כמות לפי הסיכון',p.byRisk,'יחידות'],['כמות לפי התקרה',p.byCap,'יחידות']);
+        overview.push([tabLabels[tab],'כמות לקנייה',p.qty,'יחידות']);
       }else{
         const extra=advanced.budget.annualItems.reduce((sum,x)=>sum+Number(x.amount||0),0)/12;
         const expense=s.housing+s.bills+s.living+s.spending+extra;
@@ -38,7 +44,7 @@
         advanced.budget.annualItems.forEach(item=>rows.push([item.title,item.amount,item.amount/12]));
         overview.push([tabLabels[tab],'יתרה חודשית',free,'₪']);
       }
-      addSheet(({mortgage:'משכנתא',savings:'חיסכון',index:'השקעות',loan:'הלוואה',budget:'תקציב'}[tab]),rows);
+      addSheet(({mortgage:'משכנתא',savings:'חיסכון',index:'השקעות',loan:'הלוואה',budget:'תקציב',position:'פוזיציה'}[tab]),rows);
     }
     const scenariosRows=[['לשונית','תרחיש','פרמטר','ערך']];
     for(const tab of defaultOrder)for(const rec of scenarios[tab]||[])for(const [key,value] of Object.entries(rec.values||{}))scenariosRows.push([tabLabels[tab],rec.name,key,value]);

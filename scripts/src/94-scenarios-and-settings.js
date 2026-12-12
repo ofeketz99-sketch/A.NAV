@@ -14,6 +14,7 @@
       if(allowedKinds.includes(rec.values.kind))states.mortgage.kind=rec.values.kind;
       states.mortgage.equity=Math.min(states.mortgage.equity,states.mortgage.price);
     }
+    if(tab==='position'&&Object.hasOwn(positionMarkets,rec.values.market))states.position.market=rec.values.market;
     if(tab==='savings'||tab==='index'){
       contributions[tab]=Array.isArray(rec.events)?structuredClone(rec.events):[];
       const locks=normalizeScenarioLockState(tab,rec.lockState);
@@ -43,7 +44,8 @@
     savings:['initial','monthly','years','rate'],
     index:['initial','monthly','years','rate'],
     loan:['principal','rate','months','extra'],
-    budget:['income','housing','living','savings']
+    budget:['income','housing','living','savings'],
+    position:['account','risk','entry','stop']
   };
   function updateCompareSummary(){
     const container=q('compareWorkbench');
@@ -51,10 +53,10 @@
     const present=currentScenarioValue(),comparison=scenarioOutput(active,scenarioFor(active));
     if(!present||!comparison)return;
     const delta=present.value-comparison.value;
-    q('compareCurrentValue').textContent=money(present.value);
-    q('compareDraftValue').textContent=money(comparison.value);
-    q('compareDifference').textContent=(delta>=0?'+':'−')+money(Math.abs(delta));
-    q('compareDifference').dataset.tone=Math.abs(delta)<.5?'neutral':delta>=0?'positive':'negative';
+    q('compareCurrentValue').textContent=headlineText(active,present.value);
+    q('compareDraftValue').textContent=headlineText(active,comparison.value);
+    q('compareDifference').textContent=(delta>=0?'+':'−')+headlineText(active,Math.abs(delta));
+    q('compareDifference').dataset.tone=Math.abs(delta)<(active==='position'?1e-9:.5)?'neutral':delta>=0?'positive':'negative';
   }
   function renderCompareWorkbench(){
     const wrapper=q('compareWorkbench'),rec=scenarios[active].find(x=>x.id===compareIds[active]);

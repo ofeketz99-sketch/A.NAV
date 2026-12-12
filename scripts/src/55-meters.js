@@ -28,6 +28,10 @@
       const total=s.principal+r.interest;
       return {value:total>0?100*r.interest/total:0,label:'חלק הריבית',detail:'אחוז הריבית מסך התשלומים לאורך חיי ההלוואה'};
     }
+    if(active==='position'){
+      const p=positionPlan(s);
+      return {value:p.share,label:'מהתיק',detail:'שווי הפוזיציה כאחוז מגודל התיק'};
+    }
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     const out=s.housing+s.bills+s.living+s.spending+s.savings+annual;
     return {value:s.income>0?100*out/s.income:(out>0?100:0),label:'ניצול הכנסה',detail:'אחוז ההכנסה המיועד להוצאות ולחיסכון; מעל 100% משמעו גירעון'};
@@ -76,7 +80,7 @@
     meter.setAttribute('aria-label',m.label+': '+pct(raw)+'. '+m.detail+multiHint);
     // The detail is shown in the formula card (98-formula-help); a native title would cover it.
     setMeterRings(target);
-    meter.dataset.state=active==='budget'&&raw>100?'alert':active==='savings'&&raw>=100?'complete':'normal';
+    meter.dataset.state=active==='budget'&&raw>100?'alert':active==='savings'&&raw>=100?'complete':active==='position'&&!(positionPlan(states.position).qty>0)?'alert':'normal';
     if(meterFrame)cancelAnimationFrame(meterFrame);
     const from=meterValue;
     meterTarget=target;

@@ -1,0 +1,93 @@
+'use strict';
+// v081: position entry calculator — sizing math, its wiring, and old saved data.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const config=read('scripts/src/05-config.js'),sizing=read('scripts/src/31-position-sizing.js');
+const markets=config.match(/const positionMarkets=\{.*\};/)[0];
+const M=vm.runInNewContext(markets+'\n'+sizing+'\n({positionMarkets,positionPlan,positionPrice,positionUnits,positionPct,positionR})');
+const base={market:'US',account:100000,risk:1,entry:100,stop:5,rr:2,maxPos:100,fee:0,fx:3.5};
+
+test('quantity: the loss at the stop equals the chosen risk, in shekels',()=>{
+ const p=M.positionPlan(base);
+ // ₪1,000 risk ÷ ($5 per unit × 3.5) = 57.14 → 57 units, rounded down
+ assert.equal(p.budget,1000);
+ assert.equal(p.stop,95);
+ assert.equal(p.qty,57);
+ assert.equal(p.limit,'risk');
+ assert.ok(Math.abs(p.loss-57*5*3.5)<1e-9);
+ assert.ok(p.loss<=p.budget);
+ assert.ok(Math.abs(p.target-110)<1e-9);
+ assert.ok(Math.abs(p.gain-57*10*3.5)<1e-9);
+});
+test('fees are paid twice and come out of the risk budget',()=>{
+ const p=M.positionPlan({...base,fee:7.5});
+ assert.ok(Math.abs(p.fees-2*7.5*3.5)<1e-9);
+ assert.equal(p.qty,Math.floor((1000-52.5)/(5*3.5)));
+ assert.ok(p.loss<=p.budget+1e-9);
+ assert.ok(p.breakeven>100);
+ assert.ok(p.ratio<2);
+});
+test('the position cap wins when the stop is very close',()=>{
+ const p=M.positionPlan({...base,stop:0.5,maxPos:25,fx:1,market:'TASE'});
+ assert.equal(p.fx,1);                 // shekel market ignores the dollar rate
+ assert.equal(p.limit,'cap');
+ assert.equal(p.qty,250);              // ₪25,000 ÷ ₪100
+ assert.ok(p.lossPct<1);
+ assert.ok(Math.abs(p.share-25)<1e-9);
+});
+test('crypto keeps six decimals; stocks never buy part of a unit',()=>{
+ const c=M.positionPlan({...base,market:'CRYPTO',entry:60000,stop:4});
+ assert.ok(c.qty>0&&c.qty<1);
+ assert.equal(Number(c.qty.toFixed(6)),c.qty);
+ assert.ok(c.loss<=c.budget);
+ const s=M.positionPlan({...base,entry:60000,stop:4});
+ assert.equal(s.qty,0);
+ assert.equal(s.limit,'risk');
+});
+test('nothing to buy when the fees eat the risk, or the inputs are empty',()=>{
+ const f=M.positionPlan({...base,account:1000,risk:.5,fee:7.5});
+ assert.equal(f.limit,'fees');assert.equal(f.qty,0);assert.equal(f.loss,0);assert.equal(f.gain,0);
+ const e=M.positionPlan({...base,entry:0});
+ assert.equal(e.limit,'input');assert.equal(e.qty,0);
+ const u=M.positionPlan({...base,market:'nope'});
+ assert.equal(u.market,'US');
+});
+test('formatting: prices keep agorot or cents, small prices more decimals',()=>{
+ assert.equal(M.positionPrice(95,'$'),'$95.00');
+ assert.equal(M.positionPrice(1234.5,'₪'),'₪1,234.50');
+ assert.equal(M.positionPrice(.1234,'$'),'$0.1234');
+ assert.equal(M.positionUnits(57),'57 יח׳');
+ assert.equal(M.positionUnits(0.012345,''),'0.012345');
+ assert.equal(M.positionPct(.25),'0.25%');
+ assert.equal(M.positionR(2.5),'2.5R');
+});
+test('the sixth tab is wired through the page, the model and the investments form',()=>{
+ const html=read('index.html'),js=read('scripts/app.js'),manifest=require('../tools/manifest.json');
+ assert.match(html,/data-tab="position"/);
+ assert.ok(manifest.javascript.indexOf('31-position-sizing')===manifest.javascript.indexOf('30-financial-math')+1);
+ assert.ok(manifest.javascript.indexOf('98-position-link')>manifest.javascript.indexOf('98-investments-export'));
+ assert.match(js,/position:\{title:'מחשבון כניסה לפוזיציה'/);
+ assert.match(js,/openTrade,openTx,onRefresh/);
+ assert.match(js,/draft\.tradePlan\)\{const plan=E\.normalizePlan\(draft\.tradePlan\)/);
+ assert.match(js,/anav:go',\{detail:\{area:'invest',view:'log'\}\}/);
+});
+test('a calculator snapshot saved before the sixth tab keeps its order and colors',()=>{
+ const js=read('scripts/app.js');
+ const a=js.indexOf('  const num=new Intl.NumberFormat'),b=js.indexOf('  let storageAvailable=false;');
+ const ctx={document:{getElementById:()=>null},Intl,Math,Number,Object,Array,Set,String,JSON,Error};
+ vm.runInNewContext('(function(){'+js.slice(a,b)+'\nthis.out={restoreSnapshot,states,get tabOrder(){return tabOrder},tabColors,defaultOrder};}).call(this)',ctx);
+ const {restoreSnapshot,states,tabColors}=ctx.out;
+ restoreSnapshot({version:1,values:{mortgage:{price:2000000}},tabOrder:['budget','loan','index','savings','mortgage'],
+  tabColors:{mortgage:'teal',savings:'bronze',index:'olive',loan:'plum',budget:'ocean'}});
+ assert.deepEqual([...ctx.out.tabOrder],['budget','loan','index','savings','mortgage','position']);
+ assert.equal(states.mortgage.price,2000000);
+ assert.equal(states.position.market,'US');
+ assert.equal(tabColors.mortgage,'teal');
+ assert.notEqual(tabColors.position,'teal'); // the new tab never takes a color the user already gave another tab
+ assert.equal(new Set(Object.values(tabColors)).size,Object.keys(tabColors).length);
+ restoreSnapshot({version:1,values:{position:{market:'CRYPTO',entry:60000,risk:200}}});
+ assert.equal(states.position.market,'CRYPTO');
+ assert.equal(states.position.entry,60000);
+ assert.equal(states.position.risk,10); // clamped to the field's range
+});
