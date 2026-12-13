@@ -1,0 +1,16 @@
+{
+  "version": 119,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Phone: the fields are one list scrolled with the finger; the five main position fields first, the market last",
+  "changes": [
+    "Phone (light version): no 'עוד' button and no scroll bar. Every field of a calculator is in one list that is scrolled with the finger; the top (results or chart) keeps its height and no longer folds to make room.",
+    "Position calculator on the phone: account size, risk per trade, entry price, distance to stop and reward-to-risk come first, then the cap, the fee and the dollar rate, and the market with 'שברי מניות' last, as one more row; 'איפוס' ends the list. Only the order on screen changed: the saved order of the fields and the desktop are as they were.",
+    "Removed the v117 measuring (lite-all, lite-dense, lite-fold) that decided whether all fields fit.",
+    "No calculation changed. Storage key and backup format unchanged.",
+    "Tests: the v114/v115/v117 assertions about 'עוד' and the measuring were removed; a v119 test checks the order, the hidden scroll bar and that 'עוד' is gone. 244 pass.",
+    "Browser (headless Edge, local static server, phone emulation): 393×790 and 360×640 show the order account, risk, entry, stop, R:R, cap, fee, fx, market; the list scrolls to the market and 'איפוס'; the top stays 241px and 199px. The desktop order is unchanged. Not checked on a real phone.",
+    "The backup of 98-phone-lite.js and 99-phone-lite.css was taken from the last commit after they were edited (the edit came first by mistake); the files at that commit are the versions from before this change."
+  ],
+  "backup": "backups/2026-12-13T14-34-39Z-119"
+}

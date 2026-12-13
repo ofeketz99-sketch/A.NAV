@@ -213,9 +213,8 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
   html.phone-lite #financeApp .panel.controls>.field-pager{display:none!important}
   html.phone-lite #financeApp .panel.controls>#controlsBody{order:1;flex:0 0 auto!important;display:flex!important;flex-direction:column!important;gap:0!important;grid-template-rows:none!important}
   /* "איפוס" sits at the end of the row of "עוד" (or its own last row, when a calculator has no advanced fields). */
-  html.phone-lite #financeApp .panel.controls .panel-head{position:absolute!important;inset-inline-end:14px;bottom:8px;top:auto!important;margin:0!important}
+  html.phone-lite #financeApp .panel.controls .panel-head{position:static!important;order:3;align-self:flex-end;margin:6px 0 2px!important}   /* v119: at the end of the list */
   html.phone-lite #financeApp .panel.controls .panel-head button:not([hidden]){height:30px!important;min-height:30px!important}
-  html.phone-lite #financeApp .panel.controls:has(>.lite-more-btn[hidden]){padding-bottom:44px!important}
   html.phone-lite #financeApp #controlsBody>:is(.field,.select-field){flex:none!important;height:auto!important;min-height:0!important;position:relative;padding:4px 0!important;margin:0!important;border-bottom:1px solid color-mix(in srgb,var(--accent) 12%,#e9e1d5)!important}
   html.phone-lite #financeApp #controlsBody>:is(.field,.select-field):last-child{border-bottom:0!important}
   html.phone-lite #financeApp #controlsBody .field-top{min-height:38px!important;cursor:pointer}
@@ -238,10 +237,6 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
   html.phone-lite #financeApp #controlsBody .pos-frac{flex:none;margin:0!important;white-space:nowrap}
   /* The advanced fields (the position cap, the fee, the exchange rate; an extra payment; fees and inflation) wait behind one
      row, "עוד", so the main ones fit on the screen with the results. */
-  html.phone-lite #financeApp:not(.lite-more):not(.lite-all) #controlsBody>.field.is-secondary{display:none!important}
-  html.phone-lite #financeApp .panel.controls>.lite-more-btn:not([hidden]){order:1;display:flex;align-items:center;justify-content:flex-start;gap:6px;width:100%;height:38px;margin:2px 0 0;padding:0 2px;border:0;border-top:1px solid color-mix(in srgb,var(--accent) 12%,#e9e1d5);background:none;font:inherit;font-size:13px;font-weight:700;color:color-mix(in srgb,var(--accent) 80%,#2c241d);cursor:pointer}
-  html.phone-lite #financeApp .panel.controls>.lite-more-btn::after{content:"";width:6px;height:6px;margin:0 4px 3px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);transition:transform .2s ease}
-  html.phone-lite #financeApp.lite-more .panel.controls>.lite-more-btn::after{transform:rotate(-135deg);margin-bottom:-3px}
   html.phone-lite #financeApp #controlsBody>.select-field>label{flex:none;margin:0!important;font-size:13.5px!important;font-weight:700}
   html.phone-lite #financeApp #controlsBody>.select-field>:is(select,.pos-market-row){flex:1 1 auto;min-width:0}
   html.phone-lite #financeApp #controlsBody .select-field select{height:36px!important}
@@ -266,20 +261,16 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
   html.phone-lite #financeApp #controlsBody :is(.value-box,.select-field select){height:32px!important}
   html.phone-lite #financeApp #controlsBody .number-input{font-size:15px!important}
   html.phone-lite #financeApp #controlsBody .field:not(.lite-open) .limits{top:19px}
-  html.phone-lite #financeApp .panel.controls>.lite-more-btn:not([hidden]){height:34px}
-  html.phone-lite #financeApp .panel.controls .panel-head{bottom:6px;inset-inline-end:12px}
 }
 @media (max-width:760px) and (max-height:680px){
   html.phone-lite #financeApp #controlsBody .field-top{min-height:32px!important}
   html.phone-lite #financeApp #controlsBody :is(.value-box,.select-field select){height:30px!important}
   html.phone-lite #financeApp #controlsBody .field:not(.lite-open) .limits{top:18px}
-  html.phone-lite #financeApp .panel.controls:has(>.lite-more-btn[hidden]){padding-bottom:40px!important}
 }
 
 /* v115 · The extra fields are seen without hunting for them: with "עוד" open the four small numbers fold away (the main result
    stays), and the panel shows a fade at its foot while there is more below it (data-below, 98-phone-lite.js). */
 @media (max-width:760px){
-  html.phone-lite body:not([data-screen-panel="chart"]) #financeApp.lite-fold .workspace>.results>.stat-grid{display:none!important}
   html.phone-lite #financeApp .workspace>.panel.controls{touch-action:pan-y;-webkit-overflow-scrolling:touch}
   /* The cause: the fields' box was a scroll box of its own (overflow hidden, overscroll none, 99-no-scroll.css) that cannot
      scroll, so a swipe that began on a field stopped there and never reached the panel. Here it is a plain box. */
@@ -293,19 +284,21 @@ html.phone-lite #financeApp #chart .pos-chart{grid-template-rows:minmax(0,1fr);m
 html.phone-lite #financeApp #chart .pos-ladder{min-height:0}
 html.phone-lite #financeApp #chart .pos-whys{display:none}
 
-/* v117 · Every field in view when it can be (lite-all, 98-phone-lite.js): the extra fields are shown and "עוד" is not. When
-   they fit only a little tighter, lite-dense is tried too: lower rows, and the four small numbers in one row instead of two
-   (kept only if no number is cut). */
+/* v119 · The data are one list scrolled with the finger (no scroll bar, no "עוד"), so the top keeps its room. In the position
+   calculator the five main fields come first, then the others, and the market with "שברי מניות" last (CSS order only: the
+   saved order of the fields and the desktop are as they were). */
 @media (max-width:760px){
-  html.phone-lite #financeApp.lite-dense #controlsBody>:is(.field,.select-field){padding:2px 0!important}
-  html.phone-lite #financeApp.lite-dense #controlsBody .field-top{min-height:34px!important}
-  html.phone-lite #financeApp.lite-dense #controlsBody :is(.value-box,.select-field select){height:32px!important}
-  html.phone-lite #financeApp.lite-dense #controlsBody .field:not(.lite-open) .limits{top:19px}
-  html.phone-lite #financeApp.lite-dense .panel.controls{padding-top:4px!important}
-  html.phone-lite #financeApp.lite-dense .results>.stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important}
-  html.phone-lite #financeApp.lite-dense .results>.stat-grid>.stat{padding:5px 7px!important}
-  html.phone-lite #financeApp.lite-dense .results .stat-label{font-size:10.5px!important}
-  html.phone-lite #financeApp.lite-dense .results .stat-number{font-size:14px!important;white-space:nowrap}
+  html.phone-lite #financeApp .panel.controls{scrollbar-width:none}
+  html.phone-lite #financeApp .panel.controls::-webkit-scrollbar{display:none}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>*{order:10}
+  html.phone-lite #financeApp #controlsBody>[data-field="account"]{order:1}
+  html.phone-lite #financeApp #controlsBody>[data-field="risk"]{order:2}
+  html.phone-lite #financeApp #controlsBody>[data-field="entry"]{order:3}
+  html.phone-lite #financeApp #controlsBody>[data-field="stop"]{order:4}
+  html.phone-lite #financeApp #controlsBody>[data-field="rr"]{order:5}
+  html.phone-lite #financeApp #controlsBody>.pos-market{order:20;border-bottom:0!important}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:last-child{border-bottom:1px solid color-mix(in srgb,var(--accent) 12%,#e9e1d5)!important}
+}
   /* In the chart view the chart box may be lowered by what is missing, down to 150px (98-phone-lite.js sets --lite-top-chart on
      #financeApp; the vertical ladder keeps its labels apart at that height). */
 }

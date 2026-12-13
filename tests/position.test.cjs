@@ -220,29 +220,24 @@ test('v113: the position ranges, a slide that the compositor plays on phones, an
  assert.match(css,/#areaSwitch>button\{[^}]*text-overflow:ellipsis/);
 });
 
-test('v114: on the phone every field is one row, its slider opens on a tap, the advanced ones wait behind "עוד", and there are no pages',()=>{
+test('v114: on the phone every field is one row, its slider opens on a tap, and there are no pages (v119: no "עוד")',()=>{
  const js=read('scripts/src/98-phone-lite.js'),css=read('styles/src/99-phone-lite.css'),fx=read('scripts/src/98-fixed-screen.js');
  assert.doesNotMatch(fx,/fits\(\)/);                                   // the measured paging, whose pages did not line up, is gone
  assert.match(css,/html\.phone-lite #financeApp \.panel\.controls>\.field-pager\{display:none!important\}/);
  assert.match(css,/\.field:not\(\.lite-open\) :is\(\.range-control,\.field-mobile-menu\)\{display:none!important\}/);
- assert.match(css,/html\.phone-lite #financeApp:not\(\.lite-more\):not\(\.lite-all\) #controlsBody>\.field\.is-secondary\{display:none!important\}/);   // v117: lite-all too
  assert.match(js,/f\.classList\.toggle\('lite-open',open\)/);
- assert.match(js,/more\.className='lite-more-btn'/);
- assert.match(js,/more\.hidden=!isLite\(\)\|\|!n/);                    // never on the desktop or in the full version
 });
 
-test('v115: on the phone a swipe on the fields scrolls the panel, and "עוד" brings the extra fields into view',()=>{
+test('v115: on the phone a swipe on the fields scrolls the panel, and only the panel scrolls',()=>{
  const js=read('scripts/src/98-phone-lite.js'),css=read('styles/src/99-phone-lite.css');
  // the fields' box is not a scroll box that swallows the swipe (overflow hidden + overscroll none in 99-no-scroll.css)
  assert.match(css,/\.workspace>\.panel\.controls>#controlsBody\{overflow:visible!important;overscroll-behavior:auto!important\}/);
- assert.match(css,/body:not\(\[data-screen-panel="chart"\]\) #financeApp\.lite-fold \.workspace>\.results>\.stat-grid\{display:none!important\}/);   // v117: its own class, so it can fold first
  assert.match(css,/\.panel\.controls\[data-below\]\{-webkit-mask-image/);
- assert.match(js,/if\(open\)\{[\s\S]*?reveal\(more\)/);   // v117: inside the branch that also slides the rows
  assert.match(js,/if\(open\)reveal\(f\)/);
  assert.doesNotMatch(js.slice(js.indexOf('function reveal')),/^[^\n]*scrollIntoView[^\n]*reveal/m);   // only the panel scrolls
 });
 
-test('v117: screens fade out and in, rows slide, all fields show when they fit, and the phone bar has a neutral base',()=>{
+test('v117: screens fade out and in, rows slide, and the phone bar has a neutral base',()=>{
  const motion=read('scripts/src/75-motion-helpers.js'),area=read('scripts/src/98-area-shell.js'),smooth=read('scripts/src/98-smooth.js');
  const act=read('scripts/src/90-notes-and-activation.js'),lite=read('scripts/src/98-phone-lite.js'),css=read('styles/src/99-phone-lite.css');
  const mob=read('styles/src/99-mobile.css'),man=JSON.parse(read('manifest.webmanifest'));
@@ -261,14 +256,19 @@ test('v117: screens fade out and in, rows slide, all fields show when they fit, 
  assert.match(act,/fadeSwap\('calc-tab'/);
  assert.doesNotMatch(css,/\.workspace>\.results>:is\(\.hero-result,\.stat-grid,\.chart-panel\)\{animation:liteIn/);
  assert.match(lite,/fadeSwap\('lite-view'/);
- // "עוד" slides; all fields when they fit
- assert.match(lite,/foldClose\(\[g\],\(\)=>appEl\.classList\.add\('lite-fold'\)\)/);
- assert.match(lite,/function fitAll\(\)/);
- assert.match(lite,/const room=\(\)=>panelEl\.scrollHeight<=panelEl\.clientHeight\+1/);
- assert.match(lite,/n\.scrollWidth<=n\.clientWidth\+1/);                    // dense only if no small number is cut
- assert.match(lite,/if\(h>=150\)\{appEl\.style\.setProperty\('--lite-top-chart'/);
- assert.match(lite,/more\.hidden=!isLite\(\)\|\|!n\|\|q\('financeApp'\)\.classList\.contains\('lite-all'\)/);
  // the bar below: the manifest's neutral colour, and the strip under the frame blends into it
  assert.equal(man.theme_color,'#e7e1d9');assert.equal(man.background_color,'#e7e1d9');
  assert.match(mob,/@media \(display-mode:standalone\)\{html,html body\{background:linear-gradient\(to top,#e7e1d9/);
+});
+
+test('v119: on the phone the fields are one list scrolled with the finger, main five first, the market last; no "עוד"',()=>{
+ const lite=read('scripts/src/98-phone-lite.js'),css=read('styles/src/99-phone-lite.css');
+ assert.doesNotMatch(lite,/lite-more|lite-all|lite-dense|lite-fold|fitAll|moreSync/);
+ assert.doesNotMatch(css,/lite-more|lite-all|lite-dense|lite-fold/);
+ assert.doesNotMatch(css,/#controlsBody>\.field\.is-secondary\{display:none/);
+ assert.match(css,/html\.phone-lite #financeApp \.panel\.controls\{scrollbar-width:none\}/);
+ assert.match(css,/\.panel\.controls::-webkit-scrollbar\{display:none\}/);
+ ['account','risk','entry','stop','rr'].forEach((id,i)=>assert.match(css,new RegExp('#controlsBody>\\[data-field="'+id+'"\\]\\{order:'+(i+1)+'\\}')));
+ assert.match(css,/#controlsBody:has\(>\.pos-market\)>\*\{order:10\}/);
+ assert.match(css,/#controlsBody>\.pos-market\{order:20;/);
 });

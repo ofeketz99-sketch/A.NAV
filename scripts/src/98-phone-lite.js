@@ -99,17 +99,9 @@
       openKey=open?activeTab()+'.'+f.dataset.field:'';
       if(open)reveal(f);else below();
     });
-    // v114: "עוד (3)" under the main fields opens the advanced ones (.is-secondary) of the calculator on screen.
-    const more=document.createElement('button');
-    more.type='button';more.className='lite-more-btn';more.hidden=true;more.setAttribute('aria-expanded','false');
-    body?.after(more);
-    function moreSync(){
-      const n=body?body.querySelectorAll(':scope>.field.is-secondary').length:0,open=q('financeApp').classList.contains('lite-more');
-      more.hidden=!isLite()||!n||q('financeApp').classList.contains('lite-all');
-      more.textContent=open?'פחות':'עוד '+n+' שדות';
-      more.setAttribute('aria-expanded',String(open));
-    }
-    // v115: opening "עוד" brings the advanced fields into view (the small numbers above fold away, 99-phone-lite.css).
+    // v119: no "עוד" any more: every field of a calculator is in one list that is scrolled with the finger (no scroll bar),
+    // and the top keeps its own height. The fields that were behind "עוד" (.is-secondary) are always shown in the light
+    // version (99-phone-lite.css). The list fades at its foot while there is more below it (data-below).
     const panelEl=body?.closest('.panel');
     function below(){if(!panelEl)return;const on=isLite()&&panelEl.scrollHeight-panelEl.clientHeight-panelEl.scrollTop>2;panelEl.toggleAttribute('data-below',on);}
     // Only the panel scrolls (scrollIntoView would also move its ancestors, which hide their overflow).
@@ -126,67 +118,10 @@
     }
     panelEl?.addEventListener('scroll',below,{passive:true});
     window.addEventListener('resize',below);
-    // v117: "עוד" slides: the extra fields grow from nothing while the four small numbers above fold up (lite-fold,
-    // 99-phone-lite.css), so the data move up into the room instead of jumping; "פחות" plays it back.
-    const appEl=q('financeApp');
-    const secondary=()=>body?[...body.querySelectorAll(':scope>.field.is-secondary')]:[];
-    const statGrid=()=>document.querySelector('#contentLayout .workspace>.results>.stat-grid');
-    more.addEventListener('click',()=>{
-      const open=!appEl.classList.contains('lite-more');
-      if(open){
-        foldOpen(secondary(),()=>{appEl.classList.add('lite-more');moreSync();},new Map(secondary().map(el=>[el,0])));
-        const g=statGrid();
-        if(g&&document.body.dataset.screenPanel!=='chart')foldClose([g],()=>appEl.classList.add('lite-fold'));
-        else appEl.classList.add('lite-fold');
-        reveal(more);
-      }else{
-        const g=statGrid();
-        foldClose(secondary(),()=>{appEl.classList.remove('lite-more');moreSync();below();});
-        foldOpen(g?[g]:[],()=>appEl.classList.remove('lite-fold'),g?new Map([[g,0]]):undefined);
-        panelEl?.scrollTo({top:0,behavior:motionAllowed()?'smooth':'auto'});below();
-      }
-    });
-    // v117: when every field fits in the panel as it is, all are shown and "עוד" is not (lite-all). Measured with the extra
-    // fields on show, the small numbers unfolded and no slider open, in one task, so nothing is painted in between.
-    let fitDue=0;
-    function fitAll(){
-      fitDue=0;
-      if(!body||!panelEl)return;
-      const n=secondary().length,was=appEl.classList.contains('lite-all');
-      if(!isLite()||!n||!panelEl.getClientRects().length){if(was){appEl.classList.remove('lite-all');moreSync();}return;}
-      if(document.querySelector('#contentLayout [data-folding]')){soonFit(260);return;}   // measured once rows stop sliding
-      const hadMore=appEl.classList.contains('lite-more'),hadFold=appEl.classList.contains('lite-fold'),hadDense=appEl.classList.contains('lite-dense');
-      const opened=[...body.querySelectorAll('.field.lite-open')];
-      opened.forEach(x=>x.classList.remove('lite-open'));
-      const hadTop=appEl.style.getPropertyValue('--lite-top-chart');
-      appEl.classList.remove('lite-more','lite-fold','lite-dense');appEl.style.removeProperty('--lite-top-chart');appEl.classList.add('lite-all');
-      more.hidden=true;
-      const room=()=>panelEl.scrollHeight<=panelEl.clientHeight+1;
-      // dense: only if none of the small numbers is cut in their one row
-      const uncut=()=>[...document.querySelectorAll('#contentLayout .results .stat-number')].every(n=>!n.getClientRects().length||n.scrollWidth<=n.clientWidth+1);
-      let fits=room();
-      if(!fits){
-        appEl.classList.add('lite-dense');fits=room()&&uncut();
-        // the chart view: its box gives what is missing, if it stays at least 150px high
-        const top=document.querySelector('#contentLayout .workspace>.results');
-        if(!fits&&top&&document.body.dataset.screenPanel==='chart'){
-          const h=Math.floor(top.getBoundingClientRect().height-(panelEl.scrollHeight-panelEl.clientHeight)-1);
-          if(h>=150){appEl.style.setProperty('--lite-top-chart',h+'px');fits=room();}
-          if(!fits)appEl.style.removeProperty('--lite-top-chart');
-        }
-        if(!fits)appEl.classList.remove('lite-dense');
-      }
-      opened.forEach(x=>x.classList.add('lite-open'));
-      if(!fits){appEl.classList.remove('lite-all');appEl.classList.toggle('lite-more',hadMore);appEl.classList.toggle('lite-fold',hadFold);}
-      moreSync();below();
-      if((hadDense!==appEl.classList.contains('lite-dense')||hadTop!==appEl.style.getPropertyValue('--lite-top-chart'))&&typeof renderResults==='function')requestAnimationFrame(()=>renderResults());
-    }
-    function soonFit(ms){clearTimeout(fitDue);fitDue=setTimeout(()=>requestAnimationFrame(fitAll),ms||0);}
-    if(panelEl&&'ResizeObserver' in window)new ResizeObserver(()=>soonFit(0)).observe(panelEl);
-    q('screenViews')?.addEventListener('click',()=>soonFit(0));
-    if(body)new MutationObserver(()=>{moreSync();requestAnimationFrame(below);soonFit(0);}).observe(body,{childList:true});
-    moreSync();
-    phone.addEventListener?.('change',moreSync);
+    if(panelEl&&'ResizeObserver' in window)new ResizeObserver(()=>requestAnimationFrame(below)).observe(panelEl);
+    // A calculator drawn again (another tab) starts at the top of its list.
+    let listTab=activeTab();
+    if(body)new MutationObserver(()=>{if(activeTab()!==listTab){listTab=activeTab();panelEl?.scrollTo({top:0});}requestAnimationFrame(below);}).observe(body,{childList:true});
     if(body)new MutationObserver(()=>{
       if(!openKey)return;
       const [tab,id]=openKey.split('.');
@@ -216,9 +151,9 @@
         if(top.matches('[data-folding]')||top.querySelector('[data-folding]')){clearTimeout(settle);settle=setTimeout(()=>top.dispatchEvent(new Event('anav:settled')),260);return;}
         const h=Math.round(top.getBoundingClientRect().height);
         if(h===lastH)return;lastH=h;
-        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(typeof applyViewportLayout==='function')applyViewportLayout();fades();soonFit(0);});
+        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(typeof applyViewportLayout==='function')applyViewportLayout();fades();below();});
       }).observe(top);
-      top.addEventListener('anav:settled',()=>{lastH=Math.round(top.getBoundingClientRect().height);if(typeof applyViewportLayout==='function')applyViewportLayout();fades();soonFit(0);});
+      top.addEventListener('anav:settled',()=>{lastH=Math.round(top.getBoundingClientRect().height);if(typeof applyViewportLayout==='function')applyViewportLayout();fades();below();});
     }
     requestAnimationFrame(fades);
     phone.addEventListener?.('change',apply);
