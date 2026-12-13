@@ -179,3 +179,15 @@ test('v109: the light phone version keeps the everyday screens, can be turned of
  assert.match(fx,/while\(perPage>2&&!fits\(\)\)/);
  assert.match(fx,/available<=640\?2:available<=820\?3:4/);   // the full version pages as before
 });
+
+test('v110/v111: one phone screen: results or chart on top, the data always under them, and the top shows one of the two',()=>{
+ const css=read('styles/src/99-phone-lite.css'),js=read('scripts/src/98-phone-lite.js');
+ assert.match(css,/\.workspace>\.results\{\s*order:1;/);
+ assert.match(css,/\.workspace>\.panel\.controls\{order:2;display:flex!important/);
+ assert.match(css,/body\[data-screen-panel="chart"\] #financeApp \.workspace>\.results>:is\(\.hero-result,\.stat-grid\)\{display:none!important\}/);
+ assert.match(css,/body:not\(\[data-screen-panel="chart"\]\) #financeApp \.workspace>\.results>\.chart-panel\{display:none!important\}/);
+ assert.match(css,/html\.phone-lite #financeApp \.screen-views\{display:none!important\}/);
+ assert.match(js,/data-lite-view="summary">תוצאות<\/button><button type="button" role="tab" data-lite-view="chart">גרף/);
+ assert.match(js,/if\(panel==='notes'\|\|panel==='inputs'\)/);   // the data are never a screen of their own
+ assert.match(css,/\.results>\.stat-grid\{\s*flex:none!important;display:flex!important/);
+});

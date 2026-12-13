@@ -65,7 +65,9 @@
       if(next===area||!areas.includes(next))return;
       const button=a=>a==='home'?homeBtn:switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
-      const prevColor=AREAS[area]?AREAS[area].color:CALC_COLOR;
+      // v111: the colour on screen (a colour chosen in the settings, 98-settings.js), else the area's own.
+      let shown='';try{shown=getComputedStyle(app).getPropertyValue('--ambient').trim();}catch(e){}
+      const prevColor=shown||(AREAS[area]?AREAS[area].color:CALC_COLOR);
       area=next;render();persist();
       playNavMotion(dir,prevColor);
       if(area==='calc'){

@@ -1,0 +1,16 @@
+{
+  "version": 111,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Phone: one calculator screen (results or chart on top, data below); app-wide settings with colours",
+  "changes": [
+    "Light phone version: a calculator is one screen. On top 'תוצאות | גרף' switches between the results and the chart; the data are always under them. The bottom bar of views is gone; the panel title 'נתונים' is gone and 'איפוס' sits in the pager row. The main result card is in two columns and the other numbers are one row that scrolls sideways. The chart view shows the title and the chart only, at a fixed height.",
+    "Alignment: the header row is a plain row, and the area switch fills it from the logo to the panels' edge (it was 8px in and shorter). Every row (header, calculator tabs, view switch, top, data) runs 16–396 at 412px wide.",
+    "Short phones (≤720px high): no min/max under the sliders, a slimmer switch and a lower top, so three fields still fit. Paging is measured as in 109.",
+    "Settings (⚙ in the header, every screen): a colour per area (calculators, investments, budget; in investments and the budget also the accent), 'ברירת מחדל' returns the area's own; a colour per calculator from the palette's bank (a colour taken by another calculator is swapped); phone version light/full; motion normal/reduced (html.calm-motion, also in motionAllowed); the index strip shown/hidden; reset all. Stored in anav.settings.v1, which the whole-site backup now carries with the other preferences; the calculators' colours stay in their state as before. New files 98-settings.js and 99-settings.css.",
+    "98-area-shell.js: the colour faded out on an area change is the colour on screen (a chosen one), read safely.",
+    "Tests: tests/position.test.cjs: the 110 test now checks the one-screen layout (the data are under the results by design). 228 pass.",
+    "Browser (local static server, separate port): at 412×835, 375×667 and 360×640, all six calculators in both top views: nothing over the data, the last field and the pager inside the panel (3–5 fields a page). Settings: a calculators colour (slate) changes the frame and theme-color, survives a reload; budget in wine changes its accent; a swap of calculator colours; reset returns everything. Not checked: desktop look of ⚙ and the dialog in detail, a real phone."
+  ],
+  "backup": "backups/2026-12-13T08-21-55Z-111"
+}

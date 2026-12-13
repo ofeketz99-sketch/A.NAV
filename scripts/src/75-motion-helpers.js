@@ -1,5 +1,6 @@
   const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const motionAllowed=()=>!reduceMotion.matches;
+  // v111: also off when "תנועה מופחתת" is chosen in the settings (html.calm-motion, 98-settings.js).
+  const motionAllowed=()=>!reduceMotion.matches&&!document.documentElement.classList.contains('calm-motion');
   function rectMap(elements){
     return new Map([...elements].map(el=>[el,el.getBoundingClientRect()]));
   }

@@ -1,0 +1,181 @@
+'use strict';
+// v104: position entry calculator — sizing math, its wiring, and old saved data.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const config=read('scripts/src/05-config.js'),sizing=read('scripts/src/31-position-sizing.js');
+const markets=config.match(/const positionMarkets=\{.*\};/)[0];
+const M=vm.runInNewContext(markets+'\n'+sizing+'\n({positionMarkets,positionPlan,positionPrice,positionUnits,positionPct,positionR})');
+const base={market:'US',account:100000,risk:1,entry:100,stop:5,rr:2,maxPos:100,fee:0,fx:3.5};
+
+test('quantity: the loss at the stop equals the chosen risk, in shekels',()=>{
+ const p=M.positionPlan(base);
+ // ₪1,000 risk ÷ ($5 per unit × 3.5) = 57.14 → 57 units, rounded down
+ assert.equal(p.budget,1000);
+ assert.equal(p.stop,95);
+ assert.equal(p.qty,57);
+ assert.equal(p.limit,'risk');
+ assert.ok(Math.abs(p.loss-57*5*3.5)<1e-9);
+ assert.ok(p.loss<=p.budget);
+ assert.ok(Math.abs(p.target-110)<1e-9);
+ assert.ok(Math.abs(p.gain-57*10*3.5)<1e-9);
+});
+test('fees are paid twice and come out of the risk budget',()=>{
+ const p=M.positionPlan({...base,fee:7.5});
+ assert.ok(Math.abs(p.fees-2*7.5*3.5)<1e-9);
+ assert.equal(p.qty,Math.floor((1000-52.5)/(5*3.5)));
+ assert.ok(p.loss<=p.budget+1e-9);
+ assert.ok(p.breakeven>100);
+ assert.ok(p.ratio<2);
+});
+test('the position cap wins when the stop is very close',()=>{
+ const p=M.positionPlan({...base,stop:0.5,maxPos:25,fx:1,market:'TASE'});
+ assert.equal(p.fx,1);                 // shekel market ignores the dollar rate
+ assert.equal(p.limit,'cap');
+ assert.equal(p.qty,250);              // ₪25,000 ÷ ₪100
+ assert.ok(p.lossPct<1);
+ assert.ok(Math.abs(p.share-25)<1e-9);
+});
+test('crypto keeps six decimals; stocks never buy part of a unit',()=>{
+ const c=M.positionPlan({...base,market:'CRYPTO',entry:60000,stop:4});
+ assert.ok(c.qty>0&&c.qty<1);
+ assert.equal(Number(c.qty.toFixed(6)),c.qty);
+ assert.ok(c.loss<=c.budget);
+ const s=M.positionPlan({...base,entry:60000,stop:4});
+ assert.equal(s.qty,0);
+ assert.equal(s.limit,'risk');
+});
+test('v105: fractional shares keep four decimals, only when ticked',()=>{
+ const whole=M.positionPlan(base),part=M.positionPlan({...base,fractional:true});
+ assert.equal(whole.qty,57);assert.equal(whole.dec,0);assert.equal(whole.frac,false);
+ assert.equal(part.qty,57.1428);       // ₪1,000 ÷ ($5 × 3.5) = 57.142857…, down to four decimals
+ assert.equal(part.dec,4);assert.equal(part.frac,true);
+ assert.ok(part.loss<=part.budget+1e-9);
+ const pricey=M.positionPlan({...base,entry:60000,stop:4,fractional:true});
+ assert.ok(pricey.qty>0&&pricey.qty<1);   // a share that costs more than the risk can still be bought in part
+ assert.equal(Number(pricey.qty.toFixed(4)),pricey.qty);
+ assert.equal(M.positionPlan({...base,fractional:'yes'}).qty,57);   // only a real true turns it on
+ assert.equal(M.positionPlan({...base,market:'CRYPTO',fractional:false}).dec,6); // crypto is always fractional
+});
+test('nothing to buy when the fees eat the risk, or the inputs are empty',()=>{
+ const f=M.positionPlan({...base,account:1000,risk:.5,fee:7.5});
+ assert.equal(f.limit,'fees');assert.equal(f.qty,0);assert.equal(f.loss,0);assert.equal(f.gain,0);
+ const e=M.positionPlan({...base,entry:0});
+ assert.equal(e.limit,'input');assert.equal(e.qty,0);
+ const u=M.positionPlan({...base,market:'nope'});
+ assert.equal(u.market,'US');
+});
+test('formatting: prices keep agorot or cents, small prices more decimals',()=>{
+ assert.equal(M.positionPrice(95,'$'),'$95.00');
+ assert.equal(M.positionPrice(1234.5,'₪'),'₪1,234.50');
+ assert.equal(M.positionPrice(.1234,'$'),'$0.1234');
+ assert.equal(M.positionUnits(57),'57 יח׳');
+ assert.equal(M.positionUnits(0.012345,''),'0.012345');
+ assert.equal(M.positionPct(.25),'0.25%');
+ assert.equal(M.positionR(2.5),'2.5R');
+});
+test('the sixth tab is wired through the page, the model and the investments form',()=>{
+ const html=read('index.html'),js=read('scripts/app.js'),manifest=require('../tools/manifest.json');
+ assert.match(html,/data-tab="position"/);
+ assert.ok(manifest.javascript.indexOf('31-position-sizing')===manifest.javascript.indexOf('30-financial-math')+1);
+ assert.ok(manifest.javascript.indexOf('98-position-link')>manifest.javascript.indexOf('98-investments-export'));
+ assert.match(js,/position:\{title:'מחשבון כניסה לפוזיציה'/);
+ assert.match(js,/openTrade,openTx,onRefresh/);
+ assert.match(js,/draft\.tradePlan\)\{const plan=E\.normalizePlan\(draft\.tradePlan\)/);
+ assert.match(js,/anav:go',\{detail:\{area:'invest',view:'log'\}\}/);
+});
+test('a calculator snapshot saved before the sixth tab keeps its order and colors',()=>{
+ const js=read('scripts/app.js');
+ const a=js.indexOf('  const num=new Intl.NumberFormat'),b=js.indexOf('  let storageAvailable=false;');
+ const ctx={document:{getElementById:()=>null},Intl,Math,Number,Object,Array,Set,String,JSON,Error};
+ vm.runInNewContext('(function(){'+js.slice(a,b)+'\nthis.out={restoreSnapshot,states,get tabOrder(){return tabOrder},tabColors,defaultOrder};}).call(this)',ctx);
+ const {restoreSnapshot,states,tabColors}=ctx.out;
+ restoreSnapshot({version:1,values:{mortgage:{price:2000000}},tabOrder:['budget','loan','index','savings','mortgage'],
+  tabColors:{mortgage:'teal',savings:'bronze',index:'olive',loan:'plum',budget:'ocean'}});
+ assert.deepEqual([...ctx.out.tabOrder],['budget','loan','index','savings','mortgage','position']);
+ assert.equal(states.mortgage.price,2000000);
+ assert.equal(states.position.market,'US');
+ assert.equal(tabColors.mortgage,'teal');
+ assert.notEqual(tabColors.position,'teal'); // the new tab never takes a color the user already gave another tab
+ assert.equal(new Set(Object.values(tabColors)).size,Object.keys(tabColors).length);
+ restoreSnapshot({version:1,values:{position:{market:'CRYPTO',entry:60000,risk:200}}});
+ assert.equal(states.position.market,'CRYPTO');
+ assert.equal(states.position.entry,60000);
+ assert.equal(states.position.risk,10); // clamped to the field's range
+ assert.equal(states.position.fractional,false);
+ restoreSnapshot({version:1,values:{position:{fractional:true}}});
+ assert.equal(states.position.fractional,true);
+ restoreSnapshot({version:1,values:{position:{fractional:'yes'}}});
+ assert.equal(states.position.fractional,false); // a reset first, and a non-boolean is ignored
+});
+
+// v106: scaled sliders, rule-of-thumb bands and the metrics.
+const G=vm.runInNewContext(markets+'\n'+sizing+'\n({positionPlan,positionGuides,bandOf,sliderBands})');
+test('v106: the metrics measure the plan against the rules of thumb',()=>{
+ const p=G.positionPlan(base),g=G.positionGuides(p);
+ assert.equal(g.risk.tone,'good');                       // 1% of the account, no fees
+ assert.ok(Math.abs(g.streak.value-(100-100*Math.pow(1-g.risk.value/100,10)))<1e-9 && g.streak.value>9 && g.streak.value<9.6); // ten stop-outs at about 1%
+ assert.equal(g.streak.tone,'good');
+ assert.ok(Math.abs(g.winNeeded.value-100/3)<1e-9);       // 2R wins one in three to break even
+ assert.equal(g.winNeeded.tone,'good');
+ assert.equal(g.ratio.tone,'good');
+ assert.equal(G.positionGuides(G.positionPlan({...base,risk:3})).risk.tone,'warn');
+ assert.equal(G.positionGuides(G.positionPlan({...base,rr:1})).ratio.tone,'warn');
+ const none=G.positionGuides(G.positionPlan({...base,entry:0}));
+ assert.equal(none.ratio.value,null);assert.equal(none.winNeeded.value,null);
+ assert.equal(G.bandOf(G.sliderBands.position.risk,1)[3],'מקובל');   // a band includes its start
+ assert.equal(G.bandOf(G.sliderBands.position.maxPos,100)[2],'warn');
+});
+test('v106: a log slider gives 12 thousand and 10 million room; the price slider is a window around the price',()=>{
+ const js=read('scripts/src/40-input-controls.js');
+ const a=js.indexOf('  const SLIDER_STEPS'),b=js.indexOf('  // What the range input holds');
+ const scales=config.match(/const sliderScales=\{.*\};/)[0];
+ const ctx={Math,Number,String,configs:{position:{fields:[['account','',1000,10000000,1000,100000,'₪'],['entry','',0.01,1000000,0.01,100,'$'],['risk','',0.1,10,0.1,1,'%']]}},
+  states:{position:{account:12000,entry:100,risk:1}},clamp:(x,lo,hi)=>Math.min(hi,Math.max(lo,x))};
+ const S=vm.runInNewContext(scales+'\n'+js.slice(a,b)+'\n({sliderPos,sliderValue,sliderBounds,sliderAnchors,SLIDER_STEPS})',ctx);
+ const at=(id,v)=>S.sliderPos('position',id,v)/S.SLIDER_STEPS;
+ assert.ok(Math.abs(at('account',12000)-Math.log10(12)/4)<1e-3);   // about a quarter of the way
+ assert.ok(Math.abs(at('account',100000)-.5)<1e-3);
+ assert.equal(S.sliderValue('position','account',S.sliderPos('position','account',12000)),12000);
+ assert.equal(S.sliderValue('position','account',S.SLIDER_STEPS),10000000);
+ assert.ok(Math.abs(at('risk',1)-.5)<1e-3);                        // 1% risk sits in the middle
+ S.sliderAnchors['position.entry']=100;
+ assert.deepEqual([...S.sliderBounds('position','entry')].map(v=>Number(v.toFixed(4))),[33.3333,300]);
+ assert.equal(S.sliderValue('position','entry',S.SLIDER_STEPS/2),100);
+ S.sliderAnchors['position.entry']=0.02;                             // the window never passes the field's limits
+ assert.equal(S.sliderBounds('position','entry')[0],0.01);
+});
+
+test('v107: the touch layer of a slider is found in its box (the reset tick sits between them), and area changes fade',()=>{
+ const touch=read('scripts/src/45-touch-sliders.js'),markup=read('scripts/src/40-input-controls.js'),motion=read('styles/src/99-ambient-motion.css');
+ assert.match(markup,/<span class="default-tick"[^>]*><\/span><div class="range-touch-layer"/); // the order that hid the layer
+ assert.match(touch,/parentElement\?\.querySelector\(':scope > \.range-touch-layer'\)/);
+ assert.doesNotMatch(touch,/const layer=slider\.nextElementSibling/);
+ assert.doesNotMatch(motion,/translateX\(calc\(var\(--nav-x,0\) \* -?100%\)\)/);   // no sideways push of the colour
+ assert.match(motion,/@keyframes fade-out-a\{from\{opacity:1\}to\{opacity:0\}\}/);
+});
+
+test('v108: installed from the home screen it runs as an app in the colour of its frame',()=>{
+ const html=read('index.html'),css=read('styles/src/99-mobile.css'),m=JSON.parse(read('manifest.webmanifest'));
+ assert.match(html,/<link rel="manifest" href="manifest\.webmanifest">/);
+ assert.match(html,/name="viewport" content="[^"]*viewport-fit=cover/);
+ assert.match(html,/name="apple-mobile-web-app-capable" content="yes"/);
+ assert.equal(m.display,'standalone');assert.equal(m.start_url,'./');assert.equal(m.dir,'rtl');
+ assert.ok(m.icons.some(i=>i.sizes==='512x512'));
+ assert.match(css,/\(display-mode:standalone\)\{html,html body\{background:var\(--sys-bar/);
+ assert.match(css,/env\(safe-area-inset-top,0px\)/);assert.match(css,/env\(safe-area-inset-bottom,0px\)/);
+});
+
+test('v109: the light phone version keeps the everyday screens, can be turned off, and is last but one in the cascade',()=>{
+ const js=read('scripts/src/98-phone-lite.js'),css=read('styles/src/99-phone-lite.css'),fx=read('scripts/src/98-fixed-screen.js'),m=JSON.parse(read('tools/manifest.json'));
+ assert.ok(m.javascript.indexOf('98-phone-lite')>m.javascript.indexOf('98-mobile')&&m.javascript.indexOf('98-phone-lite')<m.javascript.indexOf('99-startup'));
+ assert.equal(m.css[m.css.length-2],'99-phone-lite');
+ assert.match(js,/anav\.phone\.full\.v1/);assert.doesNotMatch(js,/mirvach\.finance\.calculators\.v1/);
+ assert.match(js,/invest:\['log','holdings','performance'\],budget:\['month','charges','insights'\]/);
+ assert.match(js,/menu-phone phone-full-toggle/);
+ for(const id of ['#investTab-cash','#investTab-analysis','#investTab-boards','#budgetTab-fixed','#budgetTab-months','#budgetTab-cards','#budgetTab-labels','#scenarioToggle','#resetAllBtn','#paletteToggle'])assert.ok(css.includes(id),id);
+ assert.match(css,/html\.phone-lite #financeApp>\.sea\{display:none!important\}/);
+ assert.match(css,/\.value-box\{flex:0 0 132px!important;width:132px!important/);
+ assert.match(fx,/while\(perPage>2&&!fits\(\)\)/);
+ assert.match(fx,/available<=640\?2:available<=820\?3:4/);   // the full version pages as before
+});

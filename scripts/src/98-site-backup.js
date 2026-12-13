@@ -7,7 +7,7 @@
     // v088: the ANAV file. The same format, version 1, with one more optional part, "extras": the savings plan of the
     // calculators and the screen preferences, so a file opened on the phone shows the same place. Older files open as before,
     // and older versions of the site ignore the extra part.
-    const PLANNER_KEY='anav.allocation.planner.v1',PREFS=['anav.budget.ui.v1','anav.ui.v1','anav.shell.v1','anav.home.v1'];
+    const PLANNER_KEY='anav.allocation.planner.v1',PREFS=['anav.budget.ui.v1','anav.ui.v1','anav.shell.v1','anav.home.v1','anav.settings.v1'];
     const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
     const today=()=>new Date().toISOString().slice(0,10);
     const readKey=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_){return null;}};

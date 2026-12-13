@@ -1808,7 +1808,8 @@
     }
   });
   const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const motionAllowed=()=>!reduceMotion.matches;
+  // v111: also off when "תנועה מופחתת" is chosen in the settings (html.calm-motion, 98-settings.js).
+  const motionAllowed=()=>!reduceMotion.matches&&!document.documentElement.classList.contains('calm-motion');
   function rectMap(elements){
     return new Map([...elements].map(el=>[el,el.getBoundingClientRect()]));
   }
@@ -5702,7 +5703,9 @@
       if(next===area||!areas.includes(next))return;
       const button=a=>a==='home'?homeBtn:switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
-      const prevColor=AREAS[area]?AREAS[area].color:CALC_COLOR;
+      // v111: the colour on screen (a colour chosen in the settings, 98-settings.js), else the area's own.
+      let shown='';try{shown=getComputedStyle(app).getPropertyValue('--ambient').trim();}catch(e){}
+      const prevColor=shown||(AREAS[area]?AREAS[area].color:CALC_COLOR);
       area=next;render();persist();
       playNavMotion(dir,prevColor);
       if(area==='calc'){
@@ -8963,7 +8966,7 @@
     // v088: the ANAV file. The same format, version 1, with one more optional part, "extras": the savings plan of the
     // calculators and the screen preferences, so a file opened on the phone shows the same place. Older files open as before,
     // and older versions of the site ignore the extra part.
-    const PLANNER_KEY='anav.allocation.planner.v1',PREFS=['anav.budget.ui.v1','anav.ui.v1','anav.shell.v1','anav.home.v1'];
+    const PLANNER_KEY='anav.allocation.planner.v1',PREFS=['anav.budget.ui.v1','anav.ui.v1','anav.shell.v1','anav.home.v1','anav.settings.v1'];
     const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
     const today=()=>new Date().toISOString().slice(0,10);
     const readKey=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_){return null;}};
@@ -9632,6 +9635,123 @@
       });
     }
   })();
+  // v111 · Settings for the whole app (⚙ in the header, on every screen and size). In one place:
+  //  · the colour of each area (calculators, investments, budget): the frame and, in investments and the budget, the
+  //    accent too; "ברירת מחדל" returns the area's own colour;
+  //  · the colour of each calculator: the same bank and rule as the palette (12-color-palette.js), and a colour that
+  //    another calculator has is swapped with it;
+  //  · the phone version (light or full, the key of 98-phone-lite.js), motion (normal or reduced) and the strip of
+  //    indices in the header (desktop).
+  // Stored in localStorage anav.settings.v1 ({areas:{calc,invest,budget}: tone id, motion:'calm', market:'hide'}); the
+  // calculators' colours stay in the calculators' state (mirvach.finance.calculators.v1) as before. The whole-site
+  // backup carries anav.settings.v1 with the other preferences (98-site-backup.js).
+  (function(){
+    const root=document.documentElement,KEY='anav.settings.v1',PHONE_KEY='anav.phone.full.v1';
+    const AREA_LIST=[['calc','מחשבונים','#8e2350'],['invest','השקעות','#3c7d52'],['budget','ניהול תקציב','#3a64a0']];
+    const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch(e){return {};}}
+    function write(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+    const tone=id=>accentBank.find(t=>t.id===id)||null;
+
+    // The chosen colours go on <html> as variables and classes; 99-settings.css gives them to #financeApp per area.
+    function apply(){
+      const s=read(),areas=s.areas&&typeof s.areas==='object'?s.areas:{};
+      for(const [area] of AREA_LIST){
+        const t=tone(areas[area]);
+        root.classList.toggle('has-ambient-'+area,!!t);
+        if(t){root.style.setProperty('--user-ambient-'+area,t.dark);root.style.setProperty('--user-soft-'+area,t.soft);}
+        else{root.style.removeProperty('--user-ambient-'+area);root.style.removeProperty('--user-soft-'+area);}
+      }
+      root.classList.toggle('calm-motion',s.motion==='calm');
+      root.classList.toggle('hide-market',s.market==='hide');
+      // The phone's bars follow the frame (98-mobile.js watches the app's attributes): a change of style tells it.
+      const app=q('financeApp');if(app)app.style.setProperty('--settings-rev',String((Number(app.style.getPropertyValue('--settings-rev'))||0)+1));
+    }
+    apply();
+
+    const phoneFull=()=>{try{return localStorage.getItem(PHONE_KEY)==='1';}catch(e){return false;}};
+    const order=()=>(typeof tabOrder!=='undefined'&&Array.isArray(tabOrder)?tabOrder:defaultOrder).filter(t=>defaultOrder.includes(t));
+    const swatch=(t,on,attrs)=>'<button type="button" class="set-swatch'+(on?' is-on':'')+'" '+attrs+' aria-pressed="'+on+'" title="'+esc(t.name)+'" style="--sw:'+t.dark+';--sw-soft:'+t.soft+'"><i aria-hidden="true"></i><span>'+esc(t.name)+'</span></button>';
+
+    // The dialog, in the frame of the other tool dialogs (.tool-overlay, .tool-dialog).
+    const overlay=document.createElement('div');
+    overlay.className='tool-overlay settings-overlay';overlay.id='settingsOverlay';overlay.hidden=true;
+    overlay.innerHTML='<section class="tool-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">'
+      +'<header class="tool-head"><div><h2 id="settingsTitle">הגדרות</h2><p>צבעים, תצוגה ותנועה. נשמר בדפדפן הזה ובקובץ ANAV.</p></div>'
+      +'<button type="button" class="tool-close" data-settings-close aria-label="סגירה">×</button></header>'
+      +'<div class="tool-content settings-body" id="settingsBody"></div></section>';
+    document.body.append(overlay);
+    const body=overlay.querySelector('#settingsBody');
+    let opener=null;
+
+    function render(){
+      const s=read(),areas=s.areas||{};
+      const areaRows=AREA_LIST.map(([area,label,def])=>{
+        const cur=areas[area]||'';
+        return '<div class="set-row"><div class="set-label">'+esc(label)+'</div><div class="set-swatches" role="group" aria-label="צבע '+esc(label)+'">'
+          +'<button type="button" class="set-swatch set-default'+(cur?'':' is-on')+'" data-area="'+area+'" data-tone="" aria-pressed="'+!cur+'" style="--sw:'+def+'"><i aria-hidden="true"></i><span>ברירת מחדל</span></button>'
+          +accentBank.map(t=>swatch(t,cur===t.id,'data-area="'+area+'" data-tone="'+t.id+'"')).join('')+'</div></div>';
+      }).join('');
+      const sheetRows=order().map(tab=>'<div class="set-row"><div class="set-label">'+esc(tabLabels[tab]||tab)+'</div><div class="set-swatches" role="group" aria-label="צבע '+esc(tabLabels[tab]||tab)+'">'
+        +accentBank.map(t=>swatch(t,tabColors[tab]===t.id,'data-sheet="'+tab+'" data-tone="'+t.id+'"')).join('')+'</div></div>').join('');
+      const choice=(name,val,on,label)=>'<button type="button" class="set-choice'+(on?' is-on':'')+'" data-'+name+'="'+val+'" aria-pressed="'+on+'">'+label+'</button>';
+      body.innerHTML=
+        '<section class="set-sec"><h3>צבע לכל אזור</h3><p class="set-note">צבע המסגרת והסרגלים של הטלפון. בהשקעות ובתקציב גם צבע הכפתורים.</p>'+areaRows+'</section>'
+        +'<section class="set-sec"><h3>צבע לכל מחשבון</h3><p class="set-note">צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה.</p>'+sheetRows+'</section>'
+        +'<section class="set-sec"><h3>תצוגה</h3>'
+        +'<div class="set-row set-inline"><div class="set-label">גרסת הטלפון</div><div class="set-choices">'+choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה')+'</div></div>'
+        +'<div class="set-row set-inline"><div class="set-label">תנועה ואנימציות</div><div class="set-choices">'+choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת')+'</div></div>'
+        +'<div class="set-row set-inline"><div class="set-label">פס המדדים בכותרת</div><div class="set-choices">'+choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר')+'</div></div>'
+        +'</section>'
+        +'<div class="set-foot"><button type="button" class="set-reset" data-settings-reset>החזרת כל ההגדרות לברירת המחדל</button></div>';
+    }
+    function open(from){opener=from||document.activeElement;render();overlay.hidden=false;document.body.classList.add('schedule-open');overlay.querySelector('[data-settings-close]').focus();}
+    function close(){overlay.hidden=true;document.body.classList.remove('schedule-open');opener?.focus?.();}
+
+    function setSheet(tab,id){
+      if(!defaultOrder.includes(tab)||!tone(id)||tabColors[tab]===id)return;
+      const owner=defaultOrder.find(t=>t!==tab&&tabColors[t]===id);
+      if(owner)tabColors[owner]=tabColors[tab];   // the two calculators trade colours, so each keeps one of its own
+      tabColors[tab]=id;
+      applyTabAccent();if(typeof renderPalette==='function'&&!q('paletteOverlay')?.hidden)renderPalette();
+      renderResults();saveState();
+    }
+    body.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      const s=read();
+      if(b.dataset.area){s.areas={...(s.areas||{})};if(b.dataset.tone)s.areas[b.dataset.area]=b.dataset.tone;else delete s.areas[b.dataset.area];write(s);apply();}
+      else if(b.dataset.sheet)setSheet(b.dataset.sheet,b.dataset.tone);
+      else if(b.dataset.motion){s.motion=b.dataset.motion==='calm'?'calm':undefined;write(s);apply();}
+      else if(b.dataset.market){s.market=b.dataset.market==='hide'?'hide':undefined;write(s);apply();}
+      else if(b.dataset.phone){
+        try{localStorage.setItem(PHONE_KEY,b.dataset.phone==='full'?'1':'0');}catch(err){}
+        window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));   // 98-phone-lite.js applies it
+      }
+      else if('settingsReset' in b.dataset){
+        write({});apply();
+        try{localStorage.removeItem(PHONE_KEY);}catch(err){}
+        window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));
+        Object.assign(tabColors,defaultTabColors);applyTabAccent();renderResults();saveState();
+      }
+      else return;
+      const y=body.scrollTop;render();body.scrollTop=y;
+    });
+    overlay.querySelector('[data-settings-close]').addEventListener('click',close);
+    overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.preventDefault();close();}});
+    window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
+
+    // ⚙ in the header, at the end of the row of the logo and the area switch.
+    const row=document.querySelector('#financeApp .frame-identity');
+    if(row&&!q('settingsBtn')){
+      const gear=document.createElement('button');
+      gear.type='button';gear.id='settingsBtn';gear.className='settings-btn';
+      gear.setAttribute('aria-label','הגדרות');gear.title='הגדרות: צבעים, תצוגה ותנועה';gear.setAttribute('aria-haspopup','dialog');
+      gear.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.3 7.3 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.3 7.3 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>';
+      gear.addEventListener('click',()=>open(gear));
+      row.append(gear);
+    }
+  })();
   // v109 · The phone version is for work on the go: on phones (≤760px) html.phone-lite keeps the everyday screens and hides
   // the deep ones. Calculators: data, results and chart (no notebook, scenarios, full reset or colour picker). Investments:
   // log, allocation and performance. Budget: this month, all charges and insights. Nothing is deleted or turned off: the
@@ -9648,7 +9768,9 @@
     // A screen that the light version hides is never the one on show: the first screen that it keeps opens instead.
     function keepToShown(){
       if(!isLite())return;
-      if(document.body.dataset.screenPanel==='notes')document.querySelector('#screenViews [data-screen-panel="inputs"]')?.click();
+      // v111: the data are always on screen, under the results; the top shows the results or the chart.
+      const panel=document.body.dataset.screenPanel;
+      if(panel==='notes'||panel==='inputs')document.querySelector('#screenViews [data-screen-panel="summary"]')?.click();
       for(const [area,views] of Object.entries(LITE_VIEWS)){
         const tabs=[...document.querySelectorAll('[data-'+area+'-view]')];
         const on=tabs.find(b=>b.getAttribute('aria-selected')==='true');
@@ -9681,11 +9803,29 @@
       const note=list.querySelector(':scope > .data-menu-note');
       note?list.insertBefore(b,note):list.append(b);
     }
+    // v111 · The switch of the top of a calculator ("תוצאות | גרף"), above the results. It only presses the matching button
+    // of #screenViews (hidden in the light version), so the view is kept and drawn by 98-fixed-screen.js as before.
+    const work=document.querySelector('#contentLayout .workspace');
+    if(work&&!work.querySelector(':scope > .lite-view-switch')){
+      const sw=document.createElement('div');
+      sw.className='lite-view-switch';sw.setAttribute('role','tablist');sw.setAttribute('aria-label','תצוגה עליונה');
+      sw.innerHTML='<button type="button" role="tab" data-lite-view="summary">תוצאות</button><button type="button" role="tab" data-lite-view="chart">גרף</button>';
+      work.prepend(sw);
+      sw.addEventListener('click',e=>{
+        const b=e.target.closest('[data-lite-view]');if(!b)return;
+        document.querySelector('#screenViews [data-screen-panel="'+b.dataset.liteView+'"]')?.click();
+      });
+      const sync=()=>{const p=document.body.dataset.screenPanel;for(const b of sw.children){const on=b.dataset.liteView===(p==='chart'?'chart':'summary');b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}};
+      new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-screen-panel']});
+      sync();
+    }
     addToggle(q('dataMenuList'));
     document.querySelectorAll('#investApp .invest-menu-list,#budgetApp .invest-menu-list').forEach(addToggle);
     for(const ev of ['anav:invest-view','anav:budget-view'])window.addEventListener(ev,()=>requestAnimationFrame(keepToShown));
     // The fields can be measured only while their panel is on show, so the page is laid out again when it comes back.
     q('screenViews')?.addEventListener('click',()=>requestAnimationFrame(()=>{keepToShown();if(isLite()&&typeof applyViewportLayout==='function')applyViewportLayout();}));
+    // Back in the calculators, the chosen calculator is brought into view in its row.
+    q('areaSwitch')?.addEventListener('click',()=>setTimeout(()=>{const on=q('tabList')?.querySelector('.tab[aria-selected="true"]');if(isLite()&&on)(on.closest('.tab-slot')||on).scrollIntoView({inline:'nearest',block:'nearest'});},80));
     phone.addEventListener?.('change',apply);
     window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
     apply();

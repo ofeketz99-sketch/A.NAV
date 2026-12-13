@@ -1,0 +1,15 @@
+{
+  "version": 110,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Phone: the data panel no longer shows squeezed under the results; compact result cards",
+  "changes": [
+    "Bug of 109: on the results screen of a phone the data panel showed under the results, squeezed, with the value boxes piled on each other. The rule that keeps the pager at the foot of the panel gave it display:flex, more specific than the rule that hides it on the results and the chart (99-no-scroll.css). It now applies on the data screen only (body[data-screen-panel=\"inputs\"]). It was missed because the results were checked before that rule was added.",
+    "Results in the light version take the height of what they show, from the top: 99-no-scroll splits the screen .9 : 1 between the main card and the others, which left an empty band in the main card and four tall cards with the numbers in their middle. The grid of cards draws no shadow of its own (a line under the cards) and the main card no extra margin: 8px between them.",
+    "Result cards: no short accent strip over the top edge, and room above the title so its '?' does not touch the edge.",
+    "The row of calculator tabs fades out at the end where it is cut, instead of a word cut beside ↶ and ☰.",
+    "Tests: tests/position.test.cjs checks that every display given to the data panel in 99-phone-lite.css is limited to the data screen, and the results rules.",
+    "Browser (local static server, 412×835, default data, light version): in all six calculators the data screen shows only the data panel (no value boxes over each other; the last field or the pager inside the panel), and results and chart show only the results column (114–771, nothing cut). No console errors. Not checked on a real phone. The phone's status bar stays dark in Vivaldi (a setting of the browser, see the report)."
+  ],
+  "backup": "backups/2026-12-13T08-18-58Z-110"
+}

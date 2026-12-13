@@ -767,3 +767,8 @@
 - **`99-phone-lite.css`** הוא הלפני־אחרון בקסקדה (`99-liquid-switch` נשאר אחרון, לפי הבדיקה). כל הכללים מתחילים ב־`html.phone-lite #financeApp`, כך שהם גוברים בספציפיות ולא בסדר. אין לשנות שם פרטים שמשותפים לגרסה המלאה.
 - **`applyViewportLayout`** (`98-fixed-screen.js`): בגרסה הקלה `perPage` נמדד (לולאה שמורידה שדה עד שהשדה האחרון והדפדוף בתוך הפאנל). פאנל מוסתר לא נמדד; לכן `98-phone-lite.js` קורא לה שוב במעבר בין התצוגות.
 - `.sea` (גלים מסתובבים מאחורי האפליקציה) לא מוצג בגרסה הקלה.
+- **v110:** ב־`99-phone-lite.css` כל `display` לפאנל הנתונים (`.panel.controls`) חייב להיות תחת `body[data-screen-panel="inputs"]`, אחרת הוא גובר על ההסתרה שב־`99-no-scroll.css` (בדיקה ב־`tests/position.test.cjs`). התוצאות בגרסה הקלה בגובה התוכן (`grid-template-rows:auto auto`).
+
+## מסך אחד בטלפון והגדרות — 2026-12-13 (v111, ענף `dev`)
+- בגרסה הקלה `.workspace` הוא עמודה: `.lite-view-switch` (נוצר ב־`98-phone-lite.js`, לוחץ על כפתורי `#screenViews` המוסתרים), `.results` בגובה `--lite-top`, ואז `.panel.controls`. ‏`screenPanel` הוא תמיד `summary` או `chart`.
+- **`98-settings.js` / `99-settings.css`:** ⚙ ב־`.frame-identity`; מפתח `anav.settings.v1` (גם ב־PREFS של `98-site-backup.js`). צבע אזור: `html.has-ambient-<area>` + `--user-ambient-<area>`. ‏`motionAllowed` בודק גם `html.calm-motion`.
