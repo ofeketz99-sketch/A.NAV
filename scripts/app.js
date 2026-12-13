@@ -1845,6 +1845,107 @@
       ],{duration:direction==='x'?240:210,easing:'cubic-bezier(.22,1,.36,1)'});
     }
   }
+
+  // v117 · A change of screen fades: what is on show fades out, the change is made, and the new screen fades in (opacity only,
+  // which the compositor plays), instead of a cut followed by a flash. One lane per place: a second tap while the first
+  // is still fading out makes the first change at once and fades out from wherever the screen is.
+  const FADE_OUT={duration:120,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
+  const FADE_IN={duration:210,easing:'cubic-bezier(0,0,.2,1)'};
+  const fadeLanes=new Map();
+  const shownEls=list=>[].concat(list||[]).filter(el=>el&&el.isConnected&&el.getClientRects().length);
+  function fadeIn(list){
+    if(!motionAllowed())return;
+    for(const el of shownEls(list))el.animate([{opacity:0},{opacity:1}],FADE_IN);
+  }
+  function fadeSwap(lane,outList,change,inList){
+    const prev=fadeLanes.get(lane);
+    if(prev)prev.run(false);                       // the first change is made; its fade-out stays until the new one starts
+    const els=shownEls(typeof outList==='function'?outList():outList);
+    if(!motionAllowed()||!els.length){
+      prev?.cancel();change();
+      if(prev)fadeIn(typeof inList==='function'?inList():(inList||els));
+      return;
+    }
+    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from},{opacity:0}],FADE_OUT);});
+    prev?.cancel();
+    let done=false;
+    const entry={
+      run(show=true){
+        if(done)return;done=true;
+        if(fadeLanes.get(lane)===entry)fadeLanes.delete(lane);
+        change();
+        if(!show)return;
+        fadeIn(typeof inList==='function'?inList():(inList||els));
+        entry.cancel();
+      },
+      cancel(){outs.forEach(a=>a.cancel());}
+    };
+    fadeLanes.set(lane,entry);
+    outs[0].finished.then(()=>entry.run(true),()=>{});
+  }
+
+  // v117 · Rows that open or close slide: the height goes from what it was to what it is (or to 0), so what is below moves
+  // down or up with it instead of jumping. foldOpen: the change is made first, then each row grows from its old height.
+  // foldClose: each row shrinks to 0 and fades, then the change is made. The phone styles give these boxes heights with
+  // !important, which an animation cannot override, so the height is played here as an inline !important style, frame by
+  // frame (a few rows for a quarter of a second); the fade is an opacity animation. A box being folded has data-folding.
+  const FOLD_MS=240,foldEase=p=>1-Math.pow(1-p,4),foldRuns=new WeakMap();
+  const FOLD_PROPS=['height','flex-basis','min-height','max-height','overflow','padding-top','padding-bottom','margin-top','margin-bottom'];
+  function foldTween(el,from,to,ms,done){
+    foldRuns.get(el)?.stop(false);
+    const s=el.style,saved=FOLD_PROPS.map(p=>[p,s.getPropertyValue(p),s.getPropertyPriority(p)]);
+    const set=(p,v)=>s.setProperty(p,v,'important');
+    let live=true;
+    const restore=()=>{for(const [p,v,pr] of saved){if(v)s.setProperty(p,v,pr);else s.removeProperty(p);}el.removeAttribute('data-folding');};
+    const run={stop(finish){if(!live)return;live=false;foldRuns.delete(el);restore();if(finish!==false)done?.();}};
+    foldRuns.set(el,run);el.setAttribute('data-folding','');
+    set('overflow','clip');set('min-height','0px');set('max-height','none');
+    const frame=p=>{
+      const e=foldEase(p),h=from.h+(to.h-from.h)*e;
+      set('height',h+'px');set('flex-basis',h+'px');
+      for(const k of ['padding-top','padding-bottom','margin-top','margin-bottom'])if(from[k]!==undefined)set(k,(from[k]+(to[k]-from[k])*e)+'px');
+    };
+    frame(0);
+    const t0=performance.now();
+    const step=now=>{if(!live)return;const p=Math.min(1,(now-t0)/ms);frame(p);if(p<1)requestAnimationFrame(step);else run.stop();};
+    requestAnimationFrame(step);
+    return run;
+  }
+  function foldOpen(list,change,before){
+    const els=[].concat(list||[]).filter(Boolean);
+    for(const el of els)foldRuns.get(el)?.stop(false);
+    const from=before||new Map(els.map(el=>[el,el.getClientRects().length?el.getBoundingClientRect().height:0]));
+    change();
+    if(!motionAllowed())return;
+    for(const el of els){
+      if(!el.isConnected||!el.getClientRects().length)continue;
+      const h0=from.get(el)??0,h1=el.getBoundingClientRect().height;
+      if(Math.abs(h1-h0)<1)continue;
+      foldTween(el,{h:h0},{h:h1},FOLD_MS);
+      if(!h0)el.animate([{opacity:0},{opacity:1}],{duration:FOLD_MS,easing:'ease-out'});
+    }
+  }
+  function foldClose(list,change){
+    const els=[].concat(list||[]).filter(el=>el&&el.isConnected&&el.getClientRects().length);
+    if(!motionAllowed()||!els.length){change();return Promise.resolve();}
+    const px=v=>parseFloat(v)||0;
+    return Promise.all(els.map(el=>new Promise(res=>{
+      const cs=getComputedStyle(el);
+      const from={h:el.getBoundingClientRect().height,'padding-top':px(cs.paddingTop),'padding-bottom':px(cs.paddingBottom),'margin-top':px(cs.marginTop),'margin-bottom':px(cs.marginBottom)};
+      const to={h:0,'padding-top':0,'padding-bottom':0,'margin-top':0,'margin-bottom':0};
+      // box-sizing: the height played is the border box, so the padding goes with it
+      if(cs.boxSizing!=='border-box')from.h-=from['padding-top']+from['padding-bottom']+px(cs.borderTopWidth)+px(cs.borderBottomWidth);
+      const fade=el.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'});
+      foldTween(el,from,to,200,()=>{res(fade);});
+      // stopped early (another fold of the same box): the change still comes
+      setTimeout(()=>res(fade),400);
+    }))).then(fades=>{
+      change();
+      // the box is hidden by the change now; its inline styles go back once it is gone
+      for(const el of els)foldRuns.get(el)?.stop(false);
+      fades.forEach(a=>a.cancel());
+    });
+  }
   function compactTabName(value){
     return value==='השקעה ב־S&P 500'?'S&P 500':value==='תקציב חודשי'?'תקציב':value==='כניסה לפוזיציה'?'פוזיציה':value;
   }
@@ -2125,13 +2226,20 @@
   }
   // Tab change: with the View Transitions API the outgoing panels leave while the incoming ones arrive, so there is never an empty frame.
   let navTransition=null;
-  function activate(tab){
+  function activate(tab,user){
     const navDir=navDirection(active,tab),prevColor=''; // the sheets share one background, so nothing is swept out
     const apply=inPlace=>{active=tab;app.dataset.theme=tab;applyTabAccent();document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab?'true':'false'));if(goalIsActive()){if(!goalManuals[tab])goalManuals[tab]=Object.fromEntries(['initial','monthly','years','rate'].map(id=>[id,states[tab][id]]));goalSolver(tab);}playNavMotion(navDir,prevColor);renderControls();renderResults();renderNotes();if(inPlace&&motionAllowed()){for(const el of [q('controlsBody'),document.querySelector('.results')]){el.classList.remove('animate-in');void el.offsetWidth;el.classList.add('animate-in');}}saveState();};
     if(navTransition){try{navTransition.skipTransition();}catch(e){}navTransition=null;}
     // v107: phones and touch screens skip the View Transition (two full-panel snapshots per change, which dropped
     // frames there) and take the light in-place fade instead.
     const light=typeof matchMedia==='function'&&matchMedia('(max-width:760px),(pointer:coarse)').matches;
+    // v117: on phones a tap fades the calculator out and the next one in (fadeSwap, 75-motion-helpers.js; opacity only),
+    // instead of a cut and a fade from .6. The results and the data fade; the row of calculators and the view switch stay.
+    if(user&&navDir&&light&&typeof fadeSwap==='function'){
+      const parts=()=>[...document.querySelectorAll('#contentLayout .workspace>:is(.results,.panel.controls)')];
+      fadeSwap('calc-tab',parts,()=>{if(active!==tab)apply(false);},parts);
+      return;
+    }
     if(navDir&&motionAllowed()&&!light&&typeof document.startViewTransition==='function'){
       const root=document.documentElement;
       root.style.setProperty('--nav-x',String(navDir));
@@ -2140,7 +2248,7 @@
       transition.finished.catch(()=>{}).then(()=>{if(navTransition===transition){navTransition=null;root.classList.remove('nav-vt');}});
     }else apply(true);
   }
-  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tab)));
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tab,true)));
   const notesInput=q('notesInput');
   function renderNotes(){
     const isShared=notesMode==='shared';
@@ -5708,10 +5816,21 @@
       }
     }
     function enter(el){
-      if(!motionAllowed())return;
-      el.animate([{opacity:.55},{opacity:1}],{duration:240,easing:'ease-out'}); // v107: a fade only, no movement
+      if(!motionAllowed()||!el)return;
+      el.animate([{opacity:0},{opacity:1}],{duration:210,easing:'cubic-bezier(0,0,.2,1)'}); // v117: from nothing, no jump at .55
     }
-    function setArea(next){
+    // v117: a tap fades the area on show out and the new one in (fadeSwap, 75-motion-helpers.js); a change made by another
+    // module (anav:go) is made at once, since it may open a view right after.
+    const areaRoot=a=>a==='calc'?q('contentLayout'):AREAS[a]?.root;
+    function setArea(next,user){
+      if(next===area||!areas.includes(next))return;
+      if(user&&typeof fadeSwap==='function'){
+        fadeSwap('area',()=>areaRoot(area),()=>changeArea(next,false),()=>areaRoot(next));
+        return;
+      }
+      changeArea(next,true);
+    }
+    function changeArea(next,show){
       if(next===area||!areas.includes(next))return;
       const button=a=>a==='home'?homeBtn:switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
@@ -5722,14 +5841,19 @@
       playNavMotion(dir,prevColor);
       if(area==='calc'){
         // Charts rendered while hidden have no geometry; redo layout now that the calculators are visible again.
-        applyViewportLayout();renderResults();enter(q('contentLayout'));
-      }else enter(AREAS[area].root.querySelector(area==='home'?'.home-stage':'.invest-stage'));
+        applyViewportLayout();renderResults();if(show)enter(q('contentLayout'));
+      }else if(show)enter(AREAS[area].root.querySelector(area==='home'?'.home-stage':'.invest-stage'));
     }
-    function setView(k,next){
+    function setView(k,next,user){
       const a=AREAS[k];
       if(next===open[k]||!a.views.includes(next))return;
+      const shownView=()=>a.root.querySelector('.invest-view:not([hidden])');
+      if(user&&typeof fadeSwap==='function'&&!a.root.hidden){
+        fadeSwap('view-'+k,shownView,()=>{if(open[k]!==next&&a.views.includes(next)){open[k]=next;render();persist();}},shownView);
+        return;
+      }
       open[k]=next;render();persist();
-      enter(a.root.querySelector('.invest-view:not([hidden])'));
+      enter(shownView());
     }
     // Arrow keys move between tabs (RTL: left is "next"), Home/End jump to the ends.
     function tabKeys(buttons,choose){
@@ -5745,12 +5869,12 @@
         e.preventDefault();choose(buttons[n]);buttons[n].focus();
       };
     }
-    switcher.addEventListener('click',e=>{const b=e.target.closest('[data-area-target]');if(b)setArea(b.dataset.areaTarget);});
-    switcher.addEventListener('keydown',tabKeys(areaButtons,b=>setArea(b.dataset.areaTarget)));
-    if(homeBtn)homeBtn.addEventListener('click',()=>setArea('home'));
+    switcher.addEventListener('click',e=>{const b=e.target.closest('[data-area-target]');if(b)setArea(b.dataset.areaTarget,true);});
+    switcher.addEventListener('keydown',tabKeys(areaButtons,b=>setArea(b.dataset.areaTarget,true)));
+    if(homeBtn)homeBtn.addEventListener('click',()=>setArea('home',true));
     for(const [k,a] of tabbed()){
-      a.tabs.addEventListener('click',e=>{const b=e.target.closest(a.attr);if(b)setView(k,b.dataset[a.data]);});
-      a.tabs.addEventListener('keydown',tabKeys(a.buttons,b=>setView(k,b.dataset[a.data])));
+      a.tabs.addEventListener('click',e=>{const b=e.target.closest(a.attr);if(b)setView(k,b.dataset[a.data],true);});
+      a.tabs.addEventListener('keydown',tabKeys(a.buttons,b=>setView(k,b.dataset[a.data],true)));
     }
     // Another module opens a view of its own area (a month chosen in the months list).
     window.addEventListener('anav:open-view',e=>{const d=e.detail||{};if(AREAS[d.area])setView(d.area,d.view);});
@@ -9599,7 +9723,7 @@
       const l=q('tabList'),on=l?.querySelector('.tab[aria-selected="true"]');
       if(on&&l.scrollWidth>l.clientWidth+1)(on.closest('.tab-slot')||on).scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'});
     };
-    q('tabList')?.addEventListener('click',()=>setTimeout(keepCalcTab,60));
+    q('tabList')?.addEventListener('click',()=>setTimeout(keepCalcTab,200));   // v117: after the fade-out, when the tab is chosen
     requestAnimationFrame(keepCalcTab);
     measure();
   })();
@@ -9637,7 +9761,6 @@
   // before it). The view that opens fades in briefly, unless the system asks for less motion.
   (function(){
     const AREAS={budget:{app:q('budgetApp'),ev:'anav:budget-view'},invest:{app:q('investApp'),ev:'anav:invest-view'}};
-    const calm=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion:reduce)'):{matches:true};
     const places={};
     for(const [name,a] of Object.entries(AREAS)){
       if(!a.app)continue;
@@ -9654,10 +9777,8 @@
         requestAnimationFrame(()=>{
           if(fresh||Math.abs(stage.scrollTop-y)>2)stage.scrollTop=y;
           setTimeout(()=>{moving=false;},120);
-          if(fresh&&!calm.matches){
-            const panel=a.app.querySelector('.invest-view:not([hidden])');
-            panel?.animate([{opacity:.35},{opacity:1}],{duration:190,easing:'ease-out'}); // v107: a fade only
-          }
+          // v117: the fade of a view is made where the view is changed (98-area-shell.js: out, then in); a second one
+          // here, from .35, was the flash.
         });
       });
     }
@@ -9838,9 +9959,15 @@
       sw.className='lite-view-switch';sw.setAttribute('role','tablist');sw.setAttribute('aria-label','תצוגה עליונה');
       sw.innerHTML='<button type="button" role="tab" data-lite-view="summary">תוצאות</button><button type="button" role="tab" data-lite-view="chart">גרף</button>';
       work.prepend(sw);
+      // v117: the top fades out, changes, and fades in while its height slides to the new one (the data below follow),
+      // instead of a cut and a fade from nothing. The switch itself answers the tap at once.
       sw.addEventListener('click',e=>{
-        const b=e.target.closest('[data-lite-view]');if(!b)return;
-        document.querySelector('#screenViews [data-screen-panel="'+b.dataset.liteView+'"]')?.click();
+        const b=e.target.closest('[data-lite-view]');if(!b||b.getAttribute('aria-selected')==='true')return;
+        for(const x of sw.children)x.setAttribute('aria-selected',String(x===b));
+        const press=()=>document.querySelector('#screenViews [data-screen-panel="'+b.dataset.liteView+'"]')?.click();
+        const top=()=>document.querySelector('#contentLayout .workspace>.results');
+        if(typeof fadeSwap!=='function'){press();return;}
+        fadeSwap('lite-view',top,()=>{const t=top(),h=t?t.getBoundingClientRect().height:0;foldOpen([t],press,new Map([[t,h]]));},top);
       });
       const sync=()=>{const p=document.body.dataset.screenPanel;for(const b of sw.children){const on=b.dataset.liteView===(p==='chart'?'chart':'summary');b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}};
       new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-screen-panel']});
@@ -9865,8 +9992,12 @@
       const f=e.target.closest('.field');if(!f||!f.querySelector('.range-control'))return;
       e.preventDefault();   // a tap on the name does not focus the hidden slider
       const open=!f.classList.contains('lite-open');
-      for(const x of body.querySelectorAll('.field.lite-open'))x.classList.remove('lite-open');
-      f.classList.toggle('lite-open',open);
+      // v117: the rows slide open and shut (their height), so the rows below move instead of jumping.
+      const rows=[...new Set([...body.querySelectorAll('.field.lite-open'),f])];
+      foldOpen(rows,()=>{
+        for(const x of body.querySelectorAll('.field.lite-open'))x.classList.remove('lite-open');
+        f.classList.toggle('lite-open',open);
+      });
       openKey=open?activeTab()+'.'+f.dataset.field:'';
       if(open)reveal(f);else below();
     });
@@ -9876,7 +10007,7 @@
     body?.after(more);
     function moreSync(){
       const n=body?body.querySelectorAll(':scope>.field.is-secondary').length:0,open=q('financeApp').classList.contains('lite-more');
-      more.hidden=!isLite()||!n;
+      more.hidden=!isLite()||!n||q('financeApp').classList.contains('lite-all');
       more.textContent=open?'פחות':'עוד '+n+' שדות';
       more.setAttribute('aria-expanded',String(open));
     }
@@ -9886,20 +10017,76 @@
     // Only the panel scrolls (scrollIntoView would also move its ancestors, which hide their overflow).
     function reveal(el){
       if(!panelEl||!el)return;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      // v117: rows slide open for 240ms; the place is measured once they are open.
+      const wait=motionAllowed()?250:0;
+      setTimeout(()=>requestAnimationFrame(()=>{
         const p=panelEl.getBoundingClientRect(),r=el.getBoundingClientRect(),pad=8;
         let d=0;if(r.bottom>p.bottom-pad)d=r.bottom-p.bottom+pad;if(r.top-d<p.top+pad)d=r.top-p.top-pad;
         if(Math.abs(d)>1)panelEl.scrollBy({top:d,behavior:motionAllowed()?'smooth':'auto'});
         setTimeout(below,350);below();
-      }));
+      }),wait);
     }
     panelEl?.addEventListener('scroll',below,{passive:true});
     window.addEventListener('resize',below);
+    // v117: "עוד" slides: the extra fields grow from nothing while the four small numbers above fold up (lite-fold,
+    // 99-phone-lite.css), so the data move up into the room instead of jumping; "פחות" plays it back.
+    const appEl=q('financeApp');
+    const secondary=()=>body?[...body.querySelectorAll(':scope>.field.is-secondary')]:[];
+    const statGrid=()=>document.querySelector('#contentLayout .workspace>.results>.stat-grid');
     more.addEventListener('click',()=>{
-      const open=q('financeApp').classList.toggle('lite-more');moreSync();
-      if(open)reveal(more);else{panelEl?.scrollTo({top:0});below();}
+      const open=!appEl.classList.contains('lite-more');
+      if(open){
+        foldOpen(secondary(),()=>{appEl.classList.add('lite-more');moreSync();},new Map(secondary().map(el=>[el,0])));
+        const g=statGrid();
+        if(g&&document.body.dataset.screenPanel!=='chart')foldClose([g],()=>appEl.classList.add('lite-fold'));
+        else appEl.classList.add('lite-fold');
+        reveal(more);
+      }else{
+        const g=statGrid();
+        foldClose(secondary(),()=>{appEl.classList.remove('lite-more');moreSync();below();});
+        foldOpen(g?[g]:[],()=>appEl.classList.remove('lite-fold'),g?new Map([[g,0]]):undefined);
+        panelEl?.scrollTo({top:0,behavior:motionAllowed()?'smooth':'auto'});below();
+      }
     });
-    if(body)new MutationObserver(()=>{moreSync();requestAnimationFrame(below);}).observe(body,{childList:true});
+    // v117: when every field fits in the panel as it is, all are shown and "עוד" is not (lite-all). Measured with the extra
+    // fields on show, the small numbers unfolded and no slider open, in one task, so nothing is painted in between.
+    let fitDue=0;
+    function fitAll(){
+      fitDue=0;
+      if(!body||!panelEl)return;
+      const n=secondary().length,was=appEl.classList.contains('lite-all');
+      if(!isLite()||!n||!panelEl.getClientRects().length){if(was){appEl.classList.remove('lite-all');moreSync();}return;}
+      if(document.querySelector('#contentLayout [data-folding]')){soonFit(260);return;}   // measured once rows stop sliding
+      const hadMore=appEl.classList.contains('lite-more'),hadFold=appEl.classList.contains('lite-fold'),hadDense=appEl.classList.contains('lite-dense');
+      const opened=[...body.querySelectorAll('.field.lite-open')];
+      opened.forEach(x=>x.classList.remove('lite-open'));
+      const hadTop=appEl.style.getPropertyValue('--lite-top-chart');
+      appEl.classList.remove('lite-more','lite-fold','lite-dense');appEl.style.removeProperty('--lite-top-chart');appEl.classList.add('lite-all');
+      more.hidden=true;
+      const room=()=>panelEl.scrollHeight<=panelEl.clientHeight+1;
+      // dense: only if none of the small numbers is cut in their one row
+      const uncut=()=>[...document.querySelectorAll('#contentLayout .results .stat-number')].every(n=>!n.getClientRects().length||n.scrollWidth<=n.clientWidth+1);
+      let fits=room();
+      if(!fits){
+        appEl.classList.add('lite-dense');fits=room()&&uncut();
+        // the chart view: its box gives what is missing, if it stays at least 150px high
+        const top=document.querySelector('#contentLayout .workspace>.results');
+        if(!fits&&top&&document.body.dataset.screenPanel==='chart'){
+          const h=Math.floor(top.getBoundingClientRect().height-(panelEl.scrollHeight-panelEl.clientHeight)-1);
+          if(h>=150){appEl.style.setProperty('--lite-top-chart',h+'px');fits=room();}
+          if(!fits)appEl.style.removeProperty('--lite-top-chart');
+        }
+        if(!fits)appEl.classList.remove('lite-dense');
+      }
+      opened.forEach(x=>x.classList.add('lite-open'));
+      if(!fits){appEl.classList.remove('lite-all');appEl.classList.toggle('lite-more',hadMore);appEl.classList.toggle('lite-fold',hadFold);}
+      moreSync();below();
+      if((hadDense!==appEl.classList.contains('lite-dense')||hadTop!==appEl.style.getPropertyValue('--lite-top-chart'))&&typeof renderResults==='function')requestAnimationFrame(()=>renderResults());
+    }
+    function soonFit(ms){clearTimeout(fitDue);fitDue=setTimeout(()=>requestAnimationFrame(fitAll),ms||0);}
+    if(panelEl&&'ResizeObserver' in window)new ResizeObserver(()=>soonFit(0)).observe(panelEl);
+    q('screenViews')?.addEventListener('click',()=>soonFit(0));
+    if(body)new MutationObserver(()=>{moreSync();requestAnimationFrame(below);soonFit(0);}).observe(body,{childList:true});
     moreSync();
     phone.addEventListener?.('change',moreSync);
     if(body)new MutationObserver(()=>{
@@ -9924,11 +10111,16 @@
     const top=document.querySelector('#contentLayout .workspace>.results');
     if(top&&'ResizeObserver' in window){
       let lastH=0,raf=0;
+      // v117: while the top slides to a new height (a fold), the layout is redone once, when it stops.
+      let settle=0;
       new ResizeObserver(()=>{
+        if(!isLite())return;
+        if(top.matches('[data-folding]')||top.querySelector('[data-folding]')){clearTimeout(settle);settle=setTimeout(()=>top.dispatchEvent(new Event('anav:settled')),260);return;}
         const h=Math.round(top.getBoundingClientRect().height);
-        if(!isLite()||h===lastH)return;lastH=h;
-        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(typeof applyViewportLayout==='function')applyViewportLayout();fades();});
+        if(h===lastH)return;lastH=h;
+        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(typeof applyViewportLayout==='function')applyViewportLayout();fades();soonFit(0);});
       }).observe(top);
+      top.addEventListener('anav:settled',()=>{lastH=Math.round(top.getBoundingClientRect().height);if(typeof applyViewportLayout==='function')applyViewportLayout();fades();soonFit(0);});
     }
     requestAnimationFrame(fades);
     phone.addEventListener?.('change',apply);

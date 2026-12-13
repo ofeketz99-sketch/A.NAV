@@ -38,7 +38,7 @@
       const l=q('tabList'),on=l?.querySelector('.tab[aria-selected="true"]');
       if(on&&l.scrollWidth>l.clientWidth+1)(on.closest('.tab-slot')||on).scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'});
     };
-    q('tabList')?.addEventListener('click',()=>setTimeout(keepCalcTab,60));
+    q('tabList')?.addEventListener('click',()=>setTimeout(keepCalcTab,200));   // v117: after the fade-out, when the tab is chosen
     requestAnimationFrame(keepCalcTab);
     measure();
   })();

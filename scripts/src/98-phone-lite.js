@@ -57,9 +57,15 @@
       sw.className='lite-view-switch';sw.setAttribute('role','tablist');sw.setAttribute('aria-label','תצוגה עליונה');
       sw.innerHTML='<button type="button" role="tab" data-lite-view="summary">תוצאות</button><button type="button" role="tab" data-lite-view="chart">גרף</button>';
       work.prepend(sw);
+      // v117: the top fades out, changes, and fades in while its height slides to the new one (the data below follow),
+      // instead of a cut and a fade from nothing. The switch itself answers the tap at once.
       sw.addEventListener('click',e=>{
-        const b=e.target.closest('[data-lite-view]');if(!b)return;
-        document.querySelector('#screenViews [data-screen-panel="'+b.dataset.liteView+'"]')?.click();
+        const b=e.target.closest('[data-lite-view]');if(!b||b.getAttribute('aria-selected')==='true')return;
+        for(const x of sw.children)x.setAttribute('aria-selected',String(x===b));
+        const press=()=>document.querySelector('#screenViews [data-screen-panel="'+b.dataset.liteView+'"]')?.click();
+        const top=()=>document.querySelector('#contentLayout .workspace>.results');
+        if(typeof fadeSwap!=='function'){press();return;}
+        fadeSwap('lite-view',top,()=>{const t=top(),h=t?t.getBoundingClientRect().height:0;foldOpen([t],press,new Map([[t,h]]));},top);
       });
       const sync=()=>{const p=document.body.dataset.screenPanel;for(const b of sw.children){const on=b.dataset.liteView===(p==='chart'?'chart':'summary');b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}};
       new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-screen-panel']});
@@ -84,8 +90,12 @@
       const f=e.target.closest('.field');if(!f||!f.querySelector('.range-control'))return;
       e.preventDefault();   // a tap on the name does not focus the hidden slider
       const open=!f.classList.contains('lite-open');
-      for(const x of body.querySelectorAll('.field.lite-open'))x.classList.remove('lite-open');
-      f.classList.toggle('lite-open',open);
+      // v117: the rows slide open and shut (their height), so the rows below move instead of jumping.
+      const rows=[...new Set([...body.querySelectorAll('.field.lite-open'),f])];
+      foldOpen(rows,()=>{
+        for(const x of body.querySelectorAll('.field.lite-open'))x.classList.remove('lite-open');
+        f.classList.toggle('lite-open',open);
+      });
       openKey=open?activeTab()+'.'+f.dataset.field:'';
       if(open)reveal(f);else below();
     });
@@ -95,7 +105,7 @@
     body?.after(more);
     function moreSync(){
       const n=body?body.querySelectorAll(':scope>.field.is-secondary').length:0,open=q('financeApp').classList.contains('lite-more');
-      more.hidden=!isLite()||!n;
+      more.hidden=!isLite()||!n||q('financeApp').classList.contains('lite-all');
       more.textContent=open?'פחות':'עוד '+n+' שדות';
       more.setAttribute('aria-expanded',String(open));
     }
@@ -105,20 +115,76 @@
     // Only the panel scrolls (scrollIntoView would also move its ancestors, which hide their overflow).
     function reveal(el){
       if(!panelEl||!el)return;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      // v117: rows slide open for 240ms; the place is measured once they are open.
+      const wait=motionAllowed()?250:0;
+      setTimeout(()=>requestAnimationFrame(()=>{
         const p=panelEl.getBoundingClientRect(),r=el.getBoundingClientRect(),pad=8;
         let d=0;if(r.bottom>p.bottom-pad)d=r.bottom-p.bottom+pad;if(r.top-d<p.top+pad)d=r.top-p.top-pad;
         if(Math.abs(d)>1)panelEl.scrollBy({top:d,behavior:motionAllowed()?'smooth':'auto'});
         setTimeout(below,350);below();
-      }));
+      }),wait);
     }
     panelEl?.addEventListener('scroll',below,{passive:true});
     window.addEventListener('resize',below);
+    // v117: "עוד" slides: the extra fields grow from nothing while the four small numbers above fold up (lite-fold,
+    // 99-phone-lite.css), so the data move up into the room instead of jumping; "פחות" plays it back.
+    const appEl=q('financeApp');
+    const secondary=()=>body?[...body.querySelectorAll(':scope>.field.is-secondary')]:[];
+    const statGrid=()=>document.querySelector('#contentLayout .workspace>.results>.stat-grid');
     more.addEventListener('click',()=>{
-      const open=q('financeApp').classList.toggle('lite-more');moreSync();
-      if(open)reveal(more);else{panelEl?.scrollTo({top:0});below();}
+      const open=!appEl.classList.contains('lite-more');
+      if(open){
+        foldOpen(secondary(),()=>{appEl.classList.add('lite-more');moreSync();},new Map(secondary().map(el=>[el,0])));
+        const g=statGrid();
+        if(g&&document.body.dataset.screenPanel!=='chart')foldClose([g],()=>appEl.classList.add('lite-fold'));
+        else appEl.classList.add('lite-fold');
+        reveal(more);
+      }else{
+        const g=statGrid();
+        foldClose(secondary(),()=>{appEl.classList.remove('lite-more');moreSync();below();});
+        foldOpen(g?[g]:[],()=>appEl.classList.remove('lite-fold'),g?new Map([[g,0]]):undefined);
+        panelEl?.scrollTo({top:0,behavior:motionAllowed()?'smooth':'auto'});below();
+      }
     });
-    if(body)new MutationObserver(()=>{moreSync();requestAnimationFrame(below);}).observe(body,{childList:true});
+    // v117: when every field fits in the panel as it is, all are shown and "עוד" is not (lite-all). Measured with the extra
+    // fields on show, the small numbers unfolded and no slider open, in one task, so nothing is painted in between.
+    let fitDue=0;
+    function fitAll(){
+      fitDue=0;
+      if(!body||!panelEl)return;
+      const n=secondary().length,was=appEl.classList.contains('lite-all');
+      if(!isLite()||!n||!panelEl.getClientRects().length){if(was){appEl.classList.remove('lite-all');moreSync();}return;}
+      if(document.querySelector('#contentLayout [data-folding]')){soonFit(260);return;}   // measured once rows stop sliding
+      const hadMore=appEl.classList.contains('lite-more'),hadFold=appEl.classList.contains('lite-fold'),hadDense=appEl.classList.contains('lite-dense');
+      const opened=[...body.querySelectorAll('.field.lite-open')];
+      opened.forEach(x=>x.classList.remove('lite-open'));
+      const hadTop=appEl.style.getPropertyValue('--lite-top-chart');
+      appEl.classList.remove('lite-more','lite-fold','lite-dense');appEl.style.removeProperty('--lite-top-chart');appEl.classList.add('lite-all');
+      more.hidden=true;
+      const room=()=>panelEl.scrollHeight<=panelEl.clientHeight+1;
+      // dense: only if none of the small numbers is cut in their one row
+      const uncut=()=>[...document.querySelectorAll('#contentLayout .results .stat-number')].every(n=>!n.getClientRects().length||n.scrollWidth<=n.clientWidth+1);
+      let fits=room();
+      if(!fits){
+        appEl.classList.add('lite-dense');fits=room()&&uncut();
+        // the chart view: its box gives what is missing, if it stays at least 150px high
+        const top=document.querySelector('#contentLayout .workspace>.results');
+        if(!fits&&top&&document.body.dataset.screenPanel==='chart'){
+          const h=Math.floor(top.getBoundingClientRect().height-(panelEl.scrollHeight-panelEl.clientHeight)-1);
+          if(h>=150){appEl.style.setProperty('--lite-top-chart',h+'px');fits=room();}
+          if(!fits)appEl.style.removeProperty('--lite-top-chart');
+        }
+        if(!fits)appEl.classList.remove('lite-dense');
+      }
+      opened.forEach(x=>x.classList.add('lite-open'));
+      if(!fits){appEl.classList.remove('lite-all');appEl.classList.toggle('lite-more',hadMore);appEl.classList.toggle('lite-fold',hadFold);}
+      moreSync();below();
+      if((hadDense!==appEl.classList.contains('lite-dense')||hadTop!==appEl.style.getPropertyValue('--lite-top-chart'))&&typeof renderResults==='function')requestAnimationFrame(()=>renderResults());
+    }
+    function soonFit(ms){clearTimeout(fitDue);fitDue=setTimeout(()=>requestAnimationFrame(fitAll),ms||0);}
+    if(panelEl&&'ResizeObserver' in window)new ResizeObserver(()=>soonFit(0)).observe(panelEl);
+    q('screenViews')?.addEventListener('click',()=>soonFit(0));
+    if(body)new MutationObserver(()=>{moreSync();requestAnimationFrame(below);soonFit(0);}).observe(body,{childList:true});
     moreSync();
     phone.addEventListener?.('change',moreSync);
     if(body)new MutationObserver(()=>{
@@ -143,11 +209,16 @@
     const top=document.querySelector('#contentLayout .workspace>.results');
     if(top&&'ResizeObserver' in window){
       let lastH=0,raf=0;
+      // v117: while the top slides to a new height (a fold), the layout is redone once, when it stops.
+      let settle=0;
       new ResizeObserver(()=>{
+        if(!isLite())return;
+        if(top.matches('[data-folding]')||top.querySelector('[data-folding]')){clearTimeout(settle);settle=setTimeout(()=>top.dispatchEvent(new Event('anav:settled')),260);return;}
         const h=Math.round(top.getBoundingClientRect().height);
-        if(!isLite()||h===lastH)return;lastH=h;
-        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(typeof applyViewportLayout==='function')applyViewportLayout();fades();});
+        if(h===lastH)return;lastH=h;
+        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(typeof applyViewportLayout==='function')applyViewportLayout();fades();soonFit(0);});
       }).observe(top);
+      top.addEventListener('anav:settled',()=>{lastH=Math.round(top.getBoundingClientRect().height);if(typeof applyViewportLayout==='function')applyViewportLayout();fades();soonFit(0);});
     }
     requestAnimationFrame(fades);
     phone.addEventListener?.('change',apply);

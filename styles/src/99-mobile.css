@@ -164,6 +164,10 @@
 /* v106 (v108: also in an app opened from the home screen) · On phones the page behind the app takes the colour of the phone's bars (--sys-bar, set from the frame's --edge in
    98-mobile.js), so a bar, the strip around the app and the app's frame read as one surface. */
 @media (max-width:760px),(display-mode:standalone){html,html body{background:var(--sys-bar,#e9e1d5)!important}}
+/* v117 · In the app opened from the home screen, Android draws its navigation bar (below the page) in the manifest's colour, once,
+   and a page cannot change it (theme-color changes only the bar on top). The manifest's colour is a neutral (#e7e1d9) that sits
+   under every area, and the strip under the frame blends from the area's colour into it, so the bar reads as a base. */
+@media (display-mode:standalone){html,html body{background:linear-gradient(to top,#e7e1d9 calc(env(safe-area-inset-bottom,0px) + 2px),var(--sys-bar,#e9e1d5) calc(env(safe-area-inset-bottom,0px) + 7px)) fixed!important}}
 /* v108 · The page reaches under the phone's bars (viewport-fit=cover in index.html; an app opened from the home screen
    may be drawn edge to edge too), so the colour above fills them. The frame keeps out of the notch, the status bar and
    the home indicator by their insets; where there are none, env() is 0 and nothing moves. */

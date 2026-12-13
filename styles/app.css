@@ -3713,6 +3713,10 @@ html.splash-run .splash-word .splash-dot{
 /* v106 (v108: also in an app opened from the home screen) · On phones the page behind the app takes the colour of the phone's bars (--sys-bar, set from the frame's --edge in
    98-mobile.js), so a bar, the strip around the app and the app's frame read as one surface. */
 @media (max-width:760px),(display-mode:standalone){html,html body{background:var(--sys-bar,#e9e1d5)!important}}
+/* v117 · In the app opened from the home screen, Android draws its navigation bar (below the page) in the manifest's colour, once,
+   and a page cannot change it (theme-color changes only the bar on top). The manifest's colour is a neutral (#e7e1d9) that sits
+   under every area, and the strip under the frame blends from the area's colour into it, so the bar reads as a base. */
+@media (display-mode:standalone){html,html body{background:linear-gradient(to top,#e7e1d9 calc(env(safe-area-inset-bottom,0px) + 2px),var(--sys-bar,#e9e1d5) calc(env(safe-area-inset-bottom,0px) + 7px)) fixed!important}}
 /* v108 · The page reaches under the phone's bars (viewport-fit=cover in index.html; an app opened from the home screen
    may be drawn edge to edge too), so the colour above fills them. The frame keeps out of the notch, the status bar and
    the home indicator by their insets; where there are none, env() is 0 and nothing moves. */
@@ -5005,7 +5009,8 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
   html.phone-lite #financeApp .lite-view-switch button{flex:1 1 0;height:30px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:13px;font-weight:700;color:#7a6a58}
   /* v113: the switch and the top fade (opacity only, which the compositor plays) instead of jumping. */
   html.phone-lite #financeApp .lite-view-switch button{transition:background-color .22s ease,color .22s ease,box-shadow .22s ease}
-  html.phone-lite #financeApp .workspace>.results>:is(.hero-result,.stat-grid,.chart-panel){animation:liteIn .22s ease-out both}
+  /* v117: the top no longer fades in from nothing after a cut (that was the blink); 98-phone-lite.js fades it out, changes it and
+     fades it in (fadeSwap). */
   html.phone-lite #financeApp .lite-view-switch button[aria-selected="true"]{background:#fffdf9;color:var(--accent);box-shadow:0 1px 3px #3a2a1a26}
   html.phone-lite #financeApp .workspace>.results{
     order:1;display:flex!important;flex-direction:column!important;gap:6px!important;
@@ -5170,7 +5175,7 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
   html.phone-lite #financeApp #controlsBody .pos-frac{flex:none;margin:0!important;white-space:nowrap}
   /* The advanced fields (the position cap, the fee, the exchange rate; an extra payment; fees and inflation) wait behind one
      row, "עוד", so the main ones fit on the screen with the results. */
-  html.phone-lite #financeApp:not(.lite-more) #controlsBody>.field.is-secondary{display:none!important}
+  html.phone-lite #financeApp:not(.lite-more):not(.lite-all) #controlsBody>.field.is-secondary{display:none!important}
   html.phone-lite #financeApp .panel.controls>.lite-more-btn:not([hidden]){order:1;display:flex;align-items:center;justify-content:flex-start;gap:6px;width:100%;height:38px;margin:2px 0 0;padding:0 2px;border:0;border-top:1px solid color-mix(in srgb,var(--accent) 12%,#e9e1d5);background:none;font:inherit;font-size:13px;font-weight:700;color:color-mix(in srgb,var(--accent) 80%,#2c241d);cursor:pointer}
   html.phone-lite #financeApp .panel.controls>.lite-more-btn::after{content:"";width:6px;height:6px;margin:0 4px 3px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);transition:transform .2s ease}
   html.phone-lite #financeApp.lite-more .panel.controls>.lite-more-btn::after{transform:rotate(-135deg);margin-bottom:-3px}
@@ -5211,7 +5216,7 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
 /* v115 · The extra fields are seen without hunting for them: with "עוד" open the four small numbers fold away (the main result
    stays), and the panel shows a fade at its foot while there is more below it (data-below, 98-phone-lite.js). */
 @media (max-width:760px){
-  html.phone-lite body:not([data-screen-panel="chart"]) #financeApp.lite-more .workspace>.results>.stat-grid{display:none!important}
+  html.phone-lite body:not([data-screen-panel="chart"]) #financeApp.lite-fold .workspace>.results>.stat-grid{display:none!important}
   html.phone-lite #financeApp .workspace>.panel.controls{touch-action:pan-y;-webkit-overflow-scrolling:touch}
   /* The cause: the fields' box was a scroll box of its own (overflow hidden, overscroll none, 99-no-scroll.css) that cannot
      scroll, so a swipe that began on a field stopped there and never reached the panel. Here it is a plain box. */
@@ -5224,6 +5229,23 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
 html.phone-lite #financeApp #chart .pos-chart{grid-template-rows:minmax(0,1fr);min-height:0;padding-block:2px}
 html.phone-lite #financeApp #chart .pos-ladder{min-height:0}
 html.phone-lite #financeApp #chart .pos-whys{display:none}
+
+/* v117 · Every field in view when it can be (lite-all, 98-phone-lite.js): the extra fields are shown and "עוד" is not. When
+   they fit only a little tighter, lite-dense is tried too: lower rows, and the four small numbers in one row instead of two
+   (kept only if no number is cut). */
+@media (max-width:760px){
+  html.phone-lite #financeApp.lite-dense #controlsBody>:is(.field,.select-field){padding:2px 0!important}
+  html.phone-lite #financeApp.lite-dense #controlsBody .field-top{min-height:34px!important}
+  html.phone-lite #financeApp.lite-dense #controlsBody :is(.value-box,.select-field select){height:32px!important}
+  html.phone-lite #financeApp.lite-dense #controlsBody .field:not(.lite-open) .limits{top:19px}
+  html.phone-lite #financeApp.lite-dense .panel.controls{padding-top:4px!important}
+  html.phone-lite #financeApp.lite-dense .results>.stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important}
+  html.phone-lite #financeApp.lite-dense .results>.stat-grid>.stat{padding:5px 7px!important}
+  html.phone-lite #financeApp.lite-dense .results .stat-label{font-size:10.5px!important}
+  html.phone-lite #financeApp.lite-dense .results .stat-number{font-size:14px!important;white-space:nowrap}
+  /* In the chart view the chart box may be lowered by what is missing, down to 150px (98-phone-lite.js sets --lite-top-chart on
+     #financeApp; the vertical ladder keeps its labels apart at that height). */
+}
 
 /* A.NAV 067 — liquid glass switches: a glass track, and one drop that slides to the selected item (98-liquid-switch.js).
    Sizes stay where they were set; this file changes surfaces only. The glass is shown also when the system turns transparency
