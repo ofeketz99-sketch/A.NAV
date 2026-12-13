@@ -1,0 +1,13 @@
+{
+  "version": 122,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Soft focus when moving between sheets and pages",
+  "changes": [
+    "Calculator sheets on desktop soften and come back into focus during View Transitions, with the same focus effect in the fallback animation. Phone calculator sheets continue to use the shared fade-and-blur transition.",
+    "In the full phone layout, changes between data, results, chart and notebook pages, and between pages of data fields, now fade through a short blur. Pages inside dialogs soften briefly as they slide.",
+    "Programmatic area and view changes now focus in as they appear. Reduced-motion and the app's calm-motion setting continue to skip these effects.",
+    "Build and 248 repository tests pass. Visual browser verification was unavailable because the browser policy blocked opening the local file."
+  ],
+  "backup": "backups/2026-12-13T17-17-57Z-122"
+}

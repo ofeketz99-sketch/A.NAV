@@ -56,13 +56,23 @@
   }
   q('screenViews').addEventListener('click',event=>{
     const button=event.target.closest('[data-screen-panel]');
-    if(button)setScreenPanel(button.dataset.screenPanel);
+    if(!button||button.dataset.screenPanel===screenPanel)return;
+    // The light phone switch already animates its own result panel. Direct navigation in the full
+    // phone layout uses the same soft page change, including data and notebook pages.
+    if(event.isTrusted&&window.matchMedia('(max-width:1050px)').matches&&typeof fadeSwap==='function'){
+      const visible=()=>document.querySelector(screenPanel==='inputs'?'#contentLayout .panel.controls':screenPanel==='notes'?'#contentLayout .notes-panel':'#contentLayout .results');
+      fadeSwap('screen-panel',visible,()=>setScreenPanel(button.dataset.screenPanel),visible);
+    }else setScreenPanel(button.dataset.screenPanel);
   });
   q('fieldPagePrev').addEventListener('click',()=>{
-    currentFieldPage=Math.max(0,currentFieldPage-1);applyViewportLayout();
+    const change=()=>{currentFieldPage=Math.max(0,currentFieldPage-1);applyViewportLayout();};
+    if(typeof fadeSwap==='function')fadeSwap('field-page',q('controlsBody'),change,q('controlsBody'));
+    else change();
   });
   q('fieldPageNext').addEventListener('click',()=>{
-    currentFieldPage++;applyViewportLayout();
+    const change=()=>{currentFieldPage++;applyViewportLayout();};
+    if(typeof fadeSwap==='function')fadeSwap('field-page',q('controlsBody'),change,q('controlsBody'));
+    else change();
   });
   let layoutFrame=null;
   window.addEventListener('resize',()=>{

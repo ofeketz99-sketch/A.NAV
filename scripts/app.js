@@ -3068,13 +3068,23 @@
   }
   q('screenViews').addEventListener('click',event=>{
     const button=event.target.closest('[data-screen-panel]');
-    if(button)setScreenPanel(button.dataset.screenPanel);
+    if(!button||button.dataset.screenPanel===screenPanel)return;
+    // The light phone switch already animates its own result panel. Direct navigation in the full
+    // phone layout uses the same soft page change, including data and notebook pages.
+    if(event.isTrusted&&window.matchMedia('(max-width:1050px)').matches&&typeof fadeSwap==='function'){
+      const visible=()=>document.querySelector(screenPanel==='inputs'?'#contentLayout .panel.controls':screenPanel==='notes'?'#contentLayout .notes-panel':'#contentLayout .results');
+      fadeSwap('screen-panel',visible,()=>setScreenPanel(button.dataset.screenPanel),visible);
+    }else setScreenPanel(button.dataset.screenPanel);
   });
   q('fieldPagePrev').addEventListener('click',()=>{
-    currentFieldPage=Math.max(0,currentFieldPage-1);applyViewportLayout();
+    const change=()=>{currentFieldPage=Math.max(0,currentFieldPage-1);applyViewportLayout();};
+    if(typeof fadeSwap==='function')fadeSwap('field-page',q('controlsBody'),change,q('controlsBody'));
+    else change();
   });
   q('fieldPageNext').addEventListener('click',()=>{
-    currentFieldPage++;applyViewportLayout();
+    const change=()=>{currentFieldPage++;applyViewportLayout();};
+    if(typeof fadeSwap==='function')fadeSwap('field-page',q('controlsBody'),change,q('controlsBody'));
+    else change();
   });
   let layoutFrame=null;
   window.addEventListener('resize',()=>{
@@ -3131,8 +3141,17 @@
         next:pager.querySelector('[data-modal-next]')
       };
       modalPages.set(overlay,state);
-      state.previous.addEventListener('click',()=>{state.page=Math.max(0,state.page-1);updateModalPage(overlay);});
-      state.next.addEventListener('click',()=>{state.page++;updateModalPage(overlay);});
+      const turnPage=delta=>{
+        const before=state.page;
+        state.page=Math.max(0,state.page+delta);
+        updateModalPage(overlay);
+        if(state.page!==before&&motionAllowed()){
+          state.pageBlur?.cancel();
+          state.pageBlur=inner.animate([{filter:'blur(0)'},{filter:'blur(3px)',offset:.45},{filter:'blur(0)'}],{duration:220,easing:'ease-out'});
+        }
+      };
+      state.previous.addEventListener('click',()=>turnPage(-1));
+      state.next.addEventListener('click',()=>turnPage(1));
       let raf=null;
       const observer=new MutationObserver(()=>{
         if(raf)cancelAnimationFrame(raf);
@@ -5900,7 +5919,7 @@
     }
     function enter(el){
       if(!motionAllowed()||!el)return;
-      el.animate([{opacity:0},{opacity:1}],{duration:210,easing:'cubic-bezier(0,0,.2,1)'}); // v117: from nothing, no jump at .55
+      el.animate([{opacity:0,filter:'blur(7px)'},{opacity:1,filter:'blur(0)'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
     }
     // v117: a tap fades the area on show out and the new one in (fadeSwap, 75-motion-helpers.js); a change made by another
     // module (anav:go) is made at once, since it may open a view right after.
