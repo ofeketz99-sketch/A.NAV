@@ -1,0 +1,16 @@
+{
+  "version": 118,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "The position chart moves with the data; a field's '?' opens with one tap on the phone",
+  "changes": [
+    "Phone: a field's '?' opens its explanation with one tap and keeps it open; a tap anywhere else, or on the same '?', closes it, and a tap on another '?' moves it there. Before, the card opened as the finger touched and closed as it lifted. A card pinned this way follows its '?' if the panel scrolls. With a mouse it is as before (on hover). The '?' of the results (formulas) already opened with a tap.",
+    "Position chart (phone and desktop): the chart follows the data. Every line, zone and label glides from where it stood to its new place (280ms) instead of being drawn again in place; a drag of a slider moves it on smoothly.",
+    "The price scale stays put while the prices move inside it, over a faint ruler at round prices, so a new entry price moves the whole ladder up or down. When the prices leave the scale or become small in it, the scale is set again and the ladder glides to it. When it is set, the prices take 68% of the height (before: about 80%), which leaves room to move.",
+    "Under the ladder, a bar of the position's size: the share of the account in the position, the part at risk at the stop (red), and the cap as a mark; the account size, the risk, the stop and the cap move it.",
+    "No calculation changed. Storage key and backup format unchanged.",
+    "Tests: two v118 tests (the scale kept and set again, the ruler, the size bar, the keys that glide; the glide around the chart and the tap on '?'). 243 pass.",
+    "Browser (headless Edge, local static server, phone emulation with touch): at 393×790 one tap opens the '?' card and it stays after 1.2s, a tap on another '?' moves it, the same '?' and a tap elsewhere close it; entry 100→102 moves the ticks up 11px over the same ruler, entry 140 sets the scale again, risk 1→2% widens the size bar 129→175px with a glide; 360×640 and 1366×768 (ladder 110px and bar 16px inside the 133px chart). No console errors. Not checked on a real phone."
+  ],
+  "backup": "backups/2026-12-13T14-20-17Z-118"
+}

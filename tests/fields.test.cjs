@@ -68,3 +68,28 @@ test('result lines isolate signed numbers and keep a label with its price',()=>{
  assert.match(results,/nb\('סטופ',P\(p\.stop\)\)/);
  assert.match(results,/L\('\+'\+positionPct\(p\.targetPct\)\)/);
 });
+
+// v118: the chart follows the data, and a field's "?" opens with one tap on a touch screen.
+test('v118: the scale stays while the prices move inside it, and is set again when they leave it',()=>{
+ L.positionLadder.view=null;
+ const t0=tops(L.positionLadder(L.positionPlan(base)),'pos-tick pos-tick');
+ const t1=tops(L.positionLadder(L.positionPlan({...base,entry:101})),'pos-tick pos-tick');
+ assert.ok(t1.entry<t0.entry&&t1.target<t0.target&&t1.stop<t0.stop,'a higher entry moves the whole ladder up: '+JSON.stringify([t0,t1]));
+ const far=tops(L.positionLadder(L.positionPlan({...base,entry:300})),'pos-tick pos-tick');
+ assert.ok(far.target>0&&far.stop<100&&far.target<far.entry&&far.entry<far.stop,'out of the scale: it is set again');
+ const near=L.positionLadder(L.positionPlan({...base,entry:300}));
+ assert.match(near,/class="pos-grid" style="top:[\d.]+%" data-k="g-\d+/);    // a ruler at round prices
+ assert.match(near,/class="pos-size-fill" style="width:[\d.]+%" data-k="s-fill"/);
+ assert.match(near,/class="pos-size-cap" style="inset-inline-start:[\d.]+%"/);
+ for(const k of ['m-target','m-entry','m-stop','t-target','t-entry','t-stop','z-gain','z-loss','a-gain','a-loss','be'])assert.match(near,new RegExp('data-k="'+k+'"'));
+ L.positionLadder.view=null;
+});
+test('v118: the parts glide from where they stood, and a "?" is pinned by a tap',()=>{
+ const shell=read('scripts/src/60-results-shell.js'),tip=read('scripts/src/98-chart-tip.js');
+ assert.match(shell,/const glide=chartSnapshot\(\);q\('chart'\)\.innerHTML=chartContent;chartGlide\(glide\);/);
+ assert.match(results,/function chartGlide\(before\)/);
+ assert.match(results,/if\(!root\|\|!root\.getClientRects\(\)\.length\)return null;/);  // not while hidden
+ assert.match(tip,/if\(e\.pointerType==='touch'&&\(pinned\|\|el\?\.matches\('\.field-help'\)\)\)return;/);  // no open on touch-down, no close on lift
+ assert.match(tip,/if\(pinned===btn\)\{hide\(\);return;\}/);
+ assert.match(tip,/!e\.target\.closest\?\.\(pinned\?'\.field-help':'\.inv-tip-target,\.field-help'\)\)hide\(\)/);
+});

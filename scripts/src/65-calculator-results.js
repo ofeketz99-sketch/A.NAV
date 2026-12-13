@@ -83,13 +83,40 @@
     if(active!=='budget')return;
     budgetFlowMode=!budgetFlowMode;renderResults();saveState();
   });
+  // v118 · The chart follows the data: before it is drawn again, where each of its parts stands (data-k) is noted, and
+  // after it every part glides from there to its new place (top, height, width, left), so a moved price, a wider stop or a
+  // larger position is seen moving instead of jumping. Parts that are new fade in. Read from the screen (an animation in
+  // flight included), so a drag that draws the chart many times a second moves on without a jolt. Only while it is on show.
+  function chartSnapshot(){
+    const root=q('chart');if(!root||!root.getClientRects().length)return null;
+    const m=new Map();
+    for(const el of root.querySelectorAll('[data-k]')){const cs=getComputedStyle(el);m.set(el.dataset.k,{top:cs.top,height:cs.height,width:cs.width,left:cs.left});}
+    return m.size?m:null;
+  }
+  function chartGlide(before){
+    if(!before||typeof motionAllowed!=='function'||!motionAllowed())return;
+    for(const el of q('chart').querySelectorAll('[data-k]')){
+      const o=before.get(el.dataset.k);
+      if(!o){el.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});continue;}
+      const cs=getComputedStyle(el),from={},to={};
+      for(const k of ['top','height','width','left'])if(o[k]!==cs[k]&&/px$/.test(o[k])&&/px$/.test(cs[k])){from[k]=o[k];to[k]=cs[k];}
+      if(Object.keys(from).length)el.animate([from,to],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
+    }
+  }
   // v104: the position on a price ladder; v116: vertical, like a price chart — the target on top, the entry in the
   // middle, the stop at the bottom — with the gain and loss zones on the rail, their ₪ amounts beside them and the
   // break-even after fees as a dotted line. Plain HTML, so it fills a phone's height and a desktop's side column.
   function positionLadder(p){
-    if(!(p.entry>0)||!(p.perUnit>0))return '<div class="pos-chart pos-chart-empty">צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.</div>';
-    const top=Math.max(p.target,p.entry),pad=Math.max(p.perUnit*.35,(top-p.stop)*.1);
-    const lo=Math.max(0,p.stop-pad),hi=top+pad,span=Math.max(1e-12,hi-lo);
+    if(!(p.entry>0)||!(p.perUnit>0)){positionLadder.view=null;return '<div class="pos-chart pos-chart-empty">צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.</div>';}
+    // v118: the scale stays put while the prices move inside it, so a new entry price moves the whole ladder over a still
+    // ruler. When it is set, the prices take 68% of it; it is kept while they stay 4% from its ends and take 35% or more,
+    // and set again (the parts glide to it) when they leave it.
+    const top=Math.max(p.target,p.entry),band=Math.max(1e-12,top-p.stop),v=positionLadder.view;
+    let lo,hi;
+    if(v&&v.sign===p.sign&&p.stop>=v.lo+(v.hi-v.lo)*.04&&top<=v.hi-(v.hi-v.lo)*.04&&band>=(v.hi-v.lo)*.35){lo=v.lo;hi=v.hi;}
+    else{const pad=Math.max(p.perUnit*.35,band*.235);lo=Math.max(0,p.stop-pad);hi=top+pad;}
+    positionLadder.view={lo,hi,sign:p.sign};
+    const span=Math.max(1e-12,hi-lo);
     const y=v=>100*(hi-Math.min(hi,Math.max(lo,v)))/span,f=v=>v.toFixed(3)+'%';
     // Labels keep a minimum distance, so a 10R target never sits on the entry; the ticks on the rail stay exact.
     const G=14,yT=y(p.target),yE=y(p.entry),yS=y(p.stop);
@@ -97,17 +124,27 @@
     if(lS>93){lS=93;lE=Math.min(lE,lS-G);lT=Math.min(lT,lE-G);}
     const P=v=>escapeHtml(positionPrice(v,p.sign)),L=t=>`<bdi dir="ltr">${t}</bdi>`;
     const none=!(p.qty>0),gain=none?'—':(p.gain>=0?'+':'−')+money(Math.abs(p.gain)),loss=none?'—':'−'+money(p.loss);
-    const mark=(kind,at,label,price,note)=>`<span class="pos-mark pos-mark-${kind}" style="top:${f(at)}"><b>${label}</b>${L(P(price))}${note?`<small>${L(note)}</small>`:''}</span>`;
-    const tick=(kind,at)=>`<i class="pos-tick pos-tick-${kind}" style="top:${f(at)}" aria-hidden="true"></i>`;
-    const amount=(kind,at,label,value)=>`<span class="pos-amt pos-amt-${kind}" style="top:${f(at)}"><small>${label}</small>${L(escapeHtml(value))}</span>`;
+    const mark=(kind,at,label,price,note)=>`<span class="pos-mark pos-mark-${kind}" style="top:${f(at)}" data-k="m-${kind}"><b>${label}</b>${L(P(price))}${note?`<small>${L(note)}</small>`:''}</span>`;
+    const tick=(kind,at)=>`<i class="pos-tick pos-tick-${kind}" style="top:${f(at)}" data-k="t-${kind}" aria-hidden="true"></i>`;
+    const amount=(kind,at,label,value)=>`<span class="pos-amt pos-amt-${kind}" style="top:${f(at)}" data-k="a-${kind}"><small>${label}</small>${L(escapeHtml(value))}</span>`;
+    // v118: a faint ruler on the rail at round prices (about five), still while the prices move over it.
+    const raw=span/5,mag=Math.pow(10,Math.floor(Math.log10(raw))),r=raw/mag,step=(r<1.5?1:r<3.5?2:r<7.5?5:10)*mag;
+    let grid='';
+    for(let k=Math.ceil(lo/step);k*step<hi&&grid.length<4000;k++){const at=y(k*step);if(at>1&&at<99)grid+=`<i class="pos-grid" style="top:${f(at)}" data-k="g-${Number((k*step).toPrecision(12))}" aria-hidden="true"></i>`;}
+    // v118: how much of the account the position takes, the part at risk at the stop, and the cap, on one bar.
+    const scale=Math.max(p.capPct>0&&p.capPct<100?p.capPct:0,p.share||0,p.lossPct||0,1)*1.1,w=x=>f(Math.min(100,Math.max(0,100*(x||0)/scale)));
+    const size=none?'':`<div class="pos-size" role="img" aria-label="${escapeHtml(`הפוזיציה ${positionPct(p.share)} מהתיק, בסיכון בסטופ ${positionPct(p.lossPct)}${p.capPct>0&&p.capPct<100?`, תקרה ${positionPct(p.capPct)}`:''}`)}">`+
+      `<div class="pos-size-bar"><span class="pos-size-fill" style="width:${w(p.share)}" data-k="s-fill"></span><span class="pos-size-risk" style="width:${w(p.lossPct)}" data-k="s-risk"></span>`+
+      (p.capPct>0&&p.capPct<100?`<i class="pos-size-cap" style="inset-inline-start:${w(p.capPct)}" data-k="s-cap" title="תקרה ${escapeHtml(positionPct(p.capPct))}"></i>`:'')+`</div>`+
+      `<small><b>${L(escapeHtml(positionPct(p.share)))}</b> מהתיק · <b class="pos-size-r">${L(escapeHtml(positionPct(p.lossPct)))}</b> בסיכון</small></div>`;
     const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
-    return `<div class="pos-chart"><div class="pos-ladder" role="img" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
+    return `<div class="pos-chart"><div class="pos-main"><div class="pos-ladder" role="img" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
       `<div class="pos-marks">`+mark('target',lT,'יעד',p.target,'+'+positionPct(p.targetPct))+mark('entry',lE,'כניסה',p.entry,'')+mark('stop',lS,'סטופ',p.stop,'−'+positionPct(p.stopPct))+`</div>`+
-      `<div class="pos-rail"><span class="pos-zone pos-gain" style="top:${f(yT)};height:${f(yE-yT)}"></span>`+
-      `<span class="pos-zone pos-loss" style="top:${f(yE)};height:${f(yS-yE)}"></span>`+
-      (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+
+      `<div class="pos-rail"><span class="pos-zone pos-gain" style="top:${f(yT)};height:${f(yE-yT)}" data-k="z-gain"></span>`+
+      `<span class="pos-zone pos-loss" style="top:${f(yE)};height:${f(yS-yE)}" data-k="z-loss"></span>`+grid+
+      (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" data-k="be" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+
       tick('target',yT)+tick('entry',yE)+tick('stop',yS)+`</div>`+
-      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+
+      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+`</div>`+
       `<div class="pos-whys">`+
       cell('לפי הסיכון',positionUnits(positionFloor(p.byRisk,p.dec),''),p.limit==='risk')+
       cell('לפי התקרה',positionUnits(positionFloor(p.byCap,p.dec),''),p.limit==='cap')+

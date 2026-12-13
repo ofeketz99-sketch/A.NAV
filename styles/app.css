@@ -2805,6 +2805,18 @@ body{padding:0!important}
 .pos-tick{position:absolute;left:-6px;right:-6px;height:0;border-top:2px solid currentColor;transform:translateY(-1px)}
 .pos-tick-target{color:#24603e}.pos-tick-stop{color:#8e3a2f}.pos-tick-entry{color:var(--accent);left:-9px;right:-9px;border-top-width:3px;transform:translateY(-1.5px)}
 .pos-be{position:absolute;left:0;right:0;height:0;border-top:2px dotted #6a5f53}
+/* v118: the ladder and the bar of the position's size stand in one column; a faint ruler at round prices on the rail. */
+.pos-main{display:flex;flex-direction:column;gap:7px;min-width:0;min-height:0;height:100%}
+.pos-main>.pos-ladder{flex:1 1 auto;height:auto}
+.pos-grid{position:absolute;left:3px;right:3px;height:0;border-top:1px solid #6a5f5326;pointer-events:none}
+.pos-size{flex:none;display:flex;align-items:center;gap:8px;min-width:0}
+.pos-size-bar{position:relative;flex:1 1 auto;min-width:40px;height:6px;border-radius:4px;background:#efe7dc;box-shadow:inset 0 0 0 1px #e4d9cb}
+.pos-size-fill,.pos-size-risk{position:absolute;top:0;bottom:0;inset-inline-start:0;border-radius:4px}
+.pos-size-fill{background:color-mix(in srgb,var(--accent) 42%,#fff)}
+.pos-size-risk{background:#b24a3c}
+.pos-size-cap{position:absolute;top:-3px;bottom:-3px;width:2px;margin-inline-start:-1px;border-radius:1px;background:#6a5f53}
+.pos-size small{flex:none;font-size:10.5px;color:#7a6c5d;white-space:nowrap}
+.pos-size b{color:#2b2621;font-weight:750;font-variant-numeric:tabular-nums}.pos-size b.pos-size-r{color:#8e3a2f}
 /* A price label: name, price and the move from the entry, hugging the rail. */
 .pos-mark{position:absolute;inset-inline:0;transform:translateY(-50%);display:flex;align-items:baseline;justify-content:flex-end;gap:6px;padding-inline-end:10px;white-space:nowrap;line-height:1.2;pointer-events:none}
 .pos-mark b{font-size:11px;font-weight:650}
