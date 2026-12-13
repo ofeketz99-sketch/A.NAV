@@ -761,3 +761,9 @@
 - **`index.html`:** `viewport-fit=cover`, תגי `apple-mobile-web-app-*` (סגנון סרגל `default`), ‏theme-color התחלתי בצבע המחשבונים.
 - **`99-mobile.css`:** הרקע `--sys-bar` חל גם ב־`(display-mode:standalone)`; ‏`#financeApp.shell` מוסיף `env(safe-area-inset-*)` למרווח ומפחית אותם מהגובה ומהרוחב. כל שינוי במידות ה־shell ב־`99-no-scroll.css` צריך להישאר מסונכרן עם הכלל הזה.
 - אייקון שנוסף למסך הבית לפני v108 הוא קיצור דרך בלבד; צריך להסיר ולהוסיף מחדש.
+
+## גרסה קלה לטלפון — 2026-12-13 (v109, ענף `dev`)
+- **`98-phone-lite.js`** (לפני `99-startup`) מוסיף `html.phone-lite` כש־`(max-width:760px)` ואין `anav.phone.full.v1=1` ב־localStorage. ‏`LITE_VIEWS` קובע מה נשאר בהשקעות ובתקציב; מסך מוסתר שפתוח מוחלף במסך הראשון שנשאר. הכפתור `.phone-full-toggle.menu-phone` נוצר ב־JS בסוף `#dataMenuList`, ‏`#invMenu`, ‏`#budMenu`.
+- **`99-phone-lite.css`** הוא הלפני־אחרון בקסקדה (`99-liquid-switch` נשאר אחרון, לפי הבדיקה). כל הכללים מתחילים ב־`html.phone-lite #financeApp`, כך שהם גוברים בספציפיות ולא בסדר. אין לשנות שם פרטים שמשותפים לגרסה המלאה.
+- **`applyViewportLayout`** (`98-fixed-screen.js`): בגרסה הקלה `perPage` נמדד (לולאה שמורידה שדה עד שהשדה האחרון והדפדוף בתוך הפאנל). פאנל מוסתר לא נמדד; לכן `98-phone-lite.js` קורא לה שוב במעבר בין התצוגות.
+- `.sea` (גלים מסתובבים מאחורי האפליקציה) לא מוצג בגרסה הקלה.

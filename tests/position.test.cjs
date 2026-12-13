@@ -165,3 +165,17 @@ test('v108: installed from the home screen it runs as an app in the colour of it
  assert.match(css,/\(display-mode:standalone\)\{html,html body\{background:var\(--sys-bar/);
  assert.match(css,/env\(safe-area-inset-top,0px\)/);assert.match(css,/env\(safe-area-inset-bottom,0px\)/);
 });
+
+test('v109: the light phone version keeps the everyday screens, can be turned off, and is last but one in the cascade',()=>{
+ const js=read('scripts/src/98-phone-lite.js'),css=read('styles/src/99-phone-lite.css'),fx=read('scripts/src/98-fixed-screen.js'),m=JSON.parse(read('tools/manifest.json'));
+ assert.ok(m.javascript.indexOf('98-phone-lite')>m.javascript.indexOf('98-mobile')&&m.javascript.indexOf('98-phone-lite')<m.javascript.indexOf('99-startup'));
+ assert.equal(m.css[m.css.length-2],'99-phone-lite');
+ assert.match(js,/anav\.phone\.full\.v1/);assert.doesNotMatch(js,/mirvach\.finance\.calculators\.v1/);
+ assert.match(js,/invest:\['log','holdings','performance'\],budget:\['month','charges','insights'\]/);
+ assert.match(js,/menu-phone phone-full-toggle/);
+ for(const id of ['#investTab-cash','#investTab-analysis','#investTab-boards','#budgetTab-fixed','#budgetTab-months','#budgetTab-cards','#budgetTab-labels','#scenarioToggle','#resetAllBtn','#paletteToggle'])assert.ok(css.includes(id),id);
+ assert.match(css,/html\.phone-lite #financeApp>\.sea\{display:none!important\}/);
+ assert.match(css,/\.value-box\{flex:0 0 132px!important;width:132px!important/);
+ assert.match(fx,/while\(perPage>2&&!fits\(\)\)/);
+ assert.match(fx,/available<=640\?2:available<=820\?3:4/);   // the full version pages as before
+});
