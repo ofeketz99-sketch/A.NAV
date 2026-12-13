@@ -11,6 +11,12 @@
   "orientation": "any",
   "theme_color": "#e7e1d9",
   "background_color": "#e7e1d9",
+  "user_preferences": {
+    "color_scheme_dark": {
+      "theme_color": "#e7e1d9",
+      "background_color": "#e7e1d9"
+    }
+  },
   "icons": [
     { "src": "assets/anav-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "assets/favicon.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },

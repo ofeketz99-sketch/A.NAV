@@ -64,7 +64,8 @@
       app.append(probe);probe.style.color='var(--edge, #e9e1d5)';
       const color=toHex(getComputedStyle(probe).color);probe.remove();
       if(!color||color===last)return;
-      last=color;meta.setAttribute('content',color);
+      // v120: every theme-color tag, the one for a phone in dark mode too (index.html), takes the colour.
+      last=color;for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.setAttribute('content',color);
       document.documentElement.style.setProperty('--sys-bar',color);
     }
     new MutationObserver(()=>requestAnimationFrame(paint)).observe(app,{attributes:true,attributeFilter:['data-area','data-theme','style','class']});

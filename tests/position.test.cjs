@@ -272,3 +272,22 @@ test('v119: on the phone the fields are one list scrolled with the finger, main 
  assert.match(css,/#controlsBody:has\(>\.pos-market\)>\*\{order:10\}/);
  assert.match(css,/#controlsBody>\.pos-market\{order:20;/);
 });
+
+test('v120: every CSS source has balanced braces (a stray "}" in v119 dropped the rule that kept the tab drop in its row)',()=>{
+ const fs=require('fs'),path=require('path'),dir=path.join(__dirname,'..','styles','src');
+ for(const f of fs.readdirSync(dir).filter(x=>x.endsWith('.css'))){
+  const t=fs.readFileSync(path.join(dir,f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');let d=0,min=0;
+  for(const c of t){if(c==='{')d++;else if(c==='}'){d--;min=Math.min(min,d);}}
+  assert.ok(d===0&&min===0,f+' braces '+d+'/'+min);
+ }
+});
+test('v120: position on the phone is one screen; the user picks what the phone shows; every theme-color tag follows',()=>{
+ const lite=read('scripts/src/98-phone-lite.js'),css=read('styles/src/99-phone-lite.css'),res=read('scripts/src/65-calculator-results.js'),mob=read('scripts/src/98-mobile.js');
+ assert.match(res,/<div class="pos-main">\$\{head\}<div class="pos-ladder"/);
+ assert.match(css,/#financeApp\[data-theme="position"\]:has\(#chart \.pos-ladder\) \.workspace>\.lite-view-switch\{display:none!important\}/);
+ assert.match(lite,/const SHOW_KEY='anav\.phone\.show\.v1'/);
+ assert.match(lite,/for\(const b of boxes\)b\.disabled=b\.checked&&n===1/);      // one stays
+ assert.match(css,/:is\(#tabList>\.tab-slot,#areaSwitch>\[data-area-target\]\)\.lite-off\{display:none!important\}/);
+ assert.match(mob,/for\(const m of document\.querySelectorAll\('meta\[name="theme-color"\]'\)\)m\.setAttribute\('content',color\)/);
+ assert.equal(JSON.parse(read('manifest.webmanifest')).user_preferences.color_scheme_dark.theme_color,'#e7e1d9');
+});

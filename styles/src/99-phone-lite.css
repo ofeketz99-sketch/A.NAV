@@ -299,6 +299,33 @@ html.phone-lite #financeApp #chart .pos-whys{display:none}
   html.phone-lite #financeApp #controlsBody>.pos-market{order:20;border-bottom:0!important}
   html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:last-child{border-bottom:1px solid color-mix(in srgb,var(--accent) 12%,#e9e1d5)!important}
 }
-  /* In the chart view the chart box may be lowered by what is missing, down to 150px (98-phone-lite.js sets --lite-top-chart on
-     #financeApp; the vertical ladder keeps its labels apart at that height). */
+
+/* v120 · Position on the phone: the results and the chart are one screen (no "תוצאות | גרף"): the head of the ladder (units,
+   state, reward to risk), the ladder, and the bar of the position's size with its value. The four cards and the chart's title
+   go; what they said is on the ladder. Only while the ladder is drawn (the "מדדים" view keeps the old way). */
+@media (max-width:760px){
+  html.phone-lite #financeApp[data-theme="position"]:has(#chart .pos-ladder) .workspace>.lite-view-switch{display:none!important}
+  html.phone-lite body #financeApp[data-theme="position"]:has(#chart .pos-ladder) .workspace>.results{flex:0 0 auto!important;height:auto!important;max-height:none!important;overflow:hidden!important}
+  html.phone-lite body #financeApp[data-theme="position"]:has(#chart .pos-ladder) .workspace>.results>:is(.hero-result,.stat-grid){display:none!important}
+  html.phone-lite body #financeApp[data-theme="position"]:has(#chart .pos-ladder) .workspace>.results>.chart-panel{display:flex!important;padding:10px 12px 9px!important}
+  html.phone-lite body #financeApp[data-theme="position"]:has(#chart .pos-ladder) .chart-panel>.chart-top{display:none!important}
+  html.phone-lite body #financeApp[data-theme="position"]:has(#chart .pos-ladder) .chart-panel>#chart{flex:none!important;height:clamp(236px,37dvh,330px)!important}
+  html.phone-lite #financeApp #chart .pos-head{display:flex}
+  html.phone-lite #financeApp #chart .pos-main{gap:8px}
 }
+
+/* v120 · What is on show on the phone ("מה יוצג בטלפון" in the menu, 98-phone-lite.js): hidden calculators and areas leave
+   their rows; the sheet that chooses them. */
+html.phone-lite #financeApp :is(#tabList>.tab-slot,#areaSwitch>[data-area-target]).lite-off{display:none!important}
+html:not(.phone-lite) .phone-show-pick{display:none!important}
+.lite-show-sheet{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:#2b211a59}
+.lite-show-card{width:min(420px,100%);display:flex;flex-direction:column;gap:6px;padding:16px 16px 14px;border-radius:22px;background:#fbf8f3;box-shadow:0 10px 40px #2b211a40;direction:rtl}
+.lite-show-card>b{font-size:17px;font-weight:800;color:#1f1a16}
+.lite-show-card>small{font-size:12px;color:#7a6c5d;margin-bottom:4px}
+.lite-show-card>p{margin:6px 0 0;font-size:12px;font-weight:700;color:#7a6c5d}
+.lite-show-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.lite-show-grid label{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 12px;border-radius:13px;background:#fff;box-shadow:inset 0 0 0 1px #e9e1d5;font-size:14px;font-weight:650;color:#2b2621;cursor:pointer}
+.lite-show-grid label:has(input:checked){box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent,#6f8f7d) 55%,#e9e1d5);background:color-mix(in srgb,var(--accent,#6f8f7d) 7%,#fff)}
+.lite-show-grid label:has(input:disabled){opacity:.75}
+.lite-show-grid input{width:18px;height:18px;margin:0;accent-color:color-mix(in srgb,var(--accent,#6f8f7d) 85%,#1b1612)}
+.lite-show-done{align-self:stretch;margin-top:10px;height:44px;border:0;border-radius:13px;background:#2b2621;color:#fbf8f3;font:inherit;font-size:15px;font-weight:700}

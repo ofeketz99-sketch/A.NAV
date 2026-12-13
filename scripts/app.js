@@ -1701,9 +1701,15 @@
     const size=none?'':`<div class="pos-size" role="img" aria-label="${escapeHtml(`הפוזיציה ${positionPct(p.share)} מהתיק, בסיכון בסטופ ${positionPct(p.lossPct)}${p.capPct>0&&p.capPct<100?`, תקרה ${positionPct(p.capPct)}`:''}`)}">`+
       `<div class="pos-size-bar"><span class="pos-size-fill" style="width:${w(p.share)}" data-k="s-fill"></span><span class="pos-size-risk" style="width:${w(p.lossPct)}" data-k="s-risk"></span>`+
       (p.capPct>0&&p.capPct<100?`<i class="pos-size-cap" style="inset-inline-start:${w(p.capPct)}" data-k="s-cap" title="תקרה ${escapeHtml(positionPct(p.capPct))}"></i>`:'')+`</div>`+
-      `<small><b>${L(escapeHtml(positionPct(p.share)))}</b> מהתיק · <b class="pos-size-r">${L(escapeHtml(positionPct(p.lossPct)))}</b> בסיכון</small></div>`;
+      `<small><b>${L(escapeHtml(money(p.valueIls)))}</b> · ${L(escapeHtml(positionPct(p.share)))} מהתיק · <b class="pos-size-r">${L(escapeHtml(positionPct(p.lossPct)))}</b> בסיכון</small></div>`;
+    // v120: on the phone the results and the chart are one screen: the units, the state and the reward to risk head the ladder
+    // (99-phone-lite.css shows it there only; the desktop keeps its cards above the chart).
+    const state=none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'נעצר בתקרה':'בתוך הסיכון';
+    const head=`<div class="pos-head"><span class="pos-head-qty" data-k="h-qty"><b>${L(escapeHtml(positionUnits(p.qty,'')))}</b><small>יחידות</small></span>`+
+      `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}">${state}</span>`+
+      `<span class="pos-head-rr"><small>רווח לסיכון</small><b>${none||!(p.loss>0)?'—':L('1 : '+(p.gain/p.loss).toFixed(2))}</b></span></div>`;
     const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
-    return `<div class="pos-chart"><div class="pos-main"><div class="pos-ladder" role="img" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
+    return `<div class="pos-chart"><div class="pos-main">${head}<div class="pos-ladder" role="img" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
       `<div class="pos-marks">`+mark('target',lT,'יעד',p.target,'+'+positionPct(p.targetPct))+mark('entry',lE,'כניסה',p.entry,'')+mark('stop',lS,'סטופ',p.stop,'−'+positionPct(p.stopPct))+`</div>`+
       `<div class="pos-rail"><span class="pos-zone pos-gain" style="top:${f(yT)};height:${f(yE-yT)}" data-k="z-gain"></span>`+
       `<span class="pos-zone pos-loss" style="top:${f(yE)};height:${f(yS-yE)}" data-k="z-loss"></span>`+grid+
@@ -9802,7 +9808,8 @@
       app.append(probe);probe.style.color='var(--edge, #e9e1d5)';
       const color=toHex(getComputedStyle(probe).color);probe.remove();
       if(!color||color===last)return;
-      last=color;meta.setAttribute('content',color);
+      // v120: every theme-color tag, the one for a phone in dark mode too (index.html), takes the colour.
+      last=color;for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.setAttribute('content',color);
       document.documentElement.style.setProperty('--sys-bar',color);
     }
     new MutationObserver(()=>requestAnimationFrame(paint)).observe(app,{attributes:true,attributeFilter:['data-area','data-theme','style','class']});
@@ -9987,6 +9994,7 @@
         if(typeof renderResults==='function')requestAnimationFrame(()=>renderResults());
       }
       labels();keepToShown();
+      if(typeof applyShown==='function')applyShown();
     }
     // The switch sits at the end of the menu of each area; it is shown on phones only (.menu-phone).
     function addToggle(list){
@@ -10028,6 +10036,63 @@
     }
     addToggle(q('dataMenuList'));
     document.querySelectorAll('#investApp .invest-menu-list,#budgetApp .invest-menu-list').forEach(addToggle);
+    // v120 · On the phone the user chooses what is on show: which calculators are in their row, and whether the investments and
+    // the budget are in the row of areas (say, only the position calculator and the budget). Kept on this device only
+    // (localStorage anav.phone.show.v1, the list of what is hidden), outside the saved data; the desktop and the full version
+    // show everything. One thing at least stays. A hidden calculator or area that is on show gives way to the first one shown;
+    // with no calculator left, the calculators' area goes from the row of areas too.
+    const SHOW_KEY='anav.phone.show.v1';
+    const hiddenSet=()=>{try{const v=JSON.parse(localStorage.getItem(SHOW_KEY)||'[]');return Array.isArray(v)?v.map(String):[];}catch(e){return [];}};
+    const calcSlots=()=>[...document.querySelectorAll('#tabList>.tab-slot')];
+    const areaBtn=k=>document.querySelector('#areaSwitch [data-area-target="'+k+'"]');
+    function applyShown(){
+      const off=isLite()?hiddenSet():[];
+      const slots=calcSlots(),calcOn=slots.filter(s=>!off.includes(s.dataset.tab));
+      for(const s of slots)s.classList.toggle('lite-off',off.includes(s.dataset.tab));
+      const areaOff={calc:!calcOn.length,invest:off.includes('area:invest'),budget:off.includes('area:budget')};
+      for(const [k,v] of Object.entries(areaOff))areaBtn(k)?.classList.toggle('lite-off',v);
+      const on=document.querySelector('#tabList .tab[aria-selected="true"]');
+      if(calcOn.length&&on&&off.includes(on.dataset.tab))calcOn[0].querySelector('.tab')?.click();
+      const area=document.querySelector('#areaSwitch [aria-selected="true"]')?.dataset.areaTarget;
+      if(area&&areaOff[area]){const next=['calc','invest','budget'].find(k=>!areaOff[k]);if(next)areaBtn(next)?.click();}
+      fades();
+    }
+    function openShowSheet(){
+      document.querySelector('.lite-show-sheet')?.remove();
+      const off=hiddenSet(),items=[...calcSlots().map(s=>[s.dataset.tab,s.querySelector('.tab-label')?.textContent||s.dataset.tab]),['area:invest','השקעות'],['area:budget','ניהול תקציב']];
+      const box=([k,label])=>`<label><input type="checkbox" value="${escapeHtml(k)}"${off.includes(k)?'':' checked'}><span>${escapeHtml(label)}</span></label>`;
+      const sheet=document.createElement('div');
+      sheet.className='lite-show-sheet';
+      sheet.innerHTML='<div class="lite-show-card" role="dialog" aria-modal="true" aria-labelledby="liteShowTitle"><b id="liteShowTitle">מה יוצג בטלפון</b>'+
+        '<small>רק במכשיר הזה. הנתונים של מה שמוסתר נשמרים.</small><p>מחשבונים</p><div class="lite-show-grid">'+items.slice(0,-2).map(box).join('')+
+        '</div><p>אזורים</p><div class="lite-show-grid">'+items.slice(-2).map(box).join('')+'</div><button type="button" class="lite-show-done">סיום</button></div>';
+      document.body.append(sheet);
+      const boxes=[...sheet.querySelectorAll('input')];
+      const guard=()=>{const n=boxes.filter(b=>b.checked).length;for(const b of boxes)b.disabled=b.checked&&n===1;};   // one stays
+      sheet.addEventListener('change',()=>{
+        try{localStorage.setItem(SHOW_KEY,JSON.stringify(boxes.filter(b=>!b.checked).map(b=>b.value)));}catch(e){}
+        guard();applyShown();
+      });
+      guard();
+      const close=()=>{if(!sheet.isConnected)return;const go=()=>sheet.remove();motionAllowed()?sheet.animate([{opacity:1},{opacity:0}],{duration:160}).finished.then(go,go):go();};
+      sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('.lite-show-done'))close();});
+      sheet.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+      if(motionAllowed()){sheet.animate([{opacity:0},{opacity:1}],{duration:180});sheet.firstChild.animate([{transform:'translateY(18px)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});}
+      sheet.querySelector('.lite-show-done').focus();
+    }
+    function addShowItem(list){
+      if(!list||list.querySelector('.phone-show-pick'))return;
+      const b=document.createElement('button');
+      b.type='button';b.setAttribute('role','menuitem');b.className='menu-phone phone-show-pick';b.textContent='מה יוצג בטלפון';
+      b.addEventListener('click',e=>{
+        e.stopPropagation();list.hidden=true;
+        list.closest('.data-menu,.invest-menu')?.querySelector('[aria-expanded]')?.setAttribute('aria-expanded','false');
+        openShowSheet();
+      });
+      const t=list.querySelector('.phone-full-toggle');t?list.insertBefore(b,t):list.append(b);
+    }
+    addShowItem(q('dataMenuList'));
+    document.querySelectorAll('#investApp .invest-menu-list,#budgetApp .invest-menu-list').forEach(addShowItem);
     for(const ev of ['anav:invest-view','anav:budget-view'])window.addEventListener(ev,()=>requestAnimationFrame(keepToShown));
     // The fields can be measured only while their panel is on show, so the page is laid out again when it comes back.
     q('screenViews')?.addEventListener('click',()=>requestAnimationFrame(()=>{keepToShown();if(isLite()&&typeof applyViewportLayout==='function')applyViewportLayout();}));

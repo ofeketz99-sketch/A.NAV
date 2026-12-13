@@ -41,6 +41,15 @@
 .pos-size-cap{position:absolute;top:-3px;bottom:-3px;width:2px;margin-inline-start:-1px;border-radius:1px;background:#6a5f53}
 .pos-size small{flex:none;font-size:10.5px;color:#7a6c5d;white-space:nowrap}
 .pos-size b{color:#2b2621;font-weight:750;font-variant-numeric:tabular-nums}.pos-size b.pos-size-r{color:#8e3a2f}
+/* v120: the head of the ladder (units, state, reward to risk), shown on the phone only, where it replaces the cards above. */
+.pos-head{display:none;flex:none;align-items:center;gap:8px;padding:0 2px 7px;border-bottom:1px solid #e9e1d5}
+.pos-head-qty{display:flex;align-items:baseline;gap:5px}
+.pos-head-qty b{font-size:27px;font-weight:800;line-height:1;letter-spacing:-.01em;color:#1f1a16;font-variant-numeric:tabular-nums}
+.pos-head small{font-size:11px;font-weight:600;color:#7a6c5d}
+.pos-head-state{font-size:11px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.pos-state-good{background:#e2efe6;color:#1f6a43}.pos-state-info{background:#f5e9d2;color:#7d5618}.pos-state-warn{background:#f6e0dc;color:#8e3a2f}
+.pos-head-rr{margin-inline-start:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1}
+.pos-head-rr b{font-size:17px;font-weight:800;color:#1f1a16;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* A price label: name, price and the move from the entry, hugging the rail. */
 .pos-mark{position:absolute;inset-inline:0;transform:translateY(-50%);display:flex;align-items:baseline;justify-content:flex-end;gap:6px;padding-inline-end:10px;white-space:nowrap;line-height:1.2;pointer-events:none}
 .pos-mark b{font-size:11px;font-weight:650}

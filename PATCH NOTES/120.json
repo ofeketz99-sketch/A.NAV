@@ -1,0 +1,16 @@
+{
+  "version": 120,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Phone: position as one screen, choose what the phone shows, the tab drop stays with its tab",
+  "changes": [
+    "Fix: the glass drop that marks the chosen calculator stayed in place while the row of calculators was scrolled. A stray '}' left by v119 at the end of 99-phone-lite.css cancelled the rule that places the drop inside the row. A test now checks the braces of every CSS file.",
+    "Position on the phone: results and chart are one screen. On top: the units, the state (בתוך הסיכון / נעצר בתקרה) and the reward to risk; under them the ladder; under it the bar of the position's size with its value, its share of the account and the part at risk. The 'תוצאות | גרף' switch, the four cards and the chart's title are not shown for position; what they said is on the ladder. The desktop is as it was (the size bar now also shows the value).",
+    "Phone: 'מה יוצג בטלפון' in the menu chooses which calculators are in the row and whether 'השקעות' and 'ניהול תקציב' are in the row of areas. One stays at least. Kept on this device only (localStorage anav.phone.show.v1), outside the saved data; nothing hidden is deleted. The desktop and the full version show everything.",
+    "Phone bars: every theme-color tag, including a new one for dark mode, takes the app's colour; the manifest has dark-mode colours too. The bottom navigation bar of an installed app on Android takes its colour from the manifest at install time only.",
+    "No calculation changed. Storage key and backup format unchanged.",
+    "Tests: braces of every CSS file; the position screen, the picker and the theme-color tags. 246 pass.",
+    "Browser (headless Edge, local static server, phone emulation): 393×790 and 360×640 position screen 315px and 260px high with the head, no switch and no cards; the drop stays on its tab while the row scrolls; the picker hides the unchecked calculators and areas and keeps the chosen one; desktop 1366×768 shows all six calculators and the cards. Not checked on a real phone."
+  ],
+  "backup": "backups/2026-12-13T14-45-20Z-120"
+}

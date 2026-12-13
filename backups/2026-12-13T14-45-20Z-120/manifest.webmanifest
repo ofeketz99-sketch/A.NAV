@@ -1,0 +1,19 @@
+{
+  "name": "A.NAV | פיננסים",
+  "short_name": "A.NAV",
+  "description": "כלים פיננסיים: מחשבונים, השקעות ותקציב. הנתונים נשמרים בדפדפן.",
+  "lang": "he",
+  "dir": "rtl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#e7e1d9",
+  "background_color": "#e7e1d9",
+  "icons": [
+    { "src": "assets/anav-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/favicon.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}
