@@ -542,6 +542,8 @@
   .tab-mobile-menu {position:absolute;inset-inline-end:1px;top:50%;transform:translateY(-50%);z-index:3;background:#faf7f185}
 }
 .action-menu {position:fixed;z-index:120;display:flex;flex-direction:column;gap:3px;padding:5px;background:#fffdf9;border:1px solid #d8caba;border-radius:10px;box-shadow:0 9px 29px #20160e30;min-width:140px;}
+/* v106: display:flex above beat the hidden attribute, so the "⋯" menu stayed on screen after every close. */
+.action-menu[hidden] {display:none}
 .action-menu button {border:0;background:transparent;text-align:right;padding:8px 11px;border-radius:6px;color:#44392c;font-size:12px}
 .action-menu button:hover {background:#f0e8dc}
 .tool-overlay[hidden],.quick-calc[hidden] {display:none!important}
@@ -2830,6 +2832,42 @@ body{padding:0!important}
 .inv-plan-note{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px dashed #cdbfae;border-radius:9px;background:#fbf8f3;font-size:12px;color:#5d5247}
 .inv-plan-note b{color:#2b2621}
 
+/* v106: rules of thumb under a slider (risk, reward-to-risk, position cap) and the tag naming the current band. */
+.range-control .slider-bands{position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none;z-index:0}
+.slider-band{position:absolute;top:0;bottom:0;border-radius:2px;opacity:.6}
+.slider-band.is-good,.band-tag[data-tone="good"],.pos-guide[data-tone="good"] .pos-guide-top i{background:#2e7a4f}
+.slider-band.is-ok,.band-tag[data-tone="ok"],.pos-guide[data-tone="ok"] .pos-guide-top i{background:#b98a2e}
+.slider-band.is-warn,.band-tag[data-tone="warn"],.pos-guide[data-tone="warn"] .pos-guide-top i{background:#b24a3c}
+.limits .band-tag{align-self:center;padding:0 6px;border-radius:6px;color:#fff;font-size:9.5px;font-weight:700;line-height:1.5}
+.limits .band-tag:empty{display:none}
+
+/* v106: the metrics view: how the quantity was found, then one row per rule of thumb with its formula.
+   The chart box has a fixed height on short screens, so this view scrolls inside it instead of spilling out. */
+#chart:has(> .pos-guides){display:block;overflow-y:auto;overscroll-behavior:contain}
+.pos-guides{display:flex;flex-direction:column;gap:5px;width:100%;box-sizing:border-box;padding:0 2px 2px;font-size:11px;color:#4d443b}
+.pos-guides bdi{font-variant-numeric:tabular-nums;color:#2b2621;font-weight:650}
+.pos-calc{padding:4px 9px;border:1px solid #e7ddd0;border-radius:8px;background:#fbf8f3;line-height:1.5}
+.pos-calc b{font-size:10.5px;color:#7a6c5d;font-weight:650}
+.pos-calc p{margin:0}
+.pos-calc strong bdi{font-size:12px;font-weight:800}
+.pos-guide-grid{display:flex;flex-direction:column}
+.pos-guide{display:grid;grid-template-columns:8px minmax(104px,max-content) 62px minmax(0,1fr) minmax(0,1.05fr);align-items:baseline;column-gap:8px;padding:2px 6px;border-bottom:1px solid #efe7dc}
+.pos-guide:last-child{border-bottom:0}
+.pos-guide-top{display:contents}
+.pos-guide-top i{width:8px;height:8px;border-radius:50%;background:#cdbfae;align-self:center}
+.pos-guide-top span{font-weight:650;white-space:nowrap}
+.pos-guide-top b{font-size:12px;text-align:start}
+.pos-guide-top b bdi{font-weight:800}
+.pos-guide[data-tone="warn"] .pos-guide-top b bdi{color:#8e3a2f}
+.pos-guide p{margin:0;line-height:1.35;min-width:0}
+.pos-guide-formula{font-size:10.5px}
+.pos-guide-range{font-size:9.5px;color:#867868}
+.pos-guides-note{margin:0;font-size:9.5px;color:#867868}
+@media(max-width:760px){
+ .pos-guide{grid-template-columns:8px minmax(0,1fr) auto;row-gap:1px;padding:4px 4px}
+ .pos-guide-formula,.pos-guide-range{grid-column:2 / -1}
+}
+
 /* Monthly savings breakdown, opened from the main budget savings input. */
 .allocation-field-trigger{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:3px 8px;border:1px solid #cbb9a1;border-radius:7px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:750;cursor:pointer}
 .allocation-field-trigger:hover,.allocation-field-trigger:focus-visible{background:var(--accent);color:white;outline-offset:2px}
@@ -3141,6 +3179,8 @@ html.nav-vt .results{view-transition-name:vt-results}
   display:flex;flex-direction:column;gap:2px;
 }
 .data-menu-list[hidden]{display:none}
+/* v106: opened toward the other side when it would pass the screen's edge (98-toolbar-menu.js). */
+.data-menu-list[data-flip]{inset-inline-end:auto;inset-inline-start:0}
 .data-menu-list button{
   display:block;width:100%;text-align:start;padding:8px 11px;border:0;border-radius:8px;background:transparent;
   color:#3b332b;font:inherit;font-size:13px;cursor:pointer;
@@ -3658,6 +3698,10 @@ html.splash-run .splash-word .splash-dot{
   #financeApp .tabs-bar .tab-slot .tab{padding-inline:7px!important}
   #financeApp .tabs-bar .tab-slot .tab[aria-selected="true"]{padding-inline:8px 32px!important}
 }
+
+/* v106 · On phones the page behind the app takes the colour of the phone's bars (--sys-bar, set from the frame's --edge in
+   98-mobile.js), so a bar, the strip around the app and the app's frame read as one surface. */
+@media (max-width:760px){html,html body{background:var(--sys-bar,#e9e1d5)!important}}
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
 .invest-app{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60}

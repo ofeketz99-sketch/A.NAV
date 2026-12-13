@@ -1,0 +1,25 @@
+{
+  "version": 106,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Position calculator: sliders that fit any account, rules of thumb and formulas; menus that close on phones",
+  "changes": [
+    "Account size, risk per trade and stop distance slide on a log scale: each step multiplies. ₪12,000 sits about a quarter of the way and ₪100,000 in the middle, so a small account and ₪10M both have room; 1% risk and a 5% stop sit near the middle too. The slider snaps to round numbers (two significant digits); the number box still takes any value in the field's range.",
+    "Entry price slides in a window from a third to three times the price, centred on it. Typing a price, resetting, or stepping past an end re-centres the window; letting go of the slider at an end moves the window along. Its ends show the window's prices.",
+    "Thin coloured bands under the risk, reward-to-risk and position-cap sliders, with a tag naming the current band: risk up to 1% conservative, 1–2% common, above 2% aggressive; R under 1.5 weak, 1.5–2 fair, 2 and up good; position up to 20% spread, 20–35% concentrated, above 35% highly concentrated.",
+    "A 'מדדים' button beside the chart switches it to metrics and formulas: how the quantity was found, in your numbers (by risk, by cap, the smaller rounded down), then one row each for the actual risk, the net reward-to-risk, the win rate needed to break even (1 ÷ (1 + R)), ten stop-outs in a row (1 − (1 − risk)^10) and the position's share of the account. Each row has a dot for its band, its formula with your numbers, and the ranges. 'קו מחיר' switches back; the choice is remembered (anav.position.view.v1).",
+    "Rules of thumb, not advice; the view says so.",
+    "Phones: the calculators' export and backup menu ('ייצוא וגיבוי') could stay open with no way to close it. It closed only on a click, and a phone sends none for a tap on a plain area. It now closes on any touch outside it, on scrolling or resizing, and on moving to another area, screen or calculator tab, like the '⋯' menu. It also opened past the right edge of a 375px screen, cutting the start of its lines; it now opens toward the side with room (data-flip).",
+    "Phones: the '⋯' menu of the calculator tabs (and of the fields) never left the screen once opened. Every close (a tap outside, a scroll, another screen or area, a second tap on '⋯', Escape) set it hidden, but the menu's own display:flex beat the hidden attribute, so it stayed drawn, and the page thought it was already closed. '.action-menu[hidden]{display:none}' in 50-tools-and-scenarios.css; this is the bug the v103 fixes could not reach.",
+    "Phones: when the chosen calculator tab is the last one ('פוזיציה'), its '⋯' sat just off the left edge. The row now scrolls the tab's whole slot into view, '⋯' included, also when the page opens on that tab (98-mobile.js).",
+    "No calculation changed. Storage key and backup format unchanged.",
+    "Tests: tests/position.test.cjs checks the metrics and their bands, and where 12,000, 100,000, 1% and a price window land on the sliders.",
+    "Browser (local static server on a separate port, default data): 1366×768, 1440×900 and 375×812. Dragging the account slider lands on 12,000; typing $2,500 re-centres the price window to $833–$7,500; releasing at its end moves it to $2,500–$22,500; 4% risk shows 'אגרסיבי'; reset returns the window to $33–$300; the metrics view scrolls inside the chart box on short screens, and its formulas read left to right. Not checked: a real touch drag on a phone. Menu (375×812): opens inside the screen (82–272px); a touch on a plain area with no click, a screen change and an area change each close it. At 1366×768 it opens where it did. '⋯' menu (375×812): opens, then a tap on a plain area and a change to the chart screen each remove it from the screen (display none); with 'פוזיציה' chosen, its '⋯' is at 28–52px inside the row, also after a reload. No console errors."
+  ],
+  "backup": "backups/2026-12-13T07-07-04Z-106",
+  "backups": [
+    "backups/2026-12-13T07-07-04Z-106",
+    "backups/2026-12-13T07-18-10Z-106-menu",
+    "backups/2026-12-13T07-36-48Z-106-tabmenu"
+  ]
+}

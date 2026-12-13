@@ -55,3 +55,39 @@
 /* The plan a calculator buy carries into the investments form. */
 .inv-plan-note{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px dashed #cdbfae;border-radius:9px;background:#fbf8f3;font-size:12px;color:#5d5247}
 .inv-plan-note b{color:#2b2621}
+
+/* v106: rules of thumb under a slider (risk, reward-to-risk, position cap) and the tag naming the current band. */
+.range-control .slider-bands{position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none;z-index:0}
+.slider-band{position:absolute;top:0;bottom:0;border-radius:2px;opacity:.6}
+.slider-band.is-good,.band-tag[data-tone="good"],.pos-guide[data-tone="good"] .pos-guide-top i{background:#2e7a4f}
+.slider-band.is-ok,.band-tag[data-tone="ok"],.pos-guide[data-tone="ok"] .pos-guide-top i{background:#b98a2e}
+.slider-band.is-warn,.band-tag[data-tone="warn"],.pos-guide[data-tone="warn"] .pos-guide-top i{background:#b24a3c}
+.limits .band-tag{align-self:center;padding:0 6px;border-radius:6px;color:#fff;font-size:9.5px;font-weight:700;line-height:1.5}
+.limits .band-tag:empty{display:none}
+
+/* v106: the metrics view: how the quantity was found, then one row per rule of thumb with its formula.
+   The chart box has a fixed height on short screens, so this view scrolls inside it instead of spilling out. */
+#chart:has(> .pos-guides){display:block;overflow-y:auto;overscroll-behavior:contain}
+.pos-guides{display:flex;flex-direction:column;gap:5px;width:100%;box-sizing:border-box;padding:0 2px 2px;font-size:11px;color:#4d443b}
+.pos-guides bdi{font-variant-numeric:tabular-nums;color:#2b2621;font-weight:650}
+.pos-calc{padding:4px 9px;border:1px solid #e7ddd0;border-radius:8px;background:#fbf8f3;line-height:1.5}
+.pos-calc b{font-size:10.5px;color:#7a6c5d;font-weight:650}
+.pos-calc p{margin:0}
+.pos-calc strong bdi{font-size:12px;font-weight:800}
+.pos-guide-grid{display:flex;flex-direction:column}
+.pos-guide{display:grid;grid-template-columns:8px minmax(104px,max-content) 62px minmax(0,1fr) minmax(0,1.05fr);align-items:baseline;column-gap:8px;padding:2px 6px;border-bottom:1px solid #efe7dc}
+.pos-guide:last-child{border-bottom:0}
+.pos-guide-top{display:contents}
+.pos-guide-top i{width:8px;height:8px;border-radius:50%;background:#cdbfae;align-self:center}
+.pos-guide-top span{font-weight:650;white-space:nowrap}
+.pos-guide-top b{font-size:12px;text-align:start}
+.pos-guide-top b bdi{font-weight:800}
+.pos-guide[data-tone="warn"] .pos-guide-top b bdi{color:#8e3a2f}
+.pos-guide p{margin:0;line-height:1.35;min-width:0}
+.pos-guide-formula{font-size:10.5px}
+.pos-guide-range{font-size:9.5px;color:#867868}
+.pos-guides-note{margin:0;font-size:9.5px;color:#867868}
+@media(max-width:760px){
+ .pos-guide{grid-template-columns:8px minmax(0,1fr) auto;row-gap:1px;padding:4px 4px}
+ .pos-guide-formula,.pos-guide-range{grid-column:2 / -1}
+}

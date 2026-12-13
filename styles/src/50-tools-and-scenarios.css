@@ -28,6 +28,8 @@
   .tab-mobile-menu {position:absolute;inset-inline-end:1px;top:50%;transform:translateY(-50%);z-index:3;background:#faf7f185}
 }
 .action-menu {position:fixed;z-index:120;display:flex;flex-direction:column;gap:3px;padding:5px;background:#fffdf9;border:1px solid #d8caba;border-radius:10px;box-shadow:0 9px 29px #20160e30;min-width:140px;}
+/* v106: display:flex above beat the hidden attribute, so the "⋯" menu stayed on screen after every close. */
+.action-menu[hidden] {display:none}
 .action-menu button {border:0;background:transparent;text-align:right;padding:8px 11px;border-radius:6px;color:#44392c;font-size:12px}
 .action-menu button:hover {background:#f0e8dc}
 .tool-overlay[hidden],.quick-calc[hidden] {display:none!important}

@@ -26,6 +26,10 @@
     position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
   };
   const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[],position:['maxPos','fee','fx']};
+  // v106: sliders that are not a straight line. 'log': every step multiplies (12 thousand and 10 million both have room).
+  // 'window': the slider spans a third to three times the value it had when something other than the slider last set it.
+  // The number box keeps the field's whole range. sig: significant digits the slider snaps to; floor: its finest step.
+  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'window',span:3,sig:3,floor:.01}}};
   // v104: the position calculator's markets, the same three as the investments area.
   const positionMarkets={US:{label:'ארה״ב',cur:'USD',sign:'$',frac:false},TASE:{label:'ת״א',cur:'ILS',sign:'₪',frac:false},CRYPTO:{label:'קריפטו',cur:'USD',sign:'$',frac:true}};
   const loanTermYears=s=>Number.isFinite(s?.months)?s.months/12:(Number.isFinite(s?.years)?s.years:5);

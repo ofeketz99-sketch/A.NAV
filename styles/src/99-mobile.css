@@ -160,3 +160,7 @@
   #financeApp .tabs-bar .tab-slot .tab{padding-inline:7px!important}
   #financeApp .tabs-bar .tab-slot .tab[aria-selected="true"]{padding-inline:8px 32px!important}
 }
+
+/* v106 · On phones the page behind the app takes the colour of the phone's bars (--sys-bar, set from the frame's --edge in
+   98-mobile.js), so a bar, the strip around the app and the app's frame read as one surface. */
+@media (max-width:760px){html,html body{background:var(--sys-bar,#e9e1d5)!important}}

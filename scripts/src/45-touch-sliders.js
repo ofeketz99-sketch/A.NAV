@@ -55,8 +55,10 @@
     const tick=field?.querySelector('.default-tick');
     if(tick){
       const id=field.dataset.field, f=fById(id);
-      const reset=clamp(getResetPoint(active,id),min,max);
-      const fraction=clamp((reset-min)/(max-min||1),0,1);
+      // v106: on a scaled slider min/max are thumb positions, so the reset point is placed by its position.
+      const scaled=!!el.dataset.scale&&!!sliderScale(active,id);
+      const reset=scaled?getResetPoint(active,id):clamp(getResetPoint(active,id),min,max);
+      const fraction=scaled?sliderPos(active,id,reset)/SLIDER_STEPS:clamp((reset-min)/(max-min||1),0,1);
       const thumb=field.classList.contains('is-secondary')?14:18;
       // HTML ranges place the thumb centre between half a thumb and
       // (track width - half a thumb), not at 0..100% of the whole track.
@@ -119,8 +121,11 @@
     const slider=q('range-'+id),number=q('number-'+id);
     // Always synchronize both native controls, regardless of the event source.
     // In particular, double-click reset must move the actual range thumb.
-    slider.value=String(s[id]);
+    // v106: a window slider re-centres on a typed or reset value, or one stepped past its ends.
+    if(origin!=='slider')anchorSlider(active,id,s[id],origin==='number-commit'||origin==='reset');
+    slider.value=sliderDomValue(active,id,s[id]);
     number.value=String(s[id]);
+    if(sliderBands[active]?.[id])updateBandTag(active,id);
     // Keep native number-spinner arrows proportional after updates from every source.
     number.step=String(adaptiveArrowStep(s[id],f[6],f[4]));
     updateResetControls(id);

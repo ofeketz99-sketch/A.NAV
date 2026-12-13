@@ -6,6 +6,64 @@
   // v104: price fields of the position calculator follow the chosen market ('$' or shekels with agorot).
   function fieldUnit(tab,id,unit){return tab==='position'&&unit==='$'&&positionMarkets[states.position.market]?.cur==='ILS'?'₪.':unit;}
   const unitText=unit=>unit==='₪.'?'₪':unit;
+  // v106: scaled sliders (sliderScales in 05-config). Their range input runs 0..SLIDER_STEPS; these turn a thumb
+  // position into a value and back. The state, the number box and everything else keep the real value.
+  const SLIDER_STEPS=1000,sliderAnchors={};
+  function sliderScale(tab,id){return sliderScales[tab]?.[id]||null;}
+  function sliderField(tab,id){return configs[tab].fields.find(f=>f[0]===id);}
+  // The values at the two ends of the slider: the field's range, or for a 'window' a third to three times its anchor.
+  function sliderBounds(tab,id){
+    const f=sliderField(tab,id),sc=sliderScale(tab,id);
+    if(!sc||sc.type!=='window')return [f[2],f[3]];
+    const anchor=sliderAnchors[tab+'.'+id],base=anchor>0?anchor:states[tab][id]>0?states[tab][id]:f[5];
+    return [Math.max(f[2],base/sc.span),Math.min(f[3],base*sc.span)];
+  }
+  function sliderPos(tab,id,v){
+    const [lo,hi]=sliderBounds(tab,id);
+    if(!(lo>0)||!(hi>lo))return 0;
+    return Math.round(SLIDER_STEPS*clamp(Math.log(Math.max(v,lo)/lo)/Math.log(hi/lo),0,1)*1000)/1000;
+  }
+  // Snapped to a few significant digits, never finer than the scale's floor: 12,000 rather than 12,345.
+  function sliderSnap(sc,v){
+    if(!(v>0))return v;
+    const grain=Math.max(sc.floor,Math.pow(10,Math.floor(Math.log10(v))-(sc.sig-1)));
+    return Number((Math.round(v/grain)*grain).toFixed(10));
+  }
+  function sliderValue(tab,id,pos){
+    const [lo,hi]=sliderBounds(tab,id),f=sliderField(tab,id);
+    return clamp(sliderSnap(sliderScale(tab,id),lo*Math.pow(hi/lo,clamp(pos,0,SLIDER_STEPS)/SLIDER_STEPS)),f[2],f[3]);
+  }
+  // What the range input holds for a value: its position on a scaled slider, else the value itself.
+  function sliderDomValue(tab,id,v){return sliderScale(tab,id)?String(sliderPos(tab,id,v)):String(v);}
+  // A 'window' slider re-centres on a value typed, reset or stepped past its ends; dragging keeps it still.
+  function anchorSlider(tab,id,v,force){
+    const sc=sliderScale(tab,id);if(sc?.type!=='window')return false;
+    const [lo,hi]=sliderBounds(tab,id);
+    if(!force&&v>=lo&&v<=hi&&sliderAnchors[tab+'.'+id]>0)return false;
+    sliderAnchors[tab+'.'+id]=v;
+    const field=q('range-'+id)?.closest('.field'),ends=field?.querySelectorAll('.limits > span:not(.band-tag)');
+    if(ends?.length===2){const unit=fieldUnit(tab,id,sliderField(tab,id)[6]),[a,b]=sliderBounds(tab,id);ends[0].textContent=formatField(a,unit);ends[1].textContent=formatField(b,unit);}
+    return true;
+  }
+  // v106: the rule-of-thumb bands under a slider (sliderBands in 31-position-sizing) and the tag naming the current one.
+  function sliderFraction(tab,id,v){
+    if(sliderScale(tab,id))return sliderPos(tab,id,v)/SLIDER_STEPS;
+    const f=sliderField(tab,id);return clamp((v-f[2])/((f[3]-f[2])||1),0,1);
+  }
+  function sliderBandsHtml(tab,id){
+    const bands=sliderBands[tab]?.[id];if(!bands)return '';
+    const f=sliderField(tab,id),thumb=secondaryFields[tab]?.includes(id)?14:18;
+    const at=fr=>`calc(${(fr*100).toFixed(4)}% + ${((.5-fr)*thumb).toFixed(2)}px)`;
+    return '<div class="slider-bands" aria-hidden="true">'+bands.map(([from,to,tone,label])=>{
+      const a=sliderFraction(tab,id,Math.max(from,f[2])),b=sliderFraction(tab,id,Math.min(to,f[3]));
+      return b>a?`<span class="slider-band is-${tone}" style="left:${at(a)};right:calc(100% - ${at(b)})" title="${escapeHtml(label)}: ${escapeHtml(formatField(Math.max(from,f[2]),f[6]))}${to===Infinity?' ומעלה':' עד '+escapeHtml(formatField(to,f[6]))}"></span>`:'';
+    }).join('')+'</div>';
+  }
+  function updateBandTag(tab,id){
+    const tag=q('range-'+id)?.closest('.field')?.querySelector('.band-tag');if(!tag)return;
+    const band=bandOf(sliderBands[tab]?.[id],states[tab][id]);
+    tag.textContent=band?band[3]:'';tag.dataset.tone=band?band[2]:'';
+  }
   function renderControls(){
     const c=configs[active],s=states[active];
     q('controlTitle').textContent='נתונים';q('controlSubtitle').textContent='';
@@ -28,13 +86,16 @@
       const label=compactFieldLabel(rawLabel);
       const upper=active==='mortgage'&&id==='equity'?Math.min(max,s.price):max;
       const val=clamp(s[id],min,upper);s[id]=val;
+      // v106: a scaled slider runs 0..SLIDER_STEPS; its ends show the values there. A window re-centres on every render.
+      const scale=sliderScale(active,id);if(scale?.type==='window')sliderAnchors[active+'.'+id]=val;
+      const [lo,hi]=scale?sliderBounds(active,id):[min,upper],hasBands=!!sliderBands[active]?.[id];
       const isCustom=Object.hasOwn(resetPoints[active],id);
       const resetLabel=formatField(clamp(getResetPoint(active,id),min,upper),unit);
       const isGoal=isSaving&&id==='goal';
       const goalButton=isGoal?`<button type="button" class="goal-lock-btn" id="goalLock" aria-pressed="${goalIsActive()}">${goalIsActive()?'שחרור':'נעילה'}</button>`:'';
       const pinned=isSaving&&!isGoal&&goalPinned[active].includes(id);
       const pinButton=isSaving&&!isGoal?`<button type="button" class="field-pin-btn" data-pin-field="${id}" aria-pressed="${pinned}" aria-label="${pinned?'בטל נעילה':'נעל'}: ${escapeHtml(label)}" title="${pinned?'שחרר ערך נעול לעריכה':'נעל את הערך כך שלא ישתנה בחישוב היעד'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="${pinned?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 8 0'}"/></svg></button>`:'';
-      html+=`<div class="field ${secondaryFields[active]?.includes(id)?'is-secondary':''} ${isGoal?'goal-field':''}" data-field="${id}"><div class="field-top"><div class="field-heading"><button type="button" class="field-handle" aria-label="גרור לשינוי סדר של ${escapeHtml(label)}. במקלדת: חץ למעלה או למטה" title="שנה סדר">⠿</button><label for="range-${id}" title="${escapeHtml(label)}">${escapeHtml(label)}</label>${goalButton}${pinButton}${active==='budget'&&id==='savings'?`<button type="button" class="allocation-field-trigger" data-open-allocation aria-label="פתח פילוח חיסכון חודשי" title="עריכת יעדי חיסכון חודשיים">פילוח ₪</button>`:''}${helpText[active]?.[id]?`<button type="button" class="field-help" aria-label="הסבר על ${escapeHtml(label)}">?<span class="help-pop">${escapeHtml(helpText[active][id])}</span></button>`:''}<button type="button" class="field-reset-point ${isCustom?'is-custom':''}" data-set-reset="${id}" aria-label="קבע את ${escapeHtml(formatField(val,unit))} כנקודת האיפוס של ${escapeHtml(label)}" title="קבע נקודת איפוס · כעת: ${escapeHtml(resetLabel)}">◎</button><button type="button" class="field-reset-original" data-clear-reset="${id}" aria-label="החזר נקודת איפוס מקורית של ${escapeHtml(label)}" title="החזר נקודת איפוס מקורית" ${isCustom?'':'hidden'}>↶</button><button type="button" class="field-rename" data-rename-field="${id}" aria-label="שנה שם ${escapeHtml(label)}" title="עריכת שם">✎</button><button type="button" class="field-mobile-menu" data-field-menu="${id}" aria-label="אפשרויות עבור ${escapeHtml(label)}">⋯</button></div><div class="value-box"><input aria-label="ערך ${escapeHtml(label)}" class="number-input" id="number-${id}" type="number" inputmode="decimal" min="${min}" max="${upper}" step="any" value="${val}"><span>${unitText(unit)}</span></div></div><div class="range-control"><input id="range-${id}" type="range" min="${min}" max="${upper}" step="any" data-slide-step="${step}" value="${val}" aria-label="${escapeHtml(label)}"><span class="default-tick" title="איפוס: ${escapeHtml(resetLabel)}" aria-hidden="true"></span><div class="range-touch-layer" aria-hidden="true"></div></div><div class="limits"><span>${formatField(min,unit)}</span><span>${formatField(upper,unit)}</span></div>${isGoal?`<div class="goal-options" id="goalOptions" ${goalIsActive()?'':'hidden'}><div class="goal-mode-line"><label for="goalSolve" title="משתנה מחושב">חישוב</label><select id="goalSolve" aria-label="בחר משתנה שיחושב אוטומטית">${goalSolveChoices.map(([key,title])=>`<option value="${key}" ${goalPlans[active].solve===key?'selected':''}>${title}</option>`).join('')}</select></div><div id="goalFeedback" class="goal-feedback" aria-live="polite"></div></div>`:''}</div>`;
+      html+=`<div class="field ${secondaryFields[active]?.includes(id)?'is-secondary':''} ${isGoal?'goal-field':''}" data-field="${id}"><div class="field-top"><div class="field-heading"><button type="button" class="field-handle" aria-label="גרור לשינוי סדר של ${escapeHtml(label)}. במקלדת: חץ למעלה או למטה" title="שנה סדר">⠿</button><label for="range-${id}" title="${escapeHtml(label)}">${escapeHtml(label)}</label>${goalButton}${pinButton}${active==='budget'&&id==='savings'?`<button type="button" class="allocation-field-trigger" data-open-allocation aria-label="פתח פילוח חיסכון חודשי" title="עריכת יעדי חיסכון חודשיים">פילוח ₪</button>`:''}${helpText[active]?.[id]?`<button type="button" class="field-help" aria-label="הסבר על ${escapeHtml(label)}">?<span class="help-pop">${escapeHtml(helpText[active][id])}</span></button>`:''}<button type="button" class="field-reset-point ${isCustom?'is-custom':''}" data-set-reset="${id}" aria-label="קבע את ${escapeHtml(formatField(val,unit))} כנקודת האיפוס של ${escapeHtml(label)}" title="קבע נקודת איפוס · כעת: ${escapeHtml(resetLabel)}">◎</button><button type="button" class="field-reset-original" data-clear-reset="${id}" aria-label="החזר נקודת איפוס מקורית של ${escapeHtml(label)}" title="החזר נקודת איפוס מקורית" ${isCustom?'':'hidden'}>↶</button><button type="button" class="field-rename" data-rename-field="${id}" aria-label="שנה שם ${escapeHtml(label)}" title="עריכת שם">✎</button><button type="button" class="field-mobile-menu" data-field-menu="${id}" aria-label="אפשרויות עבור ${escapeHtml(label)}">⋯</button></div><div class="value-box"><input aria-label="ערך ${escapeHtml(label)}" class="number-input" id="number-${id}" type="number" inputmode="decimal" min="${min}" max="${upper}" step="any" value="${val}"><span>${unitText(unit)}</span></div></div><div class="range-control"><input id="range-${id}" type="range" min="${scale?0:min}" max="${scale?SLIDER_STEPS:upper}" step="any" data-slide-step="${scale?1:step}"${scale?` data-scale="${scale.type}"`:""} value="${scale?sliderPos(active,id,val):val}" aria-label="${escapeHtml(label)}"><span class="default-tick" title="איפוס: ${escapeHtml(resetLabel)}" aria-hidden="true"></span><div class="range-touch-layer" aria-hidden="true"></div>${sliderBandsHtml(active,id)}</div><div class="limits"><span>${formatField(lo,unit)}</span>${hasBands?'<span class="band-tag" aria-live="polite"></span>':""}<span>${formatField(hi,unit)}</span></div>${isGoal?`<div class="goal-options" id="goalOptions" ${goalIsActive()?'':'hidden'}><div class="goal-mode-line"><label for="goalSolve" title="משתנה מחושב">חישוב</label><select id="goalSolve" aria-label="בחר משתנה שיחושב אוטומטית">${goalSolveChoices.map(([key,title])=>`<option value="${key}" ${goalPlans[active].solve===key?'selected':''}>${title}</option>`).join('')}</select></div><div id="goalFeedback" class="goal-feedback" aria-live="polite"></div></div>`:''}</div>`;
     }
     q('controlsBody').innerHTML=html;
     applyViewportLayout();
@@ -67,9 +128,17 @@
         if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(event.key)||event.altKey||event.ctrlKey||event.metaKey)return;
         event.preventDefault();
         const direction=event.key==='ArrowUp'||event.key==='ArrowRight'?1:-1;
-        changeValue(id,adaptiveArrowValue(states[active][id],direction,unit,Number(slider.min),Number(slider.max),zeroStep),'range-arrow');
+        // v106: the number box holds the field's real limits; a scaled slider's own min/max are thumb positions.
+        changeValue(id,adaptiveArrowValue(states[active][id],direction,unit,Number(number.min),Number(number.max),zeroStep),'range-arrow');
       });
-      slider.addEventListener('input',()=>{
+      if(sliderScale(active,id))slider.addEventListener('input',()=>changeValue(id,sliderValue(active,id,Number(slider.value)),'slider'));
+      // A window let go at one of its ends moves along: the next drag goes further in that direction.
+      if(sliderScale(active,id)?.type==='window')slider.addEventListener('change',()=>{
+        const pos=Number(slider.value);
+        if(pos<=0||pos>=SLIDER_STEPS){anchorSlider(active,id,states[active][id],true);slider.value=sliderDomValue(active,id,states[active][id]);paintSlider(slider);}
+      });
+      if(sliderBands[active]?.[id])updateBandTag(active,id);
+      if(!sliderScale(active,id))slider.addEventListener('input',()=>{
         // Native range controls round an exact typed value to their step.
         // Keep step="any" for precise display, but retain the intended
         // increments when users drag the thumb or use keyboard arrows.

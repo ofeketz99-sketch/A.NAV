@@ -108,3 +108,40 @@ test('a calculator snapshot saved before the sixth tab keeps its order and color
  restoreSnapshot({version:1,values:{position:{fractional:'yes'}}});
  assert.equal(states.position.fractional,false); // a reset first, and a non-boolean is ignored
 });
+
+// v106: scaled sliders, rule-of-thumb bands and the metrics.
+const G=vm.runInNewContext(markets+'\n'+sizing+'\n({positionPlan,positionGuides,bandOf,sliderBands})');
+test('v106: the metrics measure the plan against the rules of thumb',()=>{
+ const p=G.positionPlan(base),g=G.positionGuides(p);
+ assert.equal(g.risk.tone,'good');                       // 1% of the account, no fees
+ assert.ok(Math.abs(g.streak.value-(100-100*Math.pow(1-g.risk.value/100,10)))<1e-9 && g.streak.value>9 && g.streak.value<9.6); // ten stop-outs at about 1%
+ assert.equal(g.streak.tone,'good');
+ assert.ok(Math.abs(g.winNeeded.value-100/3)<1e-9);       // 2R wins one in three to break even
+ assert.equal(g.winNeeded.tone,'good');
+ assert.equal(g.ratio.tone,'good');
+ assert.equal(G.positionGuides(G.positionPlan({...base,risk:3})).risk.tone,'warn');
+ assert.equal(G.positionGuides(G.positionPlan({...base,rr:1})).ratio.tone,'warn');
+ const none=G.positionGuides(G.positionPlan({...base,entry:0}));
+ assert.equal(none.ratio.value,null);assert.equal(none.winNeeded.value,null);
+ assert.equal(G.bandOf(G.sliderBands.position.risk,1)[3],'מקובל');   // a band includes its start
+ assert.equal(G.bandOf(G.sliderBands.position.maxPos,100)[2],'warn');
+});
+test('v106: a log slider gives 12 thousand and 10 million room; the price slider is a window around the price',()=>{
+ const js=read('scripts/src/40-input-controls.js');
+ const a=js.indexOf('  const SLIDER_STEPS'),b=js.indexOf('  // What the range input holds');
+ const scales=config.match(/const sliderScales=\{.*\};/)[0];
+ const ctx={Math,Number,String,configs:{position:{fields:[['account','',1000,10000000,1000,100000,'₪'],['entry','',0.01,1000000,0.01,100,'$'],['risk','',0.1,10,0.1,1,'%']]}},
+  states:{position:{account:12000,entry:100,risk:1}},clamp:(x,lo,hi)=>Math.min(hi,Math.max(lo,x))};
+ const S=vm.runInNewContext(scales+'\n'+js.slice(a,b)+'\n({sliderPos,sliderValue,sliderBounds,sliderAnchors,SLIDER_STEPS})',ctx);
+ const at=(id,v)=>S.sliderPos('position',id,v)/S.SLIDER_STEPS;
+ assert.ok(Math.abs(at('account',12000)-Math.log10(12)/4)<1e-3);   // about a quarter of the way
+ assert.ok(Math.abs(at('account',100000)-.5)<1e-3);
+ assert.equal(S.sliderValue('position','account',S.sliderPos('position','account',12000)),12000);
+ assert.equal(S.sliderValue('position','account',S.SLIDER_STEPS),10000000);
+ assert.ok(Math.abs(at('risk',1)-.5)<1e-3);                        // 1% risk sits in the middle
+ S.sliderAnchors['position.entry']=100;
+ assert.deepEqual([...S.sliderBounds('position','entry')].map(v=>Number(v.toFixed(4))),[33.3333,300]);
+ assert.equal(S.sliderValue('position','entry',S.SLIDER_STEPS/2),100);
+ S.sliderAnchors['position.entry']=0.02;                             // the window never passes the field's limits
+ assert.equal(S.sliderBounds('position','entry')[0],0.01);
+});

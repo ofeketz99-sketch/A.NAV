@@ -43,7 +43,7 @@
         ['הפסד בסטופ',money(p.loss),`${positionPct(p.lossPct)} מהתיק · כולל עמלות`],
         ['מחיר סטופ',P(p.stop),`−${positionPct(p.stopPct)} · ${P(p.perUnit)} ליחידה`],
         ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · +${positionPct(p.targetPct)}`]
-      ],'סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p),
+      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע, לא המלצה',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
       `נקודת איזון אחרי עמלות: ${P(p.breakeven)} · סיכון מתוכנן ${money(p.budget)}${!none&&p.unused>=1?` · לא נוצל ${money(p.unused)}`:''}.`,
       reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'נעצר בתקרה':'בתוך הסיכון');
     }else{
@@ -57,7 +57,20 @@
     const budgetToggle=q('budgetChartToggle');budgetToggle.hidden=active!=='budget';
     budgetToggle.setAttribute('aria-pressed',String(budgetFlowMode));
     budgetToggle.textContent=budgetFlowMode?'סרגלים':'תזרים';
+    const guideToggle=q('positionGuideToggle');guideToggle.hidden=active!=='position';
+    guideToggle.setAttribute('aria-pressed',String(positionGuidesOn()));
+    guideToggle.textContent=positionGuidesOn()?'קו מחיר':'מדדים';
   }
+  // v106: the position tab shows either the price line or the metrics; the choice is kept in its own key.
+  function positionGuidesOn(set){
+    if(typeof set==='boolean'){positionGuidesOn.on=set;try{localStorage.setItem('anav.position.view.v1',set?'guides':'ladder');}catch(_){}}
+    if(positionGuidesOn.on===undefined){try{positionGuidesOn.on=localStorage.getItem('anav.position.view.v1')==='guides';}catch(_){positionGuidesOn.on=false;}}
+    return positionGuidesOn.on;
+  }
+  q('positionGuideToggle').addEventListener('click',()=>{
+    if(active!=='position')return;
+    positionGuidesOn(!positionGuidesOn());renderResults();
+  });
   q('chartModeToggle').addEventListener('click',()=>{
     if(active!=='savings'&&active!=='index')return;
     chartModes[active]=!chartModes[active];renderResults();saveState();
@@ -89,4 +102,27 @@
       cell('סיכון ליחידה',escapeHtml(positionPrice(p.perUnit,p.sign)),false)+
       cell('עמלות הלוך ושוב',money(p.fees),p.limit==='fees')+
       `</div></div>`;
+  }
+  // v106: the plan against common rules of thumb, each with its formula in the user's numbers.
+  // Numbers sit in <bdi> so a right-to-left formula keeps them whole.
+  function positionGuidesHtml(p){
+    const g=positionGuides(p),has=p.qty>0,usd=p.cur==='USD';
+    const N=v=>`<bdi>${escapeHtml(v)}</bdi>`,M=v=>N(money(v)),Pc=v=>N(positionPct(v)),Pr=v=>N(positionPrice(v,p.sign));
+    const num=(v,d=2)=>Number(v.toFixed(d)).toLocaleString('en-US');
+    const rate=usd?` × ${N(positionPrice(p.fx,'₪'))}`:'',L=v=>`<bdi dir="ltr">${v}</bdi>`; // a formula's numbers read left to right
+    const quantity=`<div class="pos-calc">`+
+      `<p><b>איך חושבה הכמות · </b>לפי הסיכון = ${L(`(${M(p.account)} × ${Pc(p.riskPct)} − ${M(p.fees)}) ÷ (${Pr(p.perUnit)}${rate}) = ${N(num(p.byRisk))}`)} <small>(העמלות: קנייה ומכירה)</small></p>`+
+      `<p>לפי התקרה = ${L(`${M(p.account)} × ${Pc(p.capPct)} ÷ (${Pr(p.entry)}${rate}) = ${N(num(p.byCap))}`)}</p>`+
+      `<p>כמות = הקטן מהשניים, מעוגל למטה = <strong>${N(positionUnits(p.qty,''))}</strong></p></div>`;
+    const dash='—';
+    const card=(title,metric,value,formula,range)=>
+      `<div class="pos-guide" data-tone="${has||title==='סיכון לעסקה'||title==='10 הפסדים ברצף'?metric.tone:'none'}"><div class="pos-guide-top"><i aria-hidden="true"></i><span>${title}</span><b>${value}</b></div>`+
+      `<p class="pos-guide-formula">${formula}</p><p class="pos-guide-range">${range}</p></div>`;
+    return `<div class="pos-guides">`+quantity+`<div class="pos-guide-grid">`+
+      card('סיכון לעסקה',g.risk,Pc(g.risk.value),has?`הפסד בסטופ ÷ תיק = ${L(`${M(p.loss)} ÷ ${M(p.account)}`)}`:`הסיכון שנבחר: ${M(p.budget)} מתוך ${M(p.account)}`,'עד 1% שמרני · 1–2% מקובל · מעל 2% אגרסיבי')+
+      card('יחס רווח לסיכון',g.ratio,has?N(positionR(p.ratio)):dash,has?`רווח ביעד ÷ הפסד בסטופ = ${L(`${M(p.gain)} ÷ ${M(p.loss)}`)}`:'אין כמות לקנייה','2 ומעלה טוב · 1.5–2 סביר · מתחת ל־1.5 חלש · אחרי עמלות')+
+      card('הצלחה נדרשת לאיזון',g.winNeeded,g.winNeeded.value===null?dash:Pc(g.winNeeded.value),g.winNeeded.value===null?'אין רווח ביעד אחרי עמלות':`1 ÷ (1 + יחס) = ${L(`1 ÷ ${N(num(1+p.ratio))}`)}`,'כמה מהעסקאות צריכות להגיע ליעד כדי לא להפסיד. נמוך יותר = יותר מרווח לטעות')+
+      card('10 הפסדים ברצף',g.streak,N('−'+positionPct(g.streak.value)),`הסיכון בכל הפסד, עשר פעמים = ${L(`1 − (1 − ${Pc(g.risk.value)})<sup>10</sup>`)}`,'עד 10% נסבל · 10–20% כואב · מעל 20% כבד')+
+      card('גודל הפוזיציה',g.share,has?Pc(g.share.value):dash,has?`שווי ÷ תיק = ${L(`${M(p.valueIls)} ÷ ${M(p.account)}`)}`:'אין כמות לקנייה','עד 20% מפוזר · 20–35% מרוכז · מעל 35% ריכוז גבוה')+
+      `</div><p class="pos-guides-note">כללי אצבע מקובלים למסחר בפוזיציה בודדת, לא המלצה אישית. הסטופ יכול להיסגר במחיר נמוך יותר בפער פתיחה.</p></div>`;
   }
