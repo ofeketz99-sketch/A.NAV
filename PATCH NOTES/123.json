@@ -1,0 +1,12 @@
+{
+  "version": 123,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Quick calculator on the light phone layout",
+  "changes": [
+    "The pocket calculator is now reachable from a compact floating button on the light phone layout, including investments, budget and home. It computes with the existing calculator logic and returns to the side rail in the full layout.",
+    "The floating action is placed away from the reset button and closes when a dialog opens. At widths of 360px or less, the three area labels use readable short names.",
+    "QA covered navigation across all calculator, investment and budget views at four viewport sizes; settings, scenarios, palette, advanced controls, menus, dialogs, edit and undo, mobile field expansion, the show picker and the full/light switch. The pocket calculator was exercised with 12 × 3 = 36 at two phone sizes. The 248 repository tests pass."
+  ],
+  "backup": "backups/2026-12-13T17-33-43Z-123"
+}

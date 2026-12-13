@@ -5296,6 +5296,33 @@ html:not(.phone-lite) .phone-show-pick{display:none!important}
   html.phone-lite #financeApp .pos-target-switch button{min-width:24px;height:22px;padding:0 6px;font-size:11px}
 }
 
+/* v123: keep the pocket calculator available as a small floating action on the light phone layout. */
+@media (max-width:760px){
+  html.phone-lite #financeApp>#calcDock{
+    position:fixed!important;inset:auto max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) auto!important;
+    z-index:900!important;width:48px!important;height:48px!important;overflow:visible!important;
+    border-radius:15px!important;background:#fffdf9!important;box-shadow:0 4px 18px #2115073d!important;
+  }
+  html.phone-lite #financeApp>#calcDock>.quick-calc-trigger{
+    display:flex!important;justify-content:center!important;align-items:center!important;
+    width:48px!important;height:48px!important;padding:0!important;border-radius:15px!important;
+  }
+  html.phone-lite #financeApp>#calcDock .calc-toggle-badge{width:34px!important;height:34px!important}
+  html.phone-lite #financeApp>#calcDock .calc-toggle-badge svg{width:21px;height:21px}
+  html.phone-lite #financeApp>#calcDock .calc-toggle-copy,
+  html.phone-lite #financeApp>#calcDock .calc-chevron{display:none!important}
+  html.phone-lite #financeApp>#calcDock .calc-clip{
+    position:absolute!important;bottom:55px;right:0;width:min(280px,calc(100vw - 28px));
+    max-height:0;overflow:hidden;border-radius:16px;box-shadow:0 10px 35px #21150742;
+  }
+  html.phone-lite #financeApp>#calcDock.is-open .calc-clip{
+    max-height:min(390px,calc(100dvh - 88px))!important;overflow-y:auto;
+  }
+  html.phone-lite #financeApp>#calcDock .quick-calc{width:100%!important}
+  html.phone-lite #financeApp>#calcDock .calc-keys button{min-height:40px}
+  html.phone-lite body.schedule-open #financeApp>#calcDock{visibility:hidden!important;pointer-events:none!important}
+}
+
 /* A.NAV 067 — liquid glass switches: a glass track, and one drop that slides to the selected item (98-liquid-switch.js).
    Sizes stay where they were set; this file changes surfaces only. The glass is shown also when the system turns transparency
    off: the user asked for it, and the text never depends on what is behind. */

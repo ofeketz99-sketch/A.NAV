@@ -8,6 +8,7 @@
     const root=document.documentElement,app=q('financeApp');
     if(!app||typeof matchMedia!=='function')return;
     const phone=matchMedia('(max-width:760px)'),KEY='anav.phone.full.v1';
+    const pocket=q('calcDock'),pocketHome=pocket?.parentNode,pocketNext=pocket?.nextSibling;
     const LITE_VIEWS={invest:['log','holdings','performance'],budget:['month','charges','insights']};
     const full=()=>{try{return localStorage.getItem(KEY)==='1';}catch(e){return false;}};
     const isLite=()=>phone.matches&&!full();
@@ -24,14 +25,33 @@
       }
     }
     const labels=()=>{for(const b of document.querySelectorAll('.phone-full-toggle'))b.textContent=full()?'גרסה מקוצרת לטלפון':'גרסה מלאה';};
+    function fitAreaLabels(){
+      const narrow=isLite()&&innerWidth<=360;
+      for(const [area,longName,shortName] of [['calc','מחשבונים','חישוב'],['invest','השקעות','תיק'],['budget','ניהול תקציב','תקציב']]){
+        const button=document.querySelector('#areaSwitch [data-area-target="'+area+'"]');
+        if(button)button.textContent=narrow?shortName:longName;
+      }
+    }
+    function placePocket(on){
+      if(!pocket||!pocketHome)return;
+      if(on){if(pocket.parentNode!==app)app.append(pocket);}
+      else{
+        if(pocket.classList.contains('is-open'))openCalc(false);
+        if(pocket.parentNode!==pocketHome)pocketHome.insertBefore(pocket,pocketNext);
+      }
+    }
+    if(pocket)new MutationObserver(()=>{
+      if(document.body.classList.contains('schedule-open')&&pocket.classList.contains('is-open'))openCalc(false);
+    }).observe(document.body,{attributes:true,attributeFilter:['class']});
     function apply(){
       const on=isLite();
+      placePocket(on);
       if(root.classList.contains('phone-lite')!==on){
         root.classList.toggle('phone-lite',on);
         if(typeof applyViewportLayout==='function')applyViewportLayout();
         if(typeof renderResults==='function')requestAnimationFrame(()=>renderResults());
       }
-      labels();keepToShown();
+      labels();fitAreaLabels();keepToShown();
       if(typeof applyShown==='function')applyShown();
     }
     // The switch sits at the end of the menu of each area; it is shown on phones only (.menu-phone).
@@ -176,6 +196,7 @@
     }
     panelEl?.addEventListener('scroll',below,{passive:true});
     window.addEventListener('resize',below);
+    window.addEventListener('resize',fitAreaLabels);
     if(panelEl&&'ResizeObserver' in window)new ResizeObserver(()=>requestAnimationFrame(below)).observe(panelEl);
     // A calculator drawn again (another tab) starts at the top of its list.
     let listTab=activeTab();
