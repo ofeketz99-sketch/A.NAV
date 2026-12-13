@@ -37,15 +37,14 @@ html:not([dir="rtl"]) .notes-mode{--thumb-dir:1}
 #financeApp.shell::before{background-color:var(--edge);}
 #financeApp.shell::after{background-color:var(--edge-prev);;opacity:0}
 
-/* 3 · Tab navigation: the new colour slides in from the chosen tab's side and pushes the old one out, with a small settle at the end. */
-#financeApp.shell[data-sweep="a"]::before{animation:push-in-a .8s cubic-bezier(.22,.9,.3,1) both}
-#financeApp.shell[data-sweep="b"]::before{animation:push-in-b .8s cubic-bezier(.22,.9,.3,1) both}
-#financeApp.shell[data-sweep="a"]::after{animation:push-out-a .8s cubic-bezier(.22,.9,.3,1) both}
-#financeApp.shell[data-sweep="b"]::after{animation:push-out-b .8s cubic-bezier(.22,.9,.3,1) both}
-@keyframes push-in-a{from{transform:translateX(calc(var(--nav-x,0) * 100%))}to{transform:translateX(0)}}
-@keyframes push-in-b{from{transform:translateX(calc(var(--nav-x,0) * 100%))}to{transform:translateX(0)}}
-@keyframes push-out-a{from{opacity:1;transform:translateX(0)}to{opacity:1;transform:translateX(calc(var(--nav-x,0) * -100%))}}
-@keyframes push-out-b{from{opacity:1;transform:translateX(0)}to{opacity:1;transform:translateX(calc(var(--nav-x,0) * -100%))}}
+/* 3 · Area change. v107: a plain cross-fade instead of the sideways push (two layers wider than the frame moving for
+   .8s, which stuttered on phones): the new colour is already in place underneath, and the old one fades out on top.
+   Only opacity animates, so the browser can do it on the compositor. Two names (a/b) restart it on every change. */
+#financeApp.shell[data-sweep]::before{animation:none}
+#financeApp.shell[data-sweep="a"]::after{animation:fade-out-a .45s ease-out both}
+#financeApp.shell[data-sweep="b"]::after{animation:fade-out-b .45s ease-out both}
+@keyframes fade-out-a{from{opacity:1}to{opacity:0}}
+@keyframes fade-out-b{from{opacity:1}to{opacity:0}}
 
 /* Panels: with View Transitions the old panel leaves while the new one arrives (no empty frame);
    without support they simply slide in. */

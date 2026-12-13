@@ -35,7 +35,10 @@
     const navDir=navDirection(active,tab),prevColor=''; // the sheets share one background, so nothing is swept out
     const apply=inPlace=>{active=tab;app.dataset.theme=tab;applyTabAccent();document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab?'true':'false'));if(goalIsActive()){if(!goalManuals[tab])goalManuals[tab]=Object.fromEntries(['initial','monthly','years','rate'].map(id=>[id,states[tab][id]]));goalSolver(tab);}playNavMotion(navDir,prevColor);renderControls();renderResults();renderNotes();if(inPlace&&motionAllowed()){for(const el of [q('controlsBody'),document.querySelector('.results')]){el.classList.remove('animate-in');void el.offsetWidth;el.classList.add('animate-in');}}saveState();};
     if(navTransition){try{navTransition.skipTransition();}catch(e){}navTransition=null;}
-    if(navDir&&motionAllowed()&&typeof document.startViewTransition==='function'){
+    // v107: phones and touch screens skip the View Transition (two full-panel snapshots per change, which dropped
+    // frames there) and take the light in-place fade instead.
+    const light=typeof matchMedia==='function'&&matchMedia('(max-width:760px),(pointer:coarse)').matches;
+    if(navDir&&motionAllowed()&&!light&&typeof document.startViewTransition==='function'){
       const root=document.documentElement;
       root.style.setProperty('--nav-x',String(navDir));
       root.classList.add('nav-vt');

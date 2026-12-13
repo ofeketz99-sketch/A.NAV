@@ -1069,8 +1069,10 @@
   // Touch controls are layered above the native range to avoid its immediate touchstart jump.
   // The native range remains available for mouse and keyboard on desktop.
   function configureTouchSlider(slider) {
-    const layer=slider.nextElementSibling;
-    if(!layer || !layer.classList.contains('range-touch-layer'))return;
+    // v107: the reset tick sits between the range and its layer, so the layer was never found and, on touch screens
+    // (where it covers the range), every touch on a slider went nowhere. It is looked up in the slider's own box.
+    const layer=slider.parentElement?.querySelector(':scope > .range-touch-layer');
+    if(!layer)return;
     let drag=null;
     function setFromPoint(x){
       const r=slider.getBoundingClientRect();
@@ -2108,7 +2110,10 @@
     const navDir=navDirection(active,tab),prevColor=''; // the sheets share one background, so nothing is swept out
     const apply=inPlace=>{active=tab;app.dataset.theme=tab;applyTabAccent();document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab?'true':'false'));if(goalIsActive()){if(!goalManuals[tab])goalManuals[tab]=Object.fromEntries(['initial','monthly','years','rate'].map(id=>[id,states[tab][id]]));goalSolver(tab);}playNavMotion(navDir,prevColor);renderControls();renderResults();renderNotes();if(inPlace&&motionAllowed()){for(const el of [q('controlsBody'),document.querySelector('.results')]){el.classList.remove('animate-in');void el.offsetWidth;el.classList.add('animate-in');}}saveState();};
     if(navTransition){try{navTransition.skipTransition();}catch(e){}navTransition=null;}
-    if(navDir&&motionAllowed()&&typeof document.startViewTransition==='function'){
+    // v107: phones and touch screens skip the View Transition (two full-panel snapshots per change, which dropped
+    // frames there) and take the light in-place fade instead.
+    const light=typeof matchMedia==='function'&&matchMedia('(max-width:760px),(pointer:coarse)').matches;
+    if(navDir&&motionAllowed()&&!light&&typeof document.startViewTransition==='function'){
       const root=document.documentElement;
       root.style.setProperty('--nav-x',String(navDir));
       root.classList.add('nav-vt');
@@ -5674,7 +5679,7 @@
     }
     function enter(el){
       if(!motionAllowed())return;
-      el.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
+      el.animate([{opacity:.55},{opacity:1}],{duration:240,easing:'ease-out'}); // v107: a fade only, no movement
     }
     function setArea(next){
       if(next===area||!areas.includes(next))return;
@@ -9604,7 +9609,7 @@
           setTimeout(()=>{moving=false;},120);
           if(fresh&&!calm.matches){
             const panel=a.app.querySelector('.invest-view:not([hidden])');
-            panel?.animate([{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:190,easing:'cubic-bezier(.2,.8,.2,1)'});
+            panel?.animate([{opacity:.35},{opacity:1}],{duration:190,easing:'ease-out'}); // v107: a fade only
           }
         });
       });

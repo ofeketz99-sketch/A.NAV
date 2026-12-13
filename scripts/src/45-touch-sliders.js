@@ -2,8 +2,10 @@
   // Touch controls are layered above the native range to avoid its immediate touchstart jump.
   // The native range remains available for mouse and keyboard on desktop.
   function configureTouchSlider(slider) {
-    const layer=slider.nextElementSibling;
-    if(!layer || !layer.classList.contains('range-touch-layer'))return;
+    // v107: the reset tick sits between the range and its layer, so the layer was never found and, on touch screens
+    // (where it covers the range), every touch on a slider went nowhere. It is looked up in the slider's own box.
+    const layer=slider.parentElement?.querySelector(':scope > .range-touch-layer');
+    if(!layer)return;
     let drag=null;
     function setFromPoint(x){
       const r=slider.getBoundingClientRect();

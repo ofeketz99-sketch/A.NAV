@@ -145,3 +145,12 @@ test('v106: a log slider gives 12 thousand and 10 million room; the price slider
  S.sliderAnchors['position.entry']=0.02;                             // the window never passes the field's limits
  assert.equal(S.sliderBounds('position','entry')[0],0.01);
 });
+
+test('v107: the touch layer of a slider is found in its box (the reset tick sits between them), and area changes fade',()=>{
+ const touch=read('scripts/src/45-touch-sliders.js'),markup=read('scripts/src/40-input-controls.js'),motion=read('styles/src/99-ambient-motion.css');
+ assert.match(markup,/<span class="default-tick"[^>]*><\/span><div class="range-touch-layer"/); // the order that hid the layer
+ assert.match(touch,/parentElement\?\.querySelector\(':scope > \.range-touch-layer'\)/);
+ assert.doesNotMatch(touch,/const layer=slider\.nextElementSibling/);
+ assert.doesNotMatch(motion,/translateX\(calc\(var\(--nav-x,0\) \* -?100%\)\)/);   // no sideways push of the colour
+ assert.match(motion,/@keyframes fade-out-a\{from\{opacity:1\}to\{opacity:0\}\}/);
+});

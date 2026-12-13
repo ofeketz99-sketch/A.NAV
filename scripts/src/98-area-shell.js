@@ -59,7 +59,7 @@
     }
     function enter(el){
       if(!motionAllowed())return;
-      el.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
+      el.animate([{opacity:.55},{opacity:1}],{duration:240,easing:'ease-out'}); // v107: a fade only, no movement
     }
     function setArea(next){
       if(next===area||!areas.includes(next))return;

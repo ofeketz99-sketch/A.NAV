@@ -1,0 +1,15 @@
+{
+  "version": 107,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Touch screens: sliders move again; fades instead of sideways slides",
+  "changes": [
+    "Touch screens: no slider moved. On a touch screen a clear layer covers each slider, to tell a sideways drag from a scroll (45-touch-sliders.js). It was looked up as the element right after the slider, but the reset tick sits in between, so the layer was never wired and took every touch. It is now found inside the slider's own box. The order has been this way since the first version of the source modules.",
+    "Changing area (calculators, investments, budget): the frame's colour no longer slides in from the side for .8s. The old colour fades out over the new one in .45s, opacity only (99-ambient-motion.css).",
+    "Changing calculator tab on a phone or touch screen: no View Transition (two full-panel snapshots on each change); the content takes the short in-place fade it already had (90-notes-and-activation.js). Desktop keeps the View Transition, which is a cross-fade.",
+    "Opening an area or a view of investments or the budget: a fade only, without the small upward move (98-area-shell.js, 98-smooth.js).",
+    "Tests: tests/position.test.cjs checks how the touch layer is found and that no colour slides sideways.",
+    "Browser (local static server on a separate port, default data, 375×812 with touch emulation): a touch drag on 'הכנסה נטו' moves it (18,000 → 41,000) and on the log 'גודל תיק' slider to about a quarter (11,000); changing calculator tab adds no View Transition; changing area runs fade-out-a (.45s, no transform) and ends at opacity 0. At 1024 wide without touch the View Transition stays. No console errors. Not checked on a real phone; the colour of the phone's bars (106) is still to be found out."
+  ],
+  "backup": "backups/2026-12-13T07-53-28Z-107"
+}

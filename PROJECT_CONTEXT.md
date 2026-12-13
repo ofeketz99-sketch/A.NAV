@@ -749,3 +749,9 @@
 - **תפריט ה"⋯" של הלשוניות והשדות בטלפון:** `.action-menu` (`50-tools-and-scenarios.css`) הוגדר `display:flex`, וזה גבר על התכונה `hidden`. לכן כל סגירה (מ־v103 ב־`97-touch-context-menu.js`) סימנה את התפריט כסגור, אבל הוא נשאר מצויר — והקוד חשב שהוא כבר סגור. נוסף `.action-menu[hidden]{display:none}`.
 - **`98-mobile.js`:** `keepCalcTab` גולל לתצוגה את כל `.tab-slot` של הלשונית הנבחרת (כולל ה"⋯" שבסופו), גם בטעינת הדף, ולא רק את `.tab`.
 - **פסי המערכת של הטלפון (`98-mobile.js`, בלוק שני):** הצבע של `--edge` ב־`#financeApp` מומר ל־hex (הערך המחושב יכול להיות `color(srgb …)` בגלל `color-mix`) ונכתב ל־`<meta name="theme-color">` ולמשתנה `--sys-bar` על `html`. מתעדכן ב־MutationObserver על `data-area`, `data-theme`, `style` ו־`class`. ב־`99-mobile.css` (≤760px) הרקע של `html` ו־`body` הוא `--sys-bar`; במחשב הרקע נשאר בז׳. לא נוסף `viewport-fit=cover` ולא manifest.
+
+## מגע ומעברים — 2026-12-13 (v107, ענף `dev`)
+- **סליידרים במסך מגע:** ב־`(pointer:coarse)` שכבת `.range-touch-layer` מכסה את הסליידר (`00-base.css`). `configureTouchSlider` חיפש אותה ב־`nextElementSibling`, אבל `.default-tick` נמצא ביניהם, ולכן השכבה לא חוברה ובלעה כל נגיעה. עכשיו: `slider.parentElement.querySelector(':scope > .range-touch-layer')`. אין לשנות את סדר הסימון בלי לבדוק את זה.
+- **מעבר אזור:** `data-sweep` נשאר, אבל `::after` (הצבע הקודם) רק דוהה (`fade-out-a/b`, ‎.45s) מעל `::before` (הצבע החדש), בלי `translateX`. `--nav-x` כבר לא משפיע על הצבע.
+- **לשוניות מחשבון:** `activate` לא פותח View Transition כש־`(max-width:760px),(pointer:coarse)`; עובר במסלול `apply(true)` עם `animate-in`.
+- **`enter()` ב־`98-area-shell.js` והאנימציה ב־`98-smooth.js`:** שקיפות בלבד.

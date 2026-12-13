@@ -23,7 +23,7 @@
           setTimeout(()=>{moving=false;},120);
           if(fresh&&!calm.matches){
             const panel=a.app.querySelector('.invest-view:not([hidden])');
-            panel?.animate([{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:190,easing:'cubic-bezier(.2,.8,.2,1)'});
+            panel?.animate([{opacity:.35},{opacity:1}],{duration:190,easing:'ease-out'}); // v107: a fade only
           }
         });
       });
