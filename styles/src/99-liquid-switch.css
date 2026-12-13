@@ -5,7 +5,7 @@
 .lq{position:relative;isolation:isolate}
 
 /* Track. */
-.area-switch,.screen-views,.inv-chips:not(.inv-chips-soft),.invest-bar,.tabs-bar{
+.area-switch,.screen-views,.inv-chips:not(.inv-chips-soft),.invest-bar,.tabs-bar,.notes-mode,.pos-target-switch{
   border-color:#fffdf9b3;
   background:linear-gradient(180deg,#fffdf985,#f6efe652 55%,#fffaf46b);
   -webkit-backdrop-filter:blur(14px) saturate(1.55);backdrop-filter:blur(14px) saturate(1.55);
@@ -49,3 +49,44 @@
 @media (prefers-reduced-motion:reduce){.lq button{transition:none!important}}
 @media (forced-colors:active){.lq-drop{border:2px solid Highlight}}
 @media print{.lq-drop{display:none!important}}
+
+/* v121 · One look for every switch and button, the one of the main switch (מחשבונים | השקעות | ניהול תקציב). Switches of two
+   or three choices (the notebook's mode, the phone's top view, the way the position target is set) get the glass track and the
+   drop (98-liquid-switch.js). Buttons get the glass of the track and the light rim of the drop; the main action of a dialog
+   takes the colour of the area. Selects match the buttons. Sizes stay where they were set. */
+.lq>button{position:relative;z-index:1}
+.lq>button[aria-pressed="true"],.lq>button[aria-selected="true"]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:color-mix(in srgb,var(--accent) 88%,#1b1612)!important}
+.notes-mode.lq,.pos-target-switch.lq{border:1px solid #fffdf9b3}
+.pos-target-switch{display:inline-flex;align-items:center;gap:0;padding:2px;border-radius:12px;margin-inline-start:6px;flex:none}
+.pos-target-switch button{min-width:28px;height:24px;padding:0 7px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:11.5px;font-weight:750;color:#7a6a58;cursor:pointer;font-variant-numeric:tabular-nums}
+.pos-target-switch .lq-drop,.notes-mode .lq-drop{border-radius:10px}
+#financeApp .field.is-target-off{display:none!important}
+:is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary)),
+:is(.select-field select,select.bud-month,#riskVolatility){
+  border:1px solid #fffdf9b3!important;border-radius:14px!important;
+  background:linear-gradient(180deg,#fffdf9eb,#f7f0e7d1 58%,#fffaf4e0)!important;
+  box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #4a352012,0 0 0 1px #8b6f5017,0 2px 8px #4a352012!important;
+  color:color-mix(in srgb,var(--accent) 62%,#2b2621);
+  transition:box-shadow .2s ease,transform .15s ease,background-color .2s ease;
+}
+:is(.select-field select,select.bud-month,#riskVolatility){border-radius:12px!important;color:#2b2621}
+@media (hover:hover) and (pointer:fine){
+  :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary)):hover{
+    box-shadow:inset 0 1px 1px #fff,inset 0 -1.5px 2px color-mix(in srgb,var(--accent) 30%,transparent),0 0 0 1px color-mix(in srgb,var(--accent) 22%,#8b6f5026),0 3px 10px color-mix(in srgb,var(--accent) 16%,transparent)!important}
+}
+:is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn,.tool-close,.schedule-close,.inv-btn,.tool-primary,.lite-show-done):active{transform:scale(.97)}
+:is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done){
+  border:1px solid color-mix(in srgb,var(--accent) 70%,#fff)!important;border-radius:14px!important;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),color-mix(in srgb,var(--accent) 92%,#1b1612))!important;
+  box-shadow:inset 0 1px 1px #ffffff8c,inset 0 -2px 4px #0000001f,0 2px 10px color-mix(in srgb,var(--accent) 30%,transparent)!important;
+  color:#fff!important;
+}
+
+/* v121 · Nothing appears sharply: menus, cards, windows and the explanation card come in from soft and dim to sharp, and the
+   app itself comes into focus when the page opens (switches of screens do the same in fadeSwap, 75-motion-helpers.js). */
+@keyframes anavFocusIn{from{opacity:.25;filter:blur(10px)}}
+@media (prefers-reduced-motion:no-preference){
+  html:not(.calm-motion) #financeApp{animation:anavFocusIn .55s cubic-bezier(.22,1,.36,1)}
+  html:not(.calm-motion) :is([role="menu"],.lite-show-card,.formula-pop,#invTip,dialog[open],[role="dialog"]){transition:opacity .22s ease,filter .28s ease}
+  @starting-style{html:not(.calm-motion) :is([role="menu"],.lite-show-card,.formula-pop,#invTip,dialog[open],[role="dialog"]){opacity:0;filter:blur(6px)}}
+}

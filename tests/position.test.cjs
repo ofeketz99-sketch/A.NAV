@@ -243,7 +243,7 @@ test('v117: screens fade out and in, rows slide, and the phone bar has a neutral
  const mob=read('styles/src/99-mobile.css'),man=JSON.parse(read('manifest.webmanifest'));
  // fade out, change, fade in: opacity only, and the change is made once the old screen is gone
  assert.match(motion,/function fadeSwap\(lane,outList,change,inList\)/);
- assert.match(motion,/\{opacity:from\},\{opacity:0\}/);
+ assert.match(motion,/\{opacity:from,filter:SHARP\},\{opacity:0,filter:'blur\(4px\)'\}/);   // v121: softens as it fades
  assert.match(motion,/outs\[0\]\.finished\.then\(\(\)=>entry\.run\(true\)/);
  assert.match(motion,/function foldOpen\(/);assert.match(motion,/function foldClose\(/);
  // taps fade; changes made by other modules stay at once (anav:go opens a view right after)
@@ -268,7 +268,8 @@ test('v119: on the phone the fields are one list scrolled with the finger, main 
  assert.doesNotMatch(css,/#controlsBody>\.field\.is-secondary\{display:none/);
  assert.match(css,/html\.phone-lite #financeApp \.panel\.controls\{scrollbar-width:none\}/);
  assert.match(css,/\.panel\.controls::-webkit-scrollbar\{display:none\}/);
- ['account','risk','entry','stop','rr'].forEach((id,i)=>assert.match(css,new RegExp('#controlsBody>\\[data-field="'+id+'"\\]\\{order:'+(i+1)+'\\}')));
+ ['account','risk','entry','stop'].forEach((id,i)=>assert.match(css,new RegExp('#controlsBody>\\[data-field="'+id+'"\\]\\{order:'+(i+1)+'\\}')));
+ assert.match(css,/#controlsBody>:is\(\[data-field="rr"\],\[data-field="tpPct"\],\[data-field="tpPrice"\]\)\{order:5\}/);   // v121
  assert.match(css,/#controlsBody:has\(>\.pos-market\)>\*\{order:10\}/);
  assert.match(css,/#controlsBody>\.pos-market\{order:20;/);
 });
@@ -290,4 +291,15 @@ test('v120: position on the phone is one screen; the user picks what the phone s
  assert.match(css,/:is\(#tabList>\.tab-slot,#areaSwitch>\[data-area-target\]\)\.lite-off\{display:none!important\}/);
  assert.match(mob,/for\(const m of document\.querySelectorAll\('meta\[name="theme-color"\]'\)\)m\.setAttribute\('content',color\)/);
  assert.equal(JSON.parse(read('manifest.webmanifest')).user_preferences.color_scheme_dark.theme_color,'#e7e1d9');
+});
+test('v121: the quantity says what decided it; one look for switches and buttons; things come into focus',()=>{
+ const res=read('scripts/src/65-calculator-results.js'),lq=read('scripts/src/98-liquid-switch.js'),css=read('styles/src/99-liquid-switch.css'),mo=read('scripts/src/75-motion-helpers.js');
+ assert.doesNotMatch(res,/'נעצר בתקרה'|'בתוך הסיכון'/);
+ assert.match(res,/p\.limit==='cap'\?'מוגבל בתקרה':'לפי הסיכון שהגדרת'/);
+ assert.match(res,/title="\$\{escapeHtml\(stateWhy\)\}"/);
+ assert.match(lq,/CHIPS='\.inv-chips:not\(\.inv-chips-soft\),\.notes-mode,\.lite-view-switch,\.pos-target-switch'/);
+ assert.match(css,/\.notes-mode,\.pos-target-switch\{/);
+ assert.match(mo,/\{opacity:0,filter:SOFT\},\{opacity:1,filter:SHARP\}/);
+ assert.match(css,/@starting-style\{html:not\(\.calm-motion\) :is\(\[role="menu"\]/);
+ assert.match(css,/#financeApp\{animation:anavFocusIn/);
 });

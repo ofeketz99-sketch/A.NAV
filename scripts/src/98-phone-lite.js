@@ -144,7 +144,7 @@
     const activeTab=()=>document.querySelector('#tabList .tab[aria-selected="true"]')?.dataset.tab||'';
     body?.addEventListener('click',e=>{
       if(!isLite())return;
-      if(e.target.closest('input,select,textarea,.value-box,.range-control,.field-help,.field-mobile-menu,.goal-options,.goal-lock-btn,[data-set-reset],[data-clear-reset],[data-rename-field]'))return;
+      if(e.target.closest('input,select,textarea,.value-box,.range-control,.field-help,.field-mobile-menu,.pos-target-switch,.goal-options,.goal-lock-btn,[data-set-reset],[data-clear-reset],[data-rename-field]'))return;
       const f=e.target.closest('.field');if(!f||!f.querySelector('.range-control'))return;
       e.preventDefault();   // a tap on the name does not focus the hidden slider
       const open=!f.classList.contains('lite-open');

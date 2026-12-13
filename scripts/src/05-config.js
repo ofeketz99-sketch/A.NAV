@@ -23,7 +23,7 @@
     index:{goal:'יעד שווי נומינלי לפני מס ובלא קיזוז אינפלציה. נעילת היעד תחשב משתנה נבחר.',rate:'ממוצע שנתי משוער, לפני אינפלציה. היסטורית מדד S&P 500 הניב בערך 10% לשנה בדולרים כולל דיבידנדים לאורך עשרות שנים, אך לא ברצף ולא כהבטחה.',fees:'דמי ניהול מקטינים את הצמיחה המצטברת.',inflation:'שחיקת כוח הקנייה; משמשת לחישוב ערך בכסף של היום.'},
     loan:{months:'בחרו את מספר חודשי ההחזר. כל צעד בסליידר הוא חודש אחד.',rate:'ריבית נומינלית שנתית; חישוב חודשי לפי חלוקה ב־12.',extra:'תשלום נוסף להפחתת קרן, לפני עמלות פירעון.'},
     budget:{spending:'הוצאות נוספות.',savings:'חיסכון חודשי.'},
-    position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
+    position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',tpPct:'כמה אחוז מעל מחיר הכניסה נמצא היעד. יחס הרווח לסיכון מחושב ממנו.',tpPrice:'המחיר ליחידה שבו מממשים את הרווח (TP). יחס הרווח לסיכון מחושב ממנו.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
   };
   const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[],position:['maxPos','fee','fx']};
   // v106: sliders that are not a straight line. 'log': every step multiplies (12 thousand and 10 million both have room).
@@ -31,7 +31,7 @@
   // The number box keeps the field's whole range. sig: significant digits the slider snaps to; floor: its finest step.
   // v113: min/max, when given, are the slider's ends inside the field's range: the entry price slider runs 0.1 to 3,000,
   // and a higher price (crypto) is typed in the box, with the thumb at the end.
-  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'log',sig:3,floor:.01,min:.1,max:3000}}};
+  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPrice:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPct:{type:'log',sig:2,floor:.1}}};
   // v104: the position calculator's markets, the same three as the investments area.
   const positionMarkets={US:{label:'ארה״ב',cur:'USD',sign:'$',frac:false},TASE:{label:'ת״א',cur:'ILS',sign:'₪',frac:false},CRYPTO:{label:'קריפטו',cur:'USD',sign:'$',frac:true}};
   const loanTermYears=s=>Number.isFinite(s?.months)?s.months/12:(Number.isFinite(s?.years)?s.years:5);
@@ -80,6 +80,8 @@
       ['entry','מחיר כניסה',0.1,1000000,0.01,100,'$'],
       ['stop','מרחק לסטופ',0.1,50,0.1,5,'%'],
       ['rr','יחס רווח לסיכון',0.5,10,0.5,2,'R'],
+      ['tpPct','תשואה ביעד',0.1,1000,0.1,10,'%'],      // v121: the target as a gain in %, or as a price (TP); one of the three is on show
+      ['tpPrice','מחיר יעד',0.01,1000000,0.01,110,'$'],
       ['maxPos','תקרת פוזיציה',1,100,1,25,'%'],
       ['fee','עמלה לכל צד',0,100,0.5,7.5,'$'],
       ['fx','שער דולר',1,10,0.01,3.6,'₪.']

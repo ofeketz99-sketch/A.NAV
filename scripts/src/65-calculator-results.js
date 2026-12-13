@@ -48,7 +48,7 @@
         ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))}`]
       ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע, לא המלצה',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
       [nb('נקודת איזון אחרי עמלות:',P(p.breakeven)),nb('סיכון מתוכנן',M(p.budget))].concat(!none&&p.unused>=1?[nb('לא נוצל',M(p.unused))]:[]).join(' · '),
-      reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'נעצר בתקרה':'בתוך הסיכון');
+      reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת');
     }else{
       const annualMonthly=advanced.budget.annualItems.reduce((sum,item)=>sum+item.amount,0)/12;
       const expenses=s.housing+s.bills+s.living+s.spending+annualMonthly,left=s.income-expenses-s.savings;
@@ -139,9 +139,11 @@
       `<small><b>${L(escapeHtml(money(p.valueIls)))}</b> · ${L(escapeHtml(positionPct(p.share)))} מהתיק · <b class="pos-size-r">${L(escapeHtml(positionPct(p.lossPct)))}</b> בסיכון</small></div>`;
     // v120: on the phone the results and the chart are one screen: the units, the state and the reward to risk head the ladder
     // (99-phone-lite.css shows it there only; the desktop keeps its cards above the chart).
-    const state=none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'נעצר בתקרה':'בתוך הסיכון';
+    // v121: what decided the quantity, in words: the risk chosen, or the cap of one position (then the risk is smaller).
+    const stateWhy=none?'אין כמות שעומדת בסיכון שהוגדר':p.limit==='cap'?`לפי הסיכון היה אפשר לקנות יותר, אבל הפוזיציה הייתה עוברת את התקרה (${positionPct(p.capPct)} מהתיק). לכן הכמות קטנה יותר, והסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`:`הכמות נקבעה כך שבסטופ ההפסד יהיה ${positionPct(p.riskPct)} מהתיק, כפי שהגדרת.`;
+    const state=none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת';
     const head=`<div class="pos-head"><span class="pos-head-qty" data-k="h-qty"><b>${L(escapeHtml(positionUnits(p.qty,'')))}</b><small>יחידות</small></span>`+
-      `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}">${state}</span>`+
+      `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}" title="${escapeHtml(stateWhy)}">${state}</span>`+
       `<span class="pos-head-rr"><small>רווח לסיכון</small><b>${none||!(p.loss>0)?'—':L('1 : '+(p.gain/p.loss).toFixed(2))}</b></span></div>`;
     const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
     return `<div class="pos-chart"><div class="pos-main">${head}<div class="pos-ladder" role="img" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+

@@ -295,7 +295,7 @@ html.phone-lite #financeApp #chart .pos-whys{display:none}
   html.phone-lite #financeApp #controlsBody>[data-field="risk"]{order:2}
   html.phone-lite #financeApp #controlsBody>[data-field="entry"]{order:3}
   html.phone-lite #financeApp #controlsBody>[data-field="stop"]{order:4}
-  html.phone-lite #financeApp #controlsBody>[data-field="rr"]{order:5}
+  html.phone-lite #financeApp #controlsBody>:is([data-field="rr"],[data-field="tpPct"],[data-field="tpPrice"]){order:5}   /* v121: the target in any way */
   html.phone-lite #financeApp #controlsBody>.pos-market{order:20;border-bottom:0!important}
   html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:last-child{border-bottom:1px solid color-mix(in srgb,var(--accent) 12%,#e9e1d5)!important}
 }
@@ -329,3 +329,11 @@ html:not(.phone-lite) .phone-show-pick{display:none!important}
 .lite-show-grid label:has(input:disabled){opacity:.75}
 .lite-show-grid input{width:18px;height:18px;margin:0;accent-color:color-mix(in srgb,var(--accent,#6f8f7d) 85%,#1b1612)}
 .lite-show-done{align-self:stretch;margin-top:10px;height:44px;border:0;border-radius:13px;background:#2b2621;color:#fbf8f3;font:inherit;font-size:15px;font-weight:700}
+
+/* v121 · The target's switch (R | % | מחיר) sits in the row of the field; the short name "יעד" keeps its width. */
+@media (max-width:760px){
+  html.phone-lite #financeApp .field:has(.pos-target-switch) .field-heading label{flex:none!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important}
+  html.phone-lite #financeApp .pos-target-switch{margin-inline-start:4px}
+  html.phone-lite #financeApp .field:has(.pos-target-switch):not(.lite-open) .limits .band-tag{display:none!important}   /* room for the switch; shown with the slider */
+  html.phone-lite #financeApp .pos-target-switch button{min-width:24px;height:22px;padding:0 6px;font-size:11px}
+}

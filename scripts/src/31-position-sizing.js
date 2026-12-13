@@ -6,7 +6,10 @@
     const n=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(Number(v))?Number(v):0));
     const fx=m.cur==='USD'?(Number(s.fx)>0?Number(s.fx):1):1;
     const account=n(s.account,0,1e12),riskPct=n(s.risk,0,100),entry=n(s.entry,0,1e12);
-    const stopPct=n(s.stop,0,99.99),rr=n(s.rr,0,1000),capPct=n(s.maxPos,0,100),fee=n(s.fee,0,1e9);
+    const stopPct=n(s.stop,0,99.99),capPct=n(s.maxPos,0,100),fee=n(s.fee,0,1e9);
+    // v121: the target can be set as R (as before), as a gain in % or as a price (TP); R is found from it, the rest is as before.
+    const rr=n(s.target==='pct'?(stopPct>0?n(s.tpPct,0,1e6)/stopPct:0)
+      :s.target==='price'?(stopPct>0&&entry>0?(n(s.tpPrice,0,1e12)/entry-1)*100/stopPct:0):s.rr,0,1000);
     const stop=entry*(1-stopPct/100),perUnit=entry-stop;
     const budget=account*riskPct/100;   // ₪ the user agrees to lose at the stop
     const fees=2*fee*fx;                // buy and sell, ₪

@@ -4,12 +4,14 @@
   (function(){
     const NAVS=['areaSwitch','investTabs','budgetTabs','tabList','screenViews'].map(q).filter(Boolean);
     if(!NAVS.length||typeof MutationObserver!=='function')return;
-    const ON='[aria-selected="true"],[aria-pressed="true"]',CHIPS='.inv-chips:not(.inv-chips-soft)';
+    // v121: every switch of two or three choices takes the same drop: the notebook's mode, the phone's top view, the way the
+    // position target is set (CHIPS: groups found anew on every look, also those drawn again with the fields).
+    const ON='[aria-selected="true"],[aria-pressed="true"]',CHIPS='.inv-chips:not(.inv-chips-soft),.notes-mode,.lite-view-switch,.pos-target-switch';
     const places=new Map();
     // What names a list that is rebuilt on every change.
     const keyOf=el=>el.id||[el.closest('.invest-app')?.id,el.closest('[data-view]')?.dataset.view,el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')].join('|');
     function chosen(el){
-      const on=[...el.querySelectorAll(ON)].filter(x=>x.closest(el.id?'#'+el.id:'.inv-chips')===el);
+      const on=[...el.querySelectorAll(ON)].filter(x=>x.closest(el.id?'#'+el.id:CHIPS)===el);
       return on.length===1?on[0].closest('.tab-slot')||on[0]:null;
     }
     const dropOf=el=>el.querySelector(':scope>.lq-drop')||el.insertAdjacentElement('afterbegin',Object.assign(document.createElement('i'),{className:'lq-drop',ariaHidden:'true'}));
@@ -47,14 +49,20 @@
       if(Math.abs(from.w-to.w)>=1||Math.abs(from.h-to.h)>=1)drop.animate([{width:from.w+'px',height:from.h+'px'},{width:to.w+'px',height:to.h+'px'}],SLIDE);
     }
     let due=0,anim=true;
-    function refresh(){due=0;const a=anim;anim=true;for(const el of [...NAVS,...document.querySelectorAll(CHIPS)])place(el,a);}
+    // v121: a group that is drawn while hidden (the notebook closed) gets its drop when it comes into view.
+    const seen=new WeakSet(),groupRo=typeof ResizeObserver==='function'?new ResizeObserver(()=>soon(false)):null;
+    function refresh(){
+      due=0;const a=anim;anim=true;
+      for(const el of document.querySelectorAll(CHIPS))if(!seen.has(el)){seen.add(el);groupRo?.observe(el);}
+      for(const el of [...NAVS,...document.querySelectorAll(CHIPS)])place(el,a);
+    }
     function soon(a){if(!a)anim=false;if(!due)due=requestAnimationFrame(refresh);}
     const mo=new MutationObserver(list=>{
       // Its own drops are not a reason to look again.
       if(list.some(m=>m.type!=='childList'||[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&!/^lq-/.test(n.className))))soon(true);
     });
     for(const el of NAVS)mo.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected']});
-    for(const id of ['investApp','budgetApp','homeApp'])if(q(id))mo.observe(q(id),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden']});
+    for(const id of ['investApp','budgetApp','homeApp','financeApp'])if(q(id))mo.observe(q(id),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden']});
     // A change of size moves the drop without a show.
     if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>soon(false));for(const el of NAVS){ro.observe(el);for(const b of el.children)if(!/^lq-/.test(b.className))ro.observe(b);}}
     window.addEventListener('resize',()=>soon(false));
@@ -64,6 +72,11 @@
       const t=e.target.closest('[role="tab"],.tab,.inv-chip');
       if(!t||!el.contains(t)||t.disabled||t.matches(ON)||!el.classList.contains('lq'))return;
       place(el,true,t.closest('.tab-slot')||t);
+    },true);
+    document.addEventListener('click',e=>{
+      const g=e.target.closest?.(CHIPS),t=e.target.closest?.('[role="tab"],.inv-chip,button');
+      if(!g||!t||!g.contains(t)||!g.classList.contains('lq')||t.disabled||t.matches(ON)||NAVS.includes(g))return;
+      place(g,true,t);
     },true);
     document.fonts?.ready.then(()=>soon(false));
     soon(false);

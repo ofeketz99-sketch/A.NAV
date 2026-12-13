@@ -24,7 +24,7 @@
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
       tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -49,6 +49,7 @@
     if(allowedKinds.includes(saved.values.mortgage?.kind))states.mortgage.kind=saved.values.mortgage.kind;
     if(Object.hasOwn(positionMarkets,saved.values.position?.market))states.position.market=saved.values.position.market;
     if(typeof saved.values.position?.fractional==='boolean')states.position.fractional=saved.values.position.fractional;
+    if(['rr','pct','price'].includes(saved.values.position?.target))states.position.target=saved.values.position.target;
     if(Object.hasOwn(configs,saved.active))active=saved.active;
     // v104: an order saved before a tab existed keeps its order; the new tab goes last.
     if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&
@@ -77,6 +78,8 @@
           const safe=[...new Set(proposed.map(id=>tab==='loan'&&id==='years'?'months':id).filter(id=>typeof id==='string' && ids.includes(id)))];
           const newlyAdded=tab==='index'&&!safe.includes('goal')?['goal']:[];
           fieldOrder[tab]=[...newlyAdded,...safe,...ids.filter(id=>!safe.includes(id)&&!newlyAdded.includes(id))];
+          // v121: the target fields of an order saved before them stand right after R.
+          if(tab==='position'&&!safe.includes('tpPct')){const o=fieldOrder[tab].filter(x=>x!=='tpPct'&&x!=='tpPrice');o.splice(o.indexOf('rr')+1,0,'tpPct','tpPrice');fieldOrder[tab]=o;}
         }
       }
     }

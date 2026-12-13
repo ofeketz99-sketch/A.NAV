@@ -22,7 +22,9 @@
       const tile=q(id);
       if(!tile)return;
       if(!Number.isFinite(price)||!(price>0)){if(!tile.classList.contains('mk-up')&&!tile.classList.contains('mk-down')&&!tile.classList.contains('mk-flat'))tile.classList.add('mk-offline');return;}
+      const first=!tile.matches('.mk-up,.mk-down,.mk-flat');   // v121: a price that was loading comes into focus
       tile.querySelector('.mk-val').textContent=prefix+price.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+      if(first&&typeof blurIn==='function')requestAnimationFrame(()=>blurIn([tile.querySelector('.mk-val'),tile.querySelector('.mk-chg')]));
       tile.classList.remove('mk-offline','mk-up','mk-down','mk-flat');
       if(!Number.isFinite(pct)){tile.querySelector('.mk-chg').textContent='';tile.classList.add('mk-flat');return;}
       tile.querySelector('.mk-chg').innerHTML='<i class="inv-tri'+(pct>=0?' is-up':'')+'" aria-hidden="true"></i>'+Math.abs(pct).toFixed(2)+'%';
@@ -68,6 +70,7 @@
       const values=points.filter(Number.isFinite);
       if(!values.length){tile.classList.add('mk-offline');return;}
       const now=Math.max(0,Math.min(100,values[values.length-1]));
+      if(!tile.dataset.band&&typeof blurIn==='function')requestAnimationFrame(()=>blurIn([val,lbl]));   // v121: the first value
       val.textContent=String(Math.round(now));
       lbl.textContent=label||rate(now);
       drawDial(now);

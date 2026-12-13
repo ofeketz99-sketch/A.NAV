@@ -22,13 +22,20 @@
   // v117 · A change of screen fades: what is on show fades out, the change is made, and the new screen fades in (opacity only,
   // which the compositor plays), instead of a cut followed by a flash. One lane per place: a second tap while the first
   // is still fading out makes the first change at once and fades out from wherever the screen is.
-  const FADE_OUT={duration:120,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
-  const FADE_IN={duration:210,easing:'cubic-bezier(0,0,.2,1)'};
+  const FADE_OUT={duration:130,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
+  const FADE_IN={duration:280,easing:'cubic-bezier(.22,1,.36,1)'};
+  // v121 · What comes in starts soft and dim and comes into focus (blur to sharp, with the fade); what goes out softens as it
+  // fades. blurIn is the same for something that arrives in place (prices that were loading).
+  const SOFT='blur(7px)',SHARP='blur(0px)';
+  function blurIn(list){
+    if(!motionAllowed())return;
+    for(const el of shownEls(list))el.animate([{opacity:.25,filter:SOFT},{opacity:1,filter:SHARP}],FADE_IN);
+  }
   const fadeLanes=new Map();
   const shownEls=list=>[].concat(list||[]).filter(el=>el&&el.isConnected&&el.getClientRects().length);
   function fadeIn(list){
     if(!motionAllowed())return;
-    for(const el of shownEls(list))el.animate([{opacity:0},{opacity:1}],FADE_IN);
+    for(const el of shownEls(list))el.animate([{opacity:0,filter:SOFT},{opacity:1,filter:SHARP}],FADE_IN);
   }
   function fadeSwap(lane,outList,change,inList){
     const prev=fadeLanes.get(lane);
@@ -39,7 +46,7 @@
       if(prev)fadeIn(typeof inList==='function'?inList():(inList||els));
       return;
     }
-    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from},{opacity:0}],FADE_OUT);});
+    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from,filter:SHARP},{opacity:0,filter:'blur(4px)'}],FADE_OUT);});
     prev?.cancel();
     let done=false;
     const entry={

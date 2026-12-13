@@ -1,0 +1,17 @@
+{
+  "version": 121,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Target by R, % or price (TP); clearer quantity state; one look for switches and buttons; things come into focus",
+  "changes": [
+    "Position: the target can be set three ways, with a switch in its row (R | % | מחיר): as reward to risk (as before), as a gain in % above the entry, or as a target price (TP). With % or a price the ratio is found from it, so a moved stop keeps the target and changes R. A new way starts from the target as it is, so nothing moves. Only the field of the way chosen is shown. The way is saved with the data, like the market.",
+    "Position: the state of the quantity is said plainly: 'לפי הסיכון שהגדרת' (the quantity loses exactly the risk chosen at the stop) or 'מוגבל בתקרה' (the cap of one position made it smaller, so the real risk is lower). Hovering, or a tap on the phone, explains it with the numbers.",
+    "Switches: the notebook's 'משותף | לפי לשונית', the phone's top view and the new target switch have the glass track and the sliding drop of the main switch (מחשבונים | השקעות | ניהול תקציב).",
+    "Buttons and selects take the surface of the main switch: glass, a light rim, and a soft accent glow on hover; the main action of a dialog takes the colour of the area.",
+    "Loading: screens that change come in from soft and dim to sharp (blur with the fade) and go out softening; the app comes into focus when the page opens; menus, windows, cards and the explanation card do the same; market prices that were loading come into focus when they arrive. Calm motion and reduced motion turn it off.",
+    "No calculation changed for R. Storage key unchanged; the backup gains the optional position fields tpPct, tpPrice and target (older backups load as R).",
+    "Tests: the target by % and by price gives the plan of the R it stands for and keeps its price when the stop moves; the wording, the switches and the focus-in. 248 pass.",
+    "Browser (headless Edge, local static server): phone 393×790 and 360×640 and desktop 1366×768: price mode keeps $120 when the stop goes 5%→4% (R 3.73→4.67, 52→65 units); a tap on the state pill opens its explanation; the drop sits on the chosen item of the target switch and of the notebook switch; the target row fits on 360px. Not checked on a real phone."
+  ],
+  "backup": "backups/2026-12-13T16-47-54Z-121"
+}

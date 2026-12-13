@@ -70,7 +70,7 @@
     // same "?") closes it. Before, the card opened as the finger touched and closed as it lifted (pointerout).
     document.addEventListener('pointerover',e=>{
       const el=at(e);
-      if(e.pointerType==='touch'&&(pinned||el?.matches('.field-help')))return;
+      if(e.pointerType==='touch'&&(pinned||el?.matches('.field-help,.pos-head-state')))return;
       // Moving inside the element whose card is open: keep it, unless something inside it has its own.
       if(anchor&&anchor.contains(e.target)&&(!el||el.contains(anchor)))return;
       if(el&&!(e.pointerType==='touch'&&!el.matches('.inv-tip-target,.field-help')))show(el);else if(anchor)hide();
@@ -79,14 +79,14 @@
     let lastPointer='mouse';
     document.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse';},true);
     document.addEventListener('click',e=>{
-      const btn=e.target.closest?.('.field-help');
+      const btn=e.target.closest?.('.field-help,.pos-head-state[title]');   // v121: the state of the position explains itself too
       if(!btn||lastPointer==='mouse')return;
       if(pinned===btn){hide();return;}
       hide();show(btn,true);
       if(anchor===btn){pinned=btn;btn.classList.add('is-open');}
     });
     // A tap or click anywhere else closes the card; a tap on another "?" moves it there (the click above).
-    document.addEventListener('pointerdown',e=>{if(anchor&&!e.target.closest?.(pinned?'.field-help':'.inv-tip-target,.field-help'))hide();});
+    document.addEventListener('pointerdown',e=>{if(anchor&&!e.target.closest?.(pinned?'.field-help,.pos-head-state':'.inv-tip-target,.field-help'))hide();});
     document.addEventListener('focusin',e=>{const el=at(e);if(el&&el===e.target&&el.matches(':focus-visible')&&!el.matches('input,select,textarea'))show(el,true);});
     document.addEventListener('focusout',e=>{if(anchor&&anchor===e.target)hide();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tip.hidden)hide();});

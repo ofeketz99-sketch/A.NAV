@@ -19,7 +19,7 @@
   function applyViewportLayout(){
     const root=q('controlsBody');
     if(!root)return;
-    const fields=[...root.children];
+    const fields=[...root.children].filter(el=>!el.classList.contains('is-target-off'));   // v121: the target fields not on show
     if(layoutTab!==active){layoutTab=active;currentFieldPage=0;}
     root.dataset.count=String(fields.length);
     const mobile=window.matchMedia('(max-width:1050px)').matches;

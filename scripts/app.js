@@ -103,7 +103,7 @@
     index:{goal:'יעד שווי נומינלי לפני מס ובלא קיזוז אינפלציה. נעילת היעד תחשב משתנה נבחר.',rate:'ממוצע שנתי משוער, לפני אינפלציה. היסטורית מדד S&P 500 הניב בערך 10% לשנה בדולרים כולל דיבידנדים לאורך עשרות שנים, אך לא ברצף ולא כהבטחה.',fees:'דמי ניהול מקטינים את הצמיחה המצטברת.',inflation:'שחיקת כוח הקנייה; משמשת לחישוב ערך בכסף של היום.'},
     loan:{months:'בחרו את מספר חודשי ההחזר. כל צעד בסליידר הוא חודש אחד.',rate:'ריבית נומינלית שנתית; חישוב חודשי לפי חלוקה ב־12.',extra:'תשלום נוסף להפחתת קרן, לפני עמלות פירעון.'},
     budget:{spending:'הוצאות נוספות.',savings:'חיסכון חודשי.'},
-    position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
+    position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',tpPct:'כמה אחוז מעל מחיר הכניסה נמצא היעד. יחס הרווח לסיכון מחושב ממנו.',tpPrice:'המחיר ליחידה שבו מממשים את הרווח (TP). יחס הרווח לסיכון מחושב ממנו.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
   };
   const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[],position:['maxPos','fee','fx']};
   // v106: sliders that are not a straight line. 'log': every step multiplies (12 thousand and 10 million both have room).
@@ -111,7 +111,7 @@
   // The number box keeps the field's whole range. sig: significant digits the slider snaps to; floor: its finest step.
   // v113: min/max, when given, are the slider's ends inside the field's range: the entry price slider runs 0.1 to 3,000,
   // and a higher price (crypto) is typed in the box, with the thumb at the end.
-  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'log',sig:3,floor:.01,min:.1,max:3000}}};
+  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPrice:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPct:{type:'log',sig:2,floor:.1}}};
   // v104: the position calculator's markets, the same three as the investments area.
   const positionMarkets={US:{label:'ארה״ב',cur:'USD',sign:'$',frac:false},TASE:{label:'ת״א',cur:'ILS',sign:'₪',frac:false},CRYPTO:{label:'קריפטו',cur:'USD',sign:'$',frac:true}};
   const loanTermYears=s=>Number.isFinite(s?.months)?s.months/12:(Number.isFinite(s?.years)?s.years:5);
@@ -160,6 +160,8 @@
       ['entry','מחיר כניסה',0.1,1000000,0.01,100,'$'],
       ['stop','מרחק לסטופ',0.1,50,0.1,5,'%'],
       ['rr','יחס רווח לסיכון',0.5,10,0.5,2,'R'],
+      ['tpPct','תשואה ביעד',0.1,1000,0.1,10,'%'],      // v121: the target as a gain in %, or as a price (TP); one of the three is on show
+      ['tpPrice','מחיר יעד',0.01,1000000,0.01,110,'$'],
       ['maxPos','תקרת פוזיציה',1,100,1,25,'%'],
       ['fee','עמלה לכל צד',0,100,0.5,7.5,'$'],
       ['fx','שער דולר',1,10,0.01,3.6,'₪.']
@@ -172,7 +174,7 @@
   const states={};
   for (const [key,c] of Object.entries(configs)) states[key]=Object.fromEntries(c.fields.map(f=>[f[0],f[5]]));
   states.mortgage.kind='first';
-  states.position.market='US';states.position.fractional=false;
+  states.position.market='US';states.position.fractional=false;states.position.target='rr';   // v121: 'rr' | 'pct' | 'price'
   const allowedKinds=['first','upgrade','invest'];
   const defaultOrder=Object.keys(configs);
   const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'};
@@ -278,7 +280,7 @@
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
       tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -303,6 +305,7 @@
     if(allowedKinds.includes(saved.values.mortgage?.kind))states.mortgage.kind=saved.values.mortgage.kind;
     if(Object.hasOwn(positionMarkets,saved.values.position?.market))states.position.market=saved.values.position.market;
     if(typeof saved.values.position?.fractional==='boolean')states.position.fractional=saved.values.position.fractional;
+    if(['rr','pct','price'].includes(saved.values.position?.target))states.position.target=saved.values.position.target;
     if(Object.hasOwn(configs,saved.active))active=saved.active;
     // v104: an order saved before a tab existed keeps its order; the new tab goes last.
     if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&
@@ -331,6 +334,8 @@
           const safe=[...new Set(proposed.map(id=>tab==='loan'&&id==='years'?'months':id).filter(id=>typeof id==='string' && ids.includes(id)))];
           const newlyAdded=tab==='index'&&!safe.includes('goal')?['goal']:[];
           fieldOrder[tab]=[...newlyAdded,...safe,...ids.filter(id=>!safe.includes(id)&&!newlyAdded.includes(id))];
+          // v121: the target fields of an order saved before them stand right after R.
+          if(tab==='position'&&!safe.includes('tpPct')){const o=fieldOrder[tab].filter(x=>x!=='tpPct'&&x!=='tpPrice');o.splice(o.indexOf('rr')+1,0,'tpPct','tpPrice');fieldOrder[tab]=o;}
         }
       }
     }
@@ -655,7 +660,10 @@
     const n=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(Number(v))?Number(v):0));
     const fx=m.cur==='USD'?(Number(s.fx)>0?Number(s.fx):1):1;
     const account=n(s.account,0,1e12),riskPct=n(s.risk,0,100),entry=n(s.entry,0,1e12);
-    const stopPct=n(s.stop,0,99.99),rr=n(s.rr,0,1000),capPct=n(s.maxPos,0,100),fee=n(s.fee,0,1e9);
+    const stopPct=n(s.stop,0,99.99),capPct=n(s.maxPos,0,100),fee=n(s.fee,0,1e9);
+    // v121: the target can be set as R (as before), as a gain in % or as a price (TP); R is found from it, the rest is as before.
+    const rr=n(s.target==='pct'?(stopPct>0?n(s.tpPct,0,1e6)/stopPct:0)
+      :s.target==='price'?(stopPct>0&&entry>0?(n(s.tpPrice,0,1e12)/entry-1)*100/stopPct:0):s.rr,0,1000);
     const stop=entry*(1-stopPct/100),perUnit=entry-stop;
     const budget=account*riskPct/100;   // ₪ the user agrees to lose at the stop
     const fees=2*fee*fx;                // buy and sell, ₪
@@ -936,6 +944,9 @@
       // v105: fractional shares, for brokers that sell part of a share. Crypto is always fractional.
       '<label class="pos-frac" for="positionFractional"><input type="checkbox" id="positionFractional"><span>שברי מניות</span></label></div></div>';
     const byId=Object.fromEntries(c.fields.map(f=>[f[0],f]));
+    // v121: the position target as R, as a gain in % or as a price (TP): the field of the way chosen is on show.
+    const targetMode=['rr','pct','price'].includes(s.target)?s.target:'rr',targetField={rr:'rr',pct:'tpPct',price:'tpPrice'};
+    const targetOff=id=>active==='position'&&Object.values(targetField).includes(id)&&targetField[targetMode]!==id;
     for(const id of fieldOrder[active]){
       const [,defaultLabel,min,max,step,,configUnit]=byId[id],unit=fieldUnit(active,id,configUnit);
       const rawLabel=fieldLabels[active][id]||defaultLabel;
@@ -951,7 +962,7 @@
       const goalButton=isGoal?`<button type="button" class="goal-lock-btn" id="goalLock" aria-pressed="${goalIsActive()}">${goalIsActive()?'שחרור':'נעילה'}</button>`:'';
       const pinned=isSaving&&!isGoal&&goalPinned[active].includes(id);
       const pinButton=isSaving&&!isGoal?`<button type="button" class="field-pin-btn" data-pin-field="${id}" aria-pressed="${pinned}" aria-label="${pinned?'בטל נעילה':'נעל'}: ${escapeHtml(label)}" title="${pinned?'שחרר ערך נעול לעריכה':'נעל את הערך כך שלא ישתנה בחישוב היעד'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="${pinned?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 8 0'}"/></svg></button>`:'';
-      html+=`<div class="field ${secondaryFields[active]?.includes(id)?'is-secondary':''} ${isGoal?'goal-field':''}" data-field="${id}"><div class="field-top"><div class="field-heading"><button type="button" class="field-handle" aria-label="גרור לשינוי סדר של ${escapeHtml(label)}. במקלדת: חץ למעלה או למטה" title="שנה סדר">⠿</button><label for="range-${id}" title="${escapeHtml(label)}">${escapeHtml(label)}</label>${goalButton}${pinButton}${active==='budget'&&id==='savings'?`<button type="button" class="allocation-field-trigger" data-open-allocation aria-label="פתח פילוח חיסכון חודשי" title="עריכת יעדי חיסכון חודשיים">פילוח ₪</button>`:''}${helpText[active]?.[id]?`<button type="button" class="field-help" aria-label="הסבר על ${escapeHtml(label)}">?<span class="help-pop">${escapeHtml(helpText[active][id])}</span></button>`:''}<button type="button" class="field-reset-point ${isCustom?'is-custom':''}" data-set-reset="${id}" aria-label="קבע את ${escapeHtml(formatField(val,unit))} כנקודת האיפוס של ${escapeHtml(label)}" title="קבע נקודת איפוס · כעת: ${escapeHtml(resetLabel)}">◎</button><button type="button" class="field-reset-original" data-clear-reset="${id}" aria-label="החזר נקודת איפוס מקורית של ${escapeHtml(label)}" title="החזר נקודת איפוס מקורית" ${isCustom?'':'hidden'}>↶</button><button type="button" class="field-rename" data-rename-field="${id}" aria-label="שנה שם ${escapeHtml(label)}" title="עריכת שם">✎</button><button type="button" class="field-mobile-menu" data-field-menu="${id}" aria-label="אפשרויות עבור ${escapeHtml(label)}">⋯</button></div><div class="value-box"><input aria-label="ערך ${escapeHtml(label)}" class="number-input" id="number-${id}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done" min="${min}" max="${upper}" data-raw="${val}" value="${numberText(val)}"><span>${unitText(unit)}</span></div></div><div class="range-control"><input id="range-${id}" type="range" min="${scale?0:min}" max="${scale?SLIDER_STEPS:upper}" step="any" data-slide-step="${scale?1:step}"${scale?` data-scale="${scale.type}"`:""} value="${scale?sliderPos(active,id,val):val}" aria-label="${escapeHtml(label)}"><span class="default-tick" title="איפוס: ${escapeHtml(resetLabel)}" aria-hidden="true"></span><div class="range-touch-layer" aria-hidden="true"></div>${sliderBandsHtml(active,id)}</div><div class="limits"><span>${formatField(lo,unit)}</span>${hasBands?'<span class="band-tag" aria-live="polite"></span>':""}<span>${formatField(hi,unit)}</span></div>${isGoal?`<div class="goal-options" id="goalOptions" ${goalIsActive()?'':'hidden'}><div class="goal-mode-line"><label for="goalSolve" title="משתנה מחושב">חישוב</label><select id="goalSolve" aria-label="בחר משתנה שיחושב אוטומטית">${goalSolveChoices.map(([key,title])=>`<option value="${key}" ${goalPlans[active].solve===key?'selected':''}>${title}</option>`).join('')}</select></div><div id="goalFeedback" class="goal-feedback" aria-live="polite"></div></div>`:''}</div>`;
+      html+=`<div class="field ${secondaryFields[active]?.includes(id)?'is-secondary':''} ${isGoal?'goal-field':''}${targetOff(id)?' is-target-off':''}" data-field="${id}"><div class="field-top"><div class="field-heading"><button type="button" class="field-handle" aria-label="גרור לשינוי סדר של ${escapeHtml(label)}. במקלדת: חץ למעלה או למטה" title="שנה סדר">⠿</button><label for="range-${id}" title="${escapeHtml(label)}">${escapeHtml(label)}</label>${goalButton}${pinButton}${active==='budget'&&id==='savings'?`<button type="button" class="allocation-field-trigger" data-open-allocation aria-label="פתח פילוח חיסכון חודשי" title="עריכת יעדי חיסכון חודשיים">פילוח ₪</button>`:''}${helpText[active]?.[id]?`<button type="button" class="field-help" aria-label="הסבר על ${escapeHtml(label)}">?<span class="help-pop">${escapeHtml(helpText[active][id])}</span></button>`:''}<button type="button" class="field-reset-point ${isCustom?'is-custom':''}" data-set-reset="${id}" aria-label="קבע את ${escapeHtml(formatField(val,unit))} כנקודת האיפוס של ${escapeHtml(label)}" title="קבע נקודת איפוס · כעת: ${escapeHtml(resetLabel)}">◎</button><button type="button" class="field-reset-original" data-clear-reset="${id}" aria-label="החזר נקודת איפוס מקורית של ${escapeHtml(label)}" title="החזר נקודת איפוס מקורית" ${isCustom?'':'hidden'}>↶</button><button type="button" class="field-rename" data-rename-field="${id}" aria-label="שנה שם ${escapeHtml(label)}" title="עריכת שם">✎</button><button type="button" class="field-mobile-menu" data-field-menu="${id}" aria-label="אפשרויות עבור ${escapeHtml(label)}">⋯</button></div><div class="value-box"><input aria-label="ערך ${escapeHtml(label)}" class="number-input" id="number-${id}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done" min="${min}" max="${upper}" data-raw="${val}" value="${numberText(val)}"><span>${unitText(unit)}</span></div></div><div class="range-control"><input id="range-${id}" type="range" min="${scale?0:min}" max="${scale?SLIDER_STEPS:upper}" step="any" data-slide-step="${scale?1:step}"${scale?` data-scale="${scale.type}"`:""} value="${scale?sliderPos(active,id,val):val}" aria-label="${escapeHtml(label)}"><span class="default-tick" title="איפוס: ${escapeHtml(resetLabel)}" aria-hidden="true"></span><div class="range-touch-layer" aria-hidden="true"></div>${sliderBandsHtml(active,id)}</div><div class="limits"><span>${formatField(lo,unit)}</span>${hasBands?'<span class="band-tag" aria-live="polite"></span>':""}<span>${formatField(hi,unit)}</span></div>${isGoal?`<div class="goal-options" id="goalOptions" ${goalIsActive()?'':'hidden'}><div class="goal-mode-line"><label for="goalSolve" title="משתנה מחושב">חישוב</label><select id="goalSolve" aria-label="בחר משתנה שיחושב אוטומטית">${goalSolveChoices.map(([key,title])=>`<option value="${key}" ${goalPlans[active].solve===key?'selected':''}>${title}</option>`).join('')}</select></div><div id="goalFeedback" class="goal-feedback" aria-live="polite"></div></div>`:''}</div>`;
     }
     q('controlsBody').innerHTML=html;
     applyViewportLayout();
@@ -960,6 +971,12 @@
       q('positionMarket').value=s.market;
       const frac=q('positionFractional'),always=positionMarkets[s.market]?.frac;
       frac.checked=always||s.fractional===true;frac.disabled=!!always;
+      // The switch says which way (R, %, price), so the name is "יעד" unless the user named the field.
+      const targetLabel=q('controlsBody').querySelector('[data-field="'+targetField[targetMode]+'"] .field-heading label');
+      if(targetLabel&&!fieldLabels.position[targetField[targetMode]])targetLabel.textContent='יעד';
+      q('controlsBody').querySelector('[data-field="'+targetField[targetMode]+'"] .field-heading')?.insertAdjacentHTML('beforeend',
+        '<div class="pos-target-switch" role="tablist" aria-label="היעד לפי">'+[['rr','R','יחס רווח לסיכון'],['pct','%','תשואה באחוזים'],['price','מחיר','מחיר יעד']]
+          .map(([k,t,l])=>`<button type="button" role="tab" data-target-mode="${k}" aria-selected="${k===targetMode}" title="היעד לפי ${l}">${t}</button>`).join('')+'</div>');
       frac.closest('.pos-frac').title=always?'בקריפטו הכמות תמיד בשברים, עד שש ספרות אחרי הנקודה':'סמנו אם הברוקר מוכר חלק ממניה. הכמות תעוגל למטה לארבע ספרות אחרי הנקודה.';
       // A shekel market has no dollar rate: the field stays in place (its order is saved from the page) but is idle.
       const fxField=q('controlsBody').querySelector('[data-field="fx"]');
@@ -1041,6 +1058,17 @@
     if(active==='position')q('positionMarket').addEventListener('change',e=>{
       if(!Object.hasOwn(positionMarkets,e.target.value))return;
       s.market=e.target.value;renderControls();renderResults();saveState();q('positionMarket')?.focus();
+    });
+    // v121: a new way for the target starts from the target as it is, so nothing moves; the ratio is then found from it.
+    if(active==='position')q('controlsBody').querySelector('.pos-target-switch')?.addEventListener('click',e=>{
+      const b=e.target.closest('[data-target-mode]');e.stopPropagation();
+      if(!b||b.getAttribute('aria-selected')==='true')return;
+      const p=positionPlan(s),k=b.dataset.targetMode;
+      if(k==='pct')s.tpPct=clamp(Math.round(p.targetPct*10)/10,0.1,1000);
+      else if(k==='price')s.tpPrice=clamp(Math.round(p.target*100)/100,0.01,1000000);
+      else s.rr=clamp(Math.round(p.rr*100)/100,0.5,10);
+      s.target=k;renderControls();renderResults();saveState();
+      q('controlsBody').querySelector('[data-target-mode="'+k+'"]')?.focus();
     });
     if(active==='position')q('positionFractional').addEventListener('change',e=>{
       if(positionMarkets[s.market]?.frac)return;
@@ -1613,7 +1641,7 @@
         ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))}`]
       ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע, לא המלצה',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
       [nb('נקודת איזון אחרי עמלות:',P(p.breakeven)),nb('סיכון מתוכנן',M(p.budget))].concat(!none&&p.unused>=1?[nb('לא נוצל',M(p.unused))]:[]).join(' · '),
-      reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'נעצר בתקרה':'בתוך הסיכון');
+      reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת');
     }else{
       const annualMonthly=advanced.budget.annualItems.reduce((sum,item)=>sum+item.amount,0)/12;
       const expenses=s.housing+s.bills+s.living+s.spending+annualMonthly,left=s.income-expenses-s.savings;
@@ -1704,9 +1732,11 @@
       `<small><b>${L(escapeHtml(money(p.valueIls)))}</b> · ${L(escapeHtml(positionPct(p.share)))} מהתיק · <b class="pos-size-r">${L(escapeHtml(positionPct(p.lossPct)))}</b> בסיכון</small></div>`;
     // v120: on the phone the results and the chart are one screen: the units, the state and the reward to risk head the ladder
     // (99-phone-lite.css shows it there only; the desktop keeps its cards above the chart).
-    const state=none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'נעצר בתקרה':'בתוך הסיכון';
+    // v121: what decided the quantity, in words: the risk chosen, or the cap of one position (then the risk is smaller).
+    const stateWhy=none?'אין כמות שעומדת בסיכון שהוגדר':p.limit==='cap'?`לפי הסיכון היה אפשר לקנות יותר, אבל הפוזיציה הייתה עוברת את התקרה (${positionPct(p.capPct)} מהתיק). לכן הכמות קטנה יותר, והסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`:`הכמות נקבעה כך שבסטופ ההפסד יהיה ${positionPct(p.riskPct)} מהתיק, כפי שהגדרת.`;
+    const state=none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת';
     const head=`<div class="pos-head"><span class="pos-head-qty" data-k="h-qty"><b>${L(escapeHtml(positionUnits(p.qty,'')))}</b><small>יחידות</small></span>`+
-      `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}">${state}</span>`+
+      `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}" title="${escapeHtml(stateWhy)}">${state}</span>`+
       `<span class="pos-head-rr"><small>רווח לסיכון</small><b>${none||!(p.loss>0)?'—':L('1 : '+(p.gain/p.loss).toFixed(2))}</b></span></div>`;
     const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
     return `<div class="pos-chart"><div class="pos-main">${head}<div class="pos-ladder" role="img" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
@@ -1892,13 +1922,20 @@
   // v117 · A change of screen fades: what is on show fades out, the change is made, and the new screen fades in (opacity only,
   // which the compositor plays), instead of a cut followed by a flash. One lane per place: a second tap while the first
   // is still fading out makes the first change at once and fades out from wherever the screen is.
-  const FADE_OUT={duration:120,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
-  const FADE_IN={duration:210,easing:'cubic-bezier(0,0,.2,1)'};
+  const FADE_OUT={duration:130,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
+  const FADE_IN={duration:280,easing:'cubic-bezier(.22,1,.36,1)'};
+  // v121 · What comes in starts soft and dim and comes into focus (blur to sharp, with the fade); what goes out softens as it
+  // fades. blurIn is the same for something that arrives in place (prices that were loading).
+  const SOFT='blur(7px)',SHARP='blur(0px)';
+  function blurIn(list){
+    if(!motionAllowed())return;
+    for(const el of shownEls(list))el.animate([{opacity:.25,filter:SOFT},{opacity:1,filter:SHARP}],FADE_IN);
+  }
   const fadeLanes=new Map();
   const shownEls=list=>[].concat(list||[]).filter(el=>el&&el.isConnected&&el.getClientRects().length);
   function fadeIn(list){
     if(!motionAllowed())return;
-    for(const el of shownEls(list))el.animate([{opacity:0},{opacity:1}],FADE_IN);
+    for(const el of shownEls(list))el.animate([{opacity:0,filter:SOFT},{opacity:1,filter:SHARP}],FADE_IN);
   }
   function fadeSwap(lane,outList,change,inList){
     const prev=fadeLanes.get(lane);
@@ -1909,7 +1946,7 @@
       if(prev)fadeIn(typeof inList==='function'?inList():(inList||els));
       return;
     }
-    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from},{opacity:0}],FADE_OUT);});
+    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from,filter:SHARP},{opacity:0,filter:'blur(4px)'}],FADE_OUT);});
     prev?.cancel();
     let done=false;
     const entry={
@@ -2994,7 +3031,7 @@
   function applyViewportLayout(){
     const root=q('controlsBody');
     if(!root)return;
-    const fields=[...root.children];
+    const fields=[...root.children].filter(el=>!el.classList.contains('is-target-off'));   // v121: the target fields not on show
     if(layoutTab!==active){layoutTab=active;currentFieldPage=0;}
     root.dataset.count=String(fields.length);
     const mobile=window.matchMedia('(max-width:1050px)').matches;
@@ -3316,7 +3353,9 @@
       const tile=q(id);
       if(!tile)return;
       if(!Number.isFinite(price)||!(price>0)){if(!tile.classList.contains('mk-up')&&!tile.classList.contains('mk-down')&&!tile.classList.contains('mk-flat'))tile.classList.add('mk-offline');return;}
+      const first=!tile.matches('.mk-up,.mk-down,.mk-flat');   // v121: a price that was loading comes into focus
       tile.querySelector('.mk-val').textContent=prefix+price.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+      if(first&&typeof blurIn==='function')requestAnimationFrame(()=>blurIn([tile.querySelector('.mk-val'),tile.querySelector('.mk-chg')]));
       tile.classList.remove('mk-offline','mk-up','mk-down','mk-flat');
       if(!Number.isFinite(pct)){tile.querySelector('.mk-chg').textContent='';tile.classList.add('mk-flat');return;}
       tile.querySelector('.mk-chg').innerHTML='<i class="inv-tri'+(pct>=0?' is-up':'')+'" aria-hidden="true"></i>'+Math.abs(pct).toFixed(2)+'%';
@@ -3362,6 +3401,7 @@
       const values=points.filter(Number.isFinite);
       if(!values.length){tile.classList.add('mk-offline');return;}
       const now=Math.max(0,Math.min(100,values[values.length-1]));
+      if(!tile.dataset.band&&typeof blurIn==='function')requestAnimationFrame(()=>blurIn([val,lbl]));   // v121: the first value
       val.textContent=String(Math.round(now));
       lbl.textContent=label||rate(now);
       drawDial(now);
@@ -6004,7 +6044,7 @@
     // same "?") closes it. Before, the card opened as the finger touched and closed as it lifted (pointerout).
     document.addEventListener('pointerover',e=>{
       const el=at(e);
-      if(e.pointerType==='touch'&&(pinned||el?.matches('.field-help')))return;
+      if(e.pointerType==='touch'&&(pinned||el?.matches('.field-help,.pos-head-state')))return;
       // Moving inside the element whose card is open: keep it, unless something inside it has its own.
       if(anchor&&anchor.contains(e.target)&&(!el||el.contains(anchor)))return;
       if(el&&!(e.pointerType==='touch'&&!el.matches('.inv-tip-target,.field-help')))show(el);else if(anchor)hide();
@@ -6013,14 +6053,14 @@
     let lastPointer='mouse';
     document.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse';},true);
     document.addEventListener('click',e=>{
-      const btn=e.target.closest?.('.field-help');
+      const btn=e.target.closest?.('.field-help,.pos-head-state[title]');   // v121: the state of the position explains itself too
       if(!btn||lastPointer==='mouse')return;
       if(pinned===btn){hide();return;}
       hide();show(btn,true);
       if(anchor===btn){pinned=btn;btn.classList.add('is-open');}
     });
     // A tap or click anywhere else closes the card; a tap on another "?" moves it there (the click above).
-    document.addEventListener('pointerdown',e=>{if(anchor&&!e.target.closest?.(pinned?'.field-help':'.inv-tip-target,.field-help'))hide();});
+    document.addEventListener('pointerdown',e=>{if(anchor&&!e.target.closest?.(pinned?'.field-help,.pos-head-state':'.inv-tip-target,.field-help'))hide();});
     document.addEventListener('focusin',e=>{const el=at(e);if(el&&el===e.target&&el.matches(':focus-visible')&&!el.matches('input,select,textarea'))show(el,true);});
     document.addEventListener('focusout',e=>{if(anchor&&anchor===e.target)hide();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tip.hidden)hide();});
@@ -9639,12 +9679,14 @@
   (function(){
     const NAVS=['areaSwitch','investTabs','budgetTabs','tabList','screenViews'].map(q).filter(Boolean);
     if(!NAVS.length||typeof MutationObserver!=='function')return;
-    const ON='[aria-selected="true"],[aria-pressed="true"]',CHIPS='.inv-chips:not(.inv-chips-soft)';
+    // v121: every switch of two or three choices takes the same drop: the notebook's mode, the phone's top view, the way the
+    // position target is set (CHIPS: groups found anew on every look, also those drawn again with the fields).
+    const ON='[aria-selected="true"],[aria-pressed="true"]',CHIPS='.inv-chips:not(.inv-chips-soft),.notes-mode,.lite-view-switch,.pos-target-switch';
     const places=new Map();
     // What names a list that is rebuilt on every change.
     const keyOf=el=>el.id||[el.closest('.invest-app')?.id,el.closest('[data-view]')?.dataset.view,el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')].join('|');
     function chosen(el){
-      const on=[...el.querySelectorAll(ON)].filter(x=>x.closest(el.id?'#'+el.id:'.inv-chips')===el);
+      const on=[...el.querySelectorAll(ON)].filter(x=>x.closest(el.id?'#'+el.id:CHIPS)===el);
       return on.length===1?on[0].closest('.tab-slot')||on[0]:null;
     }
     const dropOf=el=>el.querySelector(':scope>.lq-drop')||el.insertAdjacentElement('afterbegin',Object.assign(document.createElement('i'),{className:'lq-drop',ariaHidden:'true'}));
@@ -9682,14 +9724,20 @@
       if(Math.abs(from.w-to.w)>=1||Math.abs(from.h-to.h)>=1)drop.animate([{width:from.w+'px',height:from.h+'px'},{width:to.w+'px',height:to.h+'px'}],SLIDE);
     }
     let due=0,anim=true;
-    function refresh(){due=0;const a=anim;anim=true;for(const el of [...NAVS,...document.querySelectorAll(CHIPS)])place(el,a);}
+    // v121: a group that is drawn while hidden (the notebook closed) gets its drop when it comes into view.
+    const seen=new WeakSet(),groupRo=typeof ResizeObserver==='function'?new ResizeObserver(()=>soon(false)):null;
+    function refresh(){
+      due=0;const a=anim;anim=true;
+      for(const el of document.querySelectorAll(CHIPS))if(!seen.has(el)){seen.add(el);groupRo?.observe(el);}
+      for(const el of [...NAVS,...document.querySelectorAll(CHIPS)])place(el,a);
+    }
     function soon(a){if(!a)anim=false;if(!due)due=requestAnimationFrame(refresh);}
     const mo=new MutationObserver(list=>{
       // Its own drops are not a reason to look again.
       if(list.some(m=>m.type!=='childList'||[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&!/^lq-/.test(n.className))))soon(true);
     });
     for(const el of NAVS)mo.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected']});
-    for(const id of ['investApp','budgetApp','homeApp'])if(q(id))mo.observe(q(id),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden']});
+    for(const id of ['investApp','budgetApp','homeApp','financeApp'])if(q(id))mo.observe(q(id),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden']});
     // A change of size moves the drop without a show.
     if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>soon(false));for(const el of NAVS){ro.observe(el);for(const b of el.children)if(!/^lq-/.test(b.className))ro.observe(b);}}
     window.addEventListener('resize',()=>soon(false));
@@ -9699,6 +9747,11 @@
       const t=e.target.closest('[role="tab"],.tab,.inv-chip');
       if(!t||!el.contains(t)||t.disabled||t.matches(ON)||!el.classList.contains('lq'))return;
       place(el,true,t.closest('.tab-slot')||t);
+    },true);
+    document.addEventListener('click',e=>{
+      const g=e.target.closest?.(CHIPS),t=e.target.closest?.('[role="tab"],.inv-chip,button');
+      if(!g||!t||!g.contains(t)||!g.classList.contains('lq')||t.disabled||t.matches(ON)||NAVS.includes(g))return;
+      place(g,true,t);
     },true);
     document.fonts?.ready.then(()=>soon(false));
     soon(false);
@@ -10106,7 +10159,7 @@
     const activeTab=()=>document.querySelector('#tabList .tab[aria-selected="true"]')?.dataset.tab||'';
     body?.addEventListener('click',e=>{
       if(!isLite())return;
-      if(e.target.closest('input,select,textarea,.value-box,.range-control,.field-help,.field-mobile-menu,.goal-options,.goal-lock-btn,[data-set-reset],[data-clear-reset],[data-rename-field]'))return;
+      if(e.target.closest('input,select,textarea,.value-box,.range-control,.field-help,.field-mobile-menu,.pos-target-switch,.goal-options,.goal-lock-btn,[data-set-reset],[data-clear-reset],[data-rename-field]'))return;
       const f=e.target.closest('.field');if(!f||!f.querySelector('.range-control'))return;
       e.preventDefault();   // a tap on the name does not focus the hidden slider
       const open=!f.classList.contains('lite-open');

@@ -89,7 +89,23 @@ test('v118: the parts glide from where they stood, and a "?" is pinned by a tap'
  assert.match(shell,/const glide=chartSnapshot\(\);q\('chart'\)\.innerHTML=chartContent;chartGlide\(glide\);/);
  assert.match(results,/function chartGlide\(before\)/);
  assert.match(results,/if\(!root\|\|!root\.getClientRects\(\)\.length\)return null;/);  // not while hidden
- assert.match(tip,/if\(e\.pointerType==='touch'&&\(pinned\|\|el\?\.matches\('\.field-help'\)\)\)return;/);  // no open on touch-down, no close on lift
+ assert.match(tip,/if\(e\.pointerType==='touch'&&\(pinned\|\|el\?\.matches\('\.field-help,\.pos-head-state'\)\)\)return;/);  // no open on touch-down, no close on lift
  assert.match(tip,/if\(pinned===btn\)\{hide\(\);return;\}/);
- assert.match(tip,/!e\.target\.closest\?\.\(pinned\?'\.field-help':'\.inv-tip-target,\.field-help'\)\)hide\(\)/);
+ assert.match(tip,/!e\.target\.closest\?\.\(pinned\?'\.field-help,\.pos-head-state':'\.inv-tip-target,\.field-help'\)\)hide\(\)/);
+});
+
+// v121: the target as R, as a gain in % or as a price (TP); R is found from it.
+test('v121: a target price or gain gives the same plan as the R it stands for, and stays put when the stop moves',()=>{
+ const byR=L.positionPlan({...base,rr:2});
+ const byPct=L.positionPlan({...base,target:'pct',tpPct:10,rr:7});
+ const byPrice=L.positionPlan({...base,target:'price',tpPrice:110,rr:7});
+ for(const p of [byPct,byPrice]){assert.ok(Math.abs(p.rr-2)<1e-9,String(p.rr));assert.ok(Math.abs(p.target-byR.target)<1e-9);assert.equal(p.qty,byR.qty);}
+ const moved=L.positionPlan({...base,stop:4,target:'price',tpPrice:110});
+ assert.ok(Math.abs(moved.target-110)<1e-9&&Math.abs(moved.rr-2.5)<1e-9);
+ assert.equal(L.positionPlan({...base,target:'price',tpPrice:90}).rr,0);   // a target under the entry is no gain
+ const cfg=read('scripts/src/05-config.js'),ctl=read('scripts/src/40-input-controls.js'),load=read('scripts/src/15-snapshots-and-storage.js');
+ assert.match(cfg,/\['tpPct','תשואה ביעד',0\.1,1000,0\.1,10,'%'\]/);
+ assert.match(cfg,/\['tpPrice','מחיר יעד',0\.01,1000000,0\.01,110,'\$'\]/);
+ assert.match(ctl,/data-target-mode="\$\{k\}"/);
+ assert.match(load,/\['rr','pct','price'\]\.includes\(saved\.values\.position\?\.target\)/);
 });
