@@ -71,7 +71,29 @@
     // The fields can be measured only while their panel is on show, so the page is laid out again when it comes back.
     q('screenViews')?.addEventListener('click',()=>requestAnimationFrame(()=>{keepToShown();if(isLite()&&typeof applyViewportLayout==='function')applyViewportLayout();}));
     // Back in the calculators, the chosen calculator is brought into view in its row.
-    q('areaSwitch')?.addEventListener('click',()=>setTimeout(()=>{const on=q('tabList')?.querySelector('.tab[aria-selected="true"]');if(isLite()&&on)(on.closest('.tab-slot')||on).scrollIntoView({inline:'nearest',block:'nearest'});},80));
+    q('areaSwitch')?.addEventListener('click',()=>setTimeout(()=>{const on=q('tabList')?.querySelector('.tab[aria-selected="true"]');if(isLite()&&on)(on.closest('.tab-slot')||on).scrollIntoView({inline:'nearest',block:'nearest'});fades();},80));
+    // v112: the row of calculators fades only on the side where tabs are hidden (99-phone-lite.css, data-fade).
+    const tabs=q('tabList');
+    function fades(){
+      if(!tabs)return;
+      const x=Math.abs(tabs.scrollLeft),max=tabs.scrollWidth-tabs.clientWidth;   // RTL: 0 is the right end, the start
+      const right=x>1,left=x<max-1;
+      tabs.dataset.fade=right&&left?'both':right?'right':left?'left':'none';
+    }
+    tabs?.addEventListener('scroll',fades,{passive:true});
+    window.addEventListener('resize',fades);
+    tabs?.addEventListener('click',()=>setTimeout(fades,120));
+    // v112: the results take their own height, so when they grow or shrink the fields are paged again to the room left.
+    const top=document.querySelector('#contentLayout .workspace>.results');
+    if(top&&'ResizeObserver' in window){
+      let lastH=0,raf=0;
+      new ResizeObserver(()=>{
+        const h=Math.round(top.getBoundingClientRect().height);
+        if(!isLite()||h===lastH)return;lastH=h;
+        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(typeof applyViewportLayout==='function')applyViewportLayout();fades();});
+      }).observe(top);
+    }
+    requestAnimationFrame(fades);
     phone.addEventListener?.('change',apply);
     window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
     apply();

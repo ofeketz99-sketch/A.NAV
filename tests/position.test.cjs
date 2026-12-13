@@ -189,5 +189,22 @@ test('v110/v111: one phone screen: results or chart on top, the data always unde
  assert.match(css,/html\.phone-lite #financeApp \.screen-views\{display:none!important\}/);
  assert.match(js,/data-lite-view="summary">תוצאות<\/button><button type="button" role="tab" data-lite-view="chart">גרף/);
  assert.match(js,/if\(panel==='notes'\|\|panel==='inputs'\)/);   // the data are never a screen of their own
- assert.match(css,/\.results>\.stat-grid\{\s*flex:none!important;display:flex!important/);
+ assert.match(css,/\.results>\.stat-grid\{\s*flex:none!important;display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);   // v112: 2×2, nothing cut at an edge
+});
+test('v112: the phone\'s top switch is hidden outside the light version, so the desktop grid is unchanged',()=>{
+ const css=read('styles/src/99-phone-lite.css');
+ const i=css.indexOf('html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}');
+ assert.ok(i>=0);
+ assert.ok(i<css.indexOf('@media'),'the rule is outside the phone media query');
+ // every other rule for the switch is inside the light version
+ for(const m of css.matchAll(/[^{}]*\.lite-view-switch[^{}]*\{/g))assert.match(m[0],/html(:not)?\(?\.phone-lite/,m[0].trim());
+});
+test('v112: on the phone the results are never cut: they take their own height, and the fields are paged again when it changes',()=>{
+ const css=read('styles/src/99-phone-lite.css'),js=read('scripts/src/98-phone-lite.js');
+ assert.match(css,/body:not\(\[data-screen-panel="chart"\]\) #financeApp \.workspace>\.results\{flex:0 0 auto!important;height:auto!important;max-height:52dvh/);
+ assert.doesNotMatch(css,/stat\{flex:0 0 46%/);
+ assert.match(js,/new ResizeObserver\(/);
+ assert.match(js,/applyViewportLayout\(\);fades\(\);/);
+ assert.match(css,/#tabList\[data-fade="both"\]/);
+ assert.match(js,/tabs\.dataset\.fade=/);
 });

@@ -772,3 +772,5 @@
 ## מסך אחד בטלפון והגדרות — 2026-12-13 (v111, ענף `dev`)
 - בגרסה הקלה `.workspace` הוא עמודה: `.lite-view-switch` (נוצר ב־`98-phone-lite.js`, לוחץ על כפתורי `#screenViews` המוסתרים), `.results` בגובה `--lite-top`, ואז `.panel.controls`. ‏`screenPanel` הוא תמיד `summary` או `chart`.
 - **`98-settings.js` / `99-settings.css`:** ⚙ ב־`.frame-identity`; מפתח `anav.settings.v1` (גם ב־PREFS של `98-site-backup.js`). צבע אזור: `html.has-ambient-<area>` + `--user-ambient-<area>`. ‏`motionAllowed` בודק גם `html.calm-motion`.
+- v112: `.lite-view-switch` קיים בכל גודל מסך; מחוץ לגרסה הקלה הוא `display:none` (כלל מחוץ ל־media), אחרת הוא תופס תא ראשון בגריד של `.workspace` בדסקטופ. כל אלמנט שנוסף ל־DOM עבור הטלפון חייב כלל הסתרה גם מחוצה לו.
+- v112 (טלפון): `.results` בתצוגת התוצאות בגובה הטבעי שלו (לא `--lite-top`), ו־ResizeObserver ב־`98-phone-lite.js` מפעיל `applyViewportLayout` כשהגובה משתנה. `#tabList[data-fade]` קובע בצד איזה להציג דהייה.

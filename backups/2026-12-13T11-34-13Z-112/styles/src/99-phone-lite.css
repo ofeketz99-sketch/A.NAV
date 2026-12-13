@@ -1,0 +1,169 @@
+/* v109–v111 · The light phone version (html.phone-lite, set by 98-phone-lite.js on phones unless "גרסה מלאה" was chosen).
+   One grid for the whole screen: every row (the header with the area switch, the calculator tabs, the view switch, the
+   results, the data) runs from the same left edge to the same right edge. A calculator is one screen: the results or the
+   chart on top (switched by "תוצאות | גרף"), the data below. Flat surfaces instead of glass (no blur, which also costs
+   frames). Field rows on one grid: the label and its "?" on the right, "⋯" always in the same column, a value box of
+   one width, the slider under them. Every rule starts with html.phone-lite #financeApp, so it wins by specificity, not
+   by order. */
+@media (max-width:760px){
+  /* Hidden in the light version (the full version shows them all). */
+  html.phone-lite #financeApp :is(#paletteToggle,#scenarioToggle,#resetAllBtn,#advancedToggle,#controlSubtitle,#controlFoot,#controlTitle){display:none!important}
+  html.phone-lite #financeApp :is(#investTab-cash,#investTab-analysis,#investTab-boards){display:none!important}
+  html.phone-lite #financeApp :is(#budgetTab-fixed,#budgetTab-months,#budgetTab-cards,#budgetTab-labels){display:none!important}
+  html.phone-lite #financeApp>footer{display:none!important}
+  html.phone-lite #financeApp .screen-views{display:none!important}
+  html.phone-lite #financeApp>.sea{display:none!important}
+  html.phone-lite #financeApp .hero-result::after,html.phone-lite #financeApp .hero-result::before{display:none!important}
+  html.phone-lite #financeApp .stat::before{display:none!important}
+
+  /* Flat surfaces: a light track, a plain white pill for the selected item. */
+  html.phone-lite #financeApp :is(.area-switch,.inv-chips:not(.inv-chips-soft),.invest-bar,.tabs-bar,.lite-view-switch){
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    background:#ffffff4d!important;border:1px solid #ffffff8c!important;box-shadow:none!important;border-radius:14px!important;
+  }
+  html.phone-lite #financeApp .lq-drop{background:#fffdf9!important;border:0!important;box-shadow:0 1px 3px #3a2a1a26!important;border-radius:11px!important}
+  html.phone-lite #financeApp .lq-drop::before,html.phone-lite #financeApp .lq-drop::after{display:none!important}
+  html.phone-lite #financeApp .panel{box-shadow:0 1px 4px #3a2a1a14!important}
+
+  /* 1 · The header: the logo, and the area switch filling the rest of the row, so its left edge is the panels' left edge. */
+  html.phone-lite #financeApp .frame-chrome{padding:0!important;margin:0 0 6px!important;border:0!important;min-height:0!important;box-shadow:none!important;background:none!important}
+  html.phone-lite #financeApp .frame-identity{display:flex!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important}
+  html.phone-lite #financeApp #homeBtn{flex:none!important;margin:0!important}
+  html.phone-lite #financeApp #areaSwitch{flex:1 1 auto!important;width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;padding:3px!important;height:auto!important;display:flex!important;gap:2px!important}
+  html.phone-lite #financeApp #areaSwitch>button{flex:1 1 0!important;min-width:0!important;height:36px!important;padding:0 4px!important;font-size:13px!important;white-space:nowrap}
+
+  /* 2 · The calculator tabs with undo (↶) and the menu (☰) at the end of the same row. */
+  html.phone-lite #financeApp .tabs-bar{
+    display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:4px!important;
+    padding:3px!important;margin:0 0 6px!important;min-height:0!important;
+  }
+  html.phone-lite #financeApp .tabs-bar #tabList{
+    flex:1 1 auto!important;min-width:0!important;padding:0!important;margin:0!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22px);mask-image:linear-gradient(to right,transparent 0,#000 22px);
+  }
+  html.phone-lite #financeApp .tabs-bar #tabList::-webkit-scrollbar{display:none}
+  html.phone-lite #financeApp .tabs-bar #tabList>.tab-slot{flex:0 0 auto!important;min-width:max-content!important}
+  html.phone-lite #financeApp .tabs-bar .tab-slot .tab{height:36px!important;min-height:36px!important;padding-inline:10px!important;font-size:13px!important}
+  html.phone-lite #financeApp .tabs-bar .tab-slot .tab[aria-selected="true"]{padding-inline:10px 32px!important}
+  html.phone-lite #financeApp .workspace-tools{flex:0 0 auto!important;display:flex!important;gap:3px!important;margin:0!important;padding:0!important;width:auto!important;border:0!important;background:none!important}
+  html.phone-lite #financeApp .workspace-tools .mini-tool{height:36px!important;min-width:36px!important;padding:0 8px!important;border-radius:11px!important;font-size:0!important;display:inline-flex!important;align-items:center;justify-content:center}
+  html.phone-lite #financeApp #undoBtn{color:transparent}
+  html.phone-lite #financeApp #undoBtn::before{content:"↶";font-size:17px;color:#6f6253}
+  html.phone-lite #financeApp #undoBtn:disabled::before{color:#c4b8aa}
+  html.phone-lite #financeApp #dataMenuBtn::before{content:"☰";font-size:16px;color:#6f6253}
+  html.phone-lite #financeApp #dataMenuBtn>*{display:none}
+
+  /* 3 · One screen: the view switch, the results or the chart at a fixed height, the data in the rest. */
+  html.phone-lite #financeApp .workspace{display:flex!important;flex-direction:column!important;gap:6px!important;flex:1 1 auto!important;min-height:0!important;padding:0!important;margin:0!important}
+  html.phone-lite #financeApp .lite-view-switch{order:0;flex:none;display:flex;gap:2px;padding:3px;margin:0}
+  html.phone-lite #financeApp .lite-view-switch button{flex:1 1 0;height:30px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:13px;font-weight:700;color:#7a6a58}
+  html.phone-lite #financeApp .lite-view-switch button[aria-selected="true"]{background:#fffdf9;color:var(--accent);box-shadow:0 1px 3px #3a2a1a26}
+  html.phone-lite #financeApp .workspace>.results{
+    order:1;display:flex!important;flex-direction:column!important;gap:6px!important;
+    flex:0 0 var(--lite-top)!important;height:var(--lite-top)!important;min-height:0!important;margin:0!important;padding:0!important;
+    overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:none;
+  }
+  html.phone-lite #financeApp{--lite-top:clamp(190px,27dvh,290px)}
+  html.phone-lite #financeApp .workspace>.results::-webkit-scrollbar{display:none}
+  html.phone-lite #financeApp .workspace>.panel.controls{order:2;display:flex!important;flex-direction:column!important;flex:1 1 0!important;min-height:0!important;margin:0!important}
+
+  /* The results, compact: the main card, then the other numbers in one row that scrolls sideways. */
+  html.phone-lite #financeApp .results>.hero-result{flex:none!important;min-height:0!important;height:auto!important;margin:0!important;padding:11px 14px 10px!important;border-radius:14px!important;box-shadow:none!important}
+  html.phone-lite #financeApp .results>.hero-result>*{min-height:0!important}
+  html.phone-lite #financeApp #heroMeter{display:none!important}
+  html.phone-lite #financeApp .hero-copy{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}
+  html.phone-lite #financeApp #heroNumber{font-size:28px!important;line-height:1.1!important;margin:4px 0 2px!important}
+  html.phone-lite #financeApp #heroDesc{font-size:12px!important;margin:0!important}
+  html.phone-lite #financeApp #heroSecondary{margin:8px 0 0!important;padding:8px 0 0!important;gap:10px!important}
+  html.phone-lite #financeApp #heroSecondaryNumber{font-size:20px!important;margin:2px 0 0!important}
+  html.phone-lite #financeApp :is(#heroSecondaryDesc,#heroBaselineDelta){font-size:11.5px!important}
+  html.phone-lite #financeApp .results>.stat-grid{
+    flex:none!important;display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;
+    height:auto!important;min-height:0!important;margin:0!important;padding:0!important;box-shadow:none!important;
+    scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain;
+  }
+  html.phone-lite #financeApp .results>.stat-grid::-webkit-scrollbar{display:none}
+  html.phone-lite #financeApp .results>.stat-grid>.stat{flex:0 0 46%!important;min-width:0!important;height:auto!important;min-height:0!important;padding:8px 11px!important;border-radius:12px!important;scroll-snap-align:start;justify-content:flex-start!important;box-shadow:none!important}
+  html.phone-lite #financeApp .results .stat-label{font-size:11.5px!important}
+  html.phone-lite #financeApp .results .stat-number{font-size:18px!important;line-height:1.2!important}
+  html.phone-lite #financeApp .results .stat-mini{font-size:10.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.phone-lite #financeApp .formula-help{width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;font-size:11px!important}
+  html.phone-lite #financeApp .results>.chart-panel{flex:1 1 auto!important;min-height:0!important;margin:0!important;border-radius:14px!important;box-shadow:none!important}
+
+  /* 4 · The data: no title (the switch above says where you are), the fields from the top, and one foot row with the pager
+     in the middle and "איפוס" at the end. */
+  html.phone-lite #financeApp .panel.controls{position:relative;padding:10px 14px 8px!important}
+  html.phone-lite #financeApp .panel.controls .panel-head{
+    position:absolute!important;inset-inline-end:14px;bottom:8px;z-index:2;padding:0!important;margin:0!important;min-height:0!important;
+    display:flex!important;align-items:center;gap:6px;border:0!important;background:none!important;
+  }
+  html.phone-lite #financeApp .panel.controls .panel-title-group{display:contents!important}
+  html.phone-lite #financeApp .panel.controls .panel-actions{display:flex!important;gap:6px!important;margin:0!important}
+  html.phone-lite #financeApp .panel.controls .panel-head button:not([hidden]){height:34px;min-height:34px;padding:0 12px;font-size:12.5px}
+  html.phone-lite #financeApp #controlsBody{
+    flex:0 1 auto!important;min-height:0!important;padding:0!important;margin:0!important;gap:10px!important;align-content:start!important;
+    grid-template-rows:repeat(var(--visible-count,5),auto)!important;
+  }
+  html.phone-lite #financeApp #controlsBody>.field,html.phone-lite #financeApp #controlsBody>.select-field{padding:0!important;margin:0!important;min-height:0!important}
+  html.phone-lite #financeApp #controlsBody .field-top{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;min-height:36px}
+  html.phone-lite #financeApp #controlsBody .field-heading{flex:1 1 auto!important;display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important}
+  html.phone-lite #financeApp #controlsBody .field-heading label{font-size:13.5px!important;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  html.phone-lite #financeApp #controlsBody .field-handle{display:none!important}
+  html.phone-lite #financeApp #controlsBody .field-help{flex:none;width:22px;height:22px;min-width:22px;min-height:22px;font-size:12px}
+  html.phone-lite #financeApp #controlsBody .field-mobile-menu{flex:none;margin-inline-start:auto!important;width:30px;height:30px;padding:0!important;display:grid;place-items:center}
+  html.phone-lite #financeApp #controlsBody .value-box{flex:0 0 132px!important;width:132px!important;height:36px!important;padding:0 10px!important;box-sizing:border-box;display:flex;align-items:center;gap:4px}
+  html.phone-lite #financeApp #controlsBody .number-input{flex:1 1 auto!important;width:auto!important;max-width:none!important;min-width:0!important;font-size:16px!important;font-weight:700}
+  html.phone-lite #financeApp #controlsBody .range-control{margin:4px 0 0!important}
+  html.phone-lite #financeApp #controlsBody .range-control input[type=range]{margin:8px 0!important}
+  html.phone-lite #financeApp #controlsBody .limits{font-size:10.5px!important;margin-top:0}
+  html.phone-lite #financeApp #controlsBody .select-field label{margin-bottom:4px!important}
+  html.phone-lite #financeApp .panel.controls>.field-pager:not([hidden]){display:flex!important;justify-content:center;align-items:center;gap:10px;margin:auto 0 0!important;padding:6px 0 0!important;flex:none}
+  html.phone-lite #financeApp .field-pager button{height:34px;min-height:34px;padding:0 14px;font-size:13px}
+}
+@media (max-width:760px){
+  /* The header row is a plain row too (it was a grid whose columns left 8px before the area switch). */
+  html.phone-lite #financeApp .frame-chrome{display:flex!important;grid-template-columns:none!important;gap:0!important}
+  html.phone-lite #financeApp .frame-identity{grid-column:auto!important}
+
+  /* The main card in two columns: the main number on the right, the second number on the left, so the other numbers fit
+     under it in the top part of the screen. The change from the base (a scenario's) is in the full version. */
+  html.phone-lite #financeApp .results>.hero-result{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important;column-gap:12px!important;align-items:start!important}
+  html.phone-lite #financeApp .results>.hero-result>.hero-copy{grid-column:1!important;grid-row:1!important}
+  html.phone-lite #financeApp .results>.hero-result>#heroSecondary{grid-column:2!important;grid-row:1!important;display:block!important;margin:0!important;padding:0 12px 0 0!important;border:0!important;border-inline-start:1px solid #ffffff38!important}
+  html.phone-lite #financeApp #heroSecondary .hero-secondary-main{border:0!important;padding:0!important;margin:0!important}
+  html.phone-lite #financeApp #heroBaseline{display:none!important}
+  html.phone-lite #financeApp .hero-top{flex-wrap:wrap!important;gap:4px 6px!important}
+  html.phone-lite #financeApp #heroStatus{order:3}
+
+  /* The fields keep their height: if they do not fit, the page takes one less (98-fixed-screen.js measures the pager). */
+  html.phone-lite #financeApp .panel.controls>#controlsBody{flex:0 0 auto!important}
+}
+@media (max-width:760px){
+  /* On the results the top takes only what it shows (up to --lite-top); the chart keeps the full --lite-top. */
+  html.phone-lite body:not([data-screen-panel="chart"]) #financeApp .workspace>.results{flex:0 1 auto!important;height:auto!important;max-height:var(--lite-top)!important}
+}
+@media (max-width:760px){
+  /* Which part of the top is on show. The layout above gives the cards a display; these, more specific, decide. */
+  html.phone-lite body[data-screen-panel="chart"] #financeApp .workspace>.results>:is(.hero-result,.stat-grid){display:none!important}
+  html.phone-lite body:not([data-screen-panel="chart"]) #financeApp .workspace>.results>.chart-panel{display:none!important}
+}
+@media (max-width:760px){
+  /* The chart on top: the title and the chart only (the split bar, the total line and "העברת נתונים" are in the full
+     version and in the results), and the chart takes the height that is left. */
+  html.phone-lite body[data-screen-panel="chart"]{--lite-chart:1}
+  html.phone-lite #financeApp{--lite-top-chart:clamp(220px,33dvh,340px)}
+  html.phone-lite body[data-screen-panel="chart"] #financeApp .workspace>.results{flex:0 0 var(--lite-top-chart)!important;height:var(--lite-top-chart)!important;max-height:none!important;overflow:hidden!important}
+  html.phone-lite #financeApp .results>.chart-panel{display:flex;flex-direction:column;padding:10px 12px 8px!important}
+  html.phone-lite #financeApp .chart-panel :is(#composition,#chartBottom,#transferActions,#chartCaption){display:none!important}
+  html.phone-lite #financeApp .chart-panel>.chart-top{flex:none;margin:0 0 4px!important}
+  html.phone-lite #financeApp .chart-panel>#chart{flex:1 1 auto!important;min-height:0!important;height:auto!important}
+}
+/* Short phones (≤720px high): three fields still fit under the results. The minimum and maximum under each slider go
+   (they are in the field's "⋯" and in the full version), the view switch is slimmer and the top a little lower. */
+@media (max-width:760px) and (max-height:720px){
+  html.phone-lite #financeApp #controlsBody .limits{display:none!important}
+  html.phone-lite #financeApp #controlsBody .range-control input[type=range]{margin:9px 0 5px!important}
+  html.phone-lite #financeApp .lite-view-switch button{height:26px}
+  html.phone-lite #financeApp{--lite-top:clamp(160px,26dvh,290px);--lite-top-chart:clamp(180px,30dvh,340px)}
+  html.phone-lite #financeApp .tabs-bar,html.phone-lite #financeApp .frame-chrome{margin-bottom:4px!important}
+}
