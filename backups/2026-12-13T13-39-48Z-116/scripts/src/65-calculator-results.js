@@ -1,0 +1,128 @@
+  function renderResults(){
+    const s=states[active];
+    if(active==='mortgage'){
+      const p=Math.max(0,s.price-s.equity),res=schedule(p,s.rate,s.years,s.extra),base=schedule(p,s.rate,s.years,0);
+      const ltv=100*p/s.price,cap=limits[s.kind],shortage=Math.max(0,s.price*(1-cap)-s.equity);
+      const insurance=advanced.mortgage.insurance,oneTime=advanced.mortgage.purchaseCosts;
+      const yearsActual=res.months/12,yearsSaved=Math.max(0,(base.months-res.months)/12);
+      const message=shortage>0?`שימו לב: שיעור המימון הוא ${pct(ltv)}. בהנחת תקרת מימון של ${pct(cap*100)}, חסרים עוד ${money(shortage)} בהון העצמי (לפני הוצאות רכישה).`:`שיעור המימון הוא ${pct(ltv)} — בתוך תקרת המימון של ${pct(cap*100)} שנבחרה. עדיין נדרש אישור בנק ובדיקת כושר החזר.`;
+      show('החזר חודשי צפוי',money(res.payment+insurance),'משכנתא',`תשלום בסיסי ${money(res.base)} ${s.extra>0?`+ תוספת ${money(s.extra)}`:''}${insurance?` + ביטוח ${money(insurance)}`:''} בכל חודש.`,[
+        ['סכום המשכנתא',money(p),'מחיר הנכס פחות ההון העצמי'],['סך הריבית',money(res.interest),'בהנחת ריבית קבועה'],['שיעור מימון',pct(ltv),'מסך מחיר הדירה'],['משך החזר בפועל',`${Number(yearsActual.toFixed(1))} שנים`,yearsSaved?`קיצור של ${Number(yearsSaved.toFixed(1))} שנים`:'ללא פירעון מוקדם']
+      ],'יתרת המשכנתא לאורך זמן','סימולציית יתרת קרן',lineChart(res.monthlySeries,yearsActual),`סך ההחזרים הכולל: ${money(p+res.interest+insurance*res.months)}. ${oneTime?`הוצאות רכישה נוספות: ${money(oneTime)}. `:''}${insurance?`ביטוח חודשי: ${money(insurance)}. `:''}${advanced.mortgage.stressRise?`אם הריבית הייתה עולה ב־${pct(advanced.mortgage.stressRise)} נקודות אחוז, ההחזר הבסיסי היה ${money(annuity(p,s.rate+advanced.mortgage.stressRise,s.years*12))}. `:''}${s.extra>0?`חיסכון ריבית לעומת ללא תוספת: ${money(base.interest-res.interest)}.`:''}`,message,shortage>0||advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.4?'warn':advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.3?'info':'good',shortage>0?'חסר הון עצמי':advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.4?'יחס החזר גבוה':advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.3?'בדקו כושר החזר':'בטווח המימון');
+    }else if(active==='savings'){
+      const events=contributions.savings;
+      const r=futureValue(s,s.rate,0,events,s.goal),gain=r.value-r.contributed;
+      const reached=r.reachedMonth;
+      const activeCount=events.filter(e=>e.month<=s.years*12).length;
+      show('סכום החיסכון בסוף התקופה',money(r.value),'חיסכון',`תחזית אחרי ${s.years} שנות חיסכון בריבית שנתית של ${pct(s.rate)}.`,[
+        ['כסף שהפקדתם',money(r.contributed),'כולל סכום התחלתי'],['רווחים מריבית',money(gain),'ריבית דריבית'],['שיעור הרווח מסך הצבירה',pct(r.value?gain/r.value*100:0),'ללא מס ועמלות'],['פער מיעד החיסכון',money(Math.abs(s.goal-r.value)),s.goal<=r.value?'מעל היעד':'חסרים ליעד']
+      ],'איך החיסכון גדל','צבירה שנתית',lineChart(r.monthlySeries,s.years,events,r.contributionSeries),`הפקדה חודשית התחלתית: ${money(s.monthly)}${activeCount?` · ${activeCount} שינויים עתידיים`:''}. סך הרווח המחושב: ${money(gain)}.`,reached===null?`בסימולציה הנוכחית לא מגיעים ליעד של ${money(s.goal)} בתוך ${s.years} שנים. הגדלת ההפקדה או משך החיסכון יכולה לשנות זאת.`:reached===0?'הסכום ההתחלתי כבר מכסה את יעד החיסכון שהגדרתם.':`את יעד החיסכון של ${money(s.goal)} צפויים להגיע אחרי כ־${(reached/12).toFixed(1)} שנים, בהנחה שהתשואה נשמרת.`,goalIsActive()&&!goalFeedback.savings?.reached?'warn':reached===null?'warn':'good',goalIsActive()?goalFeedback.savings?.reached?'יעד נעול והושג':'יעד מחוץ לטווח':reached===null?'מתחת ליעד':'יעד מושג');
+    }else if(active==='index'){
+      const events=contributions.index;
+      const r=futureValue(s,s.rate,s.fees,events),real=r.value/Math.pow(1+s.inflation/100,s.years),gain=r.value-r.contributed;
+      const taxBasis=Math.max(r.contributed,r.inflationBasis||r.contributed),estimatedTax=advanced.index.taxEnabled?Math.max(0,r.value-taxBasis)*advanced.index.taxRate/100:0;
+      const low=futureValue(s,s.rate-3,s.fees,events).value,high=futureValue(s,s.rate+3,s.fees,events).value;
+      const activeCount=events.filter(e=>e.month<=s.years*12).length;
+      show('שווי תיק',money(r.value),'S&P 500',`סימולציה לפי תשואה שנתית של ${pct(s.rate)} לפני דמי ניהול${goalIsActive()?' · יעד נעול '+money(s.goal):''}.`,[
+        ['סך ההפקדות',money(r.contributed),'הפקדות'],['רווח / הפסד נומינלי',money(gain),'לפני מס'],['שווי בכסף של היום',money(real),`בהנחת אינפלציה של ${pct(s.inflation)}`],[advanced.index.taxEnabled?'נטו לאחר מס משוער':'עלות השפעת דמי ניהול',money(advanced.index.taxEnabled?r.value-estimatedTax:futureValue(s,s.rate,0,events).value-r.value),advanced.index.taxEnabled?'מס משוער: '+money(estimatedTax):'עלות דמי הניהול']
+      ],'צמיחת התיק','תשואה קבועה',lineChart(r.monthlySeries,s.years,events,r.contributionSeries),`${advanced.index.taxEnabled?`מס משוער: ${money(estimatedTax)} · `:''}${activeCount?`${activeCount} שינויים בהפקדות · `:''}תרחיש של תשואה נמוכה ב־3 נקודות אחוז: ${money(low)} · גבוהה ב־3 נקודות: ${money(high)}.`,`התשואה אינה קבועה. קיימים סיכוני ירידות ומטבע; זו סימולציה, לא תחזית.`,goalIsActive()&&!goalFeedback.index?.reached?'warn':gain<0?'warn':'info',goalIsActive()?goalFeedback.index?.reached?'יעד נעול והושג':'יעד מחוץ לטווח':gain<0?'תרחיש הפסד':'השקעה');
+    }else if(active==='loan'){
+      const r=schedule(s.principal,s.rate,loanTermYears(s),s.extra),base=schedule(s.principal,s.rate,loanTermYears(s),0),saved=base.interest-r.interest;
+      show('החזר חודשי כולל',money(r.payment),'הלוואה',`החזר בסיסי ${money(r.base)} ${s.extra>0?`+ ${money(s.extra)} להקדמת פירעון`:''}.`,[
+        ['סך הריבית',money(r.interest),'עלות המימון'],['סה״כ החזרים',money(s.principal+r.interest),'קרן וריבית'],['זמן לסיום',`${count(r.months)} חודשים`,'בכפוף לתשלומים שהוגדרו'],['חיסכון בריבית',money(saved),'ללא עמלות פירעון מוקדם']
+      ],'יתרת ההלוואה','לוח סילוקין',lineChart(r.monthlySeries,r.months/12),`עלות ההלוואה ביחס לקרן: ${pct(s.principal?r.interest/s.principal*100:0)}.`,`תשלום נוסף מקצר תקופה; ייתכנו עמלות.`,saved>1?'good':'info',saved>1?'קיצור תקופת ההחזר':'החזר מתוכנן');
+    }else if(active==='position'){
+      const p=positionPlan(s),P=v=>positionPrice(v,p.sign),usd=p.cur==='USD',none=!(p.qty>0);
+      const reason=p.limit==='input'?'צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.'
+        :p.limit==='fees'?`העמלות בקנייה ובמכירה (${money(p.fees)}) גדולות מהסיכון שנבחר (${money(p.budget)}). אפשר להגדיל את הסיכון או את התיק.`
+        :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ${p.frac?'':' או לסמן שברי מניות'}.`
+        :p.limit==='cap'?`הכמות נעצרה בתקרה של ${positionPct(p.capPct)} מהתיק (${money(p.capValue)}), ולכן הסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`
+        :`אם הסטופ נפגע: הפסד של ${money(p.loss)}, ${positionPct(p.lossPct)} מהתיק, כולל עמלות. לא כולל פער מחירים בפתיחה.`;
+      show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה',`כניסה ${P(p.entry)} · סטופ ${P(p.stop)} · יעד ${P(p.target)}`,[
+        ['שווי הפוזיציה',money(p.valueIls),`${positionPct(p.share)} מהתיק${usd?' · '+P(p.value):''}`],
+        ['הפסד בסטופ',money(p.loss),`${positionPct(p.lossPct)} מהתיק · כולל עמלות`],
+        ['מחיר סטופ',P(p.stop),`−${positionPct(p.stopPct)} · ${P(p.perUnit)} ליחידה`],
+        ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · +${positionPct(p.targetPct)}`]
+      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע, לא המלצה',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
+      `נקודת איזון אחרי עמלות: ${P(p.breakeven)} · סיכון מתוכנן ${money(p.budget)}${!none&&p.unused>=1?` · לא נוצל ${money(p.unused)}`:''}.`,
+      reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'נעצר בתקרה':'בתוך הסיכון');
+    }else{
+      const annualMonthly=advanced.budget.annualItems.reduce((sum,item)=>sum+item.amount,0)/12;
+      const expenses=s.housing+s.bills+s.living+s.spending+annualMonthly,left=s.income-expenses-s.savings;
+      const housingShare=s.income?s.housing/s.income*100:0,saveShare=s.income?s.savings/s.income*100:0;
+      show(left>=0?'יתרה פנויה בסוף החודש':'גירעון חודשי',money(left),'תקציב',left>=0?'הכנסה פחות הוצאות וחיסכון.':'הוצאות וחיסכון מעל ההכנסה.',[
+        ['הוצאות',money(expenses),'ללא חיסכון'],['חיסכון שנתי',money(s.savings*12),'בקצב קבוע'],['דיור מסך ההכנסה',pct(housingShare),'דיור'],['שיעור החיסכון',pct(saveShare),'מהנטו']
+      ],'חלוקת הכנסה','חלוקת תקציב',(budgetFlowMode?budgetFlowChart([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]),s.income):budgetBars([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]))),`סה״כ הוצאות והפקדות מתוכננות: ${money(expenses+s.savings)} מתוך הכנסה של ${money(s.income)}.`,left<0?`גירעון של ${money(-left)} בחודש. כדאי לצמצם הוצאות או להתאים את החיסכון.`:`אם התקציב יישמר, עודף שנתי: ${money(left*12)}.`,left<0?'warn':left/s.income<.05?'info':'good',left<0?'גירעון חודשי':left/s.income<.05?'מרווח תקציבי נמוך':'עודף תקציבי');
+    }
+    const budgetToggle=q('budgetChartToggle');budgetToggle.hidden=active!=='budget';
+    budgetToggle.setAttribute('aria-pressed',String(budgetFlowMode));
+    budgetToggle.textContent=budgetFlowMode?'סרגלים':'תזרים';
+    const guideToggle=q('positionGuideToggle');guideToggle.hidden=active!=='position';
+    guideToggle.setAttribute('aria-pressed',String(positionGuidesOn()));
+    guideToggle.textContent=positionGuidesOn()?'קו מחיר':'מדדים';
+  }
+  // v106: the position tab shows either the price line or the metrics; the choice is kept in its own key.
+  function positionGuidesOn(set){
+    if(typeof set==='boolean'){positionGuidesOn.on=set;try{localStorage.setItem('anav.position.view.v1',set?'guides':'ladder');}catch(_){}}
+    if(positionGuidesOn.on===undefined){try{positionGuidesOn.on=localStorage.getItem('anav.position.view.v1')==='guides';}catch(_){positionGuidesOn.on=false;}}
+    return positionGuidesOn.on;
+  }
+  q('positionGuideToggle').addEventListener('click',()=>{
+    if(active!=='position')return;
+    positionGuidesOn(!positionGuidesOn());renderResults();
+  });
+  q('chartModeToggle').addEventListener('click',()=>{
+    if(active!=='savings'&&active!=='index')return;
+    chartModes[active]=!chartModes[active];renderResults();saveState();
+  });
+
+  q('budgetChartToggle').addEventListener('click',()=>{
+    if(active!=='budget')return;
+    budgetFlowMode=!budgetFlowMode;renderResults();saveState();
+  });
+  // v104: the position as a price line, low prices on the left like the other charts: stop, entry, target,
+  // the loss and gain zones between them, and the break-even after fees. Plain HTML, so it fits any width.
+  function positionLadder(p){
+    if(!(p.entry>0)||!(p.perUnit>0))return '<div class="pos-chart pos-chart-empty">צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.</div>';
+    const pad=p.perUnit*.45,lo=Math.max(0,p.stop-pad),hi=Math.max(p.target,p.entry)+pad,span=Math.max(1e-12,hi-lo);
+    const x=v=>(100*(Math.min(hi,Math.max(lo,v))-lo)/span).toFixed(3)+'%';
+    const w=(a,b)=>(100*Math.max(0,b-a)/span).toFixed(3)+'%';
+    const P=v=>escapeHtml(positionPrice(v,p.sign));
+    const mark=(kind,v,label)=>`<span class="pos-mark pos-mark-${kind}" style="left:${x(v)}"><b>${label}</b><bdi dir="ltr">${P(v)}</bdi></span>`;
+    const none=!(p.qty>0),gain=none?'—':(p.gain>=0?'+':'')+money(p.gain),loss=none?'—':'−'+money(p.loss);
+    const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
+    return `<div class="pos-chart"><div class="pos-ladder" dir="ltr" role="img" aria-label="${escapeHtml(`סטופ ${positionPrice(p.stop,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, יעד ${positionPrice(p.target,p.sign)}. בסטופ ${loss}, ביעד ${gain}.`)}">`+
+      `<div class="pos-track"><span class="pos-zone pos-loss" style="left:${x(p.stop)};width:${w(p.stop,p.entry)}"><em>${loss}</em></span>`+
+      `<span class="pos-zone pos-gain" style="left:${x(p.entry)};width:${w(p.entry,p.target)}"><em>${gain}</em></span>`+
+      (none?'':`<i class="pos-be" style="left:${x(p.breakeven)}" aria-hidden="true"></i>`)+`</div>`+
+      mark('stop',p.stop,'סטופ')+mark('entry',p.entry,'כניסה')+mark('target',p.target,'יעד')+`</div>`+
+      `<div class="pos-whys">`+
+      cell('לפי הסיכון',positionUnits(positionFloor(p.byRisk,p.dec),''),p.limit==='risk')+
+      cell('לפי התקרה',positionUnits(positionFloor(p.byCap,p.dec),''),p.limit==='cap')+
+      cell('סיכון ליחידה',escapeHtml(positionPrice(p.perUnit,p.sign)),false)+
+      cell('עמלות הלוך ושוב',money(p.fees),p.limit==='fees')+
+      `</div></div>`;
+  }
+  // v106: the plan against common rules of thumb, each with its formula in the user's numbers.
+  // Numbers sit in <bdi> so a right-to-left formula keeps them whole.
+  function positionGuidesHtml(p){
+    const g=positionGuides(p),has=p.qty>0,usd=p.cur==='USD';
+    const N=v=>`<bdi>${escapeHtml(v)}</bdi>`,M=v=>N(money(v)),Pc=v=>N(positionPct(v)),Pr=v=>N(positionPrice(v,p.sign));
+    const num=(v,d=2)=>Number(v.toFixed(d)).toLocaleString('en-US');
+    const rate=usd?` × ${N(positionPrice(p.fx,'₪'))}`:'',L=v=>`<bdi dir="ltr">${v}</bdi>`; // a formula's numbers read left to right
+    const quantity=`<div class="pos-calc">`+
+      `<p><b>איך חושבה הכמות · </b>לפי הסיכון = ${L(`(${M(p.account)} × ${Pc(p.riskPct)} − ${M(p.fees)}) ÷ (${Pr(p.perUnit)}${rate}) = ${N(num(p.byRisk))}`)} <small>(העמלות: קנייה ומכירה)</small></p>`+
+      `<p>לפי התקרה = ${L(`${M(p.account)} × ${Pc(p.capPct)} ÷ (${Pr(p.entry)}${rate}) = ${N(num(p.byCap))}`)}</p>`+
+      `<p>כמות = הקטן מהשניים, מעוגל למטה = <strong>${N(positionUnits(p.qty,''))}</strong></p></div>`;
+    const dash='—';
+    const card=(title,metric,value,formula,range)=>
+      `<div class="pos-guide" data-tone="${has||title==='סיכון לעסקה'||title==='10 הפסדים ברצף'?metric.tone:'none'}"><div class="pos-guide-top"><i aria-hidden="true"></i><span>${title}</span><b>${value}</b></div>`+
+      `<p class="pos-guide-formula">${formula}</p><p class="pos-guide-range">${range}</p></div>`;
+    return `<div class="pos-guides">`+quantity+`<div class="pos-guide-grid">`+
+      card('סיכון לעסקה',g.risk,Pc(g.risk.value),has?`הפסד בסטופ ÷ תיק = ${L(`${M(p.loss)} ÷ ${M(p.account)}`)}`:`הסיכון שנבחר: ${M(p.budget)} מתוך ${M(p.account)}`,'עד 1% שמרני · 1–2% מקובל · מעל 2% אגרסיבי')+
+      card('יחס רווח לסיכון',g.ratio,has?N(positionR(p.ratio)):dash,has?`רווח ביעד ÷ הפסד בסטופ = ${L(`${M(p.gain)} ÷ ${M(p.loss)}`)}`:'אין כמות לקנייה','2 ומעלה טוב · 1.5–2 סביר · מתחת ל־1.5 חלש · אחרי עמלות')+
+      card('הצלחה נדרשת לאיזון',g.winNeeded,g.winNeeded.value===null?dash:Pc(g.winNeeded.value),g.winNeeded.value===null?'אין רווח ביעד אחרי עמלות':`1 ÷ (1 + יחס) = ${L(`1 ÷ ${N(num(1+p.ratio))}`)}`,'כמה מהעסקאות צריכות להגיע ליעד כדי לא להפסיד. נמוך יותר = יותר מרווח לטעות')+
+      card('10 הפסדים ברצף',g.streak,N('−'+positionPct(g.streak.value)),`הסיכון בכל הפסד, עשר פעמים = ${L(`1 − (1 − ${Pc(g.risk.value)})<sup>10</sup>`)}`,'עד 10% נסבל · 10–20% כואב · מעל 20% כבד')+
+      card('גודל הפוזיציה',g.share,has?Pc(g.share.value):dash,has?`שווי ÷ תיק = ${L(`${M(p.valueIls)} ÷ ${M(p.account)}`)}`:'אין כמות לקנייה','עד 20% מפוזר · 20–35% מרוכז · מעל 35% ריכוז גבוה')+
+      `</div><p class="pos-guides-note">כללי אצבע מקובלים למסחר בפוזיציה בודדת, לא המלצה אישית. הסטופ יכול להיסגר במחיר נמוך יותר בפער פתיחה.</p></div>`;
+  }

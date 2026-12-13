@@ -285,3 +285,9 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
   html.phone-lite #financeApp .workspace>.panel.controls>#controlsBody{overflow:visible!important;overscroll-behavior:auto!important}
   html.phone-lite #financeApp .workspace>.panel.controls[data-below]{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent)}
 }
+
+/* v116: the vertical position ladder takes the whole chart box of the light version (~200px high); its four cells
+   would be cut off under it, and the 'מדדים' view already shows how the quantity was found. */
+html.phone-lite #financeApp #chart .pos-chart{grid-template-rows:minmax(0,1fr);min-height:0;padding-block:2px}
+html.phone-lite #financeApp #chart .pos-ladder{min-height:0}
+html.phone-lite #financeApp #chart .pos-whys{display:none}

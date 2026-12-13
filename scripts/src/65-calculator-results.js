@@ -32,19 +32,22 @@
         ['סך הריבית',money(r.interest),'עלות המימון'],['סה״כ החזרים',money(s.principal+r.interest),'קרן וריבית'],['זמן לסיום',`${count(r.months)} חודשים`,'בכפוף לתשלומים שהוגדרו'],['חיסכון בריבית',money(saved),'ללא עמלות פירעון מוקדם']
       ],'יתרת ההלוואה','לוח סילוקין',lineChart(r.monthlySeries,r.months/12),`עלות ההלוואה ביחס לקרן: ${pct(s.principal?r.interest/s.principal*100:0)}.`,`תשלום נוסף מקצר תקופה; ייתכנו עמלות.`,saved>1?'good':'info',saved>1?'קיצור תקופת ההחזר':'החזר מתוכנן');
     }else if(active==='position'){
-      const p=positionPlan(s),P=v=>positionPrice(v,p.sign),usd=p.cur==='USD',none=!(p.qty>0);
+      const p=positionPlan(s),usd=p.cur==='USD',none=!(p.qty>0);
+      // v116: signed numbers and prices are isolated left-to-right, so −5% and +10% keep their sign in place in Hebrew text,
+      // and a label stays on the line of its price (no-break space).
+      const L=t=>'\u2066'+t+'\u2069',P=v=>L(positionPrice(v,p.sign)),M=v=>L(money(v)),nb=(label,value)=>label+'\u00a0'+value;
       const reason=p.limit==='input'?'צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.'
         :p.limit==='fees'?`העמלות בקנייה ובמכירה (${money(p.fees)}) גדולות מהסיכון שנבחר (${money(p.budget)}). אפשר להגדיל את הסיכון או את התיק.`
         :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ${p.frac?'':' או לסמן שברי מניות'}.`
         :p.limit==='cap'?`הכמות נעצרה בתקרה של ${positionPct(p.capPct)} מהתיק (${money(p.capValue)}), ולכן הסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`
         :`אם הסטופ נפגע: הפסד של ${money(p.loss)}, ${positionPct(p.lossPct)} מהתיק, כולל עמלות. לא כולל פער מחירים בפתיחה.`;
-      show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה',`כניסה ${P(p.entry)} · סטופ ${P(p.stop)} · יעד ${P(p.target)}`,[
-        ['שווי הפוזיציה',money(p.valueIls),`${positionPct(p.share)} מהתיק${usd?' · '+P(p.value):''}`],
-        ['הפסד בסטופ',money(p.loss),`${positionPct(p.lossPct)} מהתיק · כולל עמלות`],
-        ['מחיר סטופ',P(p.stop),`−${positionPct(p.stopPct)} · ${P(p.perUnit)} ליחידה`],
-        ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · +${positionPct(p.targetPct)}`]
+      show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה',[nb('כניסה',P(p.entry)),nb('סטופ',P(p.stop)),nb('יעד',P(p.target))].join(' · '),[
+        ['שווי הפוזיציה',money(p.valueIls),`${L(positionPct(p.share))} מהתיק${usd?' · '+P(p.value):''}`],
+        ['הפסד בסטופ',money(p.loss),`${L(positionPct(p.lossPct))} מהתיק · כולל עמלות`],
+        ['מחיר סטופ',positionPrice(p.stop,p.sign),`${L('−'+positionPct(p.stopPct))} · ${P(p.perUnit)} ליחידה`],
+        ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))}`]
       ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע, לא המלצה',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
-      `נקודת איזון אחרי עמלות: ${P(p.breakeven)} · סיכון מתוכנן ${money(p.budget)}${!none&&p.unused>=1?` · לא נוצל ${money(p.unused)}`:''}.`,
+      [nb('נקודת איזון אחרי עמלות:',P(p.breakeven)),nb('סיכון מתוכנן',M(p.budget))].concat(!none&&p.unused>=1?[nb('לא נוצל',M(p.unused))]:[]).join(' · '),
       reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'נעצר בתקרה':'בתוך הסיכון');
     }else{
       const annualMonthly=advanced.budget.annualItems.reduce((sum,item)=>sum+item.amount,0)/12;
@@ -80,22 +83,31 @@
     if(active!=='budget')return;
     budgetFlowMode=!budgetFlowMode;renderResults();saveState();
   });
-  // v104: the position as a price line, low prices on the left like the other charts: stop, entry, target,
-  // the loss and gain zones between them, and the break-even after fees. Plain HTML, so it fits any width.
+  // v104: the position on a price ladder; v116: vertical, like a price chart — the target on top, the entry in the
+  // middle, the stop at the bottom — with the gain and loss zones on the rail, their ₪ amounts beside them and the
+  // break-even after fees as a dotted line. Plain HTML, so it fills a phone's height and a desktop's side column.
   function positionLadder(p){
     if(!(p.entry>0)||!(p.perUnit>0))return '<div class="pos-chart pos-chart-empty">צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.</div>';
-    const pad=p.perUnit*.45,lo=Math.max(0,p.stop-pad),hi=Math.max(p.target,p.entry)+pad,span=Math.max(1e-12,hi-lo);
-    const x=v=>(100*(Math.min(hi,Math.max(lo,v))-lo)/span).toFixed(3)+'%';
-    const w=(a,b)=>(100*Math.max(0,b-a)/span).toFixed(3)+'%';
-    const P=v=>escapeHtml(positionPrice(v,p.sign));
-    const mark=(kind,v,label)=>`<span class="pos-mark pos-mark-${kind}" style="left:${x(v)}"><b>${label}</b><bdi dir="ltr">${P(v)}</bdi></span>`;
-    const none=!(p.qty>0),gain=none?'—':(p.gain>=0?'+':'')+money(p.gain),loss=none?'—':'−'+money(p.loss);
+    const top=Math.max(p.target,p.entry),pad=Math.max(p.perUnit*.35,(top-p.stop)*.1);
+    const lo=Math.max(0,p.stop-pad),hi=top+pad,span=Math.max(1e-12,hi-lo);
+    const y=v=>100*(hi-Math.min(hi,Math.max(lo,v)))/span,f=v=>v.toFixed(3)+'%';
+    // Labels keep a minimum distance, so a 10R target never sits on the entry; the ticks on the rail stay exact.
+    const G=14,yT=y(p.target),yE=y(p.entry),yS=y(p.stop);
+    let lT=Math.max(7,yT),lE=Math.max(lT+G,yE),lS=Math.max(lE+G,yS);
+    if(lS>93){lS=93;lE=Math.min(lE,lS-G);lT=Math.min(lT,lE-G);}
+    const P=v=>escapeHtml(positionPrice(v,p.sign)),L=t=>`<bdi dir="ltr">${t}</bdi>`;
+    const none=!(p.qty>0),gain=none?'—':(p.gain>=0?'+':'−')+money(Math.abs(p.gain)),loss=none?'—':'−'+money(p.loss);
+    const mark=(kind,at,label,price,note)=>`<span class="pos-mark pos-mark-${kind}" style="top:${f(at)}"><b>${label}</b>${L(P(price))}${note?`<small>${L(note)}</small>`:''}</span>`;
+    const tick=(kind,at)=>`<i class="pos-tick pos-tick-${kind}" style="top:${f(at)}" aria-hidden="true"></i>`;
+    const amount=(kind,at,label,value)=>`<span class="pos-amt pos-amt-${kind}" style="top:${f(at)}"><small>${label}</small>${L(escapeHtml(value))}</span>`;
     const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
-    return `<div class="pos-chart"><div class="pos-ladder" dir="ltr" role="img" aria-label="${escapeHtml(`סטופ ${positionPrice(p.stop,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, יעד ${positionPrice(p.target,p.sign)}. בסטופ ${loss}, ביעד ${gain}.`)}">`+
-      `<div class="pos-track"><span class="pos-zone pos-loss" style="left:${x(p.stop)};width:${w(p.stop,p.entry)}"><em>${loss}</em></span>`+
-      `<span class="pos-zone pos-gain" style="left:${x(p.entry)};width:${w(p.entry,p.target)}"><em>${gain}</em></span>`+
-      (none?'':`<i class="pos-be" style="left:${x(p.breakeven)}" aria-hidden="true"></i>`)+`</div>`+
-      mark('stop',p.stop,'סטופ')+mark('entry',p.entry,'כניסה')+mark('target',p.target,'יעד')+`</div>`+
+    return `<div class="pos-chart"><div class="pos-ladder" role="img" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
+      `<div class="pos-marks">`+mark('target',lT,'יעד',p.target,'+'+positionPct(p.targetPct))+mark('entry',lE,'כניסה',p.entry,'')+mark('stop',lS,'סטופ',p.stop,'−'+positionPct(p.stopPct))+`</div>`+
+      `<div class="pos-rail"><span class="pos-zone pos-gain" style="top:${f(yT)};height:${f(yE-yT)}"></span>`+
+      `<span class="pos-zone pos-loss" style="top:${f(yE)};height:${f(yS-yE)}"></span>`+
+      (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+
+      tick('target',yT)+tick('entry',yE)+tick('stop',yS)+`</div>`+
+      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+
       `<div class="pos-whys">`+
       cell('לפי הסיכון',positionUnits(positionFloor(p.byRisk,p.dec),''),p.limit==='risk')+
       cell('לפי התקרה',positionUnits(positionFloor(p.byCap,p.dec),''),p.limit==='cap')+

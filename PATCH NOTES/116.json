@@ -1,0 +1,16 @@
+{
+  "version": 116,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Position chart as a vertical price ladder; value boxes with grouped digits",
+  "changes": [
+    "Position chart: the price line is a vertical ladder — target on top, entry in the middle, stop at the bottom — with the gain and loss zones on the rail, their ₪ amounts beside them, the break-even after fees as a dotted line, and the move in percent next to each price. Labels keep a minimum distance (14% of the height), so a far target or a close stop never overlap; the ticks on the rail stay exact. On a wide chart the four cells stand beside it; it fits the 133px chart of a 1366×768 screen. In the light phone version it fills the chart box and the four cells are left out (the 'מדדים' view explains the quantity).",
+    "Value boxes (#number-<id>, same ids) show grouped digits: 100,000 instead of 100000. A tap shows the plain number, all of it selected, so typing replaces it; '2,500,000', '₪ 100 000' and a typographic minus are accepted. The box is a text field with inputmode=decimal, so the phone shows the same number keyboard; the desktop spinner arrows are gone, and the arrow keys still step by the adaptive increment.",
+    "Results text of the position calculator: signed numbers and prices are isolated left-to-right, so +10% and −5% keep their sign in Hebrew lines, and a label stays on the line of its price ('סטופ $95.00', 'לא נוצל ₪10').",
+    "Ported from a local version made in parallel with 106–115; its touch-slider fix, area fade, log sliders and mobile paging were already in 107, 106/113 and 114 and were left out.",
+    "No calculation changed. Storage key and backup format unchanged.",
+    "Tests: tests/fields.test.cjs (grouped digits, typed text, every write through setNumber, the vertical ladder and its label spacing, the result lines). tests/adaptive-arrows.test.cjs checks the arrow keys and setNumber instead of the removed spinner step. 240 pass.",
+    "Browser (local static server, made-up data): 375×812 light phone version — typing 250,000 in the account box (saved as 250000), the ladder in the graph view; 1366×768 and 1440×900 — the ladder beside the cells, the three labels inside the chart. Not checked: a real phone, Safari, and the full phone version (anav.phone.full.v1)."
+  ],
+  "backup": "backups/2026-12-13T13-39-48Z-116"
+}

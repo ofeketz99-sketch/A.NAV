@@ -118,7 +118,7 @@
       s.equity=clamp(s.equity,fEquity[2],equityMax);
       const sr=q('range-equity'),nr=q('number-equity');sr.max=nr.max=equityMax;
       sr.closest('.range-control').nextElementSibling.lastElementChild.textContent=money(equityMax);
-      sr.value=nr.value=s.equity;paintSlider(sr);
+      sr.value=s.equity;setNumber(nr,s.equity);paintSlider(sr);
     }
     const slider=q('range-'+id),number=q('number-'+id);
     // Always synchronize both native controls, regardless of the event source.
@@ -126,10 +126,8 @@
     // v106: a window slider re-centres on a typed or reset value, or one stepped past its ends.
     if(origin!=='slider')anchorSlider(active,id,s[id],origin==='number-commit'||origin==='reset');
     slider.value=sliderDomValue(active,id,s[id]);
-    number.value=String(s[id]);
+    setNumber(number,s[id]);
     if(sliderBands[active]?.[id])updateBandTag(active,id);
-    // Keep native number-spinner arrows proportional after updates from every source.
-    number.step=String(adaptiveArrowStep(s[id],f[6],f[4]));
     updateResetControls(id);
     if(active==='savings'||active==='index')syncGoalPlanningUI();
     renderResults();

@@ -1,0 +1,70 @@
+'use strict';
+// v116: value boxes with grouped digits, and the vertical position ladder.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const controls=read('scripts/src/40-input-controls.js');
+const begin=controls.indexOf('  // v116: value boxes show grouped digits'),end=controls.indexOf('  // v106: scaled sliders');
+assert.ok(begin>=0&&end>begin,'value box helpers must exist');
+const F=vm.runInNewContext('const document={activeElement:null};'+controls.slice(begin,end)+';({numberText,parseTyped,setNumber,document})');
+
+test('value boxes: grouped digits at rest, the plain number while editing',()=>{
+ assert.equal(F.numberText(100000),'100,000');
+ assert.equal(F.numberText(2400000),'2,400,000');
+ assert.equal(F.numberText(7.25),'7.25');
+ assert.equal(F.numberText(3.6123),'3.6123');
+ assert.equal(F.numberText(0.012345),'0.012345');
+ assert.equal(F.numberText(-5),'-5');
+ const el={dataset:{},value:''};
+ F.setNumber(el,1250000);assert.equal(el.value,'1,250,000');assert.equal(el.dataset.raw,'1250000');
+ F.document.activeElement=el;F.setNumber(el,1300000);assert.equal(el.value,'1300000');F.document.activeElement=null;
+});
+test('typed text: separators, units and a typographic minus are accepted; junk is not',()=>{
+ assert.equal(F.parseTyped('2,500,000'),2500000);
+ assert.equal(F.parseTyped(' ₪ 100 000 '),100000);
+ assert.equal(F.parseTyped('$1,234.5'),1234.5);
+ assert.equal(F.parseTyped('−5'),-5);
+ assert.equal(F.parseTyped('2.5R'),2.5);
+ assert.ok(Number.isNaN(F.parseTyped('')));
+ assert.ok(Number.isNaN(F.parseTyped('abc')));
+});
+test('the value box is a text field with the same id, and every write goes through setNumber',()=>{
+ assert.match(controls,/id="number-\$\{id\}" type="text" inputmode="decimal"[^>]*min="\$\{min\}" max="\$\{upper\}" data-raw="\$\{val\}" value="\$\{numberText\(val\)\}"/);
+ const touch=read('scripts/src/45-touch-sliders.js'),goal=read('scripts/src/32-goal-solving.js');
+ assert.match(touch,/setNumber\(number,s\[id\]\)/);
+ assert.match(touch,/setNumber\(nr,s\.equity\)/);
+ assert.match(goal,/setNumber\(n,/);
+ for(const src of [controls,touch,goal])assert.doesNotMatch(src,/number\.value=String\(|nr\.value=|n\.value=inputText/);
+});
+
+const config=read('scripts/src/05-config.js'),sizing=read('scripts/src/31-position-sizing.js'),results=read('scripts/src/65-calculator-results.js');
+const markets=config.match(/const positionMarkets=\{.*\};/)[0];
+const a=results.indexOf('  function positionLadder('),b=results.indexOf('  // v106: the plan against common rules of thumb');
+assert.ok(a>=0&&b>a,'ladder must exist');
+const L=vm.runInNewContext(markets+'\n'+sizing+'\nconst escapeHtml=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]));'+
+  'const money=v=>"₪"+Math.round(v).toLocaleString("en-US");\n'+results.slice(a,b)+'\n({positionPlan,positionLadder})');
+const tops=(html,cls)=>[...html.matchAll(new RegExp('class="'+cls+'-(\\w+)" style="top:([\\d.]+)%','g'))].reduce((o,m)=>(o[m[1]]=Number(m[2]),o),{});
+const base={account:100000,risk:1,entry:100,stop:5,rr:2,maxPos:25,fee:7.5,fx:3.6,market:'US'};
+
+test('the ladder is vertical: target on top, entry in the middle, stop at the bottom',()=>{
+ const html=L.positionLadder(L.positionPlan(base));
+ const t=tops(html,'pos-tick pos-tick'),m=tops(html,'pos-mark pos-mark');
+ assert.ok(t.target<t.entry&&t.entry<t.stop,'ticks');
+ assert.ok(m.target<m.entry&&m.entry<m.stop,'labels');
+ assert.match(html,/<bdi dir="ltr">\+₪1,818<\/bdi>/);
+ assert.match(html,/<bdi dir="ltr">−₪990<\/bdi>/);
+ assert.match(html,/class="pos-be"/);
+});
+test('ladder labels keep their distance when the target is far and the stop is close',()=>{
+ const m=tops(L.positionLadder(L.positionPlan({...base,rr:10,stop:.5})),'pos-mark pos-mark');
+ assert.ok(m.entry-m.target>=14-1e-9&&m.stop-m.entry>=14-1e-9,JSON.stringify(m));
+ assert.ok(m.target>=7&&m.stop<=93);
+});
+test('the ladder explains missing inputs instead of drawing',()=>{
+ assert.match(L.positionLadder(L.positionPlan({...base,entry:0})),/pos-chart-empty/);
+});
+test('result lines isolate signed numbers and keep a label with its price',()=>{
+ assert.match(results,/const L=t=>'\\u2066'\+t\+'\\u2069'/);
+ assert.match(results,/nb\('סטופ',P\(p\.stop\)\)/);
+ assert.match(results,/L\('\+'\+positionPct\(p\.targetPct\)\)/);
+});
