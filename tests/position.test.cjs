@@ -175,7 +175,7 @@ test('v109: the light phone version keeps the everyday screens, can be turned of
  for(const id of ['#investTab-cash','#investTab-analysis','#investTab-boards','#budgetTab-fixed','#budgetTab-months','#budgetTab-cards','#budgetTab-labels','#scenarioToggle','#resetAllBtn','#paletteToggle'])assert.ok(css.includes(id),id);
  assert.match(css,/html\.phone-lite #financeApp>\.sea\{display:none!important\}/);
  assert.match(css,/\.value-box\{flex:0 0 132px!important;width:132px!important/);
- assert.match(fx,/while\(perPage>2&&!fits\(\)\)/);
+ assert.match(fx,/let perPage=!mobile\|\|lite\?fields\.length:/);   // v114: no pages in the light version
  assert.match(fx,/available<=640\?2:available<=820\?3:4/);   // the full version pages as before
 });
 
@@ -218,4 +218,15 @@ test('v113: the position ranges, a slide that the compositor plays on phones, an
  assert.match(lq,/addEventListener\('click',e=>\{[\s\S]*?place\(el,true,/); // sets off on the tap
  assert.match(css,/html\.phone-lite #financeApp \.frame-brand-copy\{display:none!important\}/);
  assert.match(css,/#areaSwitch>button\{[^}]*text-overflow:ellipsis/);
+});
+
+test('v114: on the phone every field is one row, its slider opens on a tap, the advanced ones wait behind "עוד", and there are no pages',()=>{
+ const js=read('scripts/src/98-phone-lite.js'),css=read('styles/src/99-phone-lite.css'),fx=read('scripts/src/98-fixed-screen.js');
+ assert.doesNotMatch(fx,/fits\(\)/);                                   // the measured paging, whose pages did not line up, is gone
+ assert.match(css,/html\.phone-lite #financeApp \.panel\.controls>\.field-pager\{display:none!important\}/);
+ assert.match(css,/\.field:not\(\.lite-open\) :is\(\.range-control,\.field-mobile-menu\)\{display:none!important\}/);
+ assert.match(css,/html\.phone-lite #financeApp:not\(\.lite-more\) #controlsBody>\.field\.is-secondary\{display:none!important\}/);
+ assert.match(js,/f\.classList\.toggle\('lite-open',open\)/);
+ assert.match(js,/more\.className='lite-more-btn'/);
+ assert.match(js,/more\.hidden=!isLite\(\)\|\|!n/);                    // never on the desktop or in the full version
 });

@@ -2838,7 +2838,8 @@
     // more. Its rows differ in height (a select, a row of bands), so the page is measured: from the first guess, one field
     // less until the last field and the pager are inside the panel. A hidden panel cannot be measured and keeps the guess.
     const lite=document.documentElement.classList.contains('phone-lite');
-    let perPage=!mobile?fields.length:lite?(available<=640?3:available<=740?4:5):
+    // v114: the light version shows every field (one row each, the slider opens under the row tapped), so it has no pages.
+    let perPage=!mobile||lite?fields.length:
       available<=640?2:available<=820?3:4;
     const page=()=>{
       const pages=Math.max(1,Math.ceil(fields.length/Math.max(1,perPage)));
@@ -2854,15 +2855,8 @@
     };
     page();
     const panel=root.closest('.panel');
-    if(lite&&mobile&&panel&&panel.offsetParent!==null){
-      const first=currentFieldPage*perPage;   // keep the first field on show where it was
-      const fits=()=>{
-        const pager=q('fieldPager'),last=fields.filter(f=>!f.hidden).pop();
-        const end=!pager.hidden?pager.getBoundingClientRect().bottom:last?last.getBoundingClientRect().bottom:0;
-        return end<=panel.getBoundingClientRect().bottom-parseFloat(getComputedStyle(panel).paddingBottom||0)+1;
-      };
-      while(perPage>2&&!fits()){perPage--;currentFieldPage=Math.floor(first/perPage);page();}
-    }
+    // v114: the measured paging of v109 is gone with the pages of the light version (its pages did not line up: a field
+    // could be skipped and "הבא" could stop before the last page).
     if(!mobile){
       document.body.dataset.screenPanel='desktop';
     }else{
@@ -9846,6 +9840,40 @@
     q('areaSwitch')?.addEventListener('click',()=>setTimeout(()=>{const on=q('tabList')?.querySelector('.tab[aria-selected="true"]');if(isLite()&&on)(on.closest('.tab-slot')||on).scrollIntoView({inline:'nearest',block:'nearest'});fades();},80));
     for(const ev of ['anav:invest-view','anav:budget-view'])window.addEventListener(ev,()=>setTimeout(fades,80));
     // v112: the row of calculators fades only on the side where tabs are hidden (99-phone-lite.css, data-fade).
+    // v114: a field's slider opens under its row when the row is tapped (not its value, its "?" or its menu), one at a time;
+    // the open one stays open when the calculator is drawn again.
+    const body=q('controlsBody');let openKey='';
+    const activeTab=()=>document.querySelector('#tabList .tab[aria-selected="true"]')?.dataset.tab||'';
+    body?.addEventListener('click',e=>{
+      if(!isLite())return;
+      if(e.target.closest('input,select,textarea,.value-box,.range-control,.field-help,.field-mobile-menu,.goal-options,.goal-lock-btn,[data-set-reset],[data-clear-reset],[data-rename-field]'))return;
+      const f=e.target.closest('.field');if(!f||!f.querySelector('.range-control'))return;
+      e.preventDefault();   // a tap on the name does not focus the hidden slider
+      const open=!f.classList.contains('lite-open');
+      for(const x of body.querySelectorAll('.field.lite-open'))x.classList.remove('lite-open');
+      f.classList.toggle('lite-open',open);
+      openKey=open?activeTab()+'.'+f.dataset.field:'';
+    });
+    // v114: "עוד (3)" under the main fields opens the advanced ones (.is-secondary) of the calculator on screen.
+    const more=document.createElement('button');
+    more.type='button';more.className='lite-more-btn';more.hidden=true;more.setAttribute('aria-expanded','false');
+    body?.after(more);
+    function moreSync(){
+      const n=body?body.querySelectorAll(':scope>.field.is-secondary').length:0,open=q('financeApp').classList.contains('lite-more');
+      more.hidden=!isLite()||!n;
+      more.textContent=open?'פחות':'עוד '+n+' שדות';
+      more.setAttribute('aria-expanded',String(open));
+    }
+    more.addEventListener('click',()=>{q('financeApp').classList.toggle('lite-more');moreSync();});
+    if(body)new MutationObserver(moreSync).observe(body,{childList:true});
+    moreSync();
+    phone.addEventListener?.('change',moreSync);
+    if(body)new MutationObserver(()=>{
+      if(!openKey)return;
+      const [tab,id]=openKey.split('.');
+      if(tab!==activeTab()){openKey='';return;}
+      const f=body.querySelector('.field[data-field="'+id+'"]');if(f&&!f.classList.contains('lite-open'))f.classList.add('lite-open');
+    }).observe(body,{childList:true});
     // v113: the same for the views of investments and the budget.
     const rows=['tabList','investTabs','budgetTabs'].map(q).filter(Boolean);
     function fades(){

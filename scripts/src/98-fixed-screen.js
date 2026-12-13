@@ -29,7 +29,8 @@
     // more. Its rows differ in height (a select, a row of bands), so the page is measured: from the first guess, one field
     // less until the last field and the pager are inside the panel. A hidden panel cannot be measured and keeps the guess.
     const lite=document.documentElement.classList.contains('phone-lite');
-    let perPage=!mobile?fields.length:lite?(available<=640?3:available<=740?4:5):
+    // v114: the light version shows every field (one row each, the slider opens under the row tapped), so it has no pages.
+    let perPage=!mobile||lite?fields.length:
       available<=640?2:available<=820?3:4;
     const page=()=>{
       const pages=Math.max(1,Math.ceil(fields.length/Math.max(1,perPage)));
@@ -45,15 +46,8 @@
     };
     page();
     const panel=root.closest('.panel');
-    if(lite&&mobile&&panel&&panel.offsetParent!==null){
-      const first=currentFieldPage*perPage;   // keep the first field on show where it was
-      const fits=()=>{
-        const pager=q('fieldPager'),last=fields.filter(f=>!f.hidden).pop();
-        const end=!pager.hidden?pager.getBoundingClientRect().bottom:last?last.getBoundingClientRect().bottom:0;
-        return end<=panel.getBoundingClientRect().bottom-parseFloat(getComputedStyle(panel).paddingBottom||0)+1;
-      };
-      while(perPage>2&&!fits()){perPage--;currentFieldPage=Math.floor(first/perPage);page();}
-    }
+    // v114: the measured paging of v109 is gone with the pages of the light version (its pages did not line up: a field
+    // could be skipped and "הבא" could stop before the last page).
     if(!mobile){
       document.body.dataset.screenPanel='desktop';
     }else{
