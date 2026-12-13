@@ -4954,7 +4954,12 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
   html.phone-lite #financeApp .frame-identity{display:flex!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;gap:8px!important;align-items:center!important;margin:0!important;padding:0!important}
   html.phone-lite #financeApp #homeBtn{flex:none!important;margin:0!important}
   html.phone-lite #financeApp #areaSwitch{flex:1 1 auto!important;width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;padding:3px!important;height:auto!important;display:flex!important;gap:2px!important}
-  html.phone-lite #financeApp #areaSwitch>button{flex:1 1 auto!important;min-width:0!important;height:36px!important;padding:0 9px!important;font-size:13px!important;letter-spacing:0!important;white-space:nowrap}
+  html.phone-lite #financeApp #areaSwitch>button{flex:1 1 auto!important;min-width:0!important;height:36px!important;padding:0 6px!important;font-size:13px!important;letter-spacing:0!important;white-space:nowrap;overflow:hidden!important;text-overflow:ellipsis!important}
+  /* v113: the logo without its words, so the three areas have room also when the phone's text is larger (a name that still has
+     no room ends in "…" inside its own button, never under the next one). */
+  html.phone-lite #financeApp .frame-brand-copy{display:none!important}
+  html.phone-lite #financeApp .frame-home{flex:none!important;padding:0!important;gap:0!important;min-width:0!important}
+  html.phone-lite #financeApp .frame-monogram{width:38px!important;height:38px!important}
 
   /* 2 · The calculator tabs with undo (↶) and the menu (☰) at the end of the same row. */
   html.phone-lite #financeApp .tabs-bar{
@@ -4966,9 +4971,10 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
     -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22px);mask-image:linear-gradient(to right,transparent 0,#000 22px);
   }
   /* v112: the row fades on the side where tabs are hidden, and only there (data-fade, set by 98-phone-lite.js). */
-  html.phone-lite #financeApp .tabs-bar #tabList[data-fade="none"]{-webkit-mask-image:none;mask-image:none}
-  html.phone-lite #financeApp .tabs-bar #tabList[data-fade="right"]{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 22px);mask-image:linear-gradient(to left,transparent 0,#000 22px)}
-  html.phone-lite #financeApp .tabs-bar #tabList[data-fade="both"]{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,transparent 0,#000 22px,#000 calc(100% - 22px),transparent)}
+  html.phone-lite #financeApp :is(#investTabs,#budgetTabs){scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 22px);mask-image:linear-gradient(to right,transparent 0,#000 22px)}
+  html.phone-lite #financeApp :is(#tabList,#investTabs,#budgetTabs)[data-fade="none"]{-webkit-mask-image:none;mask-image:none}
+  html.phone-lite #financeApp :is(#tabList,#investTabs,#budgetTabs)[data-fade="right"]{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 22px);mask-image:linear-gradient(to left,transparent 0,#000 22px)}
+  html.phone-lite #financeApp :is(#tabList,#investTabs,#budgetTabs)[data-fade="both"]{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,transparent 0,#000 22px,#000 calc(100% - 22px),transparent)}
   html.phone-lite #financeApp .tabs-bar #tabList::-webkit-scrollbar{display:none}
   html.phone-lite #financeApp .tabs-bar #tabList>.tab-slot{flex:0 0 auto!important;min-width:max-content!important}
   html.phone-lite #financeApp .tabs-bar .tab-slot .tab{height:36px!important;min-height:36px!important;padding-inline:10px!important;font-size:13px!important}
@@ -4985,6 +4991,9 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
   html.phone-lite #financeApp .workspace{display:flex!important;flex-direction:column!important;gap:6px!important;flex:1 1 auto!important;min-height:0!important;padding:0!important;margin:0!important}
   html.phone-lite #financeApp .lite-view-switch{order:0;flex:none;display:flex;gap:2px;padding:3px;margin:0}
   html.phone-lite #financeApp .lite-view-switch button{flex:1 1 0;height:30px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:13px;font-weight:700;color:#7a6a58}
+  /* v113: the switch and the top fade (opacity only, which the compositor plays) instead of jumping. */
+  html.phone-lite #financeApp .lite-view-switch button{transition:background-color .22s ease,color .22s ease,box-shadow .22s ease}
+  html.phone-lite #financeApp .workspace>.results>:is(.hero-result,.stat-grid,.chart-panel){animation:liteIn .22s ease-out both}
   html.phone-lite #financeApp .lite-view-switch button[aria-selected="true"]{background:#fffdf9;color:var(--accent);box-shadow:0 1px 3px #3a2a1a26}
   html.phone-lite #financeApp .workspace>.results{
     order:1;display:flex!important;flex-direction:column!important;gap:6px!important;
@@ -5114,6 +5123,7 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
     html.phone-lite #financeApp .results .stat-number{font-size:16px!important}
     html.phone-lite #financeApp .results .stat-label{font-size:11px!important}
 }
+@keyframes liteIn{from{opacity:0}to{opacity:1}}
 
 /* A.NAV 067 — liquid glass switches: a glass track, and one drop that slides to the selected item (98-liquid-switch.js).
    Sizes stay where they were set; this file changes surfaces only. The glass is shown also when the system turns transparency

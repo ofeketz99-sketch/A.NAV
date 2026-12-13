@@ -14,7 +14,8 @@
   // The values at the two ends of the slider: the field's range, or for a 'window' a third to three times its anchor.
   function sliderBounds(tab,id){
     const f=sliderField(tab,id),sc=sliderScale(tab,id);
-    if(!sc||sc.type!=='window')return [f[2],f[3]];
+    if(!sc)return [f[2],f[3]];
+    if(sc.type!=='window')return [Math.max(f[2],sc.min??f[2]),Math.min(f[3],sc.max??f[3])];   // v113: a slider's own ends
     const anchor=sliderAnchors[tab+'.'+id],base=anchor>0?anchor:states[tab][id]>0?states[tab][id]:f[5];
     return [Math.max(f[2],base/sc.span),Math.min(f[3],base*sc.span)];
   }

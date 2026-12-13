@@ -109,7 +109,9 @@
   // v106: sliders that are not a straight line. 'log': every step multiplies (12 thousand and 10 million both have room).
   // 'window': the slider spans a third to three times the value it had when something other than the slider last set it.
   // The number box keeps the field's whole range. sig: significant digits the slider snaps to; floor: its finest step.
-  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'window',span:3,sig:3,floor:.01}}};
+  // v113: min/max, when given, are the slider's ends inside the field's range: the entry price slider runs 0.1 to 3,000,
+  // and a higher price (crypto) is typed in the box, with the thumb at the end.
+  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'log',sig:3,floor:.01,min:.1,max:3000}}};
   // v104: the position calculator's markets, the same three as the investments area.
   const positionMarkets={US:{label:'ארה״ב',cur:'USD',sign:'$',frac:false},TASE:{label:'ת״א',cur:'ILS',sign:'₪',frac:false},CRYPTO:{label:'קריפטו',cur:'USD',sign:'$',frac:true}};
   const loanTermYears=s=>Number.isFinite(s?.months)?s.months/12:(Number.isFinite(s?.years)?s.years:5);
@@ -153,9 +155,9 @@
     )},
     // v104. Units '$' and '₪.' are prices: '$' follows the chosen market (fieldUnit), '₪.' is shekels with agorot.
     position:{title:'מחשבון כניסה לפוזיציה',subtitle:'גודל פוזיציה לפי סיכון.',foot:'הכמות מעוגלת כלפי מטה · עמלה בקנייה ובמכירה · לא כולל מס, פער מחירים והחלקה.',fields:fields(
-      ['account','גודל תיק',1000,10000000,1000,100000,'₪'],
-      ['risk','סיכון לעסקה',0.1,10,0.1,1,'%'],
-      ['entry','מחיר כניסה',0.01,1000000,0.01,100,'$'],
+      ['account','גודל תיק',1000,1000000,1000,100000,'₪'],
+      ['risk','סיכון לעסקה',0.1,50,0.1,1,'%'],
+      ['entry','מחיר כניסה',0.1,1000000,0.01,100,'$'],
       ['stop','מרחק לסטופ',0.1,50,0.1,5,'%'],
       ['rr','יחס רווח לסיכון',0.5,10,0.5,2,'R'],
       ['maxPos','תקרת פוזיציה',1,100,1,25,'%'],
@@ -859,7 +861,8 @@
   // The values at the two ends of the slider: the field's range, or for a 'window' a third to three times its anchor.
   function sliderBounds(tab,id){
     const f=sliderField(tab,id),sc=sliderScale(tab,id);
-    if(!sc||sc.type!=='window')return [f[2],f[3]];
+    if(!sc)return [f[2],f[3]];
+    if(sc.type!=='window')return [Math.max(f[2],sc.min??f[2]),Math.min(f[3],sc.max??f[3])];   // v113: a slider's own ends
     const anchor=sliderAnchors[tab+'.'+id],base=anchor>0?anchor:states[tab][id]>0?states[tab][id]:f[5];
     return [Math.max(f[2],base/sc.span),Math.min(f[3],base*sc.span)];
   }
@@ -9455,8 +9458,11 @@
     const dropOf=el=>el.querySelector(':scope>.lq-drop')||el.insertAdjacentElement('afterbegin',Object.assign(document.createElement('i'),{className:'lq-drop',ariaHidden:'true'}));
     const px=r=>({left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
     const SLIDE={duration:380,easing:'cubic-bezier(.32,.72,0,1)'};
-    function place(el,animate){
-      const item=chosen(el),key=keyOf(el);
+    // v113: on phones the slide is one transform (the way and the size together), which the compositor plays while the page is
+    // being drawn; a change of width is played on the main thread and stuttered there.
+    const lean=matchMedia('(max-width:760px),(pointer:coarse)');
+    function place(el,animate,pick){
+      const item=pick||chosen(el),key=keyOf(el);
       if(!item){el.classList.remove('lq');el.querySelector(':scope>.lq-drop')?.remove();return;}
       if(!item.offsetWidth)return;
       const fresh=!el.classList.contains('lq');
@@ -9474,6 +9480,11 @@
       }
       places.set(key,to);Object.assign(drop.style,px(to));
       if(!animate||!from||!motionAllowed()||(Math.abs(from.x-to.x)<1&&Math.abs(from.y-to.y)<1))return;
+      if(lean.matches){
+        drop.style.transformOrigin='0 0';
+        drop.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) scale('+(from.w/to.w)+','+(from.h/to.h)+')'},{transform:'none'}],SLIDE);
+        return;
+      }
       // The way and the size are two animations, so the slide stays smooth while the screen below is being drawn.
       drop.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px)'},{transform:'none'}],SLIDE);
       if(Math.abs(from.w-to.w)>=1||Math.abs(from.h-to.h)>=1)drop.animate([{width:from.w+'px',height:from.h+'px'},{width:to.w+'px',height:to.h+'px'}],SLIDE);
@@ -9490,6 +9501,13 @@
     // A change of size moves the drop without a show.
     if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>soon(false));for(const el of NAVS){ro.observe(el);for(const b of el.children)if(!/^lq-/.test(b.className))ro.observe(b);}}
     window.addEventListener('resize',()=>soon(false));
+    // v113: the drop sets off when the item is tapped, before the page does the work of the change (the calculators are drawn
+    // again in the same click); when the change is made, the drop is already where it belongs and is left alone.
+    for(const el of NAVS)el.addEventListener('click',e=>{
+      const t=e.target.closest('[role="tab"],.tab,.inv-chip');
+      if(!t||!el.contains(t)||t.disabled||t.matches(ON)||!el.classList.contains('lq'))return;
+      place(el,true,t.closest('.tab-slot')||t);
+    },true);
     document.fonts?.ready.then(()=>soon(false));
     soon(false);
   })();
@@ -9747,7 +9765,7 @@
       const gear=document.createElement('button');
       gear.type='button';gear.id='settingsBtn';gear.className='settings-btn';
       gear.setAttribute('aria-label','הגדרות');gear.title='הגדרות: צבעים, תצוגה ותנועה';gear.setAttribute('aria-haspopup','dialog');
-      gear.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.3 7.3 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.3 7.3 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>';
+      gear.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M18.93 9.39L22 9.97L22 14.03L18.93 14.61L18.74 15.05L20.5 17.64L17.64 20.5L15.05 18.74L14.61 18.93L14.03 22L9.97 22L9.39 18.93L8.95 18.74L6.36 20.5L3.5 17.64L5.26 15.05L5.07 14.61L2 14.03L2 9.97L5.07 9.39L5.26 8.95L3.5 6.36L6.36 3.5L8.95 5.26L9.39 5.07L9.97 2L14.03 2L14.61 5.07L15.05 5.26L17.64 3.5L20.5 6.36L18.74 8.95Z M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg>';
       gear.addEventListener('click',()=>open(gear));
       row.append(gear);
     }
@@ -9826,17 +9844,20 @@
     q('screenViews')?.addEventListener('click',()=>requestAnimationFrame(()=>{keepToShown();if(isLite()&&typeof applyViewportLayout==='function')applyViewportLayout();}));
     // Back in the calculators, the chosen calculator is brought into view in its row.
     q('areaSwitch')?.addEventListener('click',()=>setTimeout(()=>{const on=q('tabList')?.querySelector('.tab[aria-selected="true"]');if(isLite()&&on)(on.closest('.tab-slot')||on).scrollIntoView({inline:'nearest',block:'nearest'});fades();},80));
+    for(const ev of ['anav:invest-view','anav:budget-view'])window.addEventListener(ev,()=>setTimeout(fades,80));
     // v112: the row of calculators fades only on the side where tabs are hidden (99-phone-lite.css, data-fade).
-    const tabs=q('tabList');
+    // v113: the same for the views of investments and the budget.
+    const rows=['tabList','investTabs','budgetTabs'].map(q).filter(Boolean);
     function fades(){
-      if(!tabs)return;
-      const x=Math.abs(tabs.scrollLeft),max=tabs.scrollWidth-tabs.clientWidth;   // RTL: 0 is the right end, the start
-      const right=x>1,left=x<max-1;
-      tabs.dataset.fade=right&&left?'both':right?'right':left?'left':'none';
+      for(const row of rows){
+        if(!row.offsetWidth)continue;
+        const x=Math.abs(row.scrollLeft),max=row.scrollWidth-row.clientWidth;   // RTL: 0 is the right end, the start
+        const right=x>1,left=x<max-1;
+        row.dataset.fade=right&&left?'both':right?'right':left?'left':'none';
+      }
     }
-    tabs?.addEventListener('scroll',fades,{passive:true});
+    for(const row of rows){row.addEventListener('scroll',fades,{passive:true});row.addEventListener('click',()=>setTimeout(fades,120));}
     window.addEventListener('resize',fades);
-    tabs?.addEventListener('click',()=>setTimeout(fades,120));
     // v112: the results take their own height, so when they grow or shrink the fields are paged again to the room left.
     const top=document.querySelector('#contentLayout .workspace>.results');
     if(top&&'ResizeObserver' in window){

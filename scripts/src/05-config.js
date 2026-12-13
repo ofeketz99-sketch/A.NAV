@@ -29,7 +29,9 @@
   // v106: sliders that are not a straight line. 'log': every step multiplies (12 thousand and 10 million both have room).
   // 'window': the slider spans a third to three times the value it had when something other than the slider last set it.
   // The number box keeps the field's whole range. sig: significant digits the slider snaps to; floor: its finest step.
-  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'window',span:3,sig:3,floor:.01}}};
+  // v113: min/max, when given, are the slider's ends inside the field's range: the entry price slider runs 0.1 to 3,000,
+  // and a higher price (crypto) is typed in the box, with the thumb at the end.
+  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'log',sig:3,floor:.01,min:.1,max:3000}}};
   // v104: the position calculator's markets, the same three as the investments area.
   const positionMarkets={US:{label:'ארה״ב',cur:'USD',sign:'$',frac:false},TASE:{label:'ת״א',cur:'ILS',sign:'₪',frac:false},CRYPTO:{label:'קריפטו',cur:'USD',sign:'$',frac:true}};
   const loanTermYears=s=>Number.isFinite(s?.months)?s.months/12:(Number.isFinite(s?.years)?s.years:5);
@@ -73,9 +75,9 @@
     )},
     // v104. Units '$' and '₪.' are prices: '$' follows the chosen market (fieldUnit), '₪.' is shekels with agorot.
     position:{title:'מחשבון כניסה לפוזיציה',subtitle:'גודל פוזיציה לפי סיכון.',foot:'הכמות מעוגלת כלפי מטה · עמלה בקנייה ובמכירה · לא כולל מס, פער מחירים והחלקה.',fields:fields(
-      ['account','גודל תיק',1000,10000000,1000,100000,'₪'],
-      ['risk','סיכון לעסקה',0.1,10,0.1,1,'%'],
-      ['entry','מחיר כניסה',0.01,1000000,0.01,100,'$'],
+      ['account','גודל תיק',1000,1000000,1000,100000,'₪'],
+      ['risk','סיכון לעסקה',0.1,50,0.1,1,'%'],
+      ['entry','מחיר כניסה',0.1,1000000,0.01,100,'$'],
       ['stop','מרחק לסטופ',0.1,50,0.1,5,'%'],
       ['rr','יחס רווח לסיכון',0.5,10,0.5,2,'R'],
       ['maxPos','תקרת פוזיציה',1,100,1,25,'%'],

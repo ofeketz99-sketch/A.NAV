@@ -1,0 +1,16 @@
+{
+  "version": 113,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Position ranges; smooth slides on the phone; a phone header that fits",
+  "changes": [
+    "Position calculator ranges: portfolio size ₪1,000–₪1,000,000 (was 10 million), risk per trade 0.1–50% (was 10%), stop distance 0.1–50% (as before), entry price: the slider runs $0.10–$3,000 on one log scale (it was a window from a third to three times the price). A higher price (crypto) is still typed in the box, and the thumb then sits at the end; the box starts at 0.1. A saved value outside the new ranges is brought inside when it is read (portfolio above a million → a million, risk above 50% → 50%). R:R and the position cap are unchanged.",
+    "Phone motion: the drop that slides to the chosen tab or area was two animations, the way (transform) and the size (width); the width is played on the main thread and stuttered while the page was being drawn. On phones it is now one transform (translate and scale), which the compositor plays. It also sets off on the tap, before the page does the work of the change, and is left alone when the change is made. 'תוצאות | גרף' changes colour softly and the top fades in (opacity only).",
+    "Phone header (from a screenshot): the three areas did not fit at the phone's text size, so 'ניהול תקציב' ran under the ⚙ and the drop covered 'השקעות'. In the light version the logo is shown without its words, which leaves the switch about 60px more; a name that still has no room ends in '…' inside its button. The ⚙ is drawn as a gear with teeth.",
+    "The rows of views in investments and the budget fade at the side where views are hidden, as the row of calculators does.",
+    "Fix during the work: a replacement in 05-config.js read '$\\'' as a pattern of String.replace and broke the file; it was restored from the backup and done again (the build caught it).",
+    "Tests: the snapshot test (risk is clamped to 50), the slider test for the new ends, the v112 test for the fades of three rows, and a v113 test. 231 pass.",
+    "Browser (local static server, separate port): 411×860 (the phone in the screenshot) with normal and 15% larger text in the switch: three areas with room, nothing under the ⚙; 411×860 and 360×640, the six calculators in both top views: nothing cut or over the data, 3–5 fields a page; the ends of the position sliders; 60,000 typed in the price box is kept. A tap on a calculator, an area or a view starts at once one transform-only animation. 1366×768: the desktop as before, with the logo's words. No console errors. Not checked on the phone itself."
+  ],
+  "backup": "backups/2026-12-13T11-46-51Z-113"
+}

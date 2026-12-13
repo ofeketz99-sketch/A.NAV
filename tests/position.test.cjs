@@ -101,7 +101,7 @@ test('a calculator snapshot saved before the sixth tab keeps its order and color
  restoreSnapshot({version:1,values:{position:{market:'CRYPTO',entry:60000,risk:200}}});
  assert.equal(states.position.market,'CRYPTO');
  assert.equal(states.position.entry,60000);
- assert.equal(states.position.risk,10); // clamped to the field's range
+ assert.equal(states.position.risk,50); // clamped to the field's range (v113: 0.1–50%)
  assert.equal(states.position.fractional,false);
  restoreSnapshot({version:1,values:{position:{fractional:true}}});
  assert.equal(states.position.fractional,true);
@@ -126,24 +126,23 @@ test('v106: the metrics measure the plan against the rules of thumb',()=>{
  assert.equal(G.bandOf(G.sliderBands.position.risk,1)[3],'מקובל');   // a band includes its start
  assert.equal(G.bandOf(G.sliderBands.position.maxPos,100)[2],'warn');
 });
-test('v106: a log slider gives 12 thousand and 10 million room; the price slider is a window around the price',()=>{
+test('v106/v113: a log slider gives 12 thousand and 1 million room; the price slider runs 0.1 to 3,000',()=>{
  const js=read('scripts/src/40-input-controls.js');
  const a=js.indexOf('  const SLIDER_STEPS'),b=js.indexOf('  // What the range input holds');
  const scales=config.match(/const sliderScales=\{.*\};/)[0];
- const ctx={Math,Number,String,configs:{position:{fields:[['account','',1000,10000000,1000,100000,'₪'],['entry','',0.01,1000000,0.01,100,'$'],['risk','',0.1,10,0.1,1,'%']]}},
+ const ctx={Math,Number,String,configs:{position:{fields:[['account','',1000,1000000,1000,100000,'₪'],['entry','',0.1,1000000,0.01,100,'$'],['risk','',0.1,50,0.1,1,'%']]}},
   states:{position:{account:12000,entry:100,risk:1}},clamp:(x,lo,hi)=>Math.min(hi,Math.max(lo,x))};
  const S=vm.runInNewContext(scales+'\n'+js.slice(a,b)+'\n({sliderPos,sliderValue,sliderBounds,sliderAnchors,SLIDER_STEPS})',ctx);
  const at=(id,v)=>S.sliderPos('position',id,v)/S.SLIDER_STEPS;
- assert.ok(Math.abs(at('account',12000)-Math.log10(12)/4)<1e-3);   // about a quarter of the way
- assert.ok(Math.abs(at('account',100000)-.5)<1e-3);
+ assert.ok(Math.abs(at('account',12000)-Math.log10(12)/3)<1e-3);   // about a third of the way
+ assert.ok(Math.abs(at('account',100000)-2/3)<1e-3);
  assert.equal(S.sliderValue('position','account',S.sliderPos('position','account',12000)),12000);
- assert.equal(S.sliderValue('position','account',S.SLIDER_STEPS),10000000);
- assert.ok(Math.abs(at('risk',1)-.5)<1e-3);                        // 1% risk sits in the middle
- S.sliderAnchors['position.entry']=100;
- assert.deepEqual([...S.sliderBounds('position','entry')].map(v=>Number(v.toFixed(4))),[33.3333,300]);
- assert.equal(S.sliderValue('position','entry',S.SLIDER_STEPS/2),100);
- S.sliderAnchors['position.entry']=0.02;                             // the window never passes the field's limits
- assert.equal(S.sliderBounds('position','entry')[0],0.01);
+ assert.equal(S.sliderValue('position','account',S.SLIDER_STEPS),1000000);
+ assert.ok(Math.abs(at('risk',1)-Math.log(10)/Math.log(500))<1e-3); // 1% of 0.1–50%
+ assert.deepEqual([...S.sliderBounds('position','entry')],[0.1,3000]);   // the slider's own ends
+ assert.equal(S.sliderValue('position','entry',S.SLIDER_STEPS),3000);
+ assert.equal(S.sliderValue('position','entry',0),0.1);
+ assert.equal(at('entry',60000),1);                                  // a higher price (crypto) keeps the thumb at the end
 });
 
 test('v107: the touch layer of a slider is found in its box (the reset tick sits between them), and area changes fade',()=>{
@@ -205,6 +204,18 @@ test('v112: on the phone the results are never cut: they take their own height, 
  assert.doesNotMatch(css,/stat\{flex:0 0 46%/);
  assert.match(js,/new ResizeObserver\(/);
  assert.match(js,/applyViewportLayout\(\);fades\(\);/);
- assert.match(css,/#tabList\[data-fade="both"\]/);
- assert.match(js,/tabs\.dataset\.fade=/);
+ assert.match(css,/:is\(#tabList,#investTabs,#budgetTabs\)\[data-fade="both"\]/);
+ assert.match(js,/row\.dataset\.fade=/);
+});
+test('v113: the position ranges, a slide that the compositor plays on phones, and a header that fits larger text',()=>{
+ assert.match(config,/\['account','גודל תיק',1000,1000000,/);
+ assert.match(config,/\['risk','סיכון לעסקה',0\.1,50,/);
+ assert.match(config,/\['stop','מרחק לסטופ',0\.1,50,/);
+ assert.match(config,/\['entry','מחיר כניסה',0\.1,1000000,/);
+ assert.match(config,/entry:\{type:'log',sig:3,floor:\.01,min:\.1,max:3000\}/);
+ const lq=read('scripts/src/98-liquid-switch.js'),css=read('styles/src/99-phone-lite.css');
+ assert.match(lq,/if\(lean\.matches\)\{[\s\S]*?scale\(/);            // one transform: the way and the size
+ assert.match(lq,/addEventListener\('click',e=>\{[\s\S]*?place\(el,true,/); // sets off on the tap
+ assert.match(css,/html\.phone-lite #financeApp \.frame-brand-copy\{display:none!important\}/);
+ assert.match(css,/#areaSwitch>button\{[^}]*text-overflow:ellipsis/);
 });

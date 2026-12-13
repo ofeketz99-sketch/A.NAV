@@ -15,8 +15,11 @@
     const dropOf=el=>el.querySelector(':scope>.lq-drop')||el.insertAdjacentElement('afterbegin',Object.assign(document.createElement('i'),{className:'lq-drop',ariaHidden:'true'}));
     const px=r=>({left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
     const SLIDE={duration:380,easing:'cubic-bezier(.32,.72,0,1)'};
-    function place(el,animate){
-      const item=chosen(el),key=keyOf(el);
+    // v113: on phones the slide is one transform (the way and the size together), which the compositor plays while the page is
+    // being drawn; a change of width is played on the main thread and stuttered there.
+    const lean=matchMedia('(max-width:760px),(pointer:coarse)');
+    function place(el,animate,pick){
+      const item=pick||chosen(el),key=keyOf(el);
       if(!item){el.classList.remove('lq');el.querySelector(':scope>.lq-drop')?.remove();return;}
       if(!item.offsetWidth)return;
       const fresh=!el.classList.contains('lq');
@@ -34,6 +37,11 @@
       }
       places.set(key,to);Object.assign(drop.style,px(to));
       if(!animate||!from||!motionAllowed()||(Math.abs(from.x-to.x)<1&&Math.abs(from.y-to.y)<1))return;
+      if(lean.matches){
+        drop.style.transformOrigin='0 0';
+        drop.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) scale('+(from.w/to.w)+','+(from.h/to.h)+')'},{transform:'none'}],SLIDE);
+        return;
+      }
       // The way and the size are two animations, so the slide stays smooth while the screen below is being drawn.
       drop.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px)'},{transform:'none'}],SLIDE);
       if(Math.abs(from.w-to.w)>=1||Math.abs(from.h-to.h)>=1)drop.animate([{width:from.w+'px',height:from.h+'px'},{width:to.w+'px',height:to.h+'px'}],SLIDE);
@@ -50,6 +58,13 @@
     // A change of size moves the drop without a show.
     if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>soon(false));for(const el of NAVS){ro.observe(el);for(const b of el.children)if(!/^lq-/.test(b.className))ro.observe(b);}}
     window.addEventListener('resize',()=>soon(false));
+    // v113: the drop sets off when the item is tapped, before the page does the work of the change (the calculators are drawn
+    // again in the same click); when the change is made, the drop is already where it belongs and is left alone.
+    for(const el of NAVS)el.addEventListener('click',e=>{
+      const t=e.target.closest('[role="tab"],.tab,.inv-chip');
+      if(!t||!el.contains(t)||t.disabled||t.matches(ON)||!el.classList.contains('lq'))return;
+      place(el,true,t.closest('.tab-slot')||t);
+    },true);
     document.fonts?.ready.then(()=>soon(false));
     soon(false);
   })();
