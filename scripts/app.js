@@ -9853,6 +9853,7 @@
       for(const x of body.querySelectorAll('.field.lite-open'))x.classList.remove('lite-open');
       f.classList.toggle('lite-open',open);
       openKey=open?activeTab()+'.'+f.dataset.field:'';
+      if(open)reveal(f);else below();
     });
     // v114: "עוד (3)" under the main fields opens the advanced ones (.is-secondary) of the calculator on screen.
     const more=document.createElement('button');
@@ -9864,8 +9865,26 @@
       more.textContent=open?'פחות':'עוד '+n+' שדות';
       more.setAttribute('aria-expanded',String(open));
     }
-    more.addEventListener('click',()=>{q('financeApp').classList.toggle('lite-more');moreSync();});
-    if(body)new MutationObserver(moreSync).observe(body,{childList:true});
+    // v115: opening "עוד" brings the advanced fields into view (the small numbers above fold away, 99-phone-lite.css).
+    const panelEl=body?.closest('.panel');
+    function below(){if(!panelEl)return;const on=isLite()&&panelEl.scrollHeight-panelEl.clientHeight-panelEl.scrollTop>2;panelEl.toggleAttribute('data-below',on);}
+    // Only the panel scrolls (scrollIntoView would also move its ancestors, which hide their overflow).
+    function reveal(el){
+      if(!panelEl||!el)return;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        const p=panelEl.getBoundingClientRect(),r=el.getBoundingClientRect(),pad=8;
+        let d=0;if(r.bottom>p.bottom-pad)d=r.bottom-p.bottom+pad;if(r.top-d<p.top+pad)d=r.top-p.top-pad;
+        if(Math.abs(d)>1)panelEl.scrollBy({top:d,behavior:motionAllowed()?'smooth':'auto'});
+        setTimeout(below,350);below();
+      }));
+    }
+    panelEl?.addEventListener('scroll',below,{passive:true});
+    window.addEventListener('resize',below);
+    more.addEventListener('click',()=>{
+      const open=q('financeApp').classList.toggle('lite-more');moreSync();
+      if(open)reveal(more);else{panelEl?.scrollTo({top:0});below();}
+    });
+    if(body)new MutationObserver(()=>{moreSync();requestAnimationFrame(below);}).observe(body,{childList:true});
     moreSync();
     phone.addEventListener?.('change',moreSync);
     if(body)new MutationObserver(()=>{

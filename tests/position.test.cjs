@@ -230,3 +230,14 @@ test('v114: on the phone every field is one row, its slider opens on a tap, the 
  assert.match(js,/more\.className='lite-more-btn'/);
  assert.match(js,/more\.hidden=!isLite\(\)\|\|!n/);                    // never on the desktop or in the full version
 });
+
+test('v115: on the phone a swipe on the fields scrolls the panel, and "עוד" brings the extra fields into view',()=>{
+ const js=read('scripts/src/98-phone-lite.js'),css=read('styles/src/99-phone-lite.css');
+ // the fields' box is not a scroll box that swallows the swipe (overflow hidden + overscroll none in 99-no-scroll.css)
+ assert.match(css,/\.workspace>\.panel\.controls>#controlsBody\{overflow:visible!important;overscroll-behavior:auto!important\}/);
+ assert.match(css,/body:not\(\[data-screen-panel="chart"\]\) #financeApp\.lite-more \.workspace>\.results>\.stat-grid\{display:none!important\}/);
+ assert.match(css,/\.panel\.controls\[data-below\]\{-webkit-mask-image/);
+ assert.match(js,/if\(open\)reveal\(more\)/);
+ assert.match(js,/if\(open\)reveal\(f\)/);
+ assert.doesNotMatch(js.slice(js.indexOf('function reveal')),/^[^\n]*scrollIntoView[^\n]*reveal/m);   // only the panel scrolls
+});

@@ -274,3 +274,14 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
   html.phone-lite #financeApp #controlsBody .field:not(.lite-open) .limits{top:18px}
   html.phone-lite #financeApp .panel.controls:has(>.lite-more-btn[hidden]){padding-bottom:40px!important}
 }
+
+/* v115 · The extra fields are seen without hunting for them: with "עוד" open the four small numbers fold away (the main result
+   stays), and the panel shows a fade at its foot while there is more below it (data-below, 98-phone-lite.js). */
+@media (max-width:760px){
+  html.phone-lite body:not([data-screen-panel="chart"]) #financeApp.lite-more .workspace>.results>.stat-grid{display:none!important}
+  html.phone-lite #financeApp .workspace>.panel.controls{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  /* The cause: the fields' box was a scroll box of its own (overflow hidden, overscroll none, 99-no-scroll.css) that cannot
+     scroll, so a swipe that began on a field stopped there and never reached the panel. Here it is a plain box. */
+  html.phone-lite #financeApp .workspace>.panel.controls>#controlsBody{overflow:visible!important;overscroll-behavior:auto!important}
+  html.phone-lite #financeApp .workspace>.panel.controls[data-below]{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent)}
+}
