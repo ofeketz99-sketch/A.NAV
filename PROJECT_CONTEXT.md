@@ -755,3 +755,9 @@
 - **מעבר אזור:** `data-sweep` נשאר, אבל `::after` (הצבע הקודם) רק דוהה (`fade-out-a/b`, ‎.45s) מעל `::before` (הצבע החדש), בלי `translateX`. `--nav-x` כבר לא משפיע על הצבע.
 - **לשוניות מחשבון:** `activate` לא פותח View Transition כש־`(max-width:760px),(pointer:coarse)`; עובר במסלול `apply(true)` עם `animate-in`.
 - **`enter()` ב־`98-area-shell.js` והאנימציה ב־`98-smooth.js`:** שקיפות בלבד.
+
+## אפליקציה ממסך הבית — 2026-12-13 (v108, ענף `dev`)
+- **`manifest.webmanifest`** בשורש (חדש): `display:standalone`, ‏`start_url`/`scope` = `./`, ‏`dir:rtl`, צבעים `#d3a9b9`, אייקונים מ־`assets/`. אין service worker בכוונה (אין מטמון שעלול להחזיק גרסה ישנה). ה־CSP (`default-src 'self'`) מכסה את ה־manifest.
+- **`index.html`:** `viewport-fit=cover`, תגי `apple-mobile-web-app-*` (סגנון סרגל `default`), ‏theme-color התחלתי בצבע המחשבונים.
+- **`99-mobile.css`:** הרקע `--sys-bar` חל גם ב־`(display-mode:standalone)`; ‏`#financeApp.shell` מוסיף `env(safe-area-inset-*)` למרווח ומפחית אותם מהגובה ומהרוחב. כל שינוי במידות ה־shell ב־`99-no-scroll.css` צריך להישאר מסונכרן עם הכלל הזה.
+- אייקון שנוסף למסך הבית לפני v108 הוא קיצור דרך בלבד; צריך להסיר ולהוסיף מחדש.

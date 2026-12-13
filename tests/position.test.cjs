@@ -154,3 +154,14 @@ test('v107: the touch layer of a slider is found in its box (the reset tick sits
  assert.doesNotMatch(motion,/translateX\(calc\(var\(--nav-x,0\) \* -?100%\)\)/);   // no sideways push of the colour
  assert.match(motion,/@keyframes fade-out-a\{from\{opacity:1\}to\{opacity:0\}\}/);
 });
+
+test('v108: installed from the home screen it runs as an app in the colour of its frame',()=>{
+ const html=read('index.html'),css=read('styles/src/99-mobile.css'),m=JSON.parse(read('manifest.webmanifest'));
+ assert.match(html,/<link rel="manifest" href="manifest\.webmanifest">/);
+ assert.match(html,/name="viewport" content="[^"]*viewport-fit=cover/);
+ assert.match(html,/name="apple-mobile-web-app-capable" content="yes"/);
+ assert.equal(m.display,'standalone');assert.equal(m.start_url,'./');assert.equal(m.dir,'rtl');
+ assert.ok(m.icons.some(i=>i.sizes==='512x512'));
+ assert.match(css,/\(display-mode:standalone\)\{html,html body\{background:var\(--sys-bar/);
+ assert.match(css,/env\(safe-area-inset-top,0px\)/);assert.match(css,/env\(safe-area-inset-bottom,0px\)/);
+});

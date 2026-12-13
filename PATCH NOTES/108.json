@@ -1,0 +1,15 @@
+{
+  "version": 108,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Home-screen app: its own window, and the phone bars in the app colour",
+  "changes": [
+    "The site had no web app manifest, so 'Add to home screen' made a shortcut that opens in a browser tab, whose bars keep the browser's own colours (dark in Vivaldi, for example). New manifest.webmanifest: name, Hebrew RTL, start_url and scope './', display standalone, theme_color and background_color #d3a9b9 (the calculators' frame), icons 512/256/180 from assets/. No service worker: nothing is cached, so every update reaches the app as before.",
+    "index.html: <link rel=manifest>, viewport-fit=cover, mobile-web-app-capable and apple-mobile-web-app-capable, apple-mobile-web-app-title, apple-mobile-web-app-status-bar-style default (dark text on the colour of theme-color, which stays readable on the light frame colours); the starting theme-color is the calculators' colour instead of the old beige. 98-mobile.js (106) keeps changing it with the area.",
+    "99-mobile.css: the page behind the app takes --sys-bar on phones and also in an app opened from the home screen (display-mode:standalone). The frame keeps out of the notch, the status bar and the home indicator by env(safe-area-inset-*); where those are 0 (desktop, and phones without insets) the frame is where it was.",
+    "After this is deployed the home-screen icon must be removed and added again (in Chrome or Vivaldi: 'Install app' or 'Add to home screen'; in Safari: Share > 'Add to Home Screen'), because the old icon was made without a manifest.",
+    "Tests: tests/position.test.cjs checks the manifest, the head and the safe-area rules.",
+    "Browser (local static server, separate port): the manifest is served as application/manifest+json and its three icons load at their stated sizes; at 1366 wide the frame keeps its 6px margin and the page stays beige; at 375×812 the margin is 6px, the frame runs 6–806 and the page is #d3a9b9; no console errors. Not checked: a real phone, safe-area insets (the emulator has none), how Vivaldi, Chrome and Safari colour an installed app's bars."
+  ],
+  "backup": "backups/2026-12-13T07-57-31Z-108"
+}
