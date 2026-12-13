@@ -4377,8 +4377,8 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-cc-table tr.is-now td{background:color-mix(in srgb,var(--accent-soft) 45%,#fffdf9)}
 @media (max-width:540px){
   .bud-card-pick{flex:1 1 0;min-width:118px;max-width:none}.bud-cc-name{font-size:16px}
-  /* "נתונים" wraps to the second row, near the middle: the menu opens toward the free side instead of past the screen's edge. */
-  .budget-app .invest-menu-list{inset-inline-start:0;inset-inline-end:auto}
+  /* In RTL the free space is to the right of the button; anchor the menu's left edge there. */
+  .budget-app .invest-menu-list{inset-inline-start:auto;inset-inline-end:0;max-width:calc(100vw - 24px)}
 }
 
 @media (max-width:1280px){.bud-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.bud-kpi.bud-total{grid-column:span 3}}

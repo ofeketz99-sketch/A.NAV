@@ -1,0 +1,11 @@
+{
+  "version": 124,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Keep the budget data menu inside narrow phone screens",
+  "changes": [
+    "On a 320px RTL phone, the budget data menu began 67px outside the left edge, clipping its actions. It now anchors to the button's left edge, where there is room for the entire menu.",
+    "The calculator and investment data menus were checked at the same viewport. Repository tests and browser navigation were rerun after the fix."
+  ],
+  "backup": "backups/2026-12-13T17-45-06Z-124"
+}
