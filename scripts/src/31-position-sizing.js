@@ -35,6 +35,18 @@
       breakeven:qty>0?entry+fees/(qty*fx):entry,
       unused:Math.max(0,budget-loss)};
   }
+  // v125: the hero dial of the position calculator. The ring is magnified: half a circle on each side of 12 o'clock
+  // is `half` percent of the account, red counter-clockwise for the loss at the stop, green clockwise for the gain at
+  // the target. Inside, at true scale (the whole circle = the account), the wedge of the position: its value now
+  // (share), the part the stop takes off its end (lossShare) and what the target adds after it (gainShare).
+  function positionDial(p){
+    const lossPct=Math.max(0,p.lossPct||0),gainPct=p.account>0?100*Math.max(0,p.gain||0)/p.account:0;
+    const need=Math.max(lossPct,gainPct)*1.15;
+    const half=[1,2,3,5,7.5,10,15,20,30,50,100].find(n=>n>=need)||100;
+    const share=Math.min(100,Math.max(0,p.share||0));
+    const lossShare=Math.min(share,lossPct),gainShare=Math.min(100-share,gainPct);
+    return {lossPct,gainPct,half,share,lossShare,gainShare};
+  }
   // v106: rules of thumb, [from, to, tone, label]. Drawn under the sliders (40-input-controls) and used by the
   // metrics view of the results. Common guidance for trading a single position, not advice.
   const sliderBands={position:{

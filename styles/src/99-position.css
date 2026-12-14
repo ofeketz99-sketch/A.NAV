@@ -124,3 +124,22 @@
  .pos-guide{grid-template-columns:8px minmax(0,1fr) auto;row-gap:1px;padding:4px 4px}
  .pos-guide-formula,.pos-guide-range{grid-column:2 / -1}
 }
+
+/* v125: the hero dial of the position calculator (55-meters drawPositionDial). The usual rings and ticks give way to
+   a magnified ring, loss at the stop (red, counter-clockwise) against gain at the target (green, clockwise), and the
+   wedge of the position inside, at the true scale of the account. */
+.hero-meter .meter-position{display:none}
+.hero-meter[data-mode="position"] .meter-svg>:not(.meter-position){display:none}
+.hero-meter[data-mode="position"] .meter-position{display:inline}
+.meter-position .mp-face{fill:rgba(0,0,0,.08)}
+.meter-position .mp-wedge{fill:rgba(240,223,196,.24)}
+.meter-position .mp-wedge-loss{fill:rgba(229,154,134,.62)}
+.meter-position .mp-wedge-gain{fill:rgba(159,214,176,.58)}
+.meter-position .mp-edge{stroke:#fff9ee;stroke-opacity:.9;stroke-width:1.2}
+.meter-position .mp-zero{stroke:#fff9ee;stroke-opacity:.45;stroke-width:.8}
+.meter-position .mp-track{fill:none;stroke:rgba(255,249,238,.13);stroke-width:9}
+.meter-position .mp-loss,.meter-position .mp-gain{fill:none;stroke-width:9}
+.meter-position .mp-loss{stroke:#e59a86}
+.meter-position .mp-gain{stroke:#9fd6b0}
+.meter-position .mp-tick{stroke:#fff;stroke-width:2;stroke-linecap:round}
+.hero-meter[data-mode="position"] .meter-center strong{text-shadow:0 1px 3px rgba(0,0,0,.28)}

@@ -689,6 +689,18 @@
       breakeven:qty>0?entry+fees/(qty*fx):entry,
       unused:Math.max(0,budget-loss)};
   }
+  // v125: the hero dial of the position calculator. The ring is magnified: half a circle on each side of 12 o'clock
+  // is `half` percent of the account, red counter-clockwise for the loss at the stop, green clockwise for the gain at
+  // the target. Inside, at true scale (the whole circle = the account), the wedge of the position: its value now
+  // (share), the part the stop takes off its end (lossShare) and what the target adds after it (gainShare).
+  function positionDial(p){
+    const lossPct=Math.max(0,p.lossPct||0),gainPct=p.account>0?100*Math.max(0,p.gain||0)/p.account:0;
+    const need=Math.max(lossPct,gainPct)*1.15;
+    const half=[1,2,3,5,7.5,10,15,20,30,50,100].find(n=>n>=need)||100;
+    const share=Math.min(100,Math.max(0,p.share||0));
+    const lossShare=Math.min(share,lossPct),gainShare=Math.min(100-share,gainPct);
+    return {lossPct,gainPct,half,share,lossShare,gainShare};
+  }
   // v106: rules of thumb, [from, to, tone, label]. Drawn under the sliders (40-input-controls) and used by the
   // metrics view of the results. Common guidance for trading a single position, not advice.
   const sliderBands={position:{
@@ -1270,6 +1282,29 @@
   const meterCircumferenceSecondary=2*Math.PI*39;
   const meterCircumferenceTertiary=2*Math.PI*47;
   const meterProgress=q('meterProgress'),meterProgressSecondary=q('meterProgressSecondary'),meterProgressTertiary=q('meterProgressTertiary'),meterTrackSecondary=q('meterTrackSecondary'),meterTrackTertiary=q('meterTrackTertiary'),meterNumber=q('meterNumber'),meterLabel=q('meterLabel'),meter=q('heroMeter');
+  // v125: the position calculator draws its own dial (positionDial) in a group of the same SVG; the other rings hide.
+  const svgNS='http://www.w3.org/2000/svg',meterPosition=document.createElementNS(svgNS,'g');
+  meterPosition.setAttribute('class','meter-position');meterPosition.id='meterPosition';
+  meter.querySelector('.meter-svg')?.appendChild(meterPosition);
+  function drawPositionDial(p){
+    const d=positionDial(p),cx=60,cy=60,top=-Math.PI/2,full=2*Math.PI,k=Math.PI/d.half;
+    const pt=(r,a)=>(cx+r*Math.cos(a)).toFixed(2)+' '+(cy+r*Math.sin(a)).toFixed(2);
+    const arc=(r,a0,a1,cls)=>a1-a0<1e-3?'':'<path class="'+cls+'" d="M'+pt(r,a0)+'A'+r+' '+r+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+pt(r,a1)+'"/>';
+    const wedge=(r,a0,a1,cls)=>a1-a0<1e-3?'':a1-a0>=full-1e-4?'<circle class="'+cls+'" cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>'
+      :'<path class="'+cls+'" d="M'+cx+' '+cy+'L'+pt(r,a0)+'A'+r+' '+r+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+pt(r,a1)+'Z"/>';
+    const line=(r0,r1,a,cls)=>'<path class="'+cls+'" d="M'+pt(r0,a)+'L'+pt(r1,a)+'"/>';
+    // A slice the size of a hair still shows: at least 1.2% of the circle.
+    const at=v=>top+full*v/100,min=v=>v>0?Math.max(v,1.2):0;
+    const end=at(d.share),lossStart=at(Math.max(0,d.share-min(d.lossShare))),gainEnd=at(Math.min(100,d.share+min(d.gainShare)));
+    meterPosition.innerHTML=
+      '<circle class="mp-face" cx="'+cx+'" cy="'+cy+'" r="38"/>'+
+      wedge(38,top,lossStart,'mp-wedge')+wedge(38,lossStart,end,'mp-wedge-loss')+wedge(38,end,gainEnd,'mp-wedge-gain')+
+      (d.share>0?line(0,38,end,'mp-edge'):'')+line(0,38,top,'mp-zero')+
+      '<circle class="mp-track" cx="'+cx+'" cy="'+cy+'" r="48"/>'+
+      arc(48,top-Math.min(Math.PI,d.lossPct*k),top,'mp-loss')+arc(48,top,top+Math.min(Math.PI,d.gainPct*k),'mp-gain')+
+      line(40,56,top,'mp-tick');
+    return d;
+  }
   let meterValue=0,meterTarget=0,meterFrame=0,meterFrameStart=0;
   function meterMetric(){
     const s=states[active];
@@ -1297,12 +1332,15 @@
     }
     if(active==='position'){
       const p=positionPlan(s);
-      return {value:p.share,label:'מהתיק',detail:'שווי הפוזיציה כאחוז מגודל התיק'};
+      const d=drawPositionDial(p);
+      return {value:p.lossPct,label:'מהתיק בסיכון',detail:'ההפסד בסטופ, כולל עמלות, כאחוז מהתיק. בטבעת, בהגדלה של עד '+d.half+'% לכל צד: אדום נגד כיוון השעון הוא ההפסד בסטופ, ירוק עם כיוון השעון הוא הרווח ביעד ('+pct(d.gainPct)+' מהתיק). בפנים, בקנה מידה אמיתי: פרוסת העסקה ('+pct(d.share)+' מהתיק), הקצה האדום שהסטופ מוריד ממנה והתוספת הירוקה שהיעד מוסיף לה.'};
     }
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     const out=s.housing+s.bills+s.living+s.spending+s.savings+annual;
     return {value:s.income>0?100*out/s.income:(out>0?100:0),label:'ניצול הכנסה',detail:'אחוז ההכנסה המיועד להוצאות ולחיסכון; מעל 100% משמעו גירעון'};
   }
+  // v125: one decimal for the position, whose risk is usually 0.5–3% of the account.
+  const meterText=v=>active==='position'&&Math.abs(v)<10?(Math.round(v*10)/10).toFixed(1)+'%':Math.round(v)+'%';
   function setMeterRings(totalValue){
     const showMulti=active==='index';
     const first=clamp(totalValue,0,100);
@@ -1328,7 +1366,7 @@
     const aperture=meter.getBoundingClientRect().width*0.39;
     let widest=0;
     for(const value of [fromValue,toValue]){
-      meterNumber.textContent=Math.round(value)+'%';
+      meterNumber.textContent=meterText(value);
       widest=Math.max(widest,meterNumber.getBoundingClientRect().width);
     }
     meterNumber.textContent=currentText;
@@ -1346,14 +1384,15 @@
     const multiHint=active==='index'&&raw>100?' כל טבעת מלאה מייצגת 100%.':'';
     meter.setAttribute('aria-label',m.label+': '+pct(raw)+'. '+m.detail+multiHint);
     // The detail is shown in the formula card (98-formula-help); a native title would cover it.
-    setMeterRings(target);
+    meter.dataset.mode=active==='position'?'position':'';
+    setMeterRings(active==='position'?0:target);
     meter.dataset.state=active==='budget'&&raw>100?'alert':active==='savings'&&raw>=100?'complete':active==='position'&&!(positionPlan(states.position).qty>0)?'alert':'normal';
     if(meterFrame)cancelAnimationFrame(meterFrame);
     const from=meterValue;
     meterTarget=target;
     fitMeterNumber(from,target);
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      meterValue=target;meterNumber.textContent=Math.round(target)+'%';return;
+      meterValue=target;meterNumber.textContent=meterText(target);return;
     }
     const duration=340;
     meterFrameStart=performance.now();
@@ -1362,7 +1401,7 @@
       const smooth=1-Math.pow(1-t,3);
       const current=from+(meterTarget-from)*smooth;
       meterValue=current;
-      meterNumber.textContent=Math.round(current)+'%';
+      meterNumber.textContent=meterText(current);
       if(t<1)meterFrame=requestAnimationFrame(animate);else meterFrame=0;
     };
     meterFrame=requestAnimationFrame(animate);
@@ -9556,7 +9595,11 @@
         L(fxEq('יחס נטו',FX.frac(FX.v('רווח ביעד'),FX.v('הפסד בסטופ'))));D('רווח ביעד',M(p.gain));D('הפסד בסטופ',M(p.loss));
         spec.note='העמלות מקטינות את הרווח ומגדילות את ההפסד, ולכן היחס נמוך מ־R שנבחר.';
       }else if(slot==='meter'){
-        L(fxEq('מהתיק',ratioPct(FX.v('שווי הפוזיציה'),FX.v('תיק'))));D('שווי הפוזיציה',M(p.valueIls));D('תיק',M(p.account));
+        // v125: the dial shows the share of the account at risk; the ring and the wedge are explained in the note.
+        const d=positionDial(p);
+        L(fxEq('בסיכון',ratioPct(FX.v('הפסד בסטופ'),FX.v('תיק'))),fxEq('ביעד',ratioPct(FX.v('רווח ביעד'),FX.v('תיק'))),fxEq('בעסקה',ratioPct(FX.v('שווי הפוזיציה'),FX.v('תיק'))));
+        D('הפסד בסטופ',M(p.loss));D('רווח ביעד',M(p.gain));D('שווי הפוזיציה',M(p.valueIls));D('תיק',M(p.account));
+        spec.note='הטבעת מוגדלת: כל חצי שלה הוא '+d.half+'% מהתיק. אדום נגד כיוון השעון הוא ההפסד בסטופ, ירוק עם כיוון השעון הוא הרווח ביעד. הפרוסה בפנים בקנה מידה אמיתי: העיגול כולו הוא התיק, הפרוסה היא העסקה, הקצה האדום הוא מה שהסטופ מוריד ממנה והתוספת הירוקה היא מה שהיעד מוסיף לה.';
       }
       return spec;
     }

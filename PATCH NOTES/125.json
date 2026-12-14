@@ -1,0 +1,17 @@
+{
+  "version": 125,
+  "date": "2026-12-14",
+  "branch": "dev",
+  "title": "Position: a dial with a meaning",
+  "changes": [
+    "The dial of the position calculator showed the position as a share of the account, which the card 'שווי הפוזיציה' already shows. Chosen by the user from mockups (variation E2.4.3): it now shows the share of the account at risk, with one decimal, and labels it 'מהתיק בסיכון'.",
+    "The ring is magnified (each half of it is 1–100% of the account, chosen so both arcs fit): red counter-clockwise from 12 o'clock is the loss at the stop, green clockwise is the gain at the target, both after fees and as a share of the account. A short arc against a long one is the reward-to-risk ratio, seen at a glance.",
+    "Inside, at the true scale of the account (the whole circle is the account): the wedge of the position, a red end for the part the stop takes off it and a green addition for what the target adds to it. A slice too small to see is drawn at 1.2% of the circle.",
+    "The other calculators keep their ring as before; on the phone the dial stays hidden, as before. The '?' card of the dial explains the three shares and the scale of the ring.",
+    "Code: positionDial in 31-position-sizing.js (pure geometry, no new calculation), drawPositionDial in 55-meters.js draws into a group #meterPosition that it adds to the existing SVG; styles at the end of 99-position.css. No DOM id was removed and nothing in the saved data changed.",
+    "Tests: a v125 test. 249 pass.",
+    "Browser (local server, on top of versions 116–124): 1366×768 and the pane's own width, the position calculator shows the new dial with the loss, gain and wedge; changing the risk redraws it; the mortgage calculator shows its ring as before. No new console errors. Not checked on a real phone.",
+    "Made first as a local version 116; the remote dev had versions 116–124 meanwhile, so it was made again on top of them as 125."
+  ],
+  "backup": "backups/2026-12-14T16-42-39Z-125"
+}

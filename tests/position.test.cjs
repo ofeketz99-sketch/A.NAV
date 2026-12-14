@@ -303,3 +303,20 @@ test('v121: the quantity says what decided it; one look for switches and buttons
  assert.match(css,/@starting-style\{html:not\(\.calm-motion\) :is\(\[role="menu"\]/);
  assert.match(css,/#financeApp\{animation:anavFocusIn/);
 });
+
+test('v125: the hero dial shows the share of the account at risk, the loss against the gain, and the position wedge',()=>{
+ const D=vm.runInNewContext(markets+'\n'+sizing+'\n({positionPlan,positionDial})');
+ const p=D.positionPlan(base),d=D.positionDial(p);
+ assert.ok(Math.abs(d.lossPct-p.lossPct)<1e-12);
+ assert.ok(Math.abs(d.gainPct-100*p.gain/p.account)<1e-12);
+ assert.ok(d.half>=Math.max(d.lossPct,d.gainPct)*1.15);            // both arcs fit in their half of the ring
+ assert.ok(Math.abs(d.share-p.share)<1e-12);
+ assert.ok(d.lossShare<=d.share&&d.share+d.gainShare<=100);          // the wedge never passes the account
+ const none=D.positionDial(D.positionPlan({...base,entry:0}));
+ assert.equal(none.lossPct,0);assert.equal(none.gainPct,0);assert.equal(none.share,0);
+ const js=read('scripts/src/55-meters.js'),css=read('styles/src/99-position.css'),help=read('scripts/src/98-formula-help.js');
+ assert.match(js,/label:'מהתיק בסיכון'/);
+ assert.match(js,/meter\.dataset\.mode=active==='position'\?'position':''/);
+ assert.match(css,/\.hero-meter\[data-mode="position"\] \.meter-svg>:not\(\.meter-position\)\{display:none\}/);
+ assert.match(help,/const d=positionDial\(p\);/);
+});

@@ -221,7 +221,11 @@
         L(fxEq('יחס נטו',FX.frac(FX.v('רווח ביעד'),FX.v('הפסד בסטופ'))));D('רווח ביעד',M(p.gain));D('הפסד בסטופ',M(p.loss));
         spec.note='העמלות מקטינות את הרווח ומגדילות את ההפסד, ולכן היחס נמוך מ־R שנבחר.';
       }else if(slot==='meter'){
-        L(fxEq('מהתיק',ratioPct(FX.v('שווי הפוזיציה'),FX.v('תיק'))));D('שווי הפוזיציה',M(p.valueIls));D('תיק',M(p.account));
+        // v125: the dial shows the share of the account at risk; the ring and the wedge are explained in the note.
+        const d=positionDial(p);
+        L(fxEq('בסיכון',ratioPct(FX.v('הפסד בסטופ'),FX.v('תיק'))),fxEq('ביעד',ratioPct(FX.v('רווח ביעד'),FX.v('תיק'))),fxEq('בעסקה',ratioPct(FX.v('שווי הפוזיציה'),FX.v('תיק'))));
+        D('הפסד בסטופ',M(p.loss));D('רווח ביעד',M(p.gain));D('שווי הפוזיציה',M(p.valueIls));D('תיק',M(p.account));
+        spec.note='הטבעת מוגדלת: כל חצי שלה הוא '+d.half+'% מהתיק. אדום נגד כיוון השעון הוא ההפסד בסטופ, ירוק עם כיוון השעון הוא הרווח ביעד. הפרוסה בפנים בקנה מידה אמיתי: העיגול כולו הוא התיק, הפרוסה היא העסקה, הקצה האדום הוא מה שהסטופ מוריד ממנה והתוספת הירוקה היא מה שהיעד מוסיף לה.';
       }
       return spec;
     }
