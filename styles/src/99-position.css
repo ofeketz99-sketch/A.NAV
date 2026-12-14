@@ -143,3 +143,15 @@
 .meter-position .mp-gain{stroke:#9fd6b0}
 .meter-position .mp-tick{stroke:#fff;stroke-width:2;stroke-linecap:round}
 .hero-meter[data-mode="position"] .meter-center strong{text-shadow:0 1px 3px rgba(0,0,0,.28)}
+
+/* v126: the dial shows the loss, the gain and the position as shares of the account, so on a computer or tablet the
+   four cards under it shrink to one compact row of numbers; the chart gets the room. The note line under each number
+   is in the card's detail window (a click) and in its '?'. The phone keeps its own layout (99-phone-lite). */
+@media(min-width:761px){
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results{grid-template-rows:minmax(0,.84fr) auto minmax(0,1.65fr)!important}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:auto!important;height:auto!important;min-height:0!important;gap:8px}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat{min-height:0!important;height:auto!important;padding:6px 10px 7px!important;gap:1px}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-label{font-size:11px}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-number{font-size:clamp(15px,2.2vh,19px);line-height:1.15}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-mini{display:none}
+}

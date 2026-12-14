@@ -320,3 +320,10 @@ test('v125: the hero dial shows the share of the account at risk, the loss again
  assert.match(css,/\.hero-meter\[data-mode="position"\] \.meter-svg>:not\(\.meter-position\)\{display:none\}/);
  assert.match(help,/const d=positionDial\(p\);/);
 });
+
+test('v126: under the dial the four position cards are one compact row on a computer or tablet; the phone keeps its layout',()=>{
+ const css=read('styles/src/99-position.css');
+ assert.match(css,/@media\(min-width:761px\)\{\s*html:not\(\.phone-lite\) #financeApp\[data-theme="position"\] \.results\{grid-template-rows:minmax\(0,\.84fr\) auto minmax\(0,1\.65fr\)!important\}/);
+ assert.match(css,/\.results \.stat-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important;grid-template-rows:auto!important;/);
+ assert.match(css,/#financeApp\[data-theme="position"\] \.results \.stat-mini\{display:none\}/);
+});
