@@ -8,7 +8,7 @@
     }
     body {
       color:var(--ink);
-      font-family:Calibri, Carlito, 'Segoe UI', Arial, 'Noto Sans Hebrew', sans-serif;
+      font-family:"Heebo","Noto Sans Hebrew","Segoe UI",Arial,sans-serif;
     }
     .shell[data-theme="mortgage"] { --accent:#1f2528; --accent-soft:#e6e0d6; }
     .shell[data-theme="savings"] { --accent:#7a5136; --accent-soft:#eee0d3; }
@@ -44,14 +44,14 @@
     .field-top label { font-size:13px; color:#312b25; font-weight:700; }
     .value-box { background:#f8f4ed; border-color:#d6c8b8; height:37px; }
     .value-box span { font-size:12.5px; color:#655b50; }
-    .number-input { font-size:15px; color:#1f1b17; font-weight:760; }
+    .number-input { font-size:15px; color:#1f1b17; font-weight:700; }
     .limits { color:#8e8376; font-size:10.5px; }
     .hero-result { box-shadow:inset 0 1px 0 #ffffff22, 0 10px 28px #30221912; }
     .hero-label { font-size:14px; color:#ffffffe0; }
     .hero-number { text-shadow:0 1px 0 #00000012; }
     .hero-description { color:#ffffffe0; font-size:13px; line-height:1.55; }
     .stat-label { font-size:12px; color:#6d6459; font-weight:700; }
-    .stat-number { font-size:clamp(21px,2.15vw,27px); color:#181511; font-weight:780; }
+    .stat-number { font-size:clamp(21px,2.15vw,27px); color:#181511; font-weight:700; }
     .stat-mini { font-size:11px; color:#877c71; }
     .chart-title { font-size:15px; color:#1f1b17; }
     .chart-caption { font-size:12px; }

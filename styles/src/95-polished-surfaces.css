@@ -22,7 +22,7 @@
     .number-input {font-weight:700;letter-spacing:0;}
     .notes-input {line-height:1.78;font-size:13px;}
     .stat-label {font-weight:600;letter-spacing:0;}
-    .stat-number {font-weight:750;letter-spacing:-.45px;}
+    .stat-number {font-weight:700;letter-spacing:-.45px;}
     .stat-mini {letter-spacing:0;}
     .chart-title {font-weight:700;line-height:1.45;}
     .chart-caption {line-height:1.45;}
@@ -59,7 +59,7 @@
     .hero-label {color:rgba(255,252,248,.90);font-size:13px;font-weight:600;line-height:1.55;letter-spacing:0;}
     .hero-number {
       font-size:clamp(32px,3.0vw,46px);
-      font-weight:750;
+      font-weight:700;
       letter-spacing:-1.3px;
       line-height:1.15;
       margin:9px 0 10px;
@@ -79,7 +79,7 @@
       padding-inline-start:clamp(14px,1.5vw,22px);
     }
     .hero-secondary-label {font-size:11.5px;font-weight:600;line-height:1.5;color:rgba(255,252,244,.81);}
-    .hero-secondary-number {font-size:clamp(21px,1.87vw,29px);font-weight:730;letter-spacing:-.65px;line-height:1.25;margin-top:7px;}
+    .hero-secondary-number {font-size:clamp(21px,1.87vw,29px);font-weight:700;letter-spacing:-.65px;line-height:1.25;margin-top:7px;}
     .hero-secondary-description {font-size:10.5px;line-height:1.62;margin-top:5px;color:rgba(255,252,245,.71);}
     .hero-baseline {margin-top:13px;padding-top:10px;border-top:1px solid rgba(255,252,245,.19);gap:5px;}
     .hero-baseline-label {font-size:10px;line-height:1.5;color:rgba(255,252,245,.73);}
@@ -87,7 +87,7 @@
     .hero-status {
       border-radius:100px;
       font-size:10px;
-      font-weight:650;
+      font-weight:600;
       letter-spacing:0;
       padding:6px 10px;
       line-height:1.2;
@@ -103,7 +103,7 @@
       }
     }
     @media (min-width:1051px) and (max-height:820px) {
-      .hero-result {padding:13px 18px;column-gap:13px;border-radius:15px;}
+      .hero-result {padding:13px 18px;column-gap:13px;border-radius:18px;}
       .hero-label {font-size:11px;line-height:1.4;}
       .hero-number {font-size:clamp(30px,2.65vw,40px);margin:6px 0 6px;}
       .hero-description {font-size:10.5px;line-height:1.55;}

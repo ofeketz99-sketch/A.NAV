@@ -173,7 +173,7 @@ test('v109: the light phone version keeps the everyday screens, can be turned of
  assert.match(js,/invest:\['log','holdings','performance'\],budget:\['month','charges','insights'\]/);
  assert.match(js,/menu-phone phone-full-toggle/);
  for(const id of ['#investTab-cash','#investTab-analysis','#investTab-boards','#budgetTab-fixed','#budgetTab-months','#budgetTab-cards','#budgetTab-labels','#scenarioToggle','#resetAllBtn','#paletteToggle'])assert.ok(css.includes(id),id);
- assert.match(css,/html\.phone-lite #financeApp>\.sea\{display:none!important\}/);
+ assert.doesNotMatch(css,/\.sea\b/);   // v128: the waves are gone everywhere
  assert.match(css,/\.value-box\{flex:0 0 132px!important;width:132px!important/);
  assert.match(fx,/let perPage=!mobile\|\|lite\?fields\.length:/);   // v114: no pages in the light version
  assert.match(fx,/available<=640\?2:available<=820\?3:4/);   // the full version pages as before
@@ -213,9 +213,7 @@ test('v113: the position ranges, a slide that the compositor plays on phones, an
  assert.match(config,/\['stop','מרחק לסטופ',0\.1,50,/);
  assert.match(config,/\['entry','מחיר כניסה',0\.1,1000000,/);
  assert.match(config,/entry:\{type:'log',sig:3,floor:\.01,min:\.1,max:3000\}/);
- const lq=read('scripts/src/98-liquid-switch.js'),css=read('styles/src/99-phone-lite.css');
- assert.match(lq,/if\(lean\.matches\)\{[\s\S]*?scale\(/);            // one transform: the way and the size
- assert.match(lq,/addEventListener\('click',e=>\{[\s\S]*?place\(el,true,/); // sets off on the tap
+ const css=read('styles/src/99-phone-lite.css');   // v128: the sliding drop of v113 is gone (plain segmented controls)
  assert.match(css,/html\.phone-lite #financeApp \.frame-brand-copy\{display:none!important\}/);
  assert.match(css,/#areaSwitch>button\{[^}]*text-overflow:ellipsis/);
 });
@@ -243,7 +241,7 @@ test('v117: screens fade out and in, rows slide, and the phone bar has a neutral
  const mob=read('styles/src/99-mobile.css'),man=JSON.parse(read('manifest.webmanifest'));
  // fade out, change, fade in: opacity only, and the change is made once the old screen is gone
  assert.match(motion,/function fadeSwap\(lane,outList,change,inList\)/);
- assert.match(motion,/\{opacity:from,filter:SHARP\},\{opacity:0,filter:'blur\(4px\)'\}/);   // v121: softens as it fades
+ assert.match(motion,/\{opacity:from\},\{opacity:0\}\],FADE_OUT/);   // v128: opacity only (v121's blur is gone)
  assert.match(motion,/outs\[0\]\.finished\.then\(\(\)=>entry\.run\(true\)/);
  assert.match(motion,/function foldOpen\(/);assert.match(motion,/function foldClose\(/);
  // taps fade; changes made by other modules stay at once (anav:go opens a view right after)
@@ -295,15 +293,14 @@ test('v120: position on the phone is one screen; the user picks what the phone s
  assert.equal(JSON.parse(read('manifest.webmanifest')).user_preferences.color_scheme_dark.theme_color,'#e7e1d9');
 });
 test('v121: the quantity says what decided it; one look for switches and buttons; things come into focus',()=>{
- const res=read('scripts/src/65-calculator-results.js'),lq=read('scripts/src/98-liquid-switch.js'),css=read('styles/src/99-liquid-switch.css'),mo=read('scripts/src/75-motion-helpers.js');
+ const res=read('scripts/src/65-calculator-results.js'),css=read('styles/src/99-liquid-switch.css'),mo=read('scripts/src/75-motion-helpers.js');
  assert.doesNotMatch(res,/'נעצר בתקרה'|'בתוך הסיכון'/);
  assert.match(res,/p\.limit==='cap'\?'מוגבל בתקרה':'לפי הסיכון שהגדרת'/);
  assert.match(res,/title="\$\{escapeHtml\(stateWhy\)\}"/);
- assert.match(lq,/CHIPS='\.inv-chips:not\(\.inv-chips-soft\),\.notes-mode,\.lite-view-switch,\.pos-target-switch'/);
- assert.match(css,/\.notes-mode,\.pos-target-switch\{/);
- assert.match(mo,/\{opacity:0,filter:SOFT\},\{opacity:1,filter:SHARP\}/);
- assert.match(css,/@starting-style\{html:not\(\.calm-motion\) :is\(\[role="menu"\]/);
- assert.match(css,/#financeApp\{animation:anavFocusIn/);
+ // v128: one look for every switch, now a plain segmented control; screens fade in without the blur
+ assert.match(css,/#financeApp :is\(\.area-switch,\.screen-views,\.inv-chips:not\(\.inv-chips-soft\),\.notes-mode,\.pos-target-switch,\.lite-view-switch\)\{/);
+ assert.match(mo,/el\.animate\(\[\{opacity:0\},\{opacity:1\}\],FADE_IN\)/);
+ assert.doesNotMatch(css,/anavFocusIn|@starting-style/);
 });
 
 test('v125: the hero dial shows the share of the account at risk, the loss against the gain, and the position wedge',()=>{

@@ -13,6 +13,6 @@
 .flow-legend-item i{width:9px;height:9px;border-radius:2px;flex:none}
 .flow-legend-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .flow-legend-item strong{margin-inline-start:auto;white-space:nowrap;font-size:10px;font-variant-numeric:tabular-nums}
-.flow-legend-item[data-budget-field]{cursor:pointer;padding:3px;border-radius:5px}
+.flow-legend-item[data-budget-field]{cursor:pointer;padding:3px;border-radius:6px}
 .flow-legend-item[data-budget-field]:hover,.flow-legend-item[data-budget-field]:focus-visible{background:#efe6d9;outline:1px solid #cebca8}
 @media(max-width:540px){.flow-legend{grid-template-columns:1fr 1fr;gap:4px}.flow-legend-item{font-size:9px}.flow-legend-item strong{font-size:9px}.budget-flow-head{flex-wrap:wrap}}

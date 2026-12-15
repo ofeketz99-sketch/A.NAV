@@ -136,5 +136,4 @@
   });
 
 
-  // Soft sea-wave layers behind the frame content (decorative, pointer-transparent).
-  if(!app.querySelector(':scope > .sea')){const sea=document.createElement('div');sea.className='sea';sea.setAttribute('aria-hidden','true');sea.innerHTML='<i></i><i></i><i></i>';app.insertBefore(sea,app.firstChild);}
+  // v128: the drifting sea waves behind the frame are gone; the background is one quiet tone (99-liquid-switch.css).

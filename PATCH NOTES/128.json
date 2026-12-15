@@ -1,0 +1,18 @@
+{
+  "version": 128,
+  "date": "2026-12-15",
+  "branch": "dev",
+  "title": "A calmer look: plain segmented switches instead of glass, no waves or blur, one font, fewer weights and radii",
+  "changes": [
+    "Switches: the glass switch and its sliding liquid drop are gone. Every switch (areas, screen views, investment chips, notes mode, the position field ways, the phone view switch) is now a plain segmented control: a sunken track, the chosen item a white tile with a hairline. The tab bars are plain surfaces; the chosen tab is a sunken tile.",
+    "Effects removed: backdrop-filter glass everywhere (panels, overlays, menus), the drifting sea waves behind the frame, the opening splash, and blur in every fade (screens, dialogs, page turns). Fades are opacity only; the entry animation no longer bounces. Purposeful motion (a screen fading in, a fold opening) stays, and reduced-motion and forced-colors are respected.",
+    "One small design system in the last CSS layer (99-liquid-switch.css, kept by name because the cascade order is pinned): color tokens (page, surface, sunken, lines, ink, muted), three radii (6/10/14px) and two shadows. Panels, cards, buttons and selects are flat; the colored accent strips on cards are gone; the hero is one flat tone of the area color.",
+    "Typography: one family, Heebo (Calibri, Georgia and Segoe stacks replaced; the unused Frank Ruhl Libre is no longer loaded). Font weights went from 21 values to five (400/500/600/700/800, the ones Heebo is loaded with); radii were rounded up into a few steps (6/10/14/18px), so nothing round turned square. On the phone, field rows lose the rounded corners that bent their separators.",
+    "Quieter tags: band tags under sliders are plain gray text, colored only when they warn; the '?' help buttons are quiet; slider bands are fainter.",
+    "Disclaimer: said once. The position calculator no longer repeats 'לא המלצה' in the guides caption and note; the footer stays as the owner set it in 01d54f2.",
+    "No calculation, DOM id, storage key or backup format changed. Removed files: scripts/src/00-splash.js, scripts/src/98-liquid-switch.js, styles/src/99-splash.css (and from tools/manifest.json).",
+    "Tests: the liquid-switch tests now pin the calm layer (last in the cascade, no glass, no drop script, no splash, tokens, segmented selected state), no blur in any style or script, five weights, no odd radii, one font. 255 pass.",
+    "Browser (built-in browser, local static server): desktop 1440×900 across calculators, investments, budget and home, the scenarios dialog (no backdrop blur), and phone 375×812; tabs, areas, screen views and the position ways still work (52 units, stop price echo −5%); no console errors besides the missing local /api/market. Not checked on a real phone."
+  ],
+  "backup": "backups/2026-12-15T20-35-48Z-128"
+}

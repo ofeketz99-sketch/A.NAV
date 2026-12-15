@@ -1,6 +1,6 @@
     /* Interaction polish: calm feedback and responsive movement, without decoration. */
     html,body,body *,body *::before,body *::after {
-      font-family: Calibri, Carlito, Arial, sans-serif;
+      font-family: "Heebo","Noto Sans Hebrew","Segoe UI",Arial,sans-serif;   /* v128: one family */
     }
     :root { --ease-smooth:cubic-bezier(.22,1,.36,1); }
     button, .tab, .panel, .stat, .value-box, .notes-panel, .notes-input, .select-field select {

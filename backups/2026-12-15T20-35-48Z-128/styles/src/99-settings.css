@@ -1,0 +1,51 @@
+/* v111 · Settings (98-settings.js). Colours chosen for an area win over the area's own (99-area-colors.css, 99-area-shell.css)
+   by specificity: html.has-ambient-<area> comes first in each rule. */
+html.has-ambient-calc #financeApp.shell[data-area="calc"]{--ambient:var(--user-ambient-calc)!important}
+html.has-ambient-invest #financeApp.shell[data-area="invest"]{--ambient:var(--user-ambient-invest)!important;--accent:var(--user-ambient-invest)!important;--accent-soft:var(--user-soft-invest)!important}
+html.has-ambient-budget #financeApp.shell[data-area="budget"]{--ambient:var(--user-ambient-budget)!important;--accent:var(--user-ambient-budget)!important;--accent-soft:var(--user-soft-budget)!important}
+html.has-ambient-invest .inv-overlay:not(.bud-overlay){--accent:var(--user-ambient-invest);--accent-soft:var(--user-soft-invest)}
+html.has-ambient-budget .inv-overlay.bud-overlay{--accent:var(--user-ambient-budget);--accent-soft:var(--user-soft-budget)}
+
+/* Reduced motion, chosen in the app: the same as the system's setting. */
+html.calm-motion *,html.calm-motion *::before,html.calm-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+html.calm-motion #financeApp>.sea{display:none!important}
+html.hide-market #financeApp .market-strip{display:none!important}
+
+/* ⚙ in the header. */
+.settings-btn{flex:none;display:inline-grid;place-items:center;width:38px;height:38px;padding:0;margin:0;border:1px solid #ffffff8c;border-radius:12px;background:#ffffff59;color:#5f5244;cursor:pointer}
+.settings-btn:hover{background:#ffffffa6}
+.settings-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* The dialog. */
+.settings-dialog{width:min(620px,100%);max-height:min(820px,calc(100dvh - 24px));display:flex;flex-direction:column}
+.settings-body{overflow-y:auto;overscroll-behavior:contain;padding:6px 20px 18px}
+.set-sec{padding:14px 0 6px;border-bottom:1px solid #eee7dd}
+.set-sec:last-of-type{border-bottom:0}
+.set-sec h3{margin:0 0 3px;font-size:14.5px}
+.set-note{margin:0 0 10px;color:#938778;font-size:11.5px;line-height:1.5}
+.set-row{margin:0 0 12px}
+.set-label{font-size:12.5px;font-weight:700;color:#4a4037;margin:0 0 6px}
+.set-swatches{display:flex;flex-wrap:wrap;gap:6px}
+.set-swatch{position:relative;display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:2px solid transparent;border-radius:50%;background:none;cursor:pointer}
+.set-swatch i{display:block;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,color-mix(in srgb,var(--sw) 37%,#fcf8f6) 0 50%,var(--sw) 50% 100%);box-shadow:inset 0 0 0 1px #00000014}
+.set-swatch span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.set-swatch.is-on{border-color:#3a3129}
+.set-swatch:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.set-swatch.set-default{width:auto;padding:0 10px 0 4px;border-radius:15px;gap:6px;grid-auto-flow:column;border:1px solid #e2d7ca;background:#fffdf9;font:inherit;font-size:11.5px;color:#5f5244}
+.set-swatch.set-default span{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+.set-swatch.set-default.is-on{border:2px solid #3a3129}
+.set-inline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.set-inline .set-label{margin:0}
+.set-choices{display:flex;gap:2px;padding:3px;border-radius:12px;background:#f3ede4;border:1px solid #e6dccf}
+.set-choice{min-width:64px;height:32px;padding:0 12px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:12.5px;font-weight:650;color:#7a6a58;cursor:pointer}
+.set-choice.is-on{background:#fffdf9;color:#2c241d;box-shadow:0 1px 3px #3a2a1a26}
+.set-foot{padding:14px 0 0;display:flex;justify-content:flex-start}
+.set-reset{height:36px;padding:0 14px;border:1px solid #e2d7ca;border-radius:10px;background:#fffdf9;font:inherit;font-size:12.5px;color:#8a3b30;cursor:pointer}
+@media (max-width:760px){
+  .settings-overlay{padding:0!important;align-items:stretch!important}
+  .settings-dialog{width:100%;max-height:none;height:100dvh;border-radius:0!important}
+  .settings-body{padding:4px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+  .set-swatch{width:34px;height:34px}
+  .set-swatch i{width:26px;height:26px}
+  html.phone-lite #financeApp .settings-btn{width:36px;height:42px;border-radius:12px}
+}

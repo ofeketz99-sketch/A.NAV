@@ -4,17 +4,17 @@
     .palette-dialog{width:min(640px,100%);}
     .palette-current{font-size:12px;font-weight:700;color:#62554a;margin-bottom:12px;}
     .palette-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:15px;}
-    .palette-choice{display:flex;align-items:center;gap:9px;min-height:62px;min-width:0;padding:10px 9px;border:1px solid #ded3c6;border-radius:11px;background:#fffdfa;text-align:right;color:#29231e;transition:background .16s,border-color .16s;}
+    .palette-choice{display:flex;align-items:center;gap:9px;min-height:62px;min-width:0;padding:10px 9px;border:1px solid #ded3c6;border-radius:14px;background:#fffdfa;text-align:right;color:#29231e;transition:background .16s,border-color .16s;}
     .palette-choice:hover:not(:disabled){border-color:#b9aa98;background:#f6efe6;}
     .palette-choice.is-selected{border-color:var(--accent);background:var(--accent-soft);}
     .palette-choice.is-occupied{opacity:.69;cursor:not-allowed;background:#f5f0ea;}
-    .palette-dot{width:28px;height:28px;border-radius:9px;flex:none;box-shadow:inset 0 1px 1px #ffffff30;}
+    .palette-dot{width:28px;height:28px;border-radius:10px;flex:none;box-shadow:inset 0 1px 1px #ffffff30;}
     .palette-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;}
-    .palette-copy strong{font-size:12px;font-weight:730;}
+    .palette-copy strong{font-size:12px;font-weight:700;}
     .palette-copy small{font-size:10px;color:#81766a;line-height:1.2;overflow-wrap:anywhere;}
     .palette-mark{font-size:15px;font-weight:bold;color:var(--accent);}
     .palette-choice.is-occupied .palette-mark{font-size:9px;color:#928678;}
-    .field-pin-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:23px;height:23px;padding:0;border:1px solid transparent;border-radius:7px;background:transparent;color:#968879;cursor:pointer;transition:background .16s,border-color .16s,color .16s;}
+    .field-pin-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:23px;height:23px;padding:0;border:1px solid transparent;border-radius:10px;background:transparent;color:#968879;cursor:pointer;transition:background .16s,border-color .16s,color .16s;}
     .field-pin-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9;}
     .field-pin-btn:hover{background:var(--accent-soft);color:var(--accent);}
     .field-pin-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--accent);}
@@ -71,7 +71,7 @@
       content:' · מחושב אוטומטית';font-size:10px;color:var(--accent);font-weight:700;
     }
     .field.goal-pinned .field-top label::after {
-      content:' · נעול';font-size:10px;color:#4d3b2d;font-weight:750;
+      content:' · נעול';font-size:10px;color:#4d3b2d;font-weight:700;
     }
     .field-pin-btn[aria-pressed="true"] {
       background:var(--accent);border-color:var(--accent);color:#fffdf9;
@@ -81,7 +81,7 @@
       display:flex;align-items:center;flex-wrap:wrap;gap:3px 11px;
       padding:0 0 5px;margin-bottom:5px;
       border-bottom:1px solid #e5dbce;
-      font-size:10px;font-weight:650;color:#65584a;line-height:1.45;
+      font-size:10px;font-weight:600;color:#65584a;line-height:1.45;
     }
     .goal-legend .legend-item {display:inline-flex;gap:5px;align-items:center;white-space:nowrap;}
     .goal-legend .legend-swatch {display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid #c4b29c;flex:none;}
@@ -110,7 +110,7 @@
       background:#f3ece3;
       border-color:#cbbb9f;
       color:#514234;
-      font-weight:750;
+      font-weight:700;
       white-space:nowrap;
       padding-inline:10px;
     }

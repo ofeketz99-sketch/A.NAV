@@ -46,7 +46,7 @@
         ['הפסד בסטופ',money(p.loss),`${L(positionPct(p.lossPct))} מהתיק · כולל עמלות`],
         ['מחיר סטופ',positionPrice(p.stop,p.sign),`${L('−'+positionPct(p.stopPct))} · ${P(p.perUnit)} ליחידה`],
         ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))} · ${L(positionR(p.rr))}`]   // v127: R in sight however the target is set
-      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע, לא המלצה',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
+      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
       [nb('נקודת איזון אחרי עמלות:',P(p.breakeven)),nb('סיכון מתוכנן',M(p.budget))].concat(!none&&p.unused>=1?[nb('לא נוצל',M(p.unused))]:[]).join(' · '),
       reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת');
     }else{
@@ -181,5 +181,5 @@
       card('הצלחה נדרשת לאיזון',g.winNeeded,g.winNeeded.value===null?dash:Pc(g.winNeeded.value),g.winNeeded.value===null?'אין רווח ביעד אחרי עמלות':`1 ÷ (1 + יחס) = ${L(`1 ÷ ${N(num(1+p.ratio))}`)}`,'כמה מהעסקאות צריכות להגיע ליעד כדי לא להפסיד. נמוך יותר = יותר מרווח לטעות')+
       card('10 הפסדים ברצף',g.streak,N('−'+positionPct(g.streak.value)),`הסיכון בכל הפסד, עשר פעמים = ${L(`1 − (1 − ${Pc(g.risk.value)})<sup>10</sup>`)}`,'עד 10% נסבל · 10–20% כואב · מעל 20% כבד')+
       card('גודל הפוזיציה',g.share,has?Pc(g.share.value):dash,has?`שווי ÷ תיק = ${L(`${M(p.valueIls)} ÷ ${M(p.account)}`)}`:'אין כמות לקנייה','עד 20% מפוזר · 20–35% מרוכז · מעל 35% ריכוז גבוה')+
-      `</div><p class="pos-guides-note">כללי אצבע מקובלים למסחר בפוזיציה בודדת, לא המלצה אישית. הסטופ יכול להיסגר במחיר נמוך יותר בפער פתיחה.</p></div>`;
+      `</div><p class="pos-guides-note">כללי אצבע מקובלים למסחר בפוזיציה בודדת. הסטופ יכול להיסגר במחיר נמוך יותר בפער פתיחה.</p></div>`;
   }

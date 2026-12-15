@@ -1,44 +1,4 @@
 
-  // Entry splash: shown on the first visit after a few minutes away, after a site update, or on reload.
-  (function(){
-    const el=document.getElementById('splash');
-    if(!el)return;
-    const KEY='anav.splash.v1',AWAY=5*60*1000;
-    let show=true,record=null;
-    try{
-      const now=Date.now(),saved=JSON.parse(localStorage.getItem(KEY)||'null')||{};
-      const lm=Date.parse(document.lastModified),ver=Number.isFinite(lm)&&Math.abs(now-lm)>5000?String(lm):'';
-      const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
-      show=!saved.t||now-saved.t>AWAY||saved.v!==ver||(nav&&nav.type==='reload');
-      record=()=>{try{localStorage.setItem(KEY,JSON.stringify({t:Date.now(),v:ver}));}catch(e){}};
-      record();
-      window.addEventListener('pagehide',record);
-      document.addEventListener('visibilitychange',()=>{if(document.hidden)record();});
-    }catch(e){show=true;}
-    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)show=false;
-    if(!show){el.remove();return;}
-    // Measure the resting layout first so the shine band can be positioned per piece, then start once fonts are ready.
-    const start=()=>{
-      if(!el.isConnected)return;
-      const word=el.querySelector('.splash-word');
-      if(word){
-        const wr=word.getBoundingClientRect();
-        word.style.setProperty('--ww',wr.width+'px');
-        word.style.setProperty('--s0',(-wr.width*.45)+'px');
-        word.style.setProperty('--s1',(wr.width*1.05)+'px');
-        word.querySelectorAll('.sp').forEach(piece=>piece.style.setProperty('--ox',(piece.getBoundingClientRect().left-wr.left)+'px'));
-      }
-      document.documentElement.classList.add('splash-run');
-    };
-    const fontsReady=document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,500))]):Promise.resolve();
-    fontsReady.then(start);
-    const done=()=>{el.remove();document.documentElement.classList.remove('splash-run');};
-    el.addEventListener('animationend',e=>{if(e.target===el)done();});
-    el.addEventListener('click',done);
-    document.addEventListener('keydown',done,{once:true});
-    setTimeout(done,5500);
-  })();
-
 (function(){
   'use strict';
   const app=document.getElementById('financeApp');
@@ -1747,7 +1707,7 @@
         ['הפסד בסטופ',money(p.loss),`${L(positionPct(p.lossPct))} מהתיק · כולל עמלות`],
         ['מחיר סטופ',positionPrice(p.stop,p.sign),`${L('−'+positionPct(p.stopPct))} · ${P(p.perUnit)} ליחידה`],
         ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))} · ${L(positionR(p.rr))}`]   // v127: R in sight however the target is set
-      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע, לא המלצה',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
+      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
       [nb('נקודת איזון אחרי עמלות:',P(p.breakeven)),nb('סיכון מתוכנן',M(p.budget))].concat(!none&&p.unused>=1?[nb('לא נוצל',M(p.unused))]:[]).join(' · '),
       reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת');
     }else{
@@ -1882,7 +1842,7 @@
       card('הצלחה נדרשת לאיזון',g.winNeeded,g.winNeeded.value===null?dash:Pc(g.winNeeded.value),g.winNeeded.value===null?'אין רווח ביעד אחרי עמלות':`1 ÷ (1 + יחס) = ${L(`1 ÷ ${N(num(1+p.ratio))}`)}`,'כמה מהעסקאות צריכות להגיע ליעד כדי לא להפסיד. נמוך יותר = יותר מרווח לטעות')+
       card('10 הפסדים ברצף',g.streak,N('−'+positionPct(g.streak.value)),`הסיכון בכל הפסד, עשר פעמים = ${L(`1 − (1 − ${Pc(g.risk.value)})<sup>10</sup>`)}`,'עד 10% נסבל · 10–20% כואב · מעל 20% כבד')+
       card('גודל הפוזיציה',g.share,has?Pc(g.share.value):dash,has?`שווי ÷ תיק = ${L(`${M(p.valueIls)} ÷ ${M(p.account)}`)}`:'אין כמות לקנייה','עד 20% מפוזר · 20–35% מרוכז · מעל 35% ריכוז גבוה')+
-      `</div><p class="pos-guides-note">כללי אצבע מקובלים למסחר בפוזיציה בודדת, לא המלצה אישית. הסטופ יכול להיסגר במחיר נמוך יותר בפער פתיחה.</p></div>`;
+      `</div><p class="pos-guides-note">כללי אצבע מקובלים למסחר בפוזיציה בודדת. הסטופ יכול להיסגר במחיר נמוך יותר בפער פתיחה.</p></div>`;
   }
   // Future contribution planner; each calculator has an independent timeline.
   let plannerType='monthly',editingEventId=null,plannerFrom=null;
@@ -2032,18 +1992,17 @@
   // is still fading out makes the first change at once and fades out from wherever the screen is.
   const FADE_OUT={duration:130,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
   const FADE_IN={duration:280,easing:'cubic-bezier(.22,1,.36,1)'};
-  // v121 · What comes in starts soft and dim and comes into focus (blur to sharp, with the fade); what goes out softens as it
-  // fades. blurIn is the same for something that arrives in place (prices that were loading).
-  const SOFT='blur(7px)',SHARP='blur(0px)';
+  // v128 · Fades are opacity only (v121 added a blur, which read as decoration). blurIn keeps its name for its callers: something
+  // that arrives in place (prices that were loading) fades in from dim.
   function blurIn(list){
     if(!motionAllowed())return;
-    for(const el of shownEls(list))el.animate([{opacity:.25,filter:SOFT},{opacity:1,filter:SHARP}],FADE_IN);
+    for(const el of shownEls(list))el.animate([{opacity:.25},{opacity:1}],FADE_IN);
   }
   const fadeLanes=new Map();
   const shownEls=list=>[].concat(list||[]).filter(el=>el&&el.isConnected&&el.getClientRects().length);
   function fadeIn(list){
     if(!motionAllowed())return;
-    for(const el of shownEls(list))el.animate([{opacity:0,filter:SOFT},{opacity:1,filter:SHARP}],FADE_IN);
+    for(const el of shownEls(list))el.animate([{opacity:0},{opacity:1}],FADE_IN);
   }
   function fadeSwap(lane,outList,change,inList){
     const prev=fadeLanes.get(lane);
@@ -2054,7 +2013,7 @@
       if(prev)fadeIn(typeof inList==='function'?inList():(inList||els));
       return;
     }
-    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from,filter:SHARP},{opacity:0,filter:'blur(4px)'}],FADE_OUT);});
+    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from},{opacity:0}],FADE_OUT);});
     prev?.cancel();
     let done=false;
     const entry={
@@ -2519,8 +2478,7 @@
   });
 
 
-  // Soft sea-wave layers behind the frame content (decorative, pointer-transparent).
-  if(!app.querySelector(':scope > .sea')){const sea=document.createElement('div');sea.className='sea';sea.setAttribute('aria-hidden','true');sea.innerHTML='<i></i><i></i><i></i>';app.insertBefore(sea,app.firstChild);}
+  // v128: the drifting sea waves behind the frame are gone; the background is one quiet tone (99-liquid-switch.css).
   // Details close when another tool opens; focus retained for keyboard users.
   let lastToolOpener=null;
   const toolOverlays=['scenarioOverlay','advancedOverlay','paletteOverlay'];
@@ -3256,7 +3214,7 @@
         updateModalPage(overlay);
         if(state.page!==before&&motionAllowed()){
           state.pageBlur?.cancel();
-          state.pageBlur=inner.animate([{filter:'blur(0)'},{filter:'blur(3px)',offset:.45},{filter:'blur(0)'}],{duration:220,easing:'ease-out'});
+          state.pageBlur=inner.animate([{opacity:1},{opacity:.55,offset:.45},{opacity:1}],{duration:200,easing:'ease-out'});   // v128: a dip, not a blur
         }
       };
       state.previous.addEventListener('click',()=>turnPage(-1));
@@ -6028,7 +5986,7 @@
     }
     function enter(el){
       if(!motionAllowed()||!el)return;
-      el.animate([{opacity:0,filter:'blur(7px)'},{opacity:1,filter:'blur(0)'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
+      el.animate([{opacity:0},{opacity:1}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});   // v128: no blur
     }
     // v117: a tap fades the area on show out and the new one in (fadeSwap, 75-motion-helpers.js); a change made by another
     // module (anav:go) is made at once, since it may open a view right after.
@@ -9805,89 +9763,6 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!formulaPop.hidden){const a=formulaAnchor;closeFormula();a?.focus?.({preventScroll:true});}});
   window.addEventListener('resize',()=>{if(!formulaPop.hidden){fitFormula();placeFormulaPop();}});
   window.addEventListener('scroll',()=>{if(!formulaPop.hidden){if(formulaPinned)placeFormulaPop();else closeFormula();}},{capture:true,passive:true});
-
-  // Liquid glass switches. Every row of tabs gets one glass drop that slides to the selected item and stops softly; the markup, the ids and the way
-  // a tab is chosen stay as they were. Where a list is redrawn (the chips inside a view), the drop starts from where it was.
-  (function(){
-    const NAVS=['areaSwitch','investTabs','budgetTabs','tabList','screenViews'].map(q).filter(Boolean);
-    if(!NAVS.length||typeof MutationObserver!=='function')return;
-    // v121: every switch of two or three choices takes the same drop: the notebook's mode, the phone's top view, the way the
-    // position target is set (CHIPS: groups found anew on every look, also those drawn again with the fields).
-    const ON='[aria-selected="true"],[aria-pressed="true"]',CHIPS='.inv-chips:not(.inv-chips-soft),.notes-mode,.lite-view-switch,.pos-target-switch';
-    const places=new Map();
-    // What names a list that is rebuilt on every change.
-    const keyOf=el=>el.id||[el.closest('.invest-app')?.id,el.closest('[data-view]')?.dataset.view,el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')].join('|');
-    function chosen(el){
-      const on=[...el.querySelectorAll(ON)].filter(x=>x.closest(el.id?'#'+el.id:CHIPS)===el);
-      return on.length===1?on[0].closest('.tab-slot')||on[0]:null;
-    }
-    const dropOf=el=>el.querySelector(':scope>.lq-drop')||el.insertAdjacentElement('afterbegin',Object.assign(document.createElement('i'),{className:'lq-drop',ariaHidden:'true'}));
-    const px=r=>({left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
-    const SLIDE={duration:380,easing:'cubic-bezier(.32,.72,0,1)'};
-    // v113: on phones the slide is one transform (the way and the size together), which the compositor plays while the page is
-    // being drawn; a change of width is played on the main thread and stuttered there.
-    const lean=matchMedia('(max-width:760px),(pointer:coarse)');
-    function place(el,animate,pick){
-      const item=pick||chosen(el),key=keyOf(el);
-      if(!item){el.classList.remove('lq');el.querySelector(':scope>.lq-drop')?.remove();return;}
-      if(!item.offsetWidth)return;
-      const fresh=!el.classList.contains('lq');
-      el.classList.add('lq');                                      // makes it the offset parent
-      // Layout places, not what is seen: a tab that is being moved is measured where it will end.
-      const to={x:item.offsetLeft,y:item.offsetTop,w:item.offsetWidth,h:item.offsetHeight},was=places.get(key);
-      const drop=dropOf(el);
-      if(!fresh&&was&&['x','y','w','h'].every(k=>Math.abs(was[k]-to[k])<.5)&&drop.style.width)return;
-      let from=was;
-      // Interrupted: continue from where the drop is now.
-      if(drop.getAnimations().length){
-        const d=drop.getBoundingClientRect(),e=el.getBoundingClientRect();
-        from={x:d.left-e.left-el.clientLeft+el.scrollLeft,y:d.top-e.top-el.clientTop+el.scrollTop,w:d.width,h:d.height};
-        drop.getAnimations().forEach(a=>a.cancel());
-      }
-      places.set(key,to);Object.assign(drop.style,px(to));
-      if(!animate||!from||!motionAllowed()||(Math.abs(from.x-to.x)<1&&Math.abs(from.y-to.y)<1))return;
-      if(lean.matches){
-        drop.style.transformOrigin='0 0';
-        drop.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) scale('+(from.w/to.w)+','+(from.h/to.h)+')'},{transform:'none'}],SLIDE);
-        return;
-      }
-      // The way and the size are two animations, so the slide stays smooth while the screen below is being drawn.
-      drop.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px)'},{transform:'none'}],SLIDE);
-      if(Math.abs(from.w-to.w)>=1||Math.abs(from.h-to.h)>=1)drop.animate([{width:from.w+'px',height:from.h+'px'},{width:to.w+'px',height:to.h+'px'}],SLIDE);
-    }
-    let due=0,anim=true;
-    // v121: a group that is drawn while hidden (the notebook closed) gets its drop when it comes into view.
-    const seen=new WeakSet(),groupRo=typeof ResizeObserver==='function'?new ResizeObserver(()=>soon(false)):null;
-    function refresh(){
-      due=0;const a=anim;anim=true;
-      for(const el of document.querySelectorAll(CHIPS))if(!seen.has(el)){seen.add(el);groupRo?.observe(el);}
-      for(const el of [...NAVS,...document.querySelectorAll(CHIPS)])place(el,a);
-    }
-    function soon(a){if(!a)anim=false;if(!due)due=requestAnimationFrame(refresh);}
-    const mo=new MutationObserver(list=>{
-      // Its own drops are not a reason to look again.
-      if(list.some(m=>m.type!=='childList'||[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&!/^lq-/.test(n.className))))soon(true);
-    });
-    for(const el of NAVS)mo.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected']});
-    for(const id of ['investApp','budgetApp','homeApp','financeApp'])if(q(id))mo.observe(q(id),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden']});
-    // A change of size moves the drop without a show.
-    if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>soon(false));for(const el of NAVS){ro.observe(el);for(const b of el.children)if(!/^lq-/.test(b.className))ro.observe(b);}}
-    window.addEventListener('resize',()=>soon(false));
-    // v113: the drop sets off when the item is tapped, before the page does the work of the change (the calculators are drawn
-    // again in the same click); when the change is made, the drop is already where it belongs and is left alone.
-    for(const el of NAVS)el.addEventListener('click',e=>{
-      const t=e.target.closest('[role="tab"],.tab,.inv-chip');
-      if(!t||!el.contains(t)||t.disabled||t.matches(ON)||!el.classList.contains('lq'))return;
-      place(el,true,t.closest('.tab-slot')||t);
-    },true);
-    document.addEventListener('click',e=>{
-      const g=e.target.closest?.(CHIPS),t=e.target.closest?.('[role="tab"],.inv-chip,button');
-      if(!g||!t||!g.contains(t)||!g.classList.contains('lq')||t.disabled||t.matches(ON)||NAVS.includes(g))return;
-      place(g,true,t);
-    },true);
-    document.fonts?.ready.then(()=>soon(false));
-    soon(false);
-  })();
 
   // v089: number badges on the tabs, as in apps. The numbers come from HomeData.attention, the same count as the home table
   // "דורש טיפול", and are drawn again after every change, so a badge goes away by itself once the thing is handled.

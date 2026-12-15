@@ -1,92 +1,126 @@
 
-/* A.NAV 067 — liquid glass switches: a glass track, and one drop that slides to the selected item (98-liquid-switch.js).
-   Sizes stay where they were set; this file changes surfaces only. The glass is shown also when the system turns transparency
-   off: the user asked for it, and the text never depends on what is behind. */
-.lq{position:relative;isolation:isolate}
-
-/* Track. */
-.area-switch,.screen-views,.inv-chips:not(.inv-chips-soft),.invest-bar,.tabs-bar,.notes-mode,.pos-target-switch{
-  border-color:#fffdf9b3;
-  background:linear-gradient(180deg,#fffdf985,#f6efe652 55%,#fffaf46b);
-  -webkit-backdrop-filter:blur(14px) saturate(1.55);backdrop-filter:blur(14px) saturate(1.55);
-  box-shadow:inset 0 1px 1px #ffffffd9,inset 0 -1px 2px #4a352014,0 0 0 1px #8b6f5014,0 3px 12px #4a35201a;
+/* v128 · The calm layer: one small set of tokens and flat surfaces, last in the cascade so it settles what the earlier files
+   left behind (glass, lit gradients, accent rims, glows). The file keeps its old name and its place (the tests pin the end of
+   the CSS list); the glass switches and their sliding drop (v067–v121) are gone, and so is 98-liquid-switch.js.
+   Sizes and layout stay where the other files set them: this file changes surfaces, switches, buttons and a few tags. */
+:root{
+  --c-page:#eeeae4;        /* behind the panels */
+  --c-surface:#fdfcfa;     /* panels, cards, buttons */
+  --c-sunken:#f2eee8;      /* tracks, value boxes, the selected tab */
+  --c-line:#e2dbd1;        /* every border */
+  --c-line-2:#cfc5b8;      /* a border that has to be seen (inputs) */
+  --c-ink:#211d19;
+  --c-ink-2:#4a423a;
+  --c-muted:#776c61;
+  --r-s:6px;--r-m:10px;--r-l:14px;
+  --sh-1:0 1px 2px rgba(33,29,25,.08);
+  --sh-2:0 6px 20px rgba(33,29,25,.10);
 }
-.area-switch,.inv-chips:not(.inv-chips-soft){border-radius:17px}
-.screen-views,.invest-bar,.tabs-bar{border-radius:19px}
-/* backdrop-filter makes the bar its own layer, so its "נתונים" menu was painted under the cards that come after it (072). */
-.invest-bar{position:relative;z-index:20}
-#tabList.lq{overflow:clip!important;overflow-clip-margin:12px}
 
-/* The items carry no surface of their own; the drop does. */
-.lq button[role="tab"],.lq .tab,.lq .inv-chip{position:relative;z-index:1;border-radius:14px;transition:color .3s ease,background-color .2s ease}
-.lq .tab-slot{z-index:1}
-.lq button[role="tab"][aria-selected="true"],.lq .tab[aria-selected="true"],.lq .tab[aria-selected="true"]:hover,.lq .inv-chip[aria-pressed="true"]{
-  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+/* 1 · No glass anywhere; the field behind the panels is one quiet tone, with only a trace of the area's colour. */
+#financeApp *,#financeApp,.tool-overlay,.schedule-overlay,.inv-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#financeApp.shell:is([data-area],:not([data-area])){
+  --edge:color-mix(in srgb,var(--ambient,var(--accent)) 6%,var(--c-page))!important;
+  --edge-prev:color-mix(in srgb,var(--ambient-prev,var(--ambient,var(--accent))) 6%,var(--c-page))!important;
+  background:var(--c-page)!important;box-shadow:none!important;border-color:var(--c-line)!important;
 }
-.lq button[role="tab"][aria-selected="true"],.lq .inv-chip[aria-pressed="true"]{color:color-mix(in srgb,var(--accent) 88%,#1b1612)}
-.lq .tab[aria-selected="true"]{color:var(--ta)}
+#financeApp>footer,#financeApp>footer span,#financeApp .frame-brand-copy small{color:var(--c-muted)!important}
+
+/* 2 · Panels and cards: one surface, one border, no lit gradient, no accent rim, no lift. */
+#financeApp.shell[data-area] :is(.controls,.panel,.chart-panel,.notes-panel,.stat,.controls:hover,.panel:hover,.chart-panel:hover,.notes-panel:hover,.stat:hover),
+#financeApp.shell .invest-app :is(.invest-stage,.invest-kpi:not(.is-high,.is-mid,.is-low),.bud-card,.bud-kat,.home-card,.inv-snap,.inv-pricebar,.inv-details,.inv-chart){
+  background:var(--c-surface)!important;border:1px solid var(--c-line)!important;box-shadow:none!important;transform:none!important;
+}
+#financeApp.shell[data-area] :is(.controls,.chart-panel,.panel){border-top-width:1px!important}
+#financeApp.shell[data-area] .stat::before,
+#financeApp.shell .invest-app .invest-kpi:not(.is-high,.is-mid,.is-low)::before,
+#financeApp.shell .invest-app:not(.home-app) .invest-head::before{display:none!important}
+#financeApp.shell .invest-app:not(.home-app) .invest-head{padding-inline-start:0!important}
+#financeApp.shell[data-area] .stat-number{color:var(--c-ink)!important}
+#financeApp.shell .invest-app .invest-kpi strong{color:var(--c-ink)!important}
+#financeApp.shell[data-area] .frame-state{background:var(--c-surface)!important;border-color:var(--c-line)!important;box-shadow:none!important}
+
+/* The main result: one flat colour of the sheet, no glow, no sheen. */
+#financeApp.shell[data-area] .results .hero-result,#financeApp.shell[data-area] .results .hero-result:hover{
+  background:color-mix(in srgb,var(--accent) 88%,#16130f)!important;border:0!important;box-shadow:none!important;transform:none!important;filter:none!important;
+}
+#financeApp.shell[data-area] .results .hero-result::before{display:none!important}
+
+/* 3 · Switches: a plain segmented control. A sunken track, the items flat, the chosen one a white tile with a hairline;
+   nothing slides, nothing shines. The same for the main switch, the calculator's views, the chips, the notebook's mode,
+   the phone's top view and the ways a position field is set. */
+#financeApp :is(.area-switch,.screen-views,.inv-chips:not(.inv-chips-soft),.notes-mode,.pos-target-switch,.lite-view-switch){
+  background:var(--c-sunken)!important;border:1px solid var(--c-line)!important;box-shadow:none!important;border-radius:var(--r-m)!important;
+}
+#financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button,
+#financeApp .inv-chips:not(.inv-chips-soft) .inv-chip{
+  background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:calc(var(--r-m) - 3px)!important;
+  color:var(--c-muted)!important;transform:none!important;transition:background-color .15s ease,color .15s ease!important;
+}
+#financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button:is([aria-selected="true"],[aria-pressed="true"]),
+#financeApp .inv-chips:not(.inv-chips-soft) .inv-chip[aria-pressed="true"]{
+  background:var(--c-surface)!important;border-color:var(--c-line)!important;box-shadow:var(--sh-1)!important;
+  color:color-mix(in srgb,var(--accent) 70%,var(--c-ink))!important;
+}
 @media (hover:hover) and (pointer:fine){
-  .lq button[role="tab"]:not([aria-selected="true"]):hover,.lq .inv-chip:not([aria-pressed="true"]):hover{background:#ffffff5c;box-shadow:inset 0 1px 1px #ffffffb3;border-color:transparent}
+  #financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button:not([aria-selected="true"],[aria-pressed="true"]):hover,
+  #financeApp .inv-chips:not(.inv-chips-soft) .inv-chip:not([aria-pressed="true"]):hover{color:var(--c-ink)!important;background:#ffffff80!important}
 }
-
-/* The drop: clear in the middle, bright rim, a tint of the accent that gathers at the bottom. */
-.lq-drop{position:absolute;display:block;pointer-events:none;border-radius:14px;box-sizing:border-box}
-.lq-drop{
-  z-index:0;
-  background:
-    radial-gradient(120% 90% at 22% -18%,#fff 0,#ffffffb8 34%,transparent 62%),
-    linear-gradient(180deg,#fffffff0,color-mix(in srgb,var(--accent) 5%,#ffffffc2) 58%,color-mix(in srgb,var(--accent) 15%,#ffffffd9));
-  box-shadow:
-    inset 0 1px 1px #fff,inset 1px 0 1px #ffffffd9,inset -1px 0 1px #ffffffd9,
-    inset 0 -1.5px 2px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 -7px 10px -7px color-mix(in srgb,var(--accent) 34%,transparent),
-    0 0 0 .5px color-mix(in srgb,var(--accent) 24%,#8b6f5033),0 2px 5px #35231724,0 6px 16px color-mix(in srgb,var(--accent) 20%,transparent);
-  will-change:transform;
-}
-/* A thin light along the lower rim, as in thick glass. */
-.lq-drop::after{content:"";position:absolute;inset:auto 16% 2px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:.9}
-
-@media (max-width:1050px){.lq button[role="tab"],.lq .tab,.lq-drop{border-radius:11px}}
-@media (prefers-reduced-motion:reduce){.lq button{transition:none!important}}
-@media (forced-colors:active){.lq-drop{border:2px solid Highlight}}
-@media print{.lq-drop{display:none!important}}
-
-/* v121 · One look for every switch and button, the one of the main switch (מחשבונים | השקעות | ניהול תקציב). Switches of two
-   or three choices (the notebook's mode, the phone's top view, the way the position target is set) get the glass track and the
-   drop (98-liquid-switch.js). Buttons get the glass of the track and the light rim of the drop; the main action of a dialog
-   takes the colour of the area. Selects match the buttons. Sizes stay where they were set. */
-.lq>button{position:relative;z-index:1}
-.lq>button[aria-pressed="true"],.lq>button[aria-selected="true"]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:color-mix(in srgb,var(--accent) 88%,#1b1612)!important}
-.notes-mode.lq,.pos-target-switch.lq{border:1px solid #fffdf9b3}
-.pos-target-switch{display:inline-flex;align-items:center;gap:0;padding:2px;border-radius:12px;margin-inline-start:6px;flex:none}
-.pos-target-switch button{min-width:28px;height:24px;padding:0 7px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:11.5px;font-weight:750;color:#7a6a58;cursor:pointer;font-variant-numeric:tabular-nums}
-.pos-target-switch .lq-drop,.notes-mode .lq-drop{border-radius:10px}
+.notes-mode::before{display:none!important}
+.pos-target-switch{display:inline-flex;align-items:center;gap:0;padding:2px;margin-inline-start:6px;flex:none}
+.pos-target-switch button{min-width:28px;height:24px;padding:0 7px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
 #financeApp .field.is-target-off{display:none!important}
+
+/* The two bars that hold tabs (calculators; investments and budget): a panel like the others; the chosen tab is a sunken
+   tile with a hairline, in the sheet's colour. */
+#financeApp :is(.tabs-bar,.invest-bar){background:var(--c-surface)!important;border:1px solid var(--c-line)!important;box-shadow:none!important;border-radius:var(--r-l)!important}
+#financeApp .tabs-bar .tab,#financeApp :is(#investTabs,#budgetTabs)>button{background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:var(--r-m)!important;transform:none!important}
+#financeApp .tabs-bar .tab[aria-selected="true"],#financeApp .tabs-bar .tab[aria-selected="true"]:hover,#financeApp :is(#investTabs,#budgetTabs)>button[aria-selected="true"]{
+  background:var(--c-sunken)!important;border-color:var(--c-line)!important;box-shadow:none!important;
+}
+#financeApp .tabs-bar .tab[aria-selected="true"]{color:var(--ta,var(--accent))!important}
+#financeApp :is(#investTabs,#budgetTabs)>button[aria-selected="true"]{color:color-mix(in srgb,var(--accent) 75%,var(--c-ink))!important}
+#financeApp .tab[aria-selected="true"]::before{box-shadow:none!important;transform:none!important}
+@media (hover:hover) and (pointer:fine){
+  #financeApp .tabs-bar .tab:not([aria-selected="true"]):hover,#financeApp :is(#investTabs,#budgetTabs)>button:not([aria-selected="true"]):hover{background:var(--c-sunken)!important}
+}
+/* The data menu of the investments and budget bar opens over the cards that follow it (072). */
+.invest-bar{position:relative;z-index:20}
+
+/* 4 · Buttons and selects: a surface, a hairline, a darker tone on hover; the main action a flat fill of the area. */
 :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary)),
 :is(.select-field select,select.bud-month,#riskVolatility){
-  border:1px solid #fffdf9b3!important;border-radius:14px!important;
-  background:linear-gradient(180deg,#fffdf9eb,#f7f0e7d1 58%,#fffaf4e0)!important;
-  box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #4a352012,0 0 0 1px #8b6f5017,0 2px 8px #4a352012!important;
-  color:color-mix(in srgb,var(--accent) 62%,#2b2621);
-  transition:box-shadow .2s ease,transform .15s ease,background-color .2s ease;
+  border:1px solid var(--c-line-2)!important;border-radius:var(--r-m)!important;background:var(--c-surface)!important;box-shadow:none!important;
+  color:var(--c-ink-2);transition:background-color .15s ease,border-color .15s ease;
 }
-:is(.select-field select,select.bud-month,#riskVolatility){border-radius:12px!important;color:#2b2621}
+.invest-app .invest-btn:not(.invest-primary){color:var(--c-ink-2)!important}
+:is(.select-field select,select.bud-month,#riskVolatility){color:var(--c-ink)}
 @media (hover:hover) and (pointer:fine){
   :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary)):hover{
-    box-shadow:inset 0 1px 1px #fff,inset 0 -1.5px 2px color-mix(in srgb,var(--accent) 30%,transparent),0 0 0 1px color-mix(in srgb,var(--accent) 22%,#8b6f5026),0 3px 10px color-mix(in srgb,var(--accent) 16%,transparent)!important}
+    background:var(--c-sunken)!important;border-color:var(--c-line-2)!important;box-shadow:none!important}
 }
-:is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn,.tool-close,.schedule-close,.inv-btn,.tool-primary,.lite-show-done):active{transform:scale(.97)}
 :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done){
-  border:1px solid color-mix(in srgb,var(--accent) 70%,#fff)!important;border-radius:14px!important;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),color-mix(in srgb,var(--accent) 92%,#1b1612))!important;
-  box-shadow:inset 0 1px 1px #ffffff8c,inset 0 -2px 4px #0000001f,0 2px 10px color-mix(in srgb,var(--accent) 30%,transparent)!important;
-  color:#fff!important;
+  border:1px solid transparent!important;border-radius:var(--r-m)!important;
+  background:color-mix(in srgb,var(--accent) 90%,#16130f)!important;box-shadow:none!important;color:#fff!important;
 }
+@media (hover:hover) and (pointer:fine){:is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done):hover{background:color-mix(in srgb,var(--accent) 75%,#16130f)!important}}
+.transfer-button.pos-log-button{box-shadow:none!important}
 
-/* v121 · Nothing appears sharply: menus, cards, windows and the explanation card come in from soft and dim to sharp, and the
-   app itself comes into focus when the page opens (switches of screens do the same in fadeSwap, 75-motion-helpers.js). */
-@keyframes anavFocusIn{from{opacity:.25;filter:blur(10px)}}
-@media (prefers-reduced-motion:no-preference){
-  html:not(.calm-motion) #financeApp{animation:anavFocusIn .55s cubic-bezier(.22,1,.36,1)}
-  html:not(.calm-motion) :is([role="menu"],.lite-show-card,.formula-pop,#invTip,dialog[open],[role="dialog"]){transition:opacity .22s ease,filter .28s ease}
-  @starting-style{html:not(.calm-motion) :is([role="menu"],.lite-show-card,.formula-pop,#invTip,dialog[open],[role="dialog"]){opacity:0;filter:blur(6px)}}
+/* 5 · Fields: a value box like the selects; the "?" a quiet letter; the rule-of-thumb tag plain text, coloured only when it
+   warns; the bands under a slider faint. */
+#financeApp #controlsBody .value-box{background:var(--c-surface)!important;border:1px solid var(--c-line-2)!important;box-shadow:none!important;border-radius:var(--r-s)!important}
+#financeApp #controlsBody .value-box:focus-within{border-color:color-mix(in srgb,var(--accent) 65%,var(--c-line-2))!important}
+#financeApp .field-help{border:0!important;background:transparent!important;color:var(--c-muted)!important;font-weight:600!important;box-shadow:none!important}
+#financeApp .field-help:hover,#financeApp .field-help:focus-visible{color:var(--c-ink)!important;background:var(--c-sunken)!important}
+#financeApp .limits .band-tag{background:transparent!important;color:var(--c-muted)!important;padding:0!important;font-size:10px!important;font-weight:600!important}
+#financeApp .limits .band-tag[data-tone="warn"]{color:#a5402f!important}
+#financeApp .range-control .slider-band{opacity:.3}
+/* On the phone a row is a line in a list: its separator runs straight to both ends (the rounded corners bent it up). */
+html.phone-lite #financeApp #controlsBody>.field:not(.lite-open){border-radius:0!important}
+
+/* 6 · Motion: only what explains a change. The app does not come into focus from a blur any more; menus and windows appear. */
+@media (prefers-reduced-motion:reduce){#financeApp *{transition-duration:0s!important}}
+@media (forced-colors:active){
+  #financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button:is([aria-selected="true"],[aria-pressed="true"]),
+  #financeApp .tabs-bar .tab[aria-selected="true"]{border:2px solid Highlight!important}
 }

@@ -59,7 +59,7 @@
     }
     function enter(el){
       if(!motionAllowed()||!el)return;
-      el.animate([{opacity:0,filter:'blur(7px)'},{opacity:1,filter:'blur(0)'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
+      el.animate([{opacity:0},{opacity:1}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});   // v128: no blur
     }
     // v117: a tap fades the area on show out and the new one in (fadeSwap, 75-motion-helpers.js); a change made by another
     // module (anav:go) is made at once, since it may open a view right after.

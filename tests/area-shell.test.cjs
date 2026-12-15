@@ -146,12 +146,28 @@ test('the budget area: own colour and views, the other areas hidden, and older s
  s.clickArea('calc');assert.equal(s.calls.motion[1][1],'#3a64a0');assert.equal(s.nodes.budgetApp.hidden,true);
 });
 
-test('liquid switches: they only follow the tabs, after every module and last in the cascade',()=>{
- const js=manifest.javascript,css=manifest.css,src=fs.readFileSync(path.join(root,'scripts/src/98-liquid-switch.js'),'utf8'),st=fs.readFileSync(path.join(root,'styles/src/99-liquid-switch.css'),'utf8');
- assert.ok(js.indexOf('98-liquid-switch')>js.indexOf('98-budget')&&js.indexOf('98-liquid-switch')<js.indexOf('99-startup'));
+test('v128: the calm layer is last in the cascade; switches are plain segmented controls with no glass and no sliding drop',()=>{
+ const js=manifest.javascript,css=manifest.css,st=fs.readFileSync(path.join(root,'styles/src/99-liquid-switch.css'),'utf8');
  assert.equal(css[css.length-1],'99-liquid-switch');
- for(const id of ['areaSwitch','investTabs','budgetTabs','tabList','screenViews']){assert.match(src,new RegExp("'"+id+"'"));assert.match(html,new RegExp('id="'+id+'"'));}
- assert.doesNotMatch(src,/localStorage/);assert.ok(!src.includes("setAttribute('aria-selected'"));assert.ok(src.includes('motionAllowed()'));assert.match(st,/prefers-reduced-motion/);assert.match(st,/forced-colors/);
+ assert.ok(!js.includes('98-liquid-switch')&&!fs.existsSync(path.join(root,'scripts/src/98-liquid-switch.js')));   // the drop script is gone
+ assert.ok(!js.includes('00-splash')&&!css.includes('99-splash')&&!html.includes('id="splash"'));                  // and the splash
+ for(const id of ['areaSwitch','investTabs','budgetTabs','tabList','screenViews'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.doesNotMatch(st,/lq-drop|linear-gradient|radial-gradient|blur\(/);
+ assert.match(st,/#financeApp \*,#financeApp,\.tool-overlay,\.schedule-overlay,\.inv-overlay\{-webkit-backdrop-filter:none!important;backdrop-filter:none!important\}/);
+ assert.match(st,/:is\(\[aria-selected="true"\],\[aria-pressed="true"\]\)/);
+ assert.match(st,/--r-s:6px;--r-m:10px;--r-l:14px;/);
+ assert.match(st,/prefers-reduced-motion/);assert.match(st,/forced-colors/);
+ // nothing else in the styles asks for glass, and the scripts animate no blur
+ for(const f of fs.readdirSync(path.join(root,'styles/src')))assert.doesNotMatch(fs.readFileSync(path.join(root,'styles/src',f),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),/backdrop-filter:blur|filter:blur\([1-9]/,f);
+ for(const f of fs.readdirSync(path.join(root,'scripts/src')))assert.doesNotMatch(fs.readFileSync(path.join(root,'scripts/src',f),'utf8'),/filter:'blur\([1-9]/,f);
+});
+test('v128: five font weights and a few radii, rounded up so a circle stays a circle; one font family',()=>{
+ const all=fs.readdirSync(path.join(root,'styles/src')).map(f=>fs.readFileSync(path.join(root,'styles/src',f),'utf8')).join('\n');
+ const weights=new Set([...all.matchAll(/font-weight:\s*(\d{3})/g)].map(m=>m[1]));
+ assert.deepEqual([...weights].sort(),['400','500','600','700','800']);
+ assert.doesNotMatch(all,/Calibri|Georgia|Frank Ruhl/);
+ assert.doesNotMatch(html,/Frank\+Ruhl/);
+ for(const v of [5,7,8,9,11,12,13,15,16,17])assert.doesNotMatch(all,new RegExp('border-radius:\\s*'+v+'px\\s*(!important)?\\s*[;}]'),v+'px');
 });
 
 test('one background per area: the same colours in the styles and in the sweep, and the sheets set only the accent',()=>{

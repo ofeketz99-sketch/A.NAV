@@ -1,10 +1,10 @@
     /* Compact utilities, cashflow layers and a semantic bottom line. */
     .workspace-tools {display:flex;align-items:center;gap:4px;flex:0 0 auto}
-    .mini-tool {min-height:29px;border:1px solid #d9d0c3;border-radius:8px;padding:5px 8px;background:#fffaf4;color:#756657;font-size:10.5px;white-space:nowrap;transition:background .2s,transform .25s cubic-bezier(.2,1,.32,1)}
+    .mini-tool {min-height:29px;border:1px solid #d9d0c3;border-radius:10px;padding:5px 8px;background:#fffaf4;color:#756657;font-size:10.5px;white-space:nowrap;transition:background .2s,transform .25s cubic-bezier(.2,1,.32,1)}
     .mini-tool:hover:not(:disabled){background:#e8ded0;transform:translateY(-1px)}
     .mini-tool:disabled{opacity:.36;cursor:default}
     .chart-tools{display:flex;gap:9px;align-items:center;min-width:0}
-    .chart-mode{white-space:nowrap;background:#f7f2eb;color:#665e55;border:1px solid #e5d9ca;border-radius:7px;font-size:10px;padding:4px 7px;transition:background .2s,transform .2s}
+    .chart-mode{white-space:nowrap;background:#f7f2eb;color:#665e55;border:1px solid #e5d9ca;border-radius:10px;font-size:10px;padding:4px 7px;transition:background .2s,transform .2s}
     .chart-mode:hover{background:var(--accent-soft);transform:translateY(-1px)}
     .chart-mode[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
     .chart-mode[hidden]{display:none!important}

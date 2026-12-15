@@ -1,6 +1,5 @@
 {
   "javascript": [
-    "00-splash",
     "00-helpers",
     "05-config",
     "10-state-model",
@@ -67,7 +66,6 @@
     "98-home",
     "98-site-backup",
     "98-formula-help",
-    "98-liquid-switch",
     "98-tab-badges",
     "98-mobile",
     "98-smooth",
@@ -119,7 +117,6 @@
     "99-text-clarity",
     "99-ambient-motion",
     "99-toolbar-print",
-    "99-splash",
     "99-meter-layout",
     "99-market-strip",
     "99-brand-icon",
