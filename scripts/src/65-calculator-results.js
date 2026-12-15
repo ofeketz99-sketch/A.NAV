@@ -63,6 +63,9 @@
     const guideToggle=q('positionGuideToggle');guideToggle.hidden=active!=='position';
     guideToggle.setAttribute('aria-pressed',String(positionGuidesOn()));
     guideToggle.textContent=positionGuidesOn()?'קו מחיר':'מדדים';
+    // v130: the switch that lets the ladder be dragged (98-position-edit.js); on only while the ladder is on show.
+    const editToggle=q('positionEditToggle');editToggle.hidden=active!=='position';
+    editToggle.setAttribute('aria-pressed',String(positionEditOn()&&!positionGuidesOn()));
   }
   // v106: the position tab shows either the price line or the metrics; the choice is kept in its own key.
   function positionGuidesOn(set){
@@ -94,7 +97,7 @@
     return m.size?m:null;
   }
   function chartGlide(before){
-    if(!before||typeof motionAllowed!=='function'||!motionAllowed())return;
+    if(!before||positionEditOn.hold||typeof motionAllowed!=='function'||!motionAllowed())return;   // v130: a drag follows the finger, no glide
     for(const el of q('chart').querySelectorAll('[data-k]')){
       const o=before.get(el.dataset.k);
       if(!o){el.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});continue;}
@@ -113,7 +116,8 @@
     // and set again (the parts glide to it) when they leave it.
     const top=Math.max(p.target,p.entry),band=Math.max(1e-12,top-p.stop),v=positionLadder.view;
     let lo,hi;
-    if(v&&v.sign===p.sign&&p.stop>=v.lo+(v.hi-v.lo)*.04&&top<=v.hi-(v.hi-v.lo)*.04&&band>=(v.hi-v.lo)*.35){lo=v.lo;hi=v.hi;}
+    // v130: while a price is dragged on the chart, the scale holds still under the finger.
+    if(v&&v.sign===p.sign&&(positionEditOn.hold||p.stop>=v.lo+(v.hi-v.lo)*.04&&top<=v.hi-(v.hi-v.lo)*.04&&band>=(v.hi-v.lo)*.35)){lo=v.lo;hi=v.hi;}
     else{const pad=Math.max(p.perUnit*.35,band*.235);lo=Math.max(0,p.stop-pad);hi=top+pad;}
     positionLadder.view={lo,hi,sign:p.sign};
     const span=Math.max(1e-12,hi-lo);
@@ -126,16 +130,22 @@
     const none=!(p.qty>0),gain=none?'—':(p.gain>=0?'+':'−')+money(Math.abs(p.gain)),loss=none?'—':'−'+money(p.loss);
     const mark=(kind,at,label,price,note)=>`<span class="pos-mark pos-mark-${kind}" style="top:${f(at)}" data-k="m-${kind}"><b>${label}</b>${L(P(price))}${note?`<small>${L(note)}</small>`:''}</span>`;
     const tick=(kind,at)=>`<i class="pos-tick pos-tick-${kind}" style="top:${f(at)}" data-k="t-${kind}" aria-hidden="true"></i>`;
+    const grip=(kind,at,label,price)=>`<span class="pos-grip pos-rail-grip pos-grip-${kind}${positionEditOn.drag===kind?' is-drag':''}" style="top:${f(at)}" data-k="p-${kind}" data-pos-grip="${kind}" tabindex="0" role="slider" aria-orientation="vertical" aria-label="${label}" aria-valuemin="${Number(lo.toPrecision(6))}" aria-valuemax="${Number(hi.toPrecision(6))}" aria-valuenow="${Number(price.toPrecision(8))}" aria-valuetext="${escapeHtml(positionPrice(price,p.sign))}" title="${label}: ${escapeHtml(positionPrice(price,p.sign))} · גוררים למעלה או למטה, או חיצים"></span>`;
     const amount=(kind,at,label,value)=>`<span class="pos-amt pos-amt-${kind}" style="top:${f(at)}" data-k="a-${kind}"><small>${label}</small>${L(escapeHtml(value))}</span>`;
     // v118: a faint ruler on the rail at round prices (about five), still while the prices move over it.
     const raw=span/5,mag=Math.pow(10,Math.floor(Math.log10(raw))),r=raw/mag,step=(r<1.5?1:r<3.5?2:r<7.5?5:10)*mag;
     let grid='';
     for(let k=Math.ceil(lo/step);k*step<hi&&grid.length<4000;k++){const at=y(k*step);if(at>1&&at<99)grid+=`<i class="pos-grid" style="top:${f(at)}" data-k="g-${Number((k*step).toPrecision(12))}" aria-hidden="true"></i>`;}
     // v118: how much of the account the position takes, the part at risk at the stop, and the cap, on one bar.
-    const scale=Math.max(p.capPct>0&&p.capPct<100?p.capPct:0,p.share||0,p.lossPct||0,1)*1.1,w=x=>f(Math.min(100,Math.max(0,100*(x||0)/scale)));
-    const size=none?'':`<div class="pos-size" role="img" aria-label="${escapeHtml(`הפוזיציה ${positionPct(p.share)} מהתיק, בסיכון בסטופ ${positionPct(p.lossPct)}${p.capPct>0&&p.capPct<100?`, תקרה ${positionPct(p.capPct)}`:''}`)}">`+
+    // v130: with editing on, the bar also carries the chosen risk and the cap as handles, and its scale holds during a drag.
+    const edit=positionEditOn()&&!positionGuidesOn(),hold=positionEditOn.hold&&positionLadder.sizeScale>0;
+    const scale=hold?positionLadder.sizeScale:Math.max(p.capPct>0&&(p.capPct<100||edit)?p.capPct:0,p.share||0,p.lossPct||0,edit?p.riskPct||0:0,1)*1.1,w=x=>f(Math.min(100,Math.max(0,100*(x||0)/scale)));
+    positionLadder.sizeScale=scale;
+    const knob=(kind,at,label,text)=>`<span class="pos-grip pos-size-grip pos-grip-${kind}${positionEditOn.drag===kind?' is-drag':''}" style="inset-inline-start:${w(at)}" data-k="p-${kind}" data-pos-grip="${kind}" tabindex="0" role="slider" aria-orientation="horizontal" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Number((at||0).toFixed(2))}" aria-valuetext="${escapeHtml(text)}" title="${label}: ${escapeHtml(text)} · גוררים או חיצים"></span>`;
+    const size=none&&!edit?'':`<div class="pos-size" role="img" aria-label="${escapeHtml(`הפוזיציה ${positionPct(p.share)} מהתיק, בסיכון בסטופ ${positionPct(p.lossPct)}${p.capPct>0&&p.capPct<100?`, תקרה ${positionPct(p.capPct)}`:''}`)}">`+
       `<div class="pos-size-bar"><span class="pos-size-fill" style="width:${w(p.share)}" data-k="s-fill"></span><span class="pos-size-risk" style="width:${w(p.lossPct)}" data-k="s-risk"></span>`+
-      (p.capPct>0&&p.capPct<100?`<i class="pos-size-cap" style="inset-inline-start:${w(p.capPct)}" data-k="s-cap" title="תקרה ${escapeHtml(positionPct(p.capPct))}"></i>`:'')+`</div>`+
+      (p.capPct>0&&p.capPct<100&&!edit?`<i class="pos-size-cap" style="inset-inline-start:${w(p.capPct)}" data-k="s-cap" title="תקרה ${escapeHtml(positionPct(p.capPct))}"></i>`:'')+
+      (edit?knob('risk',p.riskPct,'סיכון לעסקה',`${positionPct(p.riskPct)} · ${money(p.budget)}`)+knob('cap',p.capPct,'תקרת פוזיציה',`${positionPct(p.capPct)} · ${money(p.capValue)}`):'')+`</div>`+
       `<small><b>${L(escapeHtml(money(p.valueIls)))}</b> · ${L(escapeHtml(positionPct(p.share)))} מהתיק · <b class="pos-size-r">${L(escapeHtml(positionPct(p.lossPct)))}</b> בסיכון</small></div>`;
     // v120: on the phone the results and the chart are one screen: the units, the state and the reward to risk head the ladder
     // (99-phone-lite.css shows it there only; the desktop keeps its cards above the chart).
@@ -144,14 +154,16 @@
     const state=none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת';
     const head=`<div class="pos-head"><span class="pos-head-qty" data-k="h-qty"><b>${L(escapeHtml(positionUnits(p.qty,'')))}</b><small>יחידות</small></span>`+
       `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}" title="${escapeHtml(stateWhy)}">${state}</span>`+
+      `<button type="button" class="pos-edit-chip" data-pos-edit-toggle aria-pressed="${edit}" title="גרירת הכניסה, הסטופ, היעד, הסיכון והתקרה בגרף">עריכה</button>`+
       `<span class="pos-head-rr"><small>רווח לסיכון</small><b>${none||!(p.loss>0)?'—':L('1 : '+(p.gain/p.loss).toFixed(2))}</b></span></div>`;
     const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
-    return `<div class="pos-chart"><div class="pos-main">${head}<div class="pos-ladder" role="img" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
+    return `<div class="pos-chart"><div class="pos-main">${head}<div class="pos-ladder"${edit?' data-edit="on"':''} role="${edit?'group':'img'}" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
       `<div class="pos-marks">`+mark('target',lT,'יעד',p.target,'+'+positionPct(p.targetPct))+mark('entry',lE,'כניסה',p.entry,'')+mark('stop',lS,'סטופ',p.stop,'−'+positionPct(p.stopPct))+`</div>`+
       `<div class="pos-rail"><span class="pos-zone pos-gain" style="top:${f(yT)};height:${f(yE-yT)}" data-k="z-gain"></span>`+
       `<span class="pos-zone pos-loss" style="top:${f(yE)};height:${f(yS-yE)}" data-k="z-loss"></span>`+grid+
       (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" data-k="be" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+
-      tick('target',yT)+tick('entry',yE)+tick('stop',yS)+`</div>`+
+      tick('target',yT)+tick('entry',yE)+tick('stop',yS)+
+      (edit?grip('target',yT,'יעד',p.target)+grip('stop',yS,'סטופ',p.stop)+grip('entry',yE,'מחיר כניסה',p.entry):'')+`</div>`+
       `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+`</div>`+
       `<div class="pos-whys">`+
       cell('לפי הסיכון',positionUnits(positionFloor(p.byRisk,p.dec),''),p.limit==='risk')+

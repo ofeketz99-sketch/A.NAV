@@ -42,7 +42,7 @@ const markets=config.match(/const positionMarkets=\{.*\};/)[0];
 const a=results.indexOf('  function positionLadder('),b=results.indexOf('  // v106: the plan against common rules of thumb');
 assert.ok(a>=0&&b>a,'ladder must exist');
 const L=vm.runInNewContext(markets+'\n'+sizing+'\nconst escapeHtml=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]));'+
-  'const money=v=>"₪"+Math.round(v).toLocaleString("en-US");\n'+results.slice(a,b)+'\n({positionPlan,positionLadder})');
+  'const money=v=>"₪"+Math.round(v).toLocaleString("en-US");\nfunction positionEditOn(){return positionEditOn.on===true}function positionGuidesOn(){return false}\n'+results.slice(a,b)+'\n({positionPlan,positionLadder,positionEditOn})');
 const tops=(html,cls)=>[...html.matchAll(new RegExp('class="'+cls+'-(\\w+)" style="top:([\\d.]+)%','g'))].reduce((o,m)=>(o[m[1]]=Number(m[2]),o),{});
 const base={account:100000,risk:1,entry:100,stop:5,rr:2,maxPos:25,fee:7.5,fx:3.6,market:'US'};
 
@@ -109,4 +109,50 @@ test('v121: a target price or gain gives the same plan as the R it stands for, a
  assert.match(ctl,/data-mode="\$\{k\}"/);
  assert.match(cfg,/target:\{key:'target',label:'יעד',modes:\[\['rr','rr','R'/);
  assert.match(load,/for\(const g of Object\.values\(positionModes\)\)if\(g\.modes\.some\(m=>m\[0\]===saved\.values\.position\?\.\[g\.key\]\)\)/);
+});
+test('v130: editing from the chart — handles on the ladder and the bar, a still scale while dragging, each drag writes the field on show',()=>{
+ L.positionEditOn.on=false;L.positionLadder.view=null;
+ const off=L.positionLadder(L.positionPlan(base));
+ assert.doesNotMatch(off,/data-pos-grip/);
+ assert.match(off,/<div class="pos-ladder" role="img"/);
+ L.positionEditOn.on=true;L.positionLadder.view=null;
+ const on=L.positionLadder(L.positionPlan(base));
+ for(const k of ['entry','stop','target','risk','cap'])assert.match(on,new RegExp('data-pos-grip="'+k+'" tabindex="0" role="slider"'));
+ assert.match(on,/<div class="pos-ladder" data-edit="on" role="group"/);
+ assert.match(on,/class="pos-edit-chip" data-pos-edit-toggle aria-pressed="true"/);
+ // the scale holds under the finger, however far the price goes
+ const v0={...L.positionLadder.view};L.positionEditOn.hold=true;
+ L.positionLadder(L.positionPlan({...base,entry:180}));
+ assert.deepEqual({...L.positionLadder.view},v0);
+ L.positionEditOn.hold=false;L.positionEditOn.on=false;L.positionLadder.view=null;
+ // the mapping: a price or a share → the field of the way that is on show
+ const edit=read('scripts/src/98-position-edit.js'),cut=edit.indexOf('  {\n    const chartEl');
+ assert.ok(cut>0);
+ const modes=config.match(/const positionModes=\{[\s\S]*?\n  \};/)[0];
+ const block=config.slice(config.indexOf("position:{title:'מחשבון כניסה לפוזיציה'"));
+ const fields=[...block.matchAll(/\['(\w+)','[^']*',([\d.]+),([\d.]+)/g)].slice(0,13).map(m=>[m[1],'',Number(m[2]),Number(m[3])]);
+ const E=vm.runInNewContext(markets+'\n'+modes+'\n'+sizing+'\nconst clamp=(v,a,b)=>Math.min(b,Math.max(a,v));const states={position:{}};const writes=[];'+
+  'const configs={position:{fields:'+JSON.stringify(fields)+'}};function changeValue(id,v){states.position[id]=v;writes.push([id,v]);}\n'+edit.slice(0,cut)+
+  '\n({states,writes,positionEditPrice,positionEditShare,positionNiceStep})');
+ const set=s=>{E.states.position=s;E.writes.length=0;};
+ set({...base});E.positionEditPrice('stop',90);assert.deepEqual([...E.writes[0]],['stop',10]);
+ set({...base,stopBy:'price',stopPrice:95});E.positionEditPrice('stop',92.5);assert.deepEqual([...E.writes[0]],['stopPrice',92.5]);
+ set({...base});E.positionEditPrice('stop',120);assert.ok(E.writes[0][1]>0,'a stop never passes the entry');
+ set({...base});E.positionEditPrice('target',115);assert.deepEqual([...E.writes[0]],['rr',3]);
+ set({...base,target:'pct'});E.positionEditPrice('target',112);assert.deepEqual([...E.writes[0]],['tpPct',12]);
+ set({...base,target:'price'});E.positionEditPrice('target',130);assert.deepEqual([...E.writes[0]],['tpPrice',130]);
+ set({...base,stopBy:'price',stopPrice:95});E.positionEditPrice('entry',90);assert.ok(E.writes[0][1]>95,'the entry stays above a stop price');
+ set({...base});E.positionEditShare('risk',1.5);assert.deepEqual([...E.writes[0]],['risk',1.5]);
+ set({...base,riskBy:'amt'});E.positionEditShare('risk',2);assert.deepEqual([...E.writes[0]],['riskAmt',2000]);
+ set({...base});E.positionEditShare('cap',40.4);assert.deepEqual([...E.writes[0]],['maxPos',40]);
+ set({...base,capBy:'amt'});E.positionEditShare('cap',30);assert.deepEqual([...E.writes[0]],['maxPosAmt',30000]);
+ set({...base});E.positionEditPrice('entry',100);assert.equal(E.writes.length,0,'no change, no write');
+ assert.equal(E.positionNiceStep(.13),.2);assert.equal(E.positionNiceStep(3),5);
+ // the switch: its button, its own key, and it is shown on the position tab only
+ const html=read('index.html'),res=read('scripts/src/65-calculator-results.js');
+ assert.match(html,/<button id="positionEditToggle" class="chart-mode" type="button" hidden aria-pressed="false"/);
+ assert.match(edit,/localStorage\.setItem\('anav\.position\.edit\.v1'/);
+ assert.match(res,/editToggle\.hidden=active!=='position'/);
+ const manifest=JSON.parse(read('tools/manifest.json')).javascript;
+ assert.equal(manifest.indexOf('98-position-edit'),manifest.indexOf('98-position-link')+1);
 });

@@ -2939,6 +2939,26 @@ body{padding:0!important}
 #controlsBody .field-top>.pos-echo:empty{display:none}
 #controlsBody .field-top>.pos-echo+.value-box{margin-inline-start:0}
 
+/* v130 · Editing from the chart (98-position-edit.js): with "עריכה בגרף" on, the entry, the stop and the target have a
+   handle on the rail, the chosen risk and the cap a knob on the exposure bar. Touch does not scroll while on them. */
+.pos-ladder[data-edit],.pos-size:has(.pos-size-grip){touch-action:none;-webkit-user-select:none;user-select:none}
+.pos-ladder[data-edit] .pos-rail{cursor:ns-resize}
+.pos-grip{position:absolute;z-index:2;box-sizing:border-box;outline:none}
+.pos-rail-grip{left:-12px;right:-12px;height:24px;transform:translateY(-50%);cursor:ns-resize}
+.pos-rail-grip::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:12px;transform:translate(-50%,-50%);border-radius:6px;background:#fff;border:2px solid currentColor;box-shadow:0 1px 3px #2b211a33}
+.pos-rail-grip::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:0;transform:translate(-50%,-50%);border-top:1px solid currentColor;box-shadow:0 -2.5px 0 -.5px currentColor,0 2.5px 0 -.5px currentColor;opacity:.75}
+.pos-grip-target{color:#24603e}.pos-grip-stop{color:#8e3a2f}.pos-grip-entry{color:var(--accent);z-index:3}
+.pos-size:has(.pos-size-grip) .pos-size-bar{margin:6px 10px}
+.pos-size-grip{top:50%;width:16px;height:16px;margin-inline-start:-8px;transform:translateY(-50%);border-radius:50%;background:#fff;border:2px solid currentColor;box-shadow:0 1px 3px #2b211a33;cursor:ew-resize}
+.pos-size-grip::before{content:"";position:absolute;inset:-8px}
+.pos-grip-risk{color:#8e3a2f}.pos-grip-cap{color:#6a5f53}
+.pos-grip:is(:hover,.is-drag)::before{background:color-mix(in srgb,currentColor 14%,#fff)}
+.pos-size-grip:is(:hover,.is-drag){background:color-mix(in srgb,currentColor 14%,#fff)}
+.pos-grip:focus-visible::before,.pos-size-grip:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 35%,transparent)}
+.pos-edit-chip{flex:none;font:inherit;font-size:11px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;border:1px solid #e0d6c8;background:#fbf8f3;color:#5a4f44;cursor:pointer}
+.pos-edit-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (pointer:coarse){.pos-rail-grip{height:34px}.pos-rail-grip::before{width:30px;height:14px}.pos-size-grip{width:20px;height:20px;margin-inline-start:-10px}.pos-size-grip::before{inset:-12px}}
+
 /* Monthly savings breakdown, opened from the main budget savings input. */
 .allocation-field-trigger{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:3px 8px;border:1px solid #cbb9a1;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;cursor:pointer}
 .allocation-field-trigger:hover,.allocation-field-trigger:focus-visible{background:var(--accent);color:white;outline-offset:2px}
