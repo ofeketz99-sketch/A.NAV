@@ -1,0 +1,15 @@
+{
+  "version": 127,
+  "date": "2026-12-15",
+  "branch": "dev",
+  "title": "Position: risk and cap in ₪, stop as a price (SL); R in sight however the target is set",
+  "changes": [
+    "Position: every field that was only a percent can now be set another way, with a switch in its row like the target: risk per trade (% | ₪), stop (% | מחיר, the SL price), and position cap (% | ₪). The target keeps R | % | מחיר. A new way starts from the value as it is, so nothing moves; only the field of the way chosen is shown.",
+    "The plan turns each amount or price into the percent it stands for (risk ₪ ÷ account, 1 − stop price ÷ entry, cap ₪ ÷ account); everything after that is the same calculation as before. A stop price at or above the entry gives no plan; an amount above the account counts as the whole account.",
+    "Next to the value box of each of these fields, a quiet line says what it is in the other ways: the R and the % of a target set as a price, the % of a risk in ₪, the distance of a stop price, and so on. It follows every change, so moving the stop updates the R next to a TP price. On the phone only the one number (2.5R, 1%, −4%) is shown, inside the box, and only when the field is not in its first way; it hides while typing. The card 'רווח ביעד' also ends with the R.",
+    "Storage key unchanged. The backup gains the optional position fields riskAmt, stopPrice, maxPosAmt and riskBy, stopBy, capBy; older backups, scenarios and field orders load in % as before, with the new fields placed in their group. Scenarios and the comparison baseline now keep how each group (the target too) is set.",
+    "Tests: an amount or price gives the plan of the percent it stands for; edge cases; one field per group on show; a switch starts from the current value and comes back to the same quantity; saving, scenarios and old orders. 254 pass (with the v125–v126 dial tests from the other session).",
+    "Browser (built-in browser, local static server): desktop 1440×900 and phone 375×812, US and TASE markets: switching all four groups to ₪/price kept 52 units; a stop price of $96 showed −4% and moved the target's R to 2.5R (65 units); the ways and values survived a reload. Not checked on a real phone."
+  ],
+  "backup": "backups/2026-12-15T20-13-31Z-127"
+}

@@ -73,6 +73,26 @@
     const band=bandOf(sliderBands[tab]?.[id],states[tab][id]);
     tag.textContent=band?band[3]:'';tag.dataset.tone=band?band[2]:'';
   }
+  // v127: under each group of the position, what the value stands for in the other ways: R and the target's price or %
+  // when the target is set another way, ₪ for a % of the account and % for ₪, the stop's price or its distance.
+  function updatePositionEcho(){
+    if(active!=='position')return;
+    const root=q('controlsBody');if(!root?.querySelector('.pos-echo'))return;
+    const s=states.position,p=positionPlan(s),P=v=>'⁦'+positionPrice(v,p.sign)+'⁩',L=t=>'⁦'+t+'⁩';
+    const text={
+      risk:m=>m==='amt'?L(positionPct(p.riskPct))+' מהתיק':money(p.budget),
+      stop:m=>m==='price'?L('−'+positionPct(p.stopPct))+' מהכניסה':P(p.stop),
+      target:m=>m==='rr'?P(p.target)+' · '+L('+'+positionPct(p.targetPct)):L(positionR(p.rr))+' · '+(m==='pct'?P(p.target):L('+'+positionPct(p.targetPct))),
+      cap:m=>m==='amt'?L(positionPct(p.capPct))+' מהתיק':money(p.capValue)
+    };
+    // The phone has room for one number: the R of a target set another way, the % of an amount or of a stop price.
+    const short={risk:()=>L(positionPct(p.riskPct)),stop:()=>L('−'+positionPct(p.stopPct)),target:()=>L(positionR(p.rr)),cap:()=>L(positionPct(p.capPct))};
+    root.querySelectorAll('.pos-echo').forEach(el=>{
+      const group=el.dataset.echo,mode=positionModeOf(s,group),t=text[group]?.(mode);if(!t)return;
+      el.textContent='= '+t;el.title=positionModes[group].label+': '+t.replace(/[⁦⁩]/g,'');
+      el.dataset.short=short[group]();el.toggleAttribute('data-alt',mode!==positionModes[group].modes[0][0]);
+    });
+  }
   function renderControls(){
     const c=configs[active],s=states[active];
     q('controlTitle').textContent='נתונים';q('controlSubtitle').textContent='';
@@ -89,9 +109,10 @@
       // v105: fractional shares, for brokers that sell part of a share. Crypto is always fractional.
       '<label class="pos-frac" for="positionFractional"><input type="checkbox" id="positionFractional"><span>שברי מניות</span></label></div></div>';
     const byId=Object.fromEntries(c.fields.map(f=>[f[0],f]));
-    // v121: the position target as R, as a gain in % or as a price (TP): the field of the way chosen is on show.
-    const targetMode=['rr','pct','price'].includes(s.target)?s.target:'rr',targetField={rr:'rr',pct:'tpPct',price:'tpPrice'};
-    const targetOff=id=>active==='position'&&Object.values(targetField).includes(id)&&targetField[targetMode]!==id;
+    // v121/v127: the position target as R, % or price (TP); the risk and the cap in % or ₪; the stop in % or as a price (SL).
+    // Only the field of the way chosen in each group is on show.
+    const modeOn=active==='position'?positionModeFields(s):null;
+    const targetOff=id=>!!modeOn&&Object.hasOwn(modeOn,id)&&!modeOn[id];
     for(const id of fieldOrder[active]){
       const [,defaultLabel,min,max,step,,configUnit]=byId[id],unit=fieldUnit(active,id,configUnit);
       const rawLabel=fieldLabels[active][id]||defaultLabel;
@@ -116,12 +137,19 @@
       q('positionMarket').value=s.market;
       const frac=q('positionFractional'),always=positionMarkets[s.market]?.frac;
       frac.checked=always||s.fractional===true;frac.disabled=!!always;
-      // The switch says which way (R, %, price), so the name is "יעד" unless the user named the field.
-      const targetLabel=q('controlsBody').querySelector('[data-field="'+targetField[targetMode]+'"] .field-heading label');
-      if(targetLabel&&!fieldLabels.position[targetField[targetMode]])targetLabel.textContent='יעד';
-      q('controlsBody').querySelector('[data-field="'+targetField[targetMode]+'"] .field-heading')?.insertAdjacentHTML('beforeend',
-        '<div class="pos-target-switch" role="tablist" aria-label="היעד לפי">'+[['rr','R','יחס רווח לסיכון'],['pct','%','תשואה באחוזים'],['price','מחיר','מחיר יעד']]
-          .map(([k,t,l])=>`<button type="button" role="tab" data-target-mode="${k}" aria-selected="${k===targetMode}" title="היעד לפי ${l}">${t}</button>`).join('')+'</div>');
+      // The switch says which way, so the field is named for its group ("יעד", "סטופ"…) unless the user named it.
+      for(const [group,g] of Object.entries(positionModes)){
+        const mode=positionModeOf(s,group),id=g.modes.find(m=>m[0]===mode)[1];
+        const field=q('controlsBody').querySelector('[data-field="'+id+'"]');if(!field)continue;
+        const label=field.querySelector('.field-heading label');
+        if(label&&!fieldLabels.position[id])label.textContent=g.label;
+        field.querySelector('.field-heading').insertAdjacentHTML('beforeend',
+          `<div class="pos-target-switch" role="tablist" aria-label="${escapeHtml(g.label)} לפי" data-mode-group="${group}">`+g.modes
+            .map(([k,,t,l])=>`<button type="button" role="tab" data-mode="${k}" aria-selected="${k===mode}" title="${escapeHtml(g.label)} לפי ${escapeHtml(l)}">${t}</button>`).join('')+'</div>');
+        // v127: what the value stands for in the other ways (R when the target is a price, % when the risk is in ₪…).
+        field.querySelector('.value-box').insertAdjacentHTML('beforebegin',`<span class="pos-echo" data-echo="${group}"></span>`);
+      }
+      updatePositionEcho();
       frac.closest('.pos-frac').title=always?'בקריפטו הכמות תמיד בשברים, עד שש ספרות אחרי הנקודה':'סמנו אם הברוקר מוכר חלק ממניה. הכמות תעוגל למטה לארבע ספרות אחרי הנקודה.';
       // A shekel market has no dollar rate: the field stays in place (its order is saved from the page) but is idle.
       const fxField=q('controlsBody').querySelector('[data-field="fx"]');
@@ -204,17 +232,17 @@
       if(!Object.hasOwn(positionMarkets,e.target.value))return;
       s.market=e.target.value;renderControls();renderResults();saveState();q('positionMarket')?.focus();
     });
-    // v121: a new way for the target starts from the target as it is, so nothing moves; the ratio is then found from it.
-    if(active==='position')q('controlsBody').querySelector('.pos-target-switch')?.addEventListener('click',e=>{
-      const b=e.target.closest('[data-target-mode]');e.stopPropagation();
+    // v121/v127: a new way starts from the value as it is, so nothing moves; the plan then finds the rest from it.
+    if(active==='position')q('controlsBody').querySelectorAll('.pos-target-switch').forEach(sw=>sw.addEventListener('click',e=>{
+      const b=e.target.closest('[data-mode]');e.stopPropagation();
       if(!b||b.getAttribute('aria-selected')==='true')return;
-      const p=positionPlan(s),k=b.dataset.targetMode;
-      if(k==='pct')s.tpPct=clamp(Math.round(p.targetPct*10)/10,0.1,1000);
-      else if(k==='price')s.tpPrice=clamp(Math.round(p.target*100)/100,0.01,1000000);
-      else s.rr=clamp(Math.round(p.rr*100)/100,0.5,10);
-      s.target=k;renderControls();renderResults();saveState();
-      q('controlsBody').querySelector('[data-target-mode="'+k+'"]')?.focus();
-    });
+      const group=sw.dataset.modeGroup,g=positionModes[group],k=b.dataset.mode;
+      const id=g.modes.find(m=>m[0]===k)?.[1];if(!id)return;
+      const f=c.fields.find(x=>x[0]===id),v=positionModeValue(positionPlan(s),id);
+      if(Number.isFinite(v))s[id]=clamp(v,f[2],f[3]);
+      s[g.key]=k;renderControls();renderResults();saveState();
+      q('controlsBody').querySelector('[data-mode-group="'+group+'"] [data-mode="'+k+'"]')?.focus();
+    }));
     if(active==='position')q('positionFractional').addEventListener('change',e=>{
       if(positionMarkets[s.market]?.frac)return;
       s.fractional=e.target.checked;renderResults();saveState();

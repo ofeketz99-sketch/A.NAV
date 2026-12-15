@@ -268,7 +268,9 @@ test('v119: on the phone the fields are one list scrolled with the finger, main 
  assert.doesNotMatch(css,/#controlsBody>\.field\.is-secondary\{display:none/);
  assert.match(css,/html\.phone-lite #financeApp \.panel\.controls\{scrollbar-width:none\}/);
  assert.match(css,/\.panel\.controls::-webkit-scrollbar\{display:none\}/);
- ['account','risk','entry','stop'].forEach((id,i)=>assert.match(css,new RegExp('#controlsBody>\\[data-field="'+id+'"\\]\\{order:'+(i+1)+'\\}')));
+ ['account','entry'].forEach(id=>assert.match(css,new RegExp('#controlsBody>\\[data-field="'+id+'"\\]\\{order:'+(id==='account'?1:3)+'\\}')));
+ assert.match(css,/#controlsBody>:is\(\[data-field="risk"\],\[data-field="riskAmt"\]\)\{order:2\}/);   // v127: in % or ₪
+ assert.match(css,/#controlsBody>:is\(\[data-field="stop"\],\[data-field="stopPrice"\]\)\{order:4\}/);
  assert.match(css,/#controlsBody>:is\(\[data-field="rr"\],\[data-field="tpPct"\],\[data-field="tpPrice"\]\)\{order:5\}/);   // v121
  assert.match(css,/#controlsBody:has\(>\.pos-market\)>\*\{order:10\}/);
  assert.match(css,/#controlsBody>\.pos-market\{order:20;/);
@@ -326,4 +328,57 @@ test('v126: under the dial the four position cards are one compact row on a comp
  assert.match(css,/@media\(min-width:761px\)\{\s*html:not\(\.phone-lite\) #financeApp\[data-theme="position"\] \.results\{grid-template-rows:minmax\(0,\.84fr\) auto minmax\(0,1\.65fr\)!important\}/);
  assert.match(css,/\.results \.stat-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important;grid-template-rows:auto!important;/);
  assert.match(css,/#financeApp\[data-theme="position"\] \.results \.stat-mini\{display:none\}/);
+});
+
+// v127: the risk and the cap in ₪, the stop as a price (SL), next to the % they were; R shown when the target is a price.
+const modesSrc=config.match(/const positionModes=\{[\s\S]*?\n  \};/)[0];
+const V=vm.runInNewContext(markets+'\n'+modesSrc+'\n'+sizing+'\n({positionModes,positionPlan,positionModeOf,positionModeFields,positionModeValue})');
+test('v127: a risk in ₪, a stop price and a cap in ₪ give the same plan as the % they stand for',()=>{
+ const byPct=V.positionPlan({...base,maxPos:25,fee:7.5});
+ const byAmt=V.positionPlan({...base,maxPos:3,risk:9,stop:9,fee:7.5,riskBy:'amt',riskAmt:1000,stopBy:'price',stopPrice:95,capBy:'amt',maxPosAmt:25000});
+ for(const k of ['qty','stop','budget','capValue','loss','gain','limit'])assert.ok(byPct[k]===byAmt[k]||Math.abs(byPct[k]-byAmt[k])<1e-9,k+': '+byPct[k]+' / '+byAmt[k]);
+ assert.ok(Math.abs(byAmt.riskPct-1)<1e-12&&Math.abs(byAmt.stopPct-5)<1e-9&&Math.abs(byAmt.capPct-25)<1e-12);
+ // the target in % or as a price keeps its place when the stop is a price
+ const t=V.positionPlan({...base,stopBy:'price',stopPrice:96,target:'price',tpPrice:110});
+ assert.ok(Math.abs(t.target-110)<1e-9&&Math.abs(t.rr-2.5)<1e-9);
+});
+test('v127: a stop price at or over the entry is no plan; an amount over the account is the whole account',()=>{
+ assert.equal(V.positionPlan({...base,stopBy:'price',stopPrice:100}).limit,'input');
+ assert.equal(V.positionPlan({...base,stopBy:'price',stopPrice:130}).qty,0);
+ assert.equal(V.positionPlan({...base,riskBy:'amt',riskAmt:500000}).riskPct,100);
+ assert.equal(V.positionPlan({...base,capBy:'amt',maxPosAmt:900000}).capPct,100);
+ assert.equal(V.positionPlan({...base,account:0,riskBy:'amt',riskAmt:1000}).riskPct,0);
+ // an unknown way is the first one: old saved data keeps its %
+ assert.equal(V.positionPlan({...base,riskBy:'??',riskAmt:5000}).riskPct,1);
+});
+test('v127: one field of each group is on show, and a new way starts from the value as it is',()=>{
+ const on=V.positionModeFields({riskBy:'amt',stopBy:'nope',target:'price',capBy:'pct'});
+ assert.deepEqual({...on},{risk:false,riskAmt:true,stop:true,stopPrice:false,rr:false,tpPct:false,tpPrice:true,maxPos:true,maxPosAmt:false});
+ assert.equal(V.positionModeOf({},'target'),'rr');
+ const p=V.positionPlan({...base,maxPos:25});
+ assert.equal(V.positionModeValue(p,'riskAmt'),1000);
+ assert.equal(V.positionModeValue(p,'stopPrice'),95);
+ assert.equal(V.positionModeValue(p,'maxPosAmt'),25000);
+ assert.equal(V.positionModeValue(p,'tpPrice'),110);
+ assert.equal(V.positionModeValue(p,'tpPct'),10);
+ assert.equal(V.positionModeValue(V.positionPlan({...base,entry:0.05,stop:4}),'stopPrice'),0.048);   // small prices keep their digits
+ const back=V.positionPlan({...base,maxPos:25,riskBy:'amt',riskAmt:V.positionModeValue(p,'riskAmt'),stopBy:'price',stopPrice:V.positionModeValue(p,'stopPrice'),capBy:'amt',maxPosAmt:V.positionModeValue(p,'maxPosAmt')});
+ assert.equal(back.qty,p.qty);
+});
+test('v127: the ways are saved, restored, kept in scenarios and the baseline, and old field orders get the new fields in their group',()=>{
+ const state=read('scripts/src/10-state-model.js'),load=read('scripts/src/15-snapshots-and-storage.js'),cmp=read('scripts/src/57-comparisons.js'),sc=read('scripts/src/94-scenarios-and-settings.js');
+ assert.match(state,/for\(const g of Object\.values\(positionModes\)\)states\.position\[g\.key\]=g\.modes\[0\]\[0\];/);
+ assert.match(load,/states\.position\.target='rr';for\(const g of Object\.values\(positionModes\)\)states\.position\[g\.key\]=g\.modes\[0\]\[0\];/);
+ assert.match(load,/o\.splice\(at\+1,0,\.\.\.missing\)/);
+ assert.match(cmp,/for\(const g of Object\.values\(positionModes\)\)values\[g\.key\]=states\.position\[g\.key\];/);
+ assert.match(sc,/if\(tab==='position'\)for\(const g of Object\.values\(positionModes\)\)if\(g\.modes\.some\(m=>m\[0\]===rec\.values\[g\.key\]\)\)/);
+ // every field of a group exists in the config; the new ones have help
+ const ids=[...config.matchAll(/\['(\w+)','[^']+',[\d.]+,[\d.]+,[\d.]+,[\d.]+,'[^']*'\]/g)].map(m=>m[1]);
+ for(const g of Object.values(V.positionModes))for(const [,id] of g.modes){assert.ok(ids.includes(id),id);assert.match(config,new RegExp(id+":'"));}
+ // R and the other ways are in sight next to the box, and R in the card of the gain
+ const ctl=read('scripts/src/40-input-controls.js'),res=read('scripts/src/65-calculator-results.js'),move=read('scripts/src/45-touch-sliders.js');
+ assert.match(ctl,/L\(positionR\(p\.rr\)\)\+' · '/);
+ assert.match(ctl,/class="pos-echo" data-echo="\$\{group\}"/);
+ assert.match(move,/updatePositionEcho\(\);/);
+ assert.match(res,/\$\{L\(positionR\(p\.rr\)\)\}`\]/);
 });

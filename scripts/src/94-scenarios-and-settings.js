@@ -16,6 +16,7 @@
     }
     if(tab==='position'&&Object.hasOwn(positionMarkets,rec.values.market))states.position.market=rec.values.market;
     if(tab==='position'&&typeof rec.values.fractional==='boolean')states.position.fractional=rec.values.fractional;
+    if(tab==='position')for(const g of Object.values(positionModes))if(g.modes.some(m=>m[0]===rec.values[g.key]))states.position[g.key]=rec.values[g.key];   // v127
     if(tab==='savings'||tab==='index'){
       contributions[tab]=Array.isArray(rec.events)?structuredClone(rec.events):[];
       const locks=normalizeScenarioLockState(tab,rec.lockState);

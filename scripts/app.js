@@ -103,15 +103,24 @@
     index:{goal:'יעד שווי נומינלי לפני מס ובלא קיזוז אינפלציה. נעילת היעד תחשב משתנה נבחר.',rate:'ממוצע שנתי משוער, לפני אינפלציה. היסטורית מדד S&P 500 הניב בערך 10% לשנה בדולרים כולל דיבידנדים לאורך עשרות שנים, אך לא ברצף ולא כהבטחה.',fees:'דמי ניהול מקטינים את הצמיחה המצטברת.',inflation:'שחיקת כוח הקנייה; משמשת לחישוב ערך בכסף של היום.'},
     loan:{months:'בחרו את מספר חודשי ההחזר. כל צעד בסליידר הוא חודש אחד.',rate:'ריבית נומינלית שנתית; חישוב חודשי לפי חלוקה ב־12.',extra:'תשלום נוסף להפחתת קרן, לפני עמלות פירעון.'},
     budget:{spending:'הוצאות נוספות.',savings:'חיסכון חודשי.'},
-    position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',tpPct:'כמה אחוז מעל מחיר הכניסה נמצא היעד. יחס הרווח לסיכון מחושב ממנו.',tpPrice:'המחיר ליחידה שבו מממשים את הרווח (TP). יחס הרווח לסיכון מחושב ממנו.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
+    position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',tpPct:'כמה אחוז מעל מחיר הכניסה נמצא היעד. יחס הרווח לסיכון מחושב ממנו.',tpPrice:'המחיר ליחידה שבו מממשים את הרווח (TP). יחס הרווח לסיכון מחושב ממנו.',riskAmt:'כמה שקלים מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה. האחוז מהתיק מחושב ממנו.',stopPrice:'המחיר ליחידה שבו יוצאים בהפסד (SL). המרחק מהכניסה מחושב ממנו.',maxPosAmt:'השווי המרבי של פוזיציה אחת בשקלים, גם כשהסטופ קרוב מאוד.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
   };
-  const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[],position:['maxPos','fee','fx']};
+  const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[],position:['maxPos','maxPosAmt','fee','fx']};
   // v106: sliders that are not a straight line. 'log': every step multiplies (12 thousand and 10 million both have room).
   // 'window': the slider spans a third to three times the value it had when something other than the slider last set it.
   // The number box keeps the field's whole range. sig: significant digits the slider snaps to; floor: its finest step.
   // v113: min/max, when given, are the slider's ends inside the field's range: the entry price slider runs 0.1 to 3,000,
   // and a higher price (crypto) is typed in the box, with the thumb at the end.
-  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPrice:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPct:{type:'log',sig:2,floor:.1}}};
+  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPrice:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPct:{type:'log',sig:2,floor:.1},riskAmt:{type:'log',sig:2,floor:10},stopPrice:{type:'log',sig:3,floor:.01,min:.1,max:3000},maxPosAmt:{type:'log',sig:2,floor:100}}};
+  // v127: a field in % can also be set as an amount (₪) or a price; one field of a group is on show, with a switch in its row.
+  // [mode, field, switch text, title]. The first mode is the old field; 'target' keeps its v121 key. Here and not in 40-input-controls
+  // because the storage (15) reads the modes before the controls load.
+  const positionModes={
+    risk:{key:'riskBy',label:'סיכון לעסקה',modes:[['pct','risk','%','אחוז מהתיק'],['amt','riskAmt','₪','סכום בשקלים']]},
+    stop:{key:'stopBy',label:'סטופ',modes:[['pct','stop','%','מרחק באחוזים מהכניסה'],['price','stopPrice','מחיר','מחיר הסטופ (SL)']]},
+    target:{key:'target',label:'יעד',modes:[['rr','rr','R','יחס רווח לסיכון'],['pct','tpPct','%','תשואה באחוזים'],['price','tpPrice','מחיר','מחיר יעד (TP)']]},
+    cap:{key:'capBy',label:'תקרת פוזיציה',modes:[['pct','maxPos','%','אחוז מהתיק'],['amt','maxPosAmt','₪','סכום בשקלים']]}
+  };
   // v104: the position calculator's markets, the same three as the investments area.
   const positionMarkets={US:{label:'ארה״ב',cur:'USD',sign:'$',frac:false},TASE:{label:'ת״א',cur:'ILS',sign:'₪',frac:false},CRYPTO:{label:'קריפטו',cur:'USD',sign:'$',frac:true}};
   const loanTermYears=s=>Number.isFinite(s?.months)?s.months/12:(Number.isFinite(s?.years)?s.years:5);
@@ -157,12 +166,15 @@
     position:{title:'מחשבון כניסה לפוזיציה',subtitle:'גודל פוזיציה לפי סיכון.',foot:'הכמות מעוגלת כלפי מטה · עמלה בקנייה ובמכירה · לא כולל מס, פער מחירים והחלקה.',fields:fields(
       ['account','גודל תיק',1000,1000000,1000,100000,'₪'],
       ['risk','סיכון לעסקה',0.1,50,0.1,1,'%'],
+      ['riskAmt','סכום בסיכון',10,500000,10,1000,'₪'],   // v127: the risk, the stop and the cap can be an amount or a price (positionModes)
       ['entry','מחיר כניסה',0.1,1000000,0.01,100,'$'],
       ['stop','מרחק לסטופ',0.1,50,0.1,5,'%'],
+      ['stopPrice','מחיר סטופ',0.01,1000000,0.01,95,'$'],
       ['rr','יחס רווח לסיכון',0.5,10,0.5,2,'R'],
       ['tpPct','תשואה ביעד',0.1,1000,0.1,10,'%'],      // v121: the target as a gain in %, or as a price (TP); one of the three is on show
       ['tpPrice','מחיר יעד',0.01,1000000,0.01,110,'$'],
       ['maxPos','תקרת פוזיציה',1,100,1,25,'%'],
+      ['maxPosAmt','תקרה בשקלים',100,1000000,100,25000,'₪'],
       ['fee','עמלה לכל צד',0,100,0.5,7.5,'$'],
       ['fx','שער דולר',1,10,0.01,3.6,'₪.']
     )}
@@ -175,6 +187,7 @@
   for (const [key,c] of Object.entries(configs)) states[key]=Object.fromEntries(c.fields.map(f=>[f[0],f[5]]));
   states.mortgage.kind='first';
   states.position.market='US';states.position.fractional=false;states.position.target='rr';   // v121: 'rr' | 'pct' | 'price'
+  for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];   // v127: riskBy, stopBy, capBy ('pct' first)
   const allowedKinds=['first','upgrade','invest'];
   const defaultOrder=Object.keys(configs);
   const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'};
@@ -280,7 +293,7 @@
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
       tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -305,7 +318,8 @@
     if(allowedKinds.includes(saved.values.mortgage?.kind))states.mortgage.kind=saved.values.mortgage.kind;
     if(Object.hasOwn(positionMarkets,saved.values.position?.market))states.position.market=saved.values.position.market;
     if(typeof saved.values.position?.fractional==='boolean')states.position.fractional=saved.values.position.fractional;
-    if(['rr','pct','price'].includes(saved.values.position?.target))states.position.target=saved.values.position.target;
+    // v121/v127: how each group of the position is set (target: rr/pct/price; risk, stop, cap: pct or amt/price).
+    for(const g of Object.values(positionModes))if(g.modes.some(m=>m[0]===saved.values.position?.[g.key]))states.position[g.key]=saved.values.position[g.key];
     if(Object.hasOwn(configs,saved.active))active=saved.active;
     // v104: an order saved before a tab existed keeps its order; the new tab goes last.
     if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&
@@ -335,7 +349,12 @@
           const newlyAdded=tab==='index'&&!safe.includes('goal')?['goal']:[];
           fieldOrder[tab]=[...newlyAdded,...safe,...ids.filter(id=>!safe.includes(id)&&!newlyAdded.includes(id))];
           // v121: the target fields of an order saved before them stand right after R.
-          if(tab==='position'&&!safe.includes('tpPct')){const o=fieldOrder[tab].filter(x=>x!=='tpPct'&&x!=='tpPrice');o.splice(o.indexOf('rr')+1,0,'tpPct','tpPrice');fieldOrder[tab]=o;}
+          // v127: the same for the amount and price fields of the risk, the stop and the cap: after the field of their group.
+          if(tab==='position')for(const g of Object.values(positionModes)){
+            const ids=g.modes.map(m=>m[1]),missing=ids.filter(x=>!safe.includes(x));if(!missing.length)continue;
+            const o=fieldOrder[tab].filter(x=>!missing.includes(x)),at=Math.max(...ids.filter(x=>safe.includes(x)).map(x=>o.indexOf(x)));
+            o.splice(at+1,0,...missing);fieldOrder[tab]=o;
+          }
         }
       }
     }
@@ -659,8 +678,12 @@
     const market=Object.hasOwn(positionMarkets,s?.market)?s.market:'US',m=positionMarkets[market];
     const n=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(Number(v))?Number(v):0));
     const fx=m.cur==='USD'?(Number(s.fx)>0?Number(s.fx):1):1;
-    const account=n(s.account,0,1e12),riskPct=n(s.risk,0,100),entry=n(s.entry,0,1e12);
-    const stopPct=n(s.stop,0,99.99),capPct=n(s.maxPos,0,100),fee=n(s.fee,0,1e9);
+    const account=n(s.account,0,1e12),entry=n(s.entry,0,1e12),fee=n(s.fee,0,1e9);
+    // v127: the risk and the cap can be set in ₪, the stop as a price (SL); each becomes the % it stands for, the rest is as before.
+    const ofAccount=v=>account>0?n(100*n(v,0,1e12)/account,0,100):0;
+    const riskPct=s?.riskBy==='amt'?ofAccount(s.riskAmt):n(s.risk,0,100);
+    const stopPct=s?.stopBy==='price'?(entry>0?n(100*(1-n(s.stopPrice,0,1e12)/entry),0,99.99):0):n(s.stop,0,99.99);
+    const capPct=s?.capBy==='amt'?ofAccount(s.maxPosAmt):n(s.maxPos,0,100);
     // v121: the target can be set as R (as before), as a gain in % or as a price (TP); R is found from it, the rest is as before.
     const rr=n(s.target==='pct'?(stopPct>0?n(s.tpPct,0,1e6)/stopPct:0)
       :s.target==='price'?(stopPct>0&&entry>0?(n(s.tpPrice,0,1e12)/entry-1)*100/stopPct:0):s.rr,0,1000);
@@ -728,6 +751,23 @@
       streak:{value:streak,tone:tone(positionRules.streak,streak),band:bandOf(positionRules.streak,streak)},
       share:{value:has?p.share:0,tone:tone(B.maxPos,has?p.share:0),band:bandOf(B.maxPos,has?p.share:0)}
     };
+  }
+  // v127: the way each group of the position is set (positionModes in 05-config); an unknown value is the first way.
+  function positionModeOf(s,group){
+    const g=positionModes[group],v=s?.[g.key];
+    return g.modes.some(m=>m[0]===v)?v:g.modes[0][0];
+  }
+  // Every field that belongs to a group → whether it is the one on show.
+  function positionModeFields(s){
+    const out={};
+    for(const [group,g] of Object.entries(positionModes)){const mode=positionModeOf(s,group);for(const [k,id] of g.modes)out[id]=k===mode;}
+    return out;
+  }
+  // The value a field of a group has in the plan as it is, rounded to what its box shows; a new way starts from it.
+  function positionModeValue(p,id){
+    const r=(v,d)=>Math.round(v*10**d)/10**d,price=v=>v>=1?r(v,2):Number(v.toPrecision(4));
+    return {risk:r(p.riskPct,2),riskAmt:Math.round(p.budget),stop:r(p.stopPct,2),stopPrice:price(p.stop),
+      rr:r(p.rr,2),tpPct:r(p.targetPct,1),tpPrice:price(p.target),maxPos:Math.round(p.capPct),maxPosAmt:Math.round(p.capValue)}[id];
   }
   // Down to a number of decimals (0: whole units); a hair of tolerance so 57.0000000001 floating errors stay 57.
   function positionFloor(v,dec){const k=10**(dec||0);return v>0?Math.floor(v*k+1e-6)/k:0;}
@@ -940,6 +980,26 @@
     const band=bandOf(sliderBands[tab]?.[id],states[tab][id]);
     tag.textContent=band?band[3]:'';tag.dataset.tone=band?band[2]:'';
   }
+  // v127: under each group of the position, what the value stands for in the other ways: R and the target's price or %
+  // when the target is set another way, ₪ for a % of the account and % for ₪, the stop's price or its distance.
+  function updatePositionEcho(){
+    if(active!=='position')return;
+    const root=q('controlsBody');if(!root?.querySelector('.pos-echo'))return;
+    const s=states.position,p=positionPlan(s),P=v=>'⁦'+positionPrice(v,p.sign)+'⁩',L=t=>'⁦'+t+'⁩';
+    const text={
+      risk:m=>m==='amt'?L(positionPct(p.riskPct))+' מהתיק':money(p.budget),
+      stop:m=>m==='price'?L('−'+positionPct(p.stopPct))+' מהכניסה':P(p.stop),
+      target:m=>m==='rr'?P(p.target)+' · '+L('+'+positionPct(p.targetPct)):L(positionR(p.rr))+' · '+(m==='pct'?P(p.target):L('+'+positionPct(p.targetPct))),
+      cap:m=>m==='amt'?L(positionPct(p.capPct))+' מהתיק':money(p.capValue)
+    };
+    // The phone has room for one number: the R of a target set another way, the % of an amount or of a stop price.
+    const short={risk:()=>L(positionPct(p.riskPct)),stop:()=>L('−'+positionPct(p.stopPct)),target:()=>L(positionR(p.rr)),cap:()=>L(positionPct(p.capPct))};
+    root.querySelectorAll('.pos-echo').forEach(el=>{
+      const group=el.dataset.echo,mode=positionModeOf(s,group),t=text[group]?.(mode);if(!t)return;
+      el.textContent='= '+t;el.title=positionModes[group].label+': '+t.replace(/[⁦⁩]/g,'');
+      el.dataset.short=short[group]();el.toggleAttribute('data-alt',mode!==positionModes[group].modes[0][0]);
+    });
+  }
   function renderControls(){
     const c=configs[active],s=states[active];
     q('controlTitle').textContent='נתונים';q('controlSubtitle').textContent='';
@@ -956,9 +1016,10 @@
       // v105: fractional shares, for brokers that sell part of a share. Crypto is always fractional.
       '<label class="pos-frac" for="positionFractional"><input type="checkbox" id="positionFractional"><span>שברי מניות</span></label></div></div>';
     const byId=Object.fromEntries(c.fields.map(f=>[f[0],f]));
-    // v121: the position target as R, as a gain in % or as a price (TP): the field of the way chosen is on show.
-    const targetMode=['rr','pct','price'].includes(s.target)?s.target:'rr',targetField={rr:'rr',pct:'tpPct',price:'tpPrice'};
-    const targetOff=id=>active==='position'&&Object.values(targetField).includes(id)&&targetField[targetMode]!==id;
+    // v121/v127: the position target as R, % or price (TP); the risk and the cap in % or ₪; the stop in % or as a price (SL).
+    // Only the field of the way chosen in each group is on show.
+    const modeOn=active==='position'?positionModeFields(s):null;
+    const targetOff=id=>!!modeOn&&Object.hasOwn(modeOn,id)&&!modeOn[id];
     for(const id of fieldOrder[active]){
       const [,defaultLabel,min,max,step,,configUnit]=byId[id],unit=fieldUnit(active,id,configUnit);
       const rawLabel=fieldLabels[active][id]||defaultLabel;
@@ -983,12 +1044,19 @@
       q('positionMarket').value=s.market;
       const frac=q('positionFractional'),always=positionMarkets[s.market]?.frac;
       frac.checked=always||s.fractional===true;frac.disabled=!!always;
-      // The switch says which way (R, %, price), so the name is "יעד" unless the user named the field.
-      const targetLabel=q('controlsBody').querySelector('[data-field="'+targetField[targetMode]+'"] .field-heading label');
-      if(targetLabel&&!fieldLabels.position[targetField[targetMode]])targetLabel.textContent='יעד';
-      q('controlsBody').querySelector('[data-field="'+targetField[targetMode]+'"] .field-heading')?.insertAdjacentHTML('beforeend',
-        '<div class="pos-target-switch" role="tablist" aria-label="היעד לפי">'+[['rr','R','יחס רווח לסיכון'],['pct','%','תשואה באחוזים'],['price','מחיר','מחיר יעד']]
-          .map(([k,t,l])=>`<button type="button" role="tab" data-target-mode="${k}" aria-selected="${k===targetMode}" title="היעד לפי ${l}">${t}</button>`).join('')+'</div>');
+      // The switch says which way, so the field is named for its group ("יעד", "סטופ"…) unless the user named it.
+      for(const [group,g] of Object.entries(positionModes)){
+        const mode=positionModeOf(s,group),id=g.modes.find(m=>m[0]===mode)[1];
+        const field=q('controlsBody').querySelector('[data-field="'+id+'"]');if(!field)continue;
+        const label=field.querySelector('.field-heading label');
+        if(label&&!fieldLabels.position[id])label.textContent=g.label;
+        field.querySelector('.field-heading').insertAdjacentHTML('beforeend',
+          `<div class="pos-target-switch" role="tablist" aria-label="${escapeHtml(g.label)} לפי" data-mode-group="${group}">`+g.modes
+            .map(([k,,t,l])=>`<button type="button" role="tab" data-mode="${k}" aria-selected="${k===mode}" title="${escapeHtml(g.label)} לפי ${escapeHtml(l)}">${t}</button>`).join('')+'</div>');
+        // v127: what the value stands for in the other ways (R when the target is a price, % when the risk is in ₪…).
+        field.querySelector('.value-box').insertAdjacentHTML('beforebegin',`<span class="pos-echo" data-echo="${group}"></span>`);
+      }
+      updatePositionEcho();
       frac.closest('.pos-frac').title=always?'בקריפטו הכמות תמיד בשברים, עד שש ספרות אחרי הנקודה':'סמנו אם הברוקר מוכר חלק ממניה. הכמות תעוגל למטה לארבע ספרות אחרי הנקודה.';
       // A shekel market has no dollar rate: the field stays in place (its order is saved from the page) but is idle.
       const fxField=q('controlsBody').querySelector('[data-field="fx"]');
@@ -1071,17 +1139,17 @@
       if(!Object.hasOwn(positionMarkets,e.target.value))return;
       s.market=e.target.value;renderControls();renderResults();saveState();q('positionMarket')?.focus();
     });
-    // v121: a new way for the target starts from the target as it is, so nothing moves; the ratio is then found from it.
-    if(active==='position')q('controlsBody').querySelector('.pos-target-switch')?.addEventListener('click',e=>{
-      const b=e.target.closest('[data-target-mode]');e.stopPropagation();
+    // v121/v127: a new way starts from the value as it is, so nothing moves; the plan then finds the rest from it.
+    if(active==='position')q('controlsBody').querySelectorAll('.pos-target-switch').forEach(sw=>sw.addEventListener('click',e=>{
+      const b=e.target.closest('[data-mode]');e.stopPropagation();
       if(!b||b.getAttribute('aria-selected')==='true')return;
-      const p=positionPlan(s),k=b.dataset.targetMode;
-      if(k==='pct')s.tpPct=clamp(Math.round(p.targetPct*10)/10,0.1,1000);
-      else if(k==='price')s.tpPrice=clamp(Math.round(p.target*100)/100,0.01,1000000);
-      else s.rr=clamp(Math.round(p.rr*100)/100,0.5,10);
-      s.target=k;renderControls();renderResults();saveState();
-      q('controlsBody').querySelector('[data-target-mode="'+k+'"]')?.focus();
-    });
+      const group=sw.dataset.modeGroup,g=positionModes[group],k=b.dataset.mode;
+      const id=g.modes.find(m=>m[0]===k)?.[1];if(!id)return;
+      const f=c.fields.find(x=>x[0]===id),v=positionModeValue(positionPlan(s),id);
+      if(Number.isFinite(v))s[id]=clamp(v,f[2],f[3]);
+      s[g.key]=k;renderControls();renderResults();saveState();
+      q('controlsBody').querySelector('[data-mode-group="'+group+'"] [data-mode="'+k+'"]')?.focus();
+    }));
     if(active==='position')q('positionFractional').addEventListener('change',e=>{
       if(positionMarkets[s.market]?.frac)return;
       s.fractional=e.target.checked;renderResults();saveState();
@@ -1243,6 +1311,7 @@
     slider.value=sliderDomValue(active,id,s[id]);
     setNumber(number,s[id]);
     if(sliderBands[active]?.[id])updateBandTag(active,id);
+    updatePositionEcho();   // v127: R under a target set as a price, % under an amount, … follow every field
     updateResetControls(id);
     if(active==='savings'||active==='index')syncGoalPlanningUI();
     renderResults();
@@ -1415,7 +1484,7 @@
       values.equity=Math.min(values.equity,values.price);
       values.kind='first';
     }
-    if(tab==='position'){values.market=states.position.market;values.fractional=states.position.fractional;} // choices, not sliders
+    if(tab==='position'){values.market=states.position.market;values.fractional=states.position.fractional;for(const g of Object.values(positionModes))values[g.key]=states.position[g.key];} // choices, not sliders
     return values;
   }
   // v104: the position calculator's headline is a number of units, not shekels.
@@ -1677,7 +1746,7 @@
         ['שווי הפוזיציה',money(p.valueIls),`${L(positionPct(p.share))} מהתיק${usd?' · '+P(p.value):''}`],
         ['הפסד בסטופ',money(p.loss),`${L(positionPct(p.lossPct))} מהתיק · כולל עמלות`],
         ['מחיר סטופ',positionPrice(p.stop,p.sign),`${L('−'+positionPct(p.stopPct))} · ${P(p.perUnit)} ליחידה`],
-        ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))}`]
+        ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))} · ${L(positionR(p.rr))}`]   // v127: R in sight however the target is set
       ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע, לא המלצה',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
       [nb('נקודת איזון אחרי עמלות:',P(p.breakeven)),nb('סיכון מתוכנן',M(p.budget))].concat(!none&&p.unused>=1?[nb('לא נוצל',M(p.unused))]:[]).join(' · '),
       reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת');
@@ -2490,6 +2559,7 @@
     }
     if(tab==='position'&&Object.hasOwn(positionMarkets,rec.values.market))states.position.market=rec.values.market;
     if(tab==='position'&&typeof rec.values.fractional==='boolean')states.position.fractional=rec.values.fractional;
+    if(tab==='position')for(const g of Object.values(positionModes))if(g.modes.some(m=>m[0]===rec.values[g.key]))states.position[g.key]=rec.values[g.key];   // v127
     if(tab==='savings'||tab==='index'){
       contributions[tab]=Array.isArray(rec.events)?structuredClone(rec.events):[];
       const locks=normalizeScenarioLockState(tab,rec.lockState);

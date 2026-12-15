@@ -155,3 +155,10 @@
  html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-number{font-size:clamp(15px,2.2vh,19px);line-height:1.15}
  html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-mini{display:none}
 }
+
+/* v127 · Next to the value box of each group (risk, stop, target, cap): what it stands for in the other ways — R and the
+   price when the target is in %, % of the account when the risk is in ₪. Quiet text, never more than the room left. */
+#controlsBody .field-top>.pos-echo{flex:0 1 auto;min-width:0;margin-inline-start:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-size:11px;font-weight:650;line-height:1.2;color:#7a6a58;font-variant-numeric:tabular-nums}
+#controlsBody .field-top>.pos-echo:empty{display:none}
+#controlsBody .field-top>.pos-echo+.value-box{margin-inline-start:0}

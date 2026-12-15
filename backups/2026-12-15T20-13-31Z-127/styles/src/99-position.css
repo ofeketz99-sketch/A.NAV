@@ -1,0 +1,126 @@
+/* v104: position entry calculator (sixth calculator) and its link to the investments log. */
+
+/* Six calculator tabs on narrow screens (99-dialog-pages lays out five). */
+@media(max-width:1050px){.tabs-bar .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* The dollar rate is idle in a shekel market: it keeps its place, but cannot be changed. */
+#controlsBody .field.is-idle{opacity:.45}
+#controlsBody .field.is-idle .range-control,#controlsBody .field.is-idle .value-box{pointer-events:none}
+
+/* v105: the market and, beside it, fractional shares. */
+.pos-market-row{display:flex;align-items:center;gap:10px}
+.pos-market-row select{flex:1 1 auto;min-width:0}
+.pos-market-row .pos-frac{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;margin:0!important;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--ink)}
+.pos-frac input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+.pos-frac:has(input:disabled){opacity:.55;cursor:default}
+.pos-frac:has(input:disabled) input{cursor:default}
+@media (hover:none),(pointer:coarse){.pos-market-row .pos-frac{min-height:40px;padding-inline:4px}.pos-frac input{width:20px;height:20px}}
+
+/* v116: a vertical price ladder — the target on top, the stop at the bottom. Labels on the right of the rail,
+   the ₪ amounts on its left. Beside the four cells on a wide chart, above them on a phone. */
+.pos-chart{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch;gap:14px;width:100%;height:100%;min-height:0;padding:4px 2px;box-sizing:border-box}
+.pos-chart-empty{display:flex;align-items:center;justify-content:center;padding:22px 10px;text-align:center;color:#7a6c5d;font-size:12px}
+.pos-ladder{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);column-gap:0;min-height:110px;height:100%}
+.pos-marks,.pos-amts{position:relative;min-width:0}
+.pos-rail{position:relative;background:#f3ede4;border-radius:10px;box-shadow:inset 0 0 0 1px #e7ddd0}
+.pos-zone{position:absolute;left:0;right:0}
+.pos-gain{background:color-mix(in srgb,#2e7a4f 22%,#fff)}
+.pos-loss{background:color-mix(in srgb,#b24a3c 22%,#fff)}
+.pos-tick{position:absolute;left:-6px;right:-6px;height:0;border-top:2px solid currentColor;transform:translateY(-1px)}
+.pos-tick-target{color:#24603e}.pos-tick-stop{color:#8e3a2f}.pos-tick-entry{color:var(--accent);left:-9px;right:-9px;border-top-width:3px;transform:translateY(-1.5px)}
+.pos-be{position:absolute;left:0;right:0;height:0;border-top:2px dotted #6a5f53}
+/* v118: the ladder and the bar of the position's size stand in one column; a faint ruler at round prices on the rail. */
+.pos-main{display:flex;flex-direction:column;gap:7px;min-width:0;min-height:0;height:100%}
+.pos-main>.pos-ladder{flex:1 1 auto;height:auto}
+.pos-grid{position:absolute;left:3px;right:3px;height:0;border-top:1px solid #6a5f5326;pointer-events:none}
+.pos-size{flex:none;display:flex;align-items:center;gap:8px;min-width:0}
+.pos-size-bar{position:relative;flex:1 1 auto;min-width:40px;height:6px;border-radius:4px;background:#efe7dc;box-shadow:inset 0 0 0 1px #e4d9cb}
+.pos-size-fill,.pos-size-risk{position:absolute;top:0;bottom:0;inset-inline-start:0;border-radius:4px}
+.pos-size-fill{background:color-mix(in srgb,var(--accent) 42%,#fff)}
+.pos-size-risk{background:#b24a3c}
+.pos-size-cap{position:absolute;top:-3px;bottom:-3px;width:2px;margin-inline-start:-1px;border-radius:1px;background:#6a5f53}
+.pos-size small{flex:none;font-size:10.5px;color:#7a6c5d;white-space:nowrap}
+.pos-size b{color:#2b2621;font-weight:750;font-variant-numeric:tabular-nums}.pos-size b.pos-size-r{color:#8e3a2f}
+/* v120: the head of the ladder (units, state, reward to risk), shown on the phone only, where it replaces the cards above. */
+.pos-head{display:none;flex:none;align-items:center;gap:8px;padding:0 2px 7px;border-bottom:1px solid #e9e1d5}
+.pos-head-qty{display:flex;align-items:baseline;gap:5px}
+.pos-head-qty b{font-size:27px;font-weight:800;line-height:1;letter-spacing:-.01em;color:#1f1a16;font-variant-numeric:tabular-nums}
+.pos-head small{font-size:11px;font-weight:600;color:#7a6c5d}
+.pos-head-state{font-size:11px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.pos-state-good{background:#e2efe6;color:#1f6a43}.pos-state-info{background:#f5e9d2;color:#7d5618}.pos-state-warn{background:#f6e0dc;color:#8e3a2f}
+.pos-head-rr{margin-inline-start:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1}
+.pos-head-rr b{font-size:17px;font-weight:800;color:#1f1a16;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* A price label: name, price and the move from the entry, hugging the rail. */
+.pos-mark{position:absolute;inset-inline:0;transform:translateY(-50%);display:flex;align-items:baseline;justify-content:flex-end;gap:6px;padding-inline-end:10px;white-space:nowrap;line-height:1.2;pointer-events:none}
+.pos-mark b{font-size:11px;font-weight:650}
+.pos-mark>bdi{font-size:14px;font-weight:780;color:#2b2621;font-variant-numeric:tabular-nums}
+.pos-mark small{font-size:10.5px;font-weight:650;opacity:.85;font-variant-numeric:tabular-nums}
+.pos-mark-target{color:#24603e}.pos-mark-stop{color:#8e3a2f}.pos-mark-entry{color:var(--accent)}
+.pos-mark-entry>bdi{font-size:15px}
+/* The ₪ result of each zone, beside its middle. */
+.pos-amt{position:absolute;inset-inline:0;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;padding-inline-start:10px;line-height:1.15;white-space:nowrap}
+.pos-amt small{font-size:10px;font-weight:600;color:#7a6c5d}
+.pos-amt>bdi{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.pos-amt-gain>bdi{color:#24603e}.pos-amt-loss>bdi{color:#8e3a2f}
+
+/* Why this quantity: the two limits and two details; the one that decided is marked. */
+.pos-whys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;gap:8px}
+.pos-why{display:flex;flex-direction:column;gap:2px;min-width:0;padding:7px 10px;border:1px solid #e7ddd0;border-radius:10px;background:#fbf8f3}
+.pos-why small{font-size:10.5px;line-height:1.3;color:#7a6c5d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos-why b{font-size:14px;line-height:1.3;font-weight:780;color:#2b2621;text-align:start;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos-why.is-on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+/* Short desktop charts (a 768px-high screen leaves ~135px): tighter labels and cells, so all three prices fit. */
+@media(min-width:1051px) and (max-height:820px){
+ .pos-mark>bdi,.pos-amt>bdi{font-size:12.5px}.pos-mark-entry>bdi{font-size:13px}.pos-mark small,.pos-amt small{font-size:9.5px}
+ .pos-whys{gap:5px}.pos-why{padding:3px 8px;gap:0}.pos-why b{font-size:12.5px}.pos-why small{font-size:9.5px}
+}
+/* Phones: the ladder takes the height, the four cells below it. */
+@media(max-width:640px){
+ .pos-chart{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(220px,1fr) auto;gap:12px;min-height:200px}
+ .pos-ladder{grid-template-columns:minmax(0,1.1fr) 30px minmax(0,1fr)}
+ .pos-whys{gap:6px}.pos-why{padding:6px 9px}
+}
+
+/* "Entered the position": the main way out of this calculator. */
+.transfer-button.pos-log-button{background:var(--accent);border-color:var(--accent);color:#fff}
+.transfer-button.pos-log-button:hover,.transfer-button.pos-log-button:focus-visible{background:color-mix(in srgb,var(--accent) 85%,#000);color:#fff}
+
+/* The plan a calculator buy carries into the investments form. */
+.inv-plan-note{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px dashed #cdbfae;border-radius:9px;background:#fbf8f3;font-size:12px;color:#5d5247}
+.inv-plan-note b{color:#2b2621}
+
+/* v106: rules of thumb under a slider (risk, reward-to-risk, position cap) and the tag naming the current band. */
+.range-control .slider-bands{position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none;z-index:0}
+.slider-band{position:absolute;top:0;bottom:0;border-radius:2px;opacity:.6}
+.slider-band.is-good,.band-tag[data-tone="good"],.pos-guide[data-tone="good"] .pos-guide-top i{background:#2e7a4f}
+.slider-band.is-ok,.band-tag[data-tone="ok"],.pos-guide[data-tone="ok"] .pos-guide-top i{background:#b98a2e}
+.slider-band.is-warn,.band-tag[data-tone="warn"],.pos-guide[data-tone="warn"] .pos-guide-top i{background:#b24a3c}
+.limits .band-tag{align-self:center;padding:0 6px;border-radius:6px;color:#fff;font-size:9.5px;font-weight:700;line-height:1.5}
+.limits .band-tag:empty{display:none}
+
+/* v106: the metrics view: how the quantity was found, then one row per rule of thumb with its formula.
+   The chart box has a fixed height on short screens, so this view scrolls inside it instead of spilling out. */
+#chart:has(> .pos-guides){display:block;overflow-y:auto;overscroll-behavior:contain}
+.pos-guides{display:flex;flex-direction:column;gap:5px;width:100%;box-sizing:border-box;padding:0 2px 2px;font-size:11px;color:#4d443b}
+.pos-guides bdi{font-variant-numeric:tabular-nums;color:#2b2621;font-weight:650}
+.pos-calc{padding:4px 9px;border:1px solid #e7ddd0;border-radius:8px;background:#fbf8f3;line-height:1.5}
+.pos-calc b{font-size:10.5px;color:#7a6c5d;font-weight:650}
+.pos-calc p{margin:0}
+.pos-calc strong bdi{font-size:12px;font-weight:800}
+.pos-guide-grid{display:flex;flex-direction:column}
+.pos-guide{display:grid;grid-template-columns:8px minmax(104px,max-content) 62px minmax(0,1fr) minmax(0,1.05fr);align-items:baseline;column-gap:8px;padding:2px 6px;border-bottom:1px solid #efe7dc}
+.pos-guide:last-child{border-bottom:0}
+.pos-guide-top{display:contents}
+.pos-guide-top i{width:8px;height:8px;border-radius:50%;background:#cdbfae;align-self:center}
+.pos-guide-top span{font-weight:650;white-space:nowrap}
+.pos-guide-top b{font-size:12px;text-align:start}
+.pos-guide-top b bdi{font-weight:800}
+.pos-guide[data-tone="warn"] .pos-guide-top b bdi{color:#8e3a2f}
+.pos-guide p{margin:0;line-height:1.35;min-width:0}
+.pos-guide-formula{font-size:10.5px}
+.pos-guide-range{font-size:9.5px;color:#867868}
+.pos-guides-note{margin:0;font-size:9.5px;color:#867868}
+@media(max-width:760px){
+ .pos-guide{grid-template-columns:8px minmax(0,1fr) auto;row-gap:1px;padding:4px 4px}
+ .pos-guide-formula,.pos-guide-range{grid-column:2 / -1}
+}

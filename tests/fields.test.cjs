@@ -106,6 +106,7 @@ test('v121: a target price or gain gives the same plan as the R it stands for, a
  const cfg=read('scripts/src/05-config.js'),ctl=read('scripts/src/40-input-controls.js'),load=read('scripts/src/15-snapshots-and-storage.js');
  assert.match(cfg,/\['tpPct','תשואה ביעד',0\.1,1000,0\.1,10,'%'\]/);
  assert.match(cfg,/\['tpPrice','מחיר יעד',0\.01,1000000,0\.01,110,'\$'\]/);
- assert.match(ctl,/data-target-mode="\$\{k\}"/);
- assert.match(load,/\['rr','pct','price'\]\.includes\(saved\.values\.position\?\.target\)/);
+ assert.match(ctl,/data-mode="\$\{k\}"/);
+ assert.match(cfg,/target:\{key:'target',label:'יעד',modes:\[\['rr','rr','R'/);
+ assert.match(load,/for\(const g of Object\.values\(positionModes\)\)if\(g\.modes\.some\(m=>m\[0\]===saved\.values\.position\?\.\[g\.key\]\)\)/);
 });

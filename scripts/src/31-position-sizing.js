@@ -5,8 +5,12 @@
     const market=Object.hasOwn(positionMarkets,s?.market)?s.market:'US',m=positionMarkets[market];
     const n=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(Number(v))?Number(v):0));
     const fx=m.cur==='USD'?(Number(s.fx)>0?Number(s.fx):1):1;
-    const account=n(s.account,0,1e12),riskPct=n(s.risk,0,100),entry=n(s.entry,0,1e12);
-    const stopPct=n(s.stop,0,99.99),capPct=n(s.maxPos,0,100),fee=n(s.fee,0,1e9);
+    const account=n(s.account,0,1e12),entry=n(s.entry,0,1e12),fee=n(s.fee,0,1e9);
+    // v127: the risk and the cap can be set in ₪, the stop as a price (SL); each becomes the % it stands for, the rest is as before.
+    const ofAccount=v=>account>0?n(100*n(v,0,1e12)/account,0,100):0;
+    const riskPct=s?.riskBy==='amt'?ofAccount(s.riskAmt):n(s.risk,0,100);
+    const stopPct=s?.stopBy==='price'?(entry>0?n(100*(1-n(s.stopPrice,0,1e12)/entry),0,99.99):0):n(s.stop,0,99.99);
+    const capPct=s?.capBy==='amt'?ofAccount(s.maxPosAmt):n(s.maxPos,0,100);
     // v121: the target can be set as R (as before), as a gain in % or as a price (TP); R is found from it, the rest is as before.
     const rr=n(s.target==='pct'?(stopPct>0?n(s.tpPct,0,1e6)/stopPct:0)
       :s.target==='price'?(stopPct>0&&entry>0?(n(s.tpPrice,0,1e12)/entry-1)*100/stopPct:0):s.rr,0,1000);
@@ -74,6 +78,23 @@
       streak:{value:streak,tone:tone(positionRules.streak,streak),band:bandOf(positionRules.streak,streak)},
       share:{value:has?p.share:0,tone:tone(B.maxPos,has?p.share:0),band:bandOf(B.maxPos,has?p.share:0)}
     };
+  }
+  // v127: the way each group of the position is set (positionModes in 05-config); an unknown value is the first way.
+  function positionModeOf(s,group){
+    const g=positionModes[group],v=s?.[g.key];
+    return g.modes.some(m=>m[0]===v)?v:g.modes[0][0];
+  }
+  // Every field that belongs to a group → whether it is the one on show.
+  function positionModeFields(s){
+    const out={};
+    for(const [group,g] of Object.entries(positionModes)){const mode=positionModeOf(s,group);for(const [k,id] of g.modes)out[id]=k===mode;}
+    return out;
+  }
+  // The value a field of a group has in the plan as it is, rounded to what its box shows; a new way starts from it.
+  function positionModeValue(p,id){
+    const r=(v,d)=>Math.round(v*10**d)/10**d,price=v=>v>=1?r(v,2):Number(v.toPrecision(4));
+    return {risk:r(p.riskPct,2),riskAmt:Math.round(p.budget),stop:r(p.stopPct,2),stopPrice:price(p.stop),
+      rr:r(p.rr,2),tpPct:r(p.targetPct,1),tpPrice:price(p.target),maxPos:Math.round(p.capPct),maxPosAmt:Math.round(p.capValue)}[id];
   }
   // Down to a number of decimals (0: whole units); a hair of tolerance so 57.0000000001 floating errors stay 57.
   function positionFloor(v,dec){const k=10**(dec||0);return v>0?Math.floor(v*k+1e-6)/k:0;}
