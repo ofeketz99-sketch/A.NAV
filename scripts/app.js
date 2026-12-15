@@ -9910,7 +9910,9 @@
   //    another calculator has is swapped with it;
   //  · the phone version (light or full, the key of 98-phone-lite.js), motion (normal or reduced) and the strip of
   //    indices in the header (desktop).
-  // Stored in localStorage anav.settings.v1 ({areas:{calc,invest,budget}: tone id, motion:'calm', market:'hide'}); the
+  // v129: the look, full or clean (html.ui-clean, 99-liquid-switch.css): the same tools, fewer things on show at once.
+  // Chosen with the switch at the left end of the header or here; s.view==='clean'.
+  // Stored in localStorage anav.settings.v1 ({areas:{calc,invest,budget}: tone id, motion:'calm', market:'hide', view:'clean'}); the
   // calculators' colours stay in the calculators' state (mirvach.finance.calculators.v1) as before. The whole-site
   // backup carries anav.settings.v1 with the other preferences (98-site-backup.js).
   (function(){
@@ -9932,6 +9934,8 @@
       }
       root.classList.toggle('calm-motion',s.motion==='calm');
       root.classList.toggle('hide-market',s.market==='hide');
+      root.classList.toggle('ui-clean',s.view==='clean');
+      for(const b of document.querySelectorAll('#viewMode [data-view]')){const on=(b.dataset.view==='clean')===(s.view==='clean');b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;}
       // The phone's bars follow the frame (98-mobile.js watches the app's attributes): a change of style tells it.
       const app=q('financeApp');if(app)app.style.setProperty('--settings-rev',String((Number(app.style.getPropertyValue('--settings-rev'))||0)+1));
     }
@@ -9967,6 +9971,7 @@
         '<section class="set-sec"><h3>צבע לכל אזור</h3><p class="set-note">צבע המסגרת והסרגלים של הטלפון. בהשקעות ובתקציב גם צבע הכפתורים.</p>'+areaRows+'</section>'
         +'<section class="set-sec"><h3>צבע לכל מחשבון</h3><p class="set-note">צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה.</p>'+sheetRows+'</section>'
         +'<section class="set-sec"><h3>תצוגה</h3>'
+        +'<div class="set-row set-inline"><div class="set-label">מראה במחשב</div><div class="set-choices">'+choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי')+'</div></div>'
         +'<div class="set-row set-inline"><div class="set-label">גרסת הטלפון</div><div class="set-choices">'+choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה')+'</div></div>'
         +'<div class="set-row set-inline"><div class="set-label">תנועה ואנימציות</div><div class="set-choices">'+choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת')+'</div></div>'
         +'<div class="set-row set-inline"><div class="set-label">פס המדדים בכותרת</div><div class="set-choices">'+choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר')+'</div></div>'
@@ -9991,6 +9996,7 @@
       else if(b.dataset.sheet)setSheet(b.dataset.sheet,b.dataset.tone);
       else if(b.dataset.motion){s.motion=b.dataset.motion==='calm'?'calm':undefined;write(s);apply();}
       else if(b.dataset.market){s.market=b.dataset.market==='hide'?'hide':undefined;write(s);apply();}
+      else if(b.dataset.view){setView(b.dataset.view);}
       else if(b.dataset.phone){
         try{localStorage.setItem(PHONE_KEY,b.dataset.phone==='full'?'1':'0');}catch(err){}
         window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));   // 98-phone-lite.js applies it
@@ -10008,6 +10014,21 @@
     overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.preventDefault();close();}});
     window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
+
+    // v129 · The look: full or clean. One choice, two places (this dialog and the switch in the header).
+    function setView(v){const s=read();s.view=v==='clean'?'clean':undefined;write(s);apply();}
+    const state=document.querySelector('#financeApp .frame-state');
+    if(state&&!q('viewMode')){
+      const sw=document.createElement('div');
+      sw.className='view-mode';sw.id='viewMode';sw.setAttribute('role','radiogroup');sw.setAttribute('aria-label','מראה');
+      sw.innerHTML='<button type="button" role="radio" data-view="full" title="כל הפרטים על המסך">מלא</button><button type="button" role="radio" data-view="clean" title="אותם כלים, פחות פרטים בבת אחת">נקי</button>';
+      sw.addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
+      sw.addEventListener('keydown',e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        e.preventDefault();const v=read().view==='clean'?'full':'clean';setView(v);sw.querySelector('[data-view="'+v+'"]').focus();
+      });
+      state.append(sw);apply();
+    }
 
     // ⚙ in the header, at the end of the row of the logo and the area switch.
     const row=document.querySelector('#financeApp .frame-identity');

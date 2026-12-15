@@ -161,6 +161,24 @@ test('v128: the calm layer is last in the cascade; switches are plain segmented 
  for(const f of fs.readdirSync(path.join(root,'styles/src')))assert.doesNotMatch(fs.readFileSync(path.join(root,'styles/src',f),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),/backdrop-filter:blur|filter:blur\([1-9]/,f);
  for(const f of fs.readdirSync(path.join(root,'scripts/src')))assert.doesNotMatch(fs.readFileSync(path.join(root,'scripts/src',f),'utf8'),/filter:'blur\([1-9]/,f);
 });
+test('v129: a clean look with the same tools, chosen at the left end of the header or in the settings',()=>{
+ const js=fs.readFileSync(path.join(root,'scripts/src/98-settings.js'),'utf8'),st=fs.readFileSync(path.join(root,'styles/src/99-liquid-switch.css'),'utf8');
+ const backup=fs.readFileSync(path.join(root,'scripts/src/98-site-backup.js'),'utf8');
+ // one choice in the settings key (carried by the site backup), two places to make it
+ assert.match(js,/root\.classList\.toggle\('ui-clean',s\.view==='clean'\)/);
+ assert.match(js,/function setView\(v\)\{const s=read\(\);s\.view=v==='clean'\?'clean':undefined;write\(s\);apply\(\);\}/);
+ assert.match(js,/sw\.id='viewMode';sw\.setAttribute\('role','radiogroup'\)/);
+ assert.match(js,/state\.append\(sw\)/);                                   // at the left end of the header (RTL)
+ assert.match(js,/choice\('view','full',s\.view!=='clean','מלא'\)\+choice\('view','clean',s\.view==='clean','נקי'\)/);
+ assert.match(backup,/'anav\.settings\.v1'/);assert.match(js,/KEY='anav\.settings\.v1'/);   // no new storage key
+ // the layer: computer and tablet only, things fade rather than leave, so nothing moves and the focus still reaches them
+ const at=st.indexOf('7 · v129');assert.ok(at>0);const layer=st.slice(at);
+ assert.match(layer,/@media \(max-width:760px\)\{#financeApp \.view-mode\{display:none!important\}\}/);
+ assert.match(layer,/@media \(min-width:761px\)\{/);
+ assert.match(layer,/html\.ui-clean #financeApp\.shell:is\(\[data-area\],:not\(\[data-area\]\)\) #controlsBody \.field:is\(:hover,:focus-within\)/);
+ assert.match(layer,/\.results \.formula-help:focus-visible\{opacity:1!important\}/);
+ assert.doesNotMatch(layer,/(range-control|field-help|pos-target-switch|formula-help)[^{]*\{[^}]*display:none/);
+});
 test('v128: five font weights and a few radii, rounded up so a circle stays a circle; one font family',()=>{
  const all=fs.readdirSync(path.join(root,'styles/src')).map(f=>fs.readFileSync(path.join(root,'styles/src',f),'utf8')).join('\n');
  const weights=new Set([...all.matchAll(/font-weight:\s*(\d{3})/g)].map(m=>m[1]));
