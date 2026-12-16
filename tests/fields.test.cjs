@@ -184,9 +184,24 @@ test('v131: the ladder tidied — one column for the prices, numbers typed on th
  assert.doesNotMatch(css,/\.pos-grip:is\(:hover,\.is-drag\)::before\{background/);
  assert.match(css,/\.pos-size-grip::before\{border-radius:50%;background:none!important;box-shadow:none!important\}/);
  // the clean look, second pass: repeated figures leave only with the ladder on show; tools fade, never display:none
- const sw=read('styles/src/99-liquid-switch.css'),sec=sw.slice(sw.indexOf('/* 8 · v131'));
+ const sw=read('styles/src/99-liquid-switch.css'),sec=sw.slice(sw.indexOf('/* 8 · v131'),sw.indexOf('/* 9 · v132'));
  assert.ok(sec.length>100);
  assert.match(sec,/\.results:has\(#chart \.pos-ladder\)>\.stat-grid,\n.*\.chart-panel:has\(#chart \.pos-ladder\) #composition\{display:none!important\}/);
  assert.equal((sec.match(/display:none/g)||[]).length,1);
  assert.match(sec,/\.workspace-tools/);assert.match(sec,/#resetAllBtn/);
+});
+test('v132: the clean look, third pass — one cell beside the ladder, the risk part of the bar line apart, the import button on hover',()=>{
+ L.positionEditOn.on=false;L.positionLadder.view=null;
+ const html=L.positionLadder(L.positionPlan(base));
+ assert.match(html,/ מהתיק<span class="pos-size-rq"> · <b class="pos-size-r">.*?<\/b> בסיכון<\/span><\/small>/);
+ assert.equal((html.match(/class="pos-why[ "]/g)||[]).length,4);
+ const sw=read('styles/src/99-liquid-switch.css'),sec=sw.slice(sw.indexOf('/* 9 · v132'));
+ assert.ok(sec.length>100&&sw.indexOf('/* 9 · v132')>sw.indexOf('/* 8 · v131'));
+ const rules=sec.split('\n').filter(l=>l.startsWith('  html.'));
+ assert.equal(rules.length,5);
+ assert.ok(rules.every(l=>l.startsWith('  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area]))')));
+ assert.match(sec,/\.pos-whys>\.pos-why:is\(\.is-on,:nth-child\(n\+3\)\),\n.*\.pos-size \.pos-size-rq\{display:none!important\}/);
+ assert.equal((sec.match(/display:none/g)||[]).length,1);
+ assert.match(sec,/\[data-pos-act="fill"\]\{opacity:0!important/);
+ assert.doesNotMatch(sec,/data-pos-act="log"|pos-log-button/);
 });

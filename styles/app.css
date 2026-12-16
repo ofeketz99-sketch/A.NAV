@@ -5527,3 +5527,17 @@ html.phone-lite #financeApp #controlsBody>.field:not(.lite-open){border-radius:0
   html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .chart-panel:has(#chart .pos-ladder) #composition{display:none!important}
   html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .hero-result:not(:hover):not(:focus-within) #heroDesc{opacity:0!important;transition:opacity .12s ease!important}
 }
+/* 9 · v132 · The clean look, a third pass, position with the ladder on show (the full look and the phone keep all of it).
+   - The four cells beside the ladder: the one that decided the quantity is the hero's number and state again, the risk per
+     unit and the fees are parts of the loss at the stop that the ladder shows. Only the other limit stays (by the cap when
+     the risk decided, by the risk when the cap did), and the ladder takes the width the cells leave.
+   - The line under the exposure bar keeps the value and the share of the account; the part at risk is the dial's figure.
+   - "גודל תיק מההשקעות" is used once in a while, so it appears with the pointer on the row; "נכנסתי · לרשום בלוג" stays.
+   Repeated figures leave the layout; the button fades (opacity) and keeps its place and the focus. */
+@media (min-width:761px){
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-chart{grid-template-columns:minmax(0,1fr) auto!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-whys{grid-template-columns:auto!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-whys>.pos-why:is(.is-on,:nth-child(n+3)),
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-size .pos-size-rq{display:none!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .transfer-actions:not(:hover):not(:focus-within) [data-pos-act="fill"]{opacity:0!important;transition:opacity .12s ease!important}
+}
