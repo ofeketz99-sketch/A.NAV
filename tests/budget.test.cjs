@@ -404,3 +404,22 @@ test('repeats: a charge that comes every month without a standing order',()=>{
   assert.equal(plain(B.repeats(months,'2026-05'))[0].missing,true,'not in the month asked for');
   assert.equal(plain(B.repeats(months,'2026-02')).length,0,'two months are not a pattern');
 });
+test('coverage (141): every month × card imported, partial, or missing up to the month before today',async()=>{
+  assert.deepEqual(plain(B.coverage(empty(),'2026-07-10')),{months:[],cards:[],missing:[]});
+  let st=B.addStatement(empty(),await parse()).state;
+  st=B.addStatement(st,await parse({month:'יוני 2026'})).state;
+  const keys=Object.keys(st.months).sort(),card=B.cardList(st)[0].card,last=keys[keys.length-1];
+  const c=B.coverage(st,'2026-01-05');   // today before the data: the range ends at the last month imported
+  assert.equal(c.months[0],keys[0]);assert.equal(c.months[c.months.length-1],last);
+  assert.deepEqual(plain(c.missing),[{card,month:'2026-04'}]);
+  assert.equal(c.cards[0].cells[keys[0]].state,st.months[keys[0]].cards[card].final===false?'partial':'final');
+  assert.ok(c.cards[0].cells[keys[0]].n>0);
+  assert.equal(c.cards[0].cells[keys[0]].total,month(st,keys[0]).filter(r=>r.card===card).reduce((a,r)=>a+r.cents,0));
+  // Two months after the last one: the month before today is due and missing, today's month is not.
+  const later=B.shift(last,2)+'-03',d=B.coverage(st,later);
+  assert.equal(d.months[d.months.length-1],B.shift(last,1));
+  assert.deepEqual(plain(d.missing.map(x=>x.month)),['2026-04',B.shift(last,1)]);
+  // A not-final statement is partial.
+  const m={...st.months[last],cards:{[card]:{...st.months[last].cards[card],final:false}}};
+  assert.equal(B.coverage({...st,months:{...st.months,[last]:m}},'2026-01-05').cards[0].cells[last].state,'partial');
+});

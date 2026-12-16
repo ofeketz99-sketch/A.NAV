@@ -431,3 +431,31 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-changes-t td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:4.5em}
 .bud-changes-t td:first-child :is(a,button,b){white-space:normal}
 .bud-changes-t .bud-how{padding:1px 5px}
+
+/* 25 · A shop's name opens its charges; a category and a shop month by month; what was imported (141). */
+.bud-shop-go{display:block;max-width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.bud-shop-go b{text-decoration:underline dotted color-mix(in srgb,var(--accent) 45%,transparent);text-underline-offset:3px}
+.bud-shop-go:hover b{color:var(--accent);text-decoration-style:solid}
+.bud-dense .bud-shop-go{display:inline}
+.bud-mbars{position:relative;display:flex;align-items:stretch;gap:3px;height:120px;margin:6px 0 2px;padding-bottom:18px}
+.bud-mbar{position:relative;flex:1 1 0;min-width:0;padding:0;border:0;border-radius:4px 4px 0 0;background:none;cursor:pointer}
+.bud-mbar i{position:absolute;inset-inline:12%;bottom:0;height:var(--h);border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--accent) 55%,#fff)}
+.bud-mbar.is-now i,.bud-mbar:hover i{background:var(--accent)}
+.bud-mbar:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.bud-mbar span{position:absolute;inset-inline:-4px;bottom:-17px;font-size:9.5px;line-height:1;color:var(--inv-muted);text-align:center;white-space:nowrap;overflow:hidden}
+.bud-mbar.is-now span{color:var(--accent);font-weight:700}
+.bud-mavg{position:absolute;inset-inline:0;bottom:calc(18px + (100% - 18px) * var(--a,0));height:0;border-top:1.5px dashed #8d857c;pointer-events:none}
+.bud-mbars-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin:2px 0 0}
+.bud-cat-trend{margin:4px 0 8px;padding:6px 8px 8px;border:1px solid var(--inv-line);border-radius:14px;background:#fffdf9}
+.bud-cat-trend .bud-go{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bud-shop-card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12.5px}
+.bud-shop-card dt{color:var(--inv-muted)}
+.bud-shop-card dd{margin:0;text-align:end;overflow-wrap:anywhere}
+.bud-have{display:flex;flex-direction:column;gap:6px;padding:11px 14px;border:1px solid var(--inv-line);border-radius:14px;background:#fffdf9;font-size:12.5px;outline:none}
+.bud-have h3{margin:0;font-size:14px}
+.bud-have p{margin:0;line-height:1.5}
+.bud-have .inv-table-wrap{max-height:260px;overflow:auto}
+.bud-have-t th,.bud-have-t td{padding:5px 8px;white-space:nowrap}
+.bud-have-t td.is-ok{color:var(--inv-pos)}
+.bud-have-t td.is-part{background:var(--bud-warn-bg);color:var(--bud-warn)}
+.bud-have-t td.is-miss{background:var(--bud-bad-bg);color:var(--inv-neg);font-weight:700}

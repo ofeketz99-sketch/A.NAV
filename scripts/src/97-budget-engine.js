@@ -304,6 +304,26 @@
       for(let k=keys[0];k&&k<keys[keys.length-1];k=shift(k,1))if(!months[k])out.push(k);
       return out;
     }
+    // v141: which statement (month × card) was imported, and what is still missing. A card is expected from its first
+    // month on; the range runs to the last month imported, or to the month before `today` (its statement is due), if later.
+    // cell: {state:'final'|'partial'|'missing'|'before', n, total, asOf, chargeDate}.
+    function coverage(state,today){
+      const keys=Object.keys(state.months||{}).sort();
+      if(!keys.length)return {months:[],cards:[],missing:[]};
+      const due=isDate(today)?shift(today.slice(0,7),-1):'',end=due>keys[keys.length-1]?due:keys[keys.length-1];
+      const months=[];for(let k=keys[0];k<=end;k=shift(k,1))months.push(k);
+      const cards=cardList(state).map(x=>{
+        const cells={},miss=[];
+        for(const k of months){
+          const m=state.months[k],meta=m?.cards?.[x.card],rs=m?m.rows.filter(r=>r.card===x.card):[];
+          if(meta||rs.length)cells[k]={state:meta&&meta.final===false?'partial':'final',n:rs.length,total:rs.reduce((a,r)=>a+r.cents,0),asOf:meta?.asOf||'',chargeDate:meta?.chargeDate||''};
+          else if(k<x.first)cells[k]={state:'before'};
+          else{cells[k]={state:'missing'};miss.push(k);}
+        }
+        return {card:x.card,issuer:x.issuer,name:x.name||'',cells,missing:miss};
+      });
+      return {months,cards,missing:cards.flatMap(c=>c.missing.map(k=>({card:c.card,month:k})))};
+    }
 
     // ---------- cards ----------
     // Every card there is, in the order it first appeared. slot is its place in that order: its colour follows the card
@@ -565,5 +585,5 @@
       const clean2=mapTags(out,t=>{const n=normTags(t,D)||{};return Object.keys(n).length===Object.keys(t).length?t:n;}).state;
       return mapLabels(clean2,catalog(clean2).fit);
     }
-    return {addDim,editDim,removeDim,addDimValue,renameDimValue,removeDimValue,setTag,tagByShop,dimUsage,DIMS,setTarget,targetReport,MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,repeats,installments,gaps,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
+    return {addDim,editDim,removeDim,addDimValue,renameDimValue,removeDimValue,setTag,tagByShop,dimUsage,DIMS,setTarget,targetReport,MONTHS,TYPES,NEEDS,TREE,SETTINGS,FOOD,GROCERY,isMonth,isDate,monthName,shift,cents,clean,shop,freshTree,catalog,suggest,ready,build,mergeRows,addStatement,learnedOf,relabel,setLabel,addCat,editCat,moveCat,removeCat,addSub,renameSub,removeSub,setShop,setWord,dropWord,wordHits,usage,mine,summary,recurring,repeats,installments,gaps,coverage,cardList,cardLabel,byCard,onlyCard,nameCard,normalize,normLabel,countRows,countCats,merge};
   })();
