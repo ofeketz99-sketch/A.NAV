@@ -167,7 +167,8 @@
       input.addEventListener('input',()=>{ac.open=true;ac.idx=0;renderList();});
       input.addEventListener('focus',()=>{if(ac.quiet){ac.quiet=false;return;}ac.open=true;renderList();});
       // Leaving the field takes what was typed; leaving the window (another app, another tab) does not.
-      input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===input||typeof document.hasFocus==='function'&&!document.hasFocus())return;const v=input.value;ac.open=false;renderList();if(PositionQuote.clean(v)!==s().symbol)choose(v);},120));
+      // A field that was drawn again (a pick re-renders the panel) is gone: its blur must not pick its old text.
+      input.addEventListener('blur',()=>setTimeout(()=>{if(!input.isConnected||document.activeElement===input||typeof document.hasFocus==='function'&&!document.hasFocus())return;const v=input.value;ac.open=false;renderList();if(PositionQuote.clean(v)!==s().symbol)choose(v);},120));
       input.addEventListener('keydown',e=>{
         if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!ac.items.length){ac.open=true;renderList();}else ac.idx=(ac.idx+(e.key==='ArrowDown'?1:-1)+ac.items.length)%ac.items.length;renderList();e.preventDefault();return;}
         if(e.key==='Enter'){e.preventDefault();choose(ac.items.length?ac.items[ac.idx].symbol:input.value);return;}
@@ -196,3 +197,9 @@
     if(typeof InvestAPI!=='undefined'&&InvestAPI)InvestAPI.onRefresh(()=>{if(active==='position')fillAccount();});
     return {html,bind,paint,fetchQuote,fillAccount,state:pq};
   })();
+
+  // v137: the open risk at the stops of the portfolio, for the line under the ladder (65-calculator-results.js).
+  function positionOpenRisk(){
+    const A=typeof InvestAPI!=='undefined'?InvestAPI:null;if(!A?.calc)return null;
+    return OpenRisk.compute(A.calc,A.pf?.settings?.fees);
+  }

@@ -21,7 +21,8 @@ function records(){
     s=B.addStatement(s,{period:k,card:'0000',issuer:'x',final:i>0,asOf:i?B.shift(k,1)+'-11':iso(now),chargeDate:B.shift(k,1)+'-10',sections:{pending:[],immediate:[],regular:rows}},{}).state;
   }
   const day=n=>iso(new Date(now-n*864e5)),tx=[{id:'d',type:'deposit',date:day(300),amount:60000,currency:'ILS',fee:0}];
-  ['AAA','BBB','CCC','DDD'].forEach((symbol,i)=>{tx.push({id:'b'+i,type:'buy',date:day(200-i*20),symbol,qty:20+i,price:100+i*37.5,fee:5});if(i<2)tx.push({id:'s'+i,type:'sell',date:day(180-i*20),symbol,qty:20+i,price:112+i*20,fee:5});});
+  // v137: one open position has a stop and one has none, so the open risk shows both lists.
+  ['AAA','BBB','CCC','DDD'].forEach((symbol,i)=>{tx.push({id:'b'+i,type:'buy',date:day(200-i*20),symbol,qty:20+i,price:100+i*37.5,fee:5,...(i===2?{tradePlan:{stop:150}}:{})});if(i<2)tx.push({id:'s'+i,type:'sell',date:day(180-i*20),symbol,qty:20+i,price:112+i*20,fee:5});});
   const pf=E.normalize({...E.defaults(),instruments:Object.fromEntries(['AAA','BBB','CCC','DDD'].map(a=>[a,{market:'TASE',currency:'ILS'}])),transactions:tx,snapshots:[[280,60400],[120,63900],[10,66100]].map(([n,value],i)=>({id:'v'+i,date:day(n),value}))});
   return {'anav.budget.v1':JSON.stringify(s),'anav.portfolio.v1':JSON.stringify(pf)};
 }
@@ -104,6 +105,9 @@ function cut(){
       await sym('A',false);await look('calc-position-list');
       await sym('A',true);await pg.waitForTimeout(800);await look('calc-position-symbol');
       if(!await pg.evaluate(()=>document.querySelector('#controlsBody .pos-quote')?.textContent))throw Error('no line beside the entry price');
+      // v137: the pick stays the pick (the old field's blur used to put back the typed 'A').
+      const picked=await pg.evaluate(()=>document.getElementById('positionSymbol').value);
+      if(picked!=='AAA')throw Error('the symbol picked from the list became '+JSON.stringify(picked));
       await sym('',true);await pg.waitForTimeout(200);
     }
     for(const [area,app] of [['invest','#investApp'],['budget','#budgetApp']]){

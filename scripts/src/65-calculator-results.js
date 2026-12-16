@@ -176,10 +176,25 @@
       (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" data-k="be" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+
       tick('target',yT)+tick('entry',yE)+tick('stop',yS)+
       (edit?grip('target',yT,'יעד',p.target)+grip('stop',yS,'סטופ',p.stop)+grip('entry',yE,'מחיר כניסה',p.entry):'')+`</div>`+
-      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+`</div>`+
+      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+positionOpenHtml(p)+`</div>`+
       rr+`</div>`;
   }
   // v134: the risk : reward panel. Net of fees, as in 'מדדים'; the scale runs to 4 (a larger ratio stands at its end).
+  // v137: under the bar, the open risk at the stops of the portfolio before this trade and with it, in ₪ and as a share of
+  // the account the calculator sizes from (97-open-risk.js). Positions with no stop are counted apart, never as zero.
+  function positionOpenHtml(p){
+    const risk=typeof positionOpenRisk==='function'?positionOpenRisk():null;
+    if(!risk||(!risk.count&&!risk.noStop.length&&!risk.unknown.length))return '';
+    const w=OpenRisk.withTrade(risk,p.qty>0?p.loss:0,p.account);
+    const L=t=>`<bdi dir="ltr">${t}</bdi>`,M=v=>L(escapeHtml(money(v))),Pc=v=>v===null?'—':L(escapeHtml(positionPct(v)));
+    const list=risk.rows.map(r=>`${r.symbol} ${r.below?'מתחת לסטופ':money(r.lossIls)}`).join(' · ');
+    const title=`סיכון פתוח בסטופ, מתוך גודל התיק במחשבון: לפני העסקה ${money(w.before)}${w.beforePct===null?'':` (${positionPct(w.beforePct)})`}, אחריה ${money(w.after)}${w.afterPct===null?'':` (${positionPct(w.afterPct)})`}.`+
+      (list?` לפי נייר: ${list}.`:'')+(risk.noStop.length?` בלי סטופ, לא נספרות: ${risk.noStop.map(x=>x.symbol).join(', ')}.`:'')+(risk.unknown.length?` לא חושבו: ${risk.unknown.map(x=>x.symbol).join(', ')}.`:'');
+    return `<div class="pos-open" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" role="note">`+
+      `<span class="pos-open-name">סיכון פתוח</span><b>${M(w.before)} · ${Pc(w.beforePct)}</b><span class="pos-open-arrow" aria-hidden="true">←</span>`+
+      `<b class="pos-open-after">${M(w.after)} · ${Pc(w.afterPct)}</b><small>עם העסקה</small>`+
+      (risk.noStop.length?`<small class="pos-open-none">${risk.noStop.length} בלי סטופ</small>`:'')+`</div>`;
+  }
   function positionRrHtml(p){
     const g=positionGuides(p),has=p.qty>0&&p.loss>0&&p.ratio>0,band=has?g.ratio.band:null,tone=has?band[2]:'none';
     const MAX=4,at=v=>(100*Math.min(MAX,Math.max(0,v))/MAX).toFixed(2)+'%';

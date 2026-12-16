@@ -1845,10 +1845,25 @@
       (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" data-k="be" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+
       tick('target',yT)+tick('entry',yE)+tick('stop',yS)+
       (edit?grip('target',yT,'יעד',p.target)+grip('stop',yS,'סטופ',p.stop)+grip('entry',yE,'מחיר כניסה',p.entry):'')+`</div>`+
-      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+`</div>`+
+      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+positionOpenHtml(p)+`</div>`+
       rr+`</div>`;
   }
   // v134: the risk : reward panel. Net of fees, as in 'מדדים'; the scale runs to 4 (a larger ratio stands at its end).
+  // v137: under the bar, the open risk at the stops of the portfolio before this trade and with it, in ₪ and as a share of
+  // the account the calculator sizes from (97-open-risk.js). Positions with no stop are counted apart, never as zero.
+  function positionOpenHtml(p){
+    const risk=typeof positionOpenRisk==='function'?positionOpenRisk():null;
+    if(!risk||(!risk.count&&!risk.noStop.length&&!risk.unknown.length))return '';
+    const w=OpenRisk.withTrade(risk,p.qty>0?p.loss:0,p.account);
+    const L=t=>`<bdi dir="ltr">${t}</bdi>`,M=v=>L(escapeHtml(money(v))),Pc=v=>v===null?'—':L(escapeHtml(positionPct(v)));
+    const list=risk.rows.map(r=>`${r.symbol} ${r.below?'מתחת לסטופ':money(r.lossIls)}`).join(' · ');
+    const title=`סיכון פתוח בסטופ, מתוך גודל התיק במחשבון: לפני העסקה ${money(w.before)}${w.beforePct===null?'':` (${positionPct(w.beforePct)})`}, אחריה ${money(w.after)}${w.afterPct===null?'':` (${positionPct(w.afterPct)})`}.`+
+      (list?` לפי נייר: ${list}.`:'')+(risk.noStop.length?` בלי סטופ, לא נספרות: ${risk.noStop.map(x=>x.symbol).join(', ')}.`:'')+(risk.unknown.length?` לא חושבו: ${risk.unknown.map(x=>x.symbol).join(', ')}.`:'');
+    return `<div class="pos-open" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" role="note">`+
+      `<span class="pos-open-name">סיכון פתוח</span><b>${M(w.before)} · ${Pc(w.beforePct)}</b><span class="pos-open-arrow" aria-hidden="true">←</span>`+
+      `<b class="pos-open-after">${M(w.after)} · ${Pc(w.afterPct)}</b><small>עם העסקה</small>`+
+      (risk.noStop.length?`<small class="pos-open-none">${risk.noStop.length} בלי סטופ</small>`:'')+`</div>`;
+  }
   function positionRrHtml(p){
     const g=positionGuides(p),has=p.qty>0&&p.loss>0&&p.ratio>0,band=has?g.ratio.band:null,tone=has?band[2]:'none';
     const MAX=4,at=v=>(100*Math.min(MAX,Math.max(0,v))/MAX).toFixed(2)+'%';
@@ -4483,6 +4498,43 @@
     }
     return {clean,valid,suggest,marketOf,mayReplace,mayFillAccount,when,describe,outcome,MESSAGES,portfolioValue,CRYPTO};
   })();
+  // v137: the open risk of the portfolio — what every open position would lose if its stop were hit now. Pure (no DOM),
+  // tested in Node; read by the holdings view (98-investments.js) and by the position calculator (65-calculator-results.js).
+  // A position's stop is the trade plan's (kept on the trade's first buy). The loss runs from the current price (from the
+  // average cost when there is no price, and then it says so) down to the stop, plus the fee of the sale, in ₪.
+  // A position without a stop is listed apart and never counted as zero. A price already under its stop adds nothing more.
+  const OpenRisk=(()=>{
+    function compute(calc,fees){
+      const rows=[],noStop=[],unknown=[];
+      const trades=new Map((calc?.trades||[]).map(t=>[t.id,t]));
+      const usdIls=Number(calc?.usdIls)>0?Number(calc.usdIls):null;
+      for(const h of calc?.holdings||[]){
+        const trade=trades.get(h.tradeId)||null,stop=Number(trade?.plan?.stop);
+        const valueIls=Number.isFinite(h.valueIls)?h.valueIls/100:null;
+        const base={symbol:h.symbol,market:h.market,currency:h.currency,qty:h.qty,tradeId:h.tradeId||null,valueIls};
+        if(!(stop>0)){noStop.push(base);continue;}
+        const hasPrice=Number.isFinite(h.price)&&h.price>0,ref=hasPrice?h.price:Number(h.avgCost);
+        const fx=h.currency==='USD'?usdIls:1;
+        if(!(ref>0)||!(fx>0)){unknown.push({...base,stop,why:!(ref>0)?'price':'fx'});continue;}
+        const fee=Math.max(0,Number(fees?.[h.market])||0);
+        const below=ref<=stop;
+        const lossIls=below?0:(h.qty*(ref-stop)+fee)*fx;
+        rows.push({...base,stop,ref,basis:hasPrice?'price':'cost',fee,fx,below,lossIls,stopPct:100*(1-stop/ref)});
+      }
+      rows.sort((a,b)=>b.lossIls-a.lossIls||a.symbol.localeCompare(b.symbol));
+      noStop.sort((a,b)=>(b.valueIls??-1)-(a.valueIls??-1)||a.symbol.localeCompare(b.symbol));
+      const totalIls=rows.reduce((s,r)=>s+r.lossIls,0);
+      const accountIls=Number(calc?.totalIls)>0?calc.totalIls/100:null;
+      return {rows,noStop,unknown,totalIls,accountIls,pct:accountIls?100*totalIls/accountIls:null,count:rows.length};
+    }
+    // The calculator: the open risk before the new trade and with it, as a share of the account it sizes from.
+    function withTrade(risk,loss,account){
+      const before=risk?.totalIls||0,add=Number(loss)>0?Number(loss):0,after=before+add;
+      const pc=v=>Number(account)>0?100*v/account:null;
+      return {before,after,add,beforePct:pc(before),afterPct:pc(after),noStop:risk?.noStop?.length||0,unknown:risk?.unknown?.length||0};
+    }
+    return {compute,withTrade};
+  })();
 
   // Trade analysis on daily bars ([date, open, high, low, close]). Pure calculations, no DOM.
   // Everything is measured on end-of-day data: highs and lows are the day's extremes, so on the entry and exit days
@@ -6630,6 +6682,7 @@
       const bar=past?pastBar(per,c):priceBar();
       if(!c.holdings.length){box.innerHTML=h+bar+empty(ICON.pie,past?'לא היו אחזקות בסוף התקופה':'אין כרגע אחזקות','אחזקות מחושבות אוטומטית מהקניות והמכירות בלוג.');return;}
       h+=bar;
+      if(!past)h+=openRiskHtml(c);   // v137
       const by=[['symbol','נייר'],['sector','סקטור'],['kind','סוג נכס'],['currency','מטבע'],['market','שוק']];
       h+='<div class="inv-toolbar"><span class="inv-muted">פילוח לפי</span><div class="inv-chips" role="group" aria-label="פילוח לפי">'+by.map(([k,l])=>'<button type="button" class="inv-chip" data-act="holdby" data-val="'+k+'" aria-pressed="'+(ui.holdBy===k)+'">'+l+'</button>').join('')+'</div></div>';
       h+='<div class="inv-split">'+donut(c)+'<div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>נייר</th><th>כמות</th><th>עלות ממוצעת</th><th>עלות</th><th>'+(past?'מחיר סגירה':'מחיר נוכחי')+'</th><th>שווי</th><th>רווח / הפסד</th><th>משקל</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>';
@@ -6642,6 +6695,25 @@
       }
       h+='</tbody></table></div></div><p class="inv-foot">משקל = שווי הנייר בשקלים מתוך כלל התיק <b>כולל מזומן</b>. עלות כוללת עמלות קנייה (שיטת עלות ממוצעת). ליד כל מחיר מוצגים המקור וזמן המחיר. מחיר שהוקלד ידנית משמש עד שמתקבל מחיר מספק. קריפטו: מחיר ספוט חי מ־Coinbase. דולר: שער הייחוס היומי של הבנק המרכזי האירופי (ECB), שאינו השער היציג של בנק ישראל.</p>';
       box.innerHTML=h;
+    }
+    // v137: the open risk at the stops (97-open-risk.js): the total in ₪ and as a share of the portfolio, each position's
+    // part, and apart, the positions with no stop, which are not counted. A name opens its trade, where the stop is set.
+    function openRiskHtml(c){
+      const r=OpenRisk.compute(c,pf.settings.fees);
+      if(!r.count&&!r.noStop.length&&!r.unknown.length)return '';
+      const M=v=>money(Math.round(v*100),'ILS');
+      const item=(x,inner,why)=>'<button type="button" class="inv-risk-item" data-act="analyze" data-id="'+esc(x.tradeId||'')+'" title="'+esc(why)+'">'+sym(x.symbol)+inner+'</button>';
+      const rows=r.rows.map(x=>item(x,'<span>'+(x.below?'מתחת לסטופ':M(x.lossIls))+'</span><small>סטופ '+money(E.cents(x.stop),x.currency)+(x.basis==='cost'?' · לפי עלות':'')+'</small>',
+        x.below?'המחיר כבר מתחת לסטופ, ולכן אין הפסד נוסף עד הסטופ. לחיצה פותחת את העסקה.':(x.basis==='cost'?'אין מחיר נוכחי, ולכן ההפסד מחושב ממחיר העלות. ':'')+'מ־'+x.qty+' יחידות עד הסטופ, כולל עמלת מכירה. לחיצה פותחת את העסקה.')).join('');
+      const none=r.noStop.map(x=>item(x,x.valueIls!==null?'<small>'+M(x.valueIls)+'</small>':'','אין סטופ בתוכנית העסקה. לחיצה פותחת את העסקה, ושם אפשר להוסיף סטופ.')).join('');
+      const unknown=r.unknown.map(x=>item(x,'<small>'+(x.why==='fx'?'חסר שער דולר':'חסר מחיר')+'</small>','יש סטופ, אבל אי אפשר לחשב את ההפסד.')).join('');
+      return '<section class="inv-risk" aria-label="סיכון פתוח בסטופ">'+
+        '<div class="inv-risk-head"><span>סיכון פתוח בסטופ</span><strong>'+M(r.totalIls)+'</strong><span class="inv-risk-pct">'+(r.pct===null?'אין שווי לתיק':pct(r.pct)+' מהתיק')+'</span>'+
+        '<small>'+(r.count?(r.count===1?'פוזיציה אחת':r.count+' פוזיציות')+' עם סטופ ·מהמחיר הנוכחי עד הסטופ, כולל עמלת מכירה':'אף פוזיציה פתוחה אינה עם סטופ')+'</small></div>'+
+        (rows?'<div class="inv-risk-list">'+rows+'</div>':'')+
+        (none?'<div class="inv-risk-list inv-risk-none"><span>בלי סטופ · לא נספרות</span>'+none+'</div>':'')+
+        (unknown?'<div class="inv-risk-list inv-risk-none"><span>לא חושבו</span>'+unknown+'</div>':'')+
+        '</section>';
     }
     // A past period shows closing prices of its last day; what is missing can be loaded.
     function pastBar(p,c){
@@ -8147,7 +8219,8 @@
       input.addEventListener('input',()=>{ac.open=true;ac.idx=0;renderList();});
       input.addEventListener('focus',()=>{if(ac.quiet){ac.quiet=false;return;}ac.open=true;renderList();});
       // Leaving the field takes what was typed; leaving the window (another app, another tab) does not.
-      input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===input||typeof document.hasFocus==='function'&&!document.hasFocus())return;const v=input.value;ac.open=false;renderList();if(PositionQuote.clean(v)!==s().symbol)choose(v);},120));
+      // A field that was drawn again (a pick re-renders the panel) is gone: its blur must not pick its old text.
+      input.addEventListener('blur',()=>setTimeout(()=>{if(!input.isConnected||document.activeElement===input||typeof document.hasFocus==='function'&&!document.hasFocus())return;const v=input.value;ac.open=false;renderList();if(PositionQuote.clean(v)!==s().symbol)choose(v);},120));
       input.addEventListener('keydown',e=>{
         if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!ac.items.length){ac.open=true;renderList();}else ac.idx=(ac.idx+(e.key==='ArrowDown'?1:-1)+ac.items.length)%ac.items.length;renderList();e.preventDefault();return;}
         if(e.key==='Enter'){e.preventDefault();choose(ac.items.length?ac.items[ac.idx].symbol:input.value);return;}
@@ -8176,6 +8249,12 @@
     if(typeof InvestAPI!=='undefined'&&InvestAPI)InvestAPI.onRefresh(()=>{if(active==='position')fillAccount();});
     return {html,bind,paint,fetchQuote,fillAccount,state:pq};
   })();
+
+  // v137: the open risk at the stops of the portfolio, for the line under the ladder (65-calculator-results.js).
+  function positionOpenRisk(){
+    const A=typeof InvestAPI!=='undefined'?InvestAPI:null;if(!A?.calc)return null;
+    return OpenRisk.compute(A.calc,A.pf?.settings?.fees);
+  }
 
   // Dashboards and the chart builder. Every chart is a saved configuration over ChartData datasets, so it
   // updates when the data changes. Storage: anav.dashboards.v1. Colours are inline so exported SVG/PNG keep them.
