@@ -42,7 +42,7 @@ const markets=config.match(/const positionMarkets=\{.*\};/)[0];
 const a=results.indexOf('  function positionLadder('),b=results.indexOf('  // v106: the plan against common rules of thumb');
 assert.ok(a>=0&&b>a,'ladder must exist');
 const L=vm.runInNewContext(markets+'\n'+sizing+'\nconst escapeHtml=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]));'+
-  'const money=v=>"₪"+Math.round(v).toLocaleString("en-US");\nfunction positionEditOn(){return positionEditOn.on===true}function positionGuidesOn(){return false}\n'+results.slice(a,b)+'\n({positionPlan,positionLadder,positionEditOn})');
+  'const money=v=>"₪"+Math.round(v).toLocaleString("en-US");\nfunction positionEditOn(){return positionEditOn.on===true}function positionGuidesOn(){return false}\n'+results.slice(a,b)+'\n({positionPlan,positionLadder,positionEditOn,positionRrHtml})');
 const tops=(html,cls)=>[...html.matchAll(new RegExp('class="'+cls+'-(\\w+)" style="top:([\\d.]+)%','g'))].reduce((o,m)=>(o[m[1]]=Number(m[2]),o),{});
 const base={account:100000,risk:1,entry:100,stop:5,rr:2,maxPos:25,fee:7.5,fx:3.6,market:'US'};
 
@@ -190,19 +190,52 @@ test('v131: the ladder tidied — one column for the prices, numbers typed on th
  assert.equal((sec.match(/display:none/g)||[]).length,0);
  assert.match(sec,/\.workspace-tools/);assert.match(sec,/#resetAllBtn/);
 });
-test('v132: the clean look, third pass — one cell beside the ladder, the risk part of the bar line apart, the import button on hover',()=>{
+test('v132: the clean look, third pass — one figure beside the ladder, the risk part of the bar line apart, the import button on hover',()=>{
  L.positionEditOn.on=false;L.positionLadder.view=null;
  const html=L.positionLadder(L.positionPlan(base));
  assert.match(html,/ מהתיק<span class="pos-size-rq"> · <b class="pos-size-r">.*?<\/b> בסיכון<\/span><\/small>/);
- assert.equal((html.match(/class="pos-why[ "]/g)||[]).length,4);
+ assert.equal((html.match(/class="pos-why[ "]/g)||[]).length,0);   // v134: risk : reward in their place
  const sw=read('styles/src/99-liquid-switch.css'),sec=sw.slice(sw.indexOf('/* 9 · v132'));
  assert.ok(sec.length>100&&sw.indexOf('/* 9 · v132')>sw.indexOf('/* 8 · v131'));
  const rules=sec.split('\n').filter(l=>l.startsWith('  html.'));
  assert.equal(rules.length,6);
  assert.ok(rules.every(l=>l.startsWith('  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area]))')));
- assert.match(sec,/\.pos-whys>\.pos-why:is\(\.is-on,:nth-child\(n\+3\)\),\n.*\.pos-size \.pos-size-rq\{opacity:0!important;filter:blur\(4px\)!important;/);
- assert.match(sec,/\.pos-whys:is\(:hover,:focus-within\)>\.pos-why:is\(\.is-on,:nth-child\(n\+3\)\),\n.*\.pos-size:is\(:hover,:focus-within\) \.pos-size-rq\{opacity:1!important;filter:none!important\}/);
+ assert.match(sec,/\.pos-rr>:is\(\.pos-rr-wins,\.pos-rr-note\),\n.*\.pos-size \.pos-size-rq\{opacity:0!important;filter:blur\(4px\)!important;/);
+ assert.match(sec,/\.pos-rr:is\(:hover,:focus-within\)>:is\(\.pos-rr-wins,\.pos-rr-note\),\n.*\.pos-size:is\(:hover,:focus-within\) \.pos-size-rq\{opacity:1!important;filter:none!important\}/);
  assert.equal((sec.match(/display:none/g)||[]).length,0);   // v133: they keep their place
  assert.match(sec,/\[data-pos-act="fill"\]\{opacity:0!important/);
  assert.doesNotMatch(sec,/data-pos-act="log"|pos-log-button/);
+});
+test('v134: risk : reward beside the ladder in place of the four cells',()=>{
+ L.positionEditOn.on=false;L.positionLadder.view=null;
+ const p=L.positionPlan(base),html=L.positionLadder(p);
+ assert.ok(p.qty>0&&p.ratio>0);
+ assert.match(html,/<div class="pos-whys pos-rr" data-tone="(good|ok|warn)" role="group" aria-label="[^"]+">/);
+ assert.ok(html.includes('<b class="pos-rr-num" dir="ltr">1 : '+Number(p.ratio.toFixed(2))+'</b>'));
+ assert.doesNotMatch(html,/לפי התקרה|סיכון ליחידה|עמלות הלוך ושוב/);
+ // how many of ten must reach the target: the smallest count that is at least the break-even share
+ const need=100/(1+p.ratio),wins=Math.ceil(need/10-1e-9);
+ assert.equal((html.match(/<i class="is-win"><\/i>/g)||[]).length,wins);
+ assert.equal((html.match(/<span class="pos-rr-dots"[^>]*>(<i class="[^"]*"><\/i>){10}<\/span>/g)||[]).length,1);
+ assert.ok(wins*10>=need&&(wins-1)*10<need);
+ assert.ok(html.includes(`די ש־<b>${wins} מתוך 10</b>`));
+ // the bands of the scale are the rules of thumb of the target (weak, fair, good) on a scale to 4
+ assert.match(html,/class="pos-rr-band" data-tone="warn" style="inset-inline-start:0\.00%;width:37\.50%"/);
+ assert.match(html,/class="pos-rr-band" data-tone="ok" style="inset-inline-start:37\.50%;width:12\.50%"/);
+ // the marks of the scale follow the page's direction (a dir="ltr" would put them on the other side)
+ assert.match(html,/<small class="pos-rr-tick" style="inset-inline-start:37\.50%">1\.5<\/small>/);
+ assert.match(html,/class="pos-rr-band" data-tone="good" style="inset-inline-start:50\.00%;width:50\.00%"/);
+ const pin=Number(html.match(/class="pos-rr-pin" style="inset-inline-start:([\d.]+)%"/)[1]);
+ assert.ok(Math.abs(pin-Math.min(100,25*p.ratio))<0.01);
+ // a large ratio stands at the end; no quantity → a dash and no dots
+ const far=L.positionPlan({...base,rr:9});assert.match(L.positionRrHtml(far),/class="pos-rr-pin" style="inset-inline-start:100\.00%"/);
+ const none=L.positionPlan({...base,account:100});
+ assert.equal(none.qty,0);
+ const n=L.positionRrHtml(none);
+ assert.match(n,/data-tone="none"/);assert.match(n,/<b class="pos-rr-num" dir="ltr">—<\/b>/);assert.doesNotMatch(n,/pos-rr-pin|is-win/);assert.match(n,/אין כמות לקנייה/);
+ // styles: the panel, the short screens, the clean look keeps the ratio and the scale
+ const css=read('styles/src/99-position.css'),sw=read('styles/src/99-liquid-switch.css');
+ assert.match(css,/\.pos-rr\{--rr:#7a6c5d;display:flex;/);assert.match(css,/\.pos-rr-num\{align-self:flex-start;font-size:30px;/);
+ assert.doesNotMatch(css+sw,/\.pos-why\b/);
+ assert.match(sw,/ \.pos-rr\{background:transparent!important;border-color:transparent!important;box-shadow:none!important\}/);
 });

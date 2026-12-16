@@ -162,7 +162,11 @@
       `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}" title="${escapeHtml(stateWhy)}">${state}</span>`+
       `<button type="button" class="pos-edit-chip" data-pos-edit-toggle aria-pressed="${edit}" title="גרירת הכניסה, הסטופ, היעד, הסיכון והתקרה בגרף">עריכה</button>`+
       `<span class="pos-head-rr"><small>רווח לסיכון</small><b>${none||!(p.loss>0)?'—':L('1 : '+(p.gain/p.loss).toFixed(2))}</b></span></div>`;
-    const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
+    // v134: beside the ladder, the risk against the reward (after fees) instead of four small figures: the ratio large,
+    // on a scale with its bands (weak under 1.5, fair to 2, good from 2), and what it asks of the trades — how many of ten
+    // must reach the target not to lose. The quantity's two limits, the risk per unit and the fees stay in 'מדדים'.
+    const rr=positionRrHtml(p);
+
     return `<div class="pos-chart"><div class="pos-main">${head}<div class="pos-ladder"${edit?' data-edit="on"':''} role="${edit?'group':'img'}" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
       `<div class="pos-marks" style="${cols}">`+mark('target',lT,'יעד',p.target,qT)+mark('entry',lE,'כניסה',p.entry,'')+mark('stop',lS,'סטופ',p.stop,qS)+`</div>`+
       `<div class="pos-rail"><span class="pos-zone pos-gain" style="top:${f(yT)};height:${f(yE-yT)}" data-k="z-gain"></span>`+
@@ -171,12 +175,26 @@
       tick('target',yT)+tick('entry',yE)+tick('stop',yS)+
       (edit?grip('target',yT,'יעד',p.target)+grip('stop',yS,'סטופ',p.stop)+grip('entry',yE,'מחיר כניסה',p.entry):'')+`</div>`+
       `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+`</div>`+
-      `<div class="pos-whys">`+
-      cell('לפי הסיכון',positionUnits(positionFloor(p.byRisk,p.dec),''),p.limit==='risk')+
-      cell('לפי התקרה',positionUnits(positionFloor(p.byCap,p.dec),''),p.limit==='cap')+
-      cell('סיכון ליחידה',escapeHtml(positionPrice(p.perUnit,p.sign)),false)+
-      cell('עמלות הלוך ושוב',money(p.fees),p.limit==='fees')+
-      `</div></div>`;
+      rr+`</div>`;
+  }
+  // v134: the risk : reward panel. Net of fees, as in 'מדדים'; the scale runs to 4 (a larger ratio stands at its end).
+  function positionRrHtml(p){
+    const g=positionGuides(p),has=p.qty>0&&p.loss>0&&p.ratio>0,band=has?g.ratio.band:null,tone=has?band[2]:'none';
+    const MAX=4,at=v=>(100*Math.min(MAX,Math.max(0,v))/MAX).toFixed(2)+'%';
+    const need=g.winNeeded.value,wins=need===null?0:Math.min(10,Math.max(1,Math.ceil(need/10-1e-9)));
+    const num=has?'1 : '+Number(p.ratio.toFixed(2)):'—';
+    const bands=sliderBands.position.rr.map(([a,b,t])=>`<span class="pos-rr-band" data-tone="${t}" style="inset-inline-start:${at(a)};width:${(100*(Math.min(MAX,b)-a)/MAX).toFixed(2)}%"></span>`).join('');
+    const ticks=[1.5,2].map(v=>`<small class="pos-rr-tick" style="inset-inline-start:${at(v)}">${v}</small>`).join('');
+    const dots=Array.from({length:10},(_,i)=>`<i class="${i<wins?'is-win':''}"></i>`).join('');
+    const winsText=need===null?(p.qty>0?'אין רווח ביעד אחרי עמלות':'אין כמות לקנייה'):`די ש־<b>${wins} מתוך 10</b> עסקאות כאלה יגיעו ליעד כדי לא להפסיד`;
+    const label=has?`סיכון מול סיכוי ${num}, ${band[3]}. ${need===null?'':`נדרשת הצלחה של ${positionPct(need)} מהעסקאות כדי לא להפסיד.`}`:'סיכון מול סיכוי: אין';
+    return `<div class="pos-whys pos-rr" data-tone="${tone}" role="group" aria-label="${escapeHtml(label)}">`+
+      `<div class="pos-rr-top"><small>סיכון : סיכוי</small>${has?`<span class="pos-rr-tag">${band[3]}</span>`:''}</div>`+
+      `<b class="pos-rr-num" dir="ltr">${num}</b>`+
+      `<div class="pos-rr-scale" aria-hidden="true"><div class="pos-rr-bar">${bands}${has?`<i class="pos-rr-pin" style="inset-inline-start:${at(p.ratio)}" data-k="rr-pin"></i>`:''}</div>${ticks}</div>`+
+      `<div class="pos-rr-wins"><span class="pos-rr-dots" aria-hidden="true">${dots}</span><small>${winsText}</small></div>`+
+      `<small class="pos-rr-note">${need===null?'':`הצלחה לאיזון: <bdi dir="ltr">${escapeHtml(positionPct(need))}</bdi> · `}אחרי עמלות של <bdi dir="ltr">${escapeHtml(money(p.fees))}</bdi> (קנייה ומכירה)</small>`+
+      `</div>`;
   }
   // v106: the plan against common rules of thumb, each with its formula in the user's numbers.
   // Numbers sit in <bdi> so a right-to-left formula keeps them whole.

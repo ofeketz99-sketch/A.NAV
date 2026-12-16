@@ -1,0 +1,16 @@
+{
+  "version": 134,
+  "date": "2026-12-16",
+  "branch": "dev",
+  "title": "Position: risk : reward beside the ladder in place of the four small cells",
+  "changes": [
+    "Change: beside the ladder, the four small cells (by the risk, by the cap, risk per unit, round-trip fees) are replaced by one panel of risk : reward. The ratio is large ('1 : 2.78'), after fees, coloured by its band; under it a scale to 4 with the bands of the target's rule of thumb (weak under 1.5, fair to 2, good from 2) and a pin at the plan; then how many of ten such trades must reach the target not to lose (ten dots, the needed ones green, 'די ש־3 מתוך 10 עסקאות כאלה יגיעו ליעד כדי לא להפסיד'); then the small print: the success needed to break even in % and the fees, buy and sell.",
+    "The quantity's two limits, the risk per unit and the fees stay in 'מדדים' (the formulas) and in the lines of the cards; the state of the quantity (by the risk / by the cap) stays at the top of the panel.",
+    "With no quantity the panel shows a dash and says why ('אין כמות לקנייה', or 'אין רווח ביעד אחרי עמלות'); a ratio above 4 stands at the end of the scale.",
+    "The clean look keeps the ratio and the scale without the frame; the ten dots and the small print fade (with a blur) and come back under the pointer. Switching the look still moves nothing.",
+    "Code: positionRrHtml in 65-calculator-results.js (after positionLadder; it uses positionGuides and sliderBands.position.rr, so the numbers are those of 'מדדים'); styles .pos-rr* in 99-position.css (the short-screen and phone rules too); sections 7 and 9 of 99-liquid-switch.css name .pos-rr in place of .pos-why. The container keeps the class pos-whys, so the phone's rule that hides it holds. No calculation, DOM id, storage key or backup format changed.",
+    "Tests: 261 pass. New: v134 (the ratio, the count of ten against the break-even share, the bands and the pin, a ratio above 4, the case with no quantity, the marks in the page's direction, the styles). Changed with intent: v132 (no .pos-why cells; the clean look's rules name .pos-rr).",
+    "Browser (built-in browser, local static server): 1440×900 — the panel reads 1 : 2.78, 'טוב', 3 of 10 dots, the pin at 2.78 and the marks at 1.5 and 2 measured on the bar; a switch of look moves 0 of 435 elements; in the clean look the dots and the small print are at opacity 0 with a blur and back with the pointer on the panel; 1366×768 — the short layout (22px ratio) fits in the chart with nothing cut; 1000×800 (the graph view) — the panel is 408px wide, nothing cut, no sideways overflow. The case with no quantity was checked by the tests only. No console errors besides the missing local /api/market. Not checked on a real phone or tablet."
+  ],
+  "backup": "backups/2026-12-16T09-49-34Z-134"
+}
