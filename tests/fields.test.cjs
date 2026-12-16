@@ -183,11 +183,11 @@ test('v131: the ladder tidied — one column for the prices, numbers typed on th
  const css=read('styles/src/99-position.css');
  assert.doesNotMatch(css,/\.pos-grip:is\(:hover,\.is-drag\)::before\{background/);
  assert.match(css,/\.pos-size-grip::before\{border-radius:50%;background:none!important;box-shadow:none!important\}/);
- // the clean look, second pass: repeated figures leave only with the ladder on show; tools fade, never display:none
+ // the clean look, second pass: repeated figures fade with the ladder on show (v133: they keep their place too); tools fade
  const sw=read('styles/src/99-liquid-switch.css'),sec=sw.slice(sw.indexOf('/* 8 · v131'),sw.indexOf('/* 9 · v132'));
  assert.ok(sec.length>100);
- assert.match(sec,/\.results:has\(#chart \.pos-ladder\)>\.stat-grid,\n.*\.chart-panel:has\(#chart \.pos-ladder\) #composition\{display:none!important\}/);
- assert.equal((sec.match(/display:none/g)||[]).length,1);
+ assert.match(sec,/\.results:has\(#chart \.pos-ladder\)>\.stat-grid,\n.*\.chart-panel:has\(#chart \.pos-ladder\) #composition\{opacity:0!important;filter:blur\(4px\)!important;/);
+ assert.equal((sec.match(/display:none/g)||[]).length,0);
  assert.match(sec,/\.workspace-tools/);assert.match(sec,/#resetAllBtn/);
 });
 test('v132: the clean look, third pass — one cell beside the ladder, the risk part of the bar line apart, the import button on hover',()=>{
@@ -198,10 +198,11 @@ test('v132: the clean look, third pass — one cell beside the ladder, the risk 
  const sw=read('styles/src/99-liquid-switch.css'),sec=sw.slice(sw.indexOf('/* 9 · v132'));
  assert.ok(sec.length>100&&sw.indexOf('/* 9 · v132')>sw.indexOf('/* 8 · v131'));
  const rules=sec.split('\n').filter(l=>l.startsWith('  html.'));
- assert.equal(rules.length,5);
+ assert.equal(rules.length,6);
  assert.ok(rules.every(l=>l.startsWith('  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area]))')));
- assert.match(sec,/\.pos-whys>\.pos-why:is\(\.is-on,:nth-child\(n\+3\)\),\n.*\.pos-size \.pos-size-rq\{display:none!important\}/);
- assert.equal((sec.match(/display:none/g)||[]).length,1);
+ assert.match(sec,/\.pos-whys>\.pos-why:is\(\.is-on,:nth-child\(n\+3\)\),\n.*\.pos-size \.pos-size-rq\{opacity:0!important;filter:blur\(4px\)!important;/);
+ assert.match(sec,/\.pos-whys:is\(:hover,:focus-within\)>\.pos-why:is\(\.is-on,:nth-child\(n\+3\)\),\n.*\.pos-size:is\(:hover,:focus-within\) \.pos-size-rq\{opacity:1!important;filter:none!important\}/);
+ assert.equal((sec.match(/display:none/g)||[]).length,0);   // v133: they keep their place
  assert.match(sec,/\[data-pos-act="fill"\]\{opacity:0!important/);
  assert.doesNotMatch(sec,/data-pos-act="log"|pos-log-button/);
 });

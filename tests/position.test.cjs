@@ -241,7 +241,7 @@ test('v117: screens fade out and in, rows slide, and the phone bar has a neutral
  const mob=read('styles/src/99-mobile.css'),man=JSON.parse(read('manifest.webmanifest'));
  // fade out, change, fade in: opacity only, and the change is made once the old screen is gone
  assert.match(motion,/function fadeSwap\(lane,outList,change,inList\)/);
- assert.match(motion,/\{opacity:from\},\{opacity:0\}\],FADE_OUT/);   // v128: opacity only (v121's blur is gone)
+ assert.match(motion,/\{opacity:from,filter:'blur\(0\)'\},\{opacity:0,filter:BLUR_OUT\}\],FADE_OUT/);   // v133: through a blur again
  assert.match(motion,/outs\[0\]\.finished\.then\(\(\)=>entry\.run\(true\)/);
  assert.match(motion,/function foldOpen\(/);assert.match(motion,/function foldClose\(/);
  // taps fade; changes made by other modules stay at once (anav:go opens a view right after)
@@ -299,7 +299,7 @@ test('v121: the quantity says what decided it; one look for switches and buttons
  assert.match(res,/title="\$\{escapeHtml\(stateWhy\)\}"/);
  // v128: one look for every switch, now a plain segmented control; screens fade in without the blur
  assert.match(css,/#financeApp :is\(\.area-switch,\.screen-views,\.inv-chips:not\(\.inv-chips-soft\),\.notes-mode,\.pos-target-switch,\.lite-view-switch\)\{/);
- assert.match(mo,/el\.animate\(\[\{opacity:0\},\{opacity:1\}\],FADE_IN\)/);
+ assert.match(mo,/el\.animate\(\[\{opacity:0,filter:BLUR_IN\},\{opacity:1,filter:'blur\(0\)'\}\],FADE_IN\)/);   // v133
  assert.doesNotMatch(css,/anavFocusIn|@starting-style/);
 });
 

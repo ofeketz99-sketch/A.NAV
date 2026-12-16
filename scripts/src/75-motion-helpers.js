@@ -24,17 +24,18 @@
   // is still fading out makes the first change at once and fades out from wherever the screen is.
   const FADE_OUT={duration:130,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
   const FADE_IN={duration:280,easing:'cubic-bezier(.22,1,.36,1)'};
-  // v128 · Fades are opacity only (v121 added a blur, which read as decoration). blurIn keeps its name for its callers: something
-  // that arrives in place (prices that were loading) fades in from dim.
+  // v133 · Fades come into focus again: what leaves softens into a blur and what arrives sharpens from one (v128 had made them
+  // opacity only). blurIn: something that arrives in place (prices that were loading) sharpens from dim.
+  const BLUR_IN='blur(6px)',BLUR_OUT='blur(4px)';
   function blurIn(list){
     if(!motionAllowed())return;
-    for(const el of shownEls(list))el.animate([{opacity:.25},{opacity:1}],FADE_IN);
+    for(const el of shownEls(list))el.animate([{opacity:.25,filter:BLUR_IN},{opacity:1,filter:'blur(0)'}],FADE_IN);
   }
   const fadeLanes=new Map();
   const shownEls=list=>[].concat(list||[]).filter(el=>el&&el.isConnected&&el.getClientRects().length);
   function fadeIn(list){
     if(!motionAllowed())return;
-    for(const el of shownEls(list))el.animate([{opacity:0},{opacity:1}],FADE_IN);
+    for(const el of shownEls(list))el.animate([{opacity:0,filter:BLUR_IN},{opacity:1,filter:'blur(0)'}],FADE_IN);
   }
   function fadeSwap(lane,outList,change,inList){
     const prev=fadeLanes.get(lane);
@@ -45,7 +46,7 @@
       if(prev)fadeIn(typeof inList==='function'?inList():(inList||els));
       return;
     }
-    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from},{opacity:0}],FADE_OUT);});
+    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from,filter:'blur(0)'},{opacity:0,filter:BLUR_OUT}],FADE_OUT);});
     prev?.cancel();
     let done=false;
     const entry={

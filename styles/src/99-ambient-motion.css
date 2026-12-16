@@ -40,8 +40,8 @@ html.nav-vt .results{view-transition-name:vt-results}
 /* Keep the old sheet beneath the new one while both soften and refocus. */
 ::view-transition-old(vt-controls),::view-transition-old(vt-results){mix-blend-mode:normal;animation:vt-soft-out .28s ease-out both}
 ::view-transition-new(vt-controls),::view-transition-new(vt-results){mix-blend-mode:normal;animation:vt-focus-in .28s ease-out both}
-@keyframes vt-soft-out{from{opacity:1}to{opacity:.35}}   /* v128: opacity only, no blur */
-@keyframes vt-focus-in{from{opacity:0}to{opacity:1}}
+@keyframes vt-soft-out{from{opacity:1;filter:blur(0)}to{opacity:.35;filter:blur(4px)}}   /* v133: through a blur again */
+@keyframes vt-focus-in{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
 
 #controlsBody.animate-in,.results.animate-in{
   animation:nav-fade .26s ease-out both;

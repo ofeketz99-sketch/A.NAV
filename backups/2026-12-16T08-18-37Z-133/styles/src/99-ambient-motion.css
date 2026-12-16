@@ -1,0 +1,95 @@
+
+/* A.NAV 025 — sliding notes switch, ambient accent background, direction-aware tab navigation. */
+
+/* 1 · v128: the notes switch is a plain segmented control (99-liquid-switch.css); its sliding thumb is gone. */
+
+/* 2 · Ambient background: the frame's rim carries the tab colour, the centre stays calmer. */
+@property --ax{syntax:'<percentage>';inherits:false;initial-value:10%}
+@property --ay{syntax:'<percentage>';inherits:false;initial-value:20%}
+#financeApp.shell{
+  isolation:isolate;overflow-x:clip;
+  --edge:color-mix(in srgb,var(--ambient,var(--accent)) 30%,#fcfaf6);
+  --edge-prev:color-mix(in srgb,var(--ambient-prev,var(--ambient,var(--accent))) 30%,#fcfaf6);
+}
+/* Two flat layers: ::before is the current tab colour, ::after the colour being pushed out. Both are fully opaque
+   and wider than the frame, so no cream background or light seam can show through during a transition. */
+#financeApp.shell::before,#financeApp.shell::after{
+  content:"";display:block;position:absolute;inset:0 -12%;border:0;border-radius:0;pointer-events:none;z-index:-1;
+}
+#financeApp.shell::before{background-color:var(--edge);}
+#financeApp.shell::after{background-color:var(--edge-prev);;opacity:0}
+
+/* 3 · Area change. v107: a plain cross-fade instead of the sideways push (two layers wider than the frame moving for
+   .8s, which stuttered on phones): the new colour is already in place underneath, and the old one fades out on top.
+   Only opacity animates, so the browser can do it on the compositor. Two names (a/b) restart it on every change. */
+#financeApp.shell[data-sweep]::before{animation:none}
+#financeApp.shell[data-sweep="a"]::after{animation:fade-out-a .45s ease-out both}
+#financeApp.shell[data-sweep="b"]::after{animation:fade-out-b .45s ease-out both}
+@keyframes fade-out-a{from{opacity:1}to{opacity:0}}
+@keyframes fade-out-b{from{opacity:1}to{opacity:0}}
+
+/* Panels: with View Transitions the old panel leaves while the new one arrives (no empty frame);
+   without support they simply slide in. */
+html.nav-vt #controlsBody{view-transition-name:vt-controls}
+html.nav-vt .results{view-transition-name:vt-results}
+::view-transition-old(root){display:none}
+::view-transition-group(root),::view-transition-new(root){animation:none}
+/* No size/position morph: the old snapshot used to stretch from a corner towards the new panel size. */
+::view-transition-group(vt-controls),::view-transition-group(vt-results){animation:none}
+::view-transition-image-pair(vt-controls),::view-transition-image-pair(vt-results){isolation:auto}
+/* Keep the old sheet beneath the new one while both soften and refocus. */
+::view-transition-old(vt-controls),::view-transition-old(vt-results){mix-blend-mode:normal;animation:vt-soft-out .28s ease-out both}
+::view-transition-new(vt-controls),::view-transition-new(vt-results){mix-blend-mode:normal;animation:vt-focus-in .28s ease-out both}
+@keyframes vt-soft-out{from{opacity:1}to{opacity:.35}}   /* v128: opacity only, no blur */
+@keyframes vt-focus-in{from{opacity:0}to{opacity:1}}
+
+#controlsBody.animate-in,.results.animate-in{
+  animation:nav-fade .26s ease-out both;
+}
+@keyframes nav-slide{
+  from{transform:translateX(calc(var(--nav-x,0) * 14px))}
+  to{transform:translateX(0)}
+}
+@keyframes nav-fade{from{opacity:.4}to{opacity:1}}
+
+@media (prefers-reduced-motion:reduce){
+  #financeApp.shell::before,#financeApp.shell::after{animation:none!important}
+  #controlsBody.animate-in,.results.animate-in{animation:none!important}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+
+/* Calmer chrome: the running header line and the logo sheen are switched off. */
+.frame-chrome::after,.frame-monogram::after{display:none!important}
+
+/* Large panels do not react to hover (the data panel used to flash darker and lift when the cursor crossed it). */
+@media (hover:hover) and (pointer:fine){
+  .controls:hover,.panel:hover{
+    transform:none!important;border-color:#dcd0c1!important;box-shadow:0 3px 15px rgba(91,75,53,.025)!important;
+    background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 5.5%,#fffdf9) 0%,#fffdf9 64%)!important;
+  }
+  .chart-panel:hover{
+    transform:none!important;border-color:#dcd0c1!important;box-shadow:0 3px 15px rgba(91,75,53,.025)!important;
+    background:linear-gradient(160deg,#fffdfa,color-mix(in srgb,var(--accent) 2%,#fbf6ee))!important;
+  }
+  .notes-panel:hover{
+    transform:none!important;border-color:#dcd0c1!important;box-shadow:none!important;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 6%,#fffdf9),color-mix(in srgb,var(--accent) 2%,#fffdf9))!important;
+  }
+}
+
+/* Tab strip: tabs sit centred in the bar with an even gap, so the selected tab's shadow and accent underline are no longer clipped at the bar's bottom edge. */
+@media (min-width:1051px) and (min-height:731px){
+  .tabs-bar .tabs{height:100%!important;padding:0 2px!important;margin:0!important;transform:none!important;align-items:center!important;box-sizing:border-box}
+  .tabs-bar .tab-slot{height:calc(100% - 2px)!important;align-self:center}
+  .tabs-bar .tab-slot .tab{height:100%!important;min-height:0!important;padding-block:0!important;display:inline-flex;align-items:center;justify-content:center}
+}
+
+/* The wide colour layers must never make the frame scrollable (scrollIntoView/focus used to shift it sideways). */
+#financeApp.shell{overflow-x:clip!important}
+@media (min-width:1051px) and (min-height:731px){#financeApp.shell{overflow:clip!important}}
+
+/* Pocket calculator: no frame around the display while typing (the caret is enough). */
+.calc-dock #calcDisplay:focus,.calc-dock #calcDisplay:focus-visible,#calcDisplay:focus,#calcDisplay:focus-visible{
+  outline:none!important;box-shadow:none!important;border-color:#d9cab7!important;
+}
+.calc-dock button:focus:not(:focus-visible){outline:none}

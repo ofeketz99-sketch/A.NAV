@@ -424,3 +424,10 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-odd-t td:nth-child(2){font-weight:700}
 .bud-odd-t td small{display:block;font-size:11px;color:var(--inv-muted);font-weight:500}
 .bud-odd-kind{margin-top:2px}
+/* 24 · "מה השתנה" fits its card (133): the side column is about 260px wide and the four columns were cut at its edge behind a
+   scrollbar. The name of the category may break onto a second line; the figures keep one line, with less padding around them. */
+.bud-changes-t{width:100%}
+.bud-changes-t :is(th,td){padding:5px 4px}
+.bud-changes-t td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:4.5em}
+.bud-changes-t td:first-child :is(a,button,b){white-space:normal}
+.bud-changes-t .bud-how{padding:1px 5px}

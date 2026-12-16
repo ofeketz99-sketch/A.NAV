@@ -152,21 +152,29 @@ test('v128: the calm layer is last in the cascade; switches are plain segmented 
  assert.ok(!js.includes('98-liquid-switch')&&!fs.existsSync(path.join(root,'scripts/src/98-liquid-switch.js')));   // the drop script is gone
  assert.ok(!js.includes('00-splash')&&!css.includes('99-splash')&&!html.includes('id="splash"'));                  // and the splash
  for(const id of ['areaSwitch','investTabs','budgetTabs','tabList','screenViews'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.doesNotMatch(st,/lq-drop|linear-gradient|radial-gradient|blur\(/);
+ assert.doesNotMatch(st,/lq-drop|linear-gradient|radial-gradient|backdrop-filter:blur/);
+ // v133: a blur only in motion: in a keyframe or a fade, on something that is (or is becoming) faint
+ for(const m of st.replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/\{([^{}]*filter:blur\([1-9][^{}]*)\}/g))assert.match(m[1],/opacity:(0|\.[0-3]\d*)(!important)?[;}]?/,m[1]);
  assert.match(st,/#financeApp \*,#financeApp,\.tool-overlay,\.schedule-overlay,\.inv-overlay\{-webkit-backdrop-filter:none!important;backdrop-filter:none!important\}/);
  assert.match(st,/:is\(\[aria-selected="true"\],\[aria-pressed="true"\]\)/);
  assert.match(st,/--r-s:6px;--r-m:10px;--r-l:14px;/);
  assert.match(st,/prefers-reduced-motion/);assert.match(st,/forced-colors/);
- // nothing else in the styles asks for glass, and the scripts animate no blur
- for(const f of fs.readdirSync(path.join(root,'styles/src')))assert.doesNotMatch(fs.readFileSync(path.join(root,'styles/src',f),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),/backdrop-filter:blur|filter:blur\([1-9]/,f);
- for(const f of fs.readdirSync(path.join(root,'scripts/src')))assert.doesNotMatch(fs.readFileSync(path.join(root,'scripts/src',f),'utf8'),/filter:'blur\([1-9]/,f);
+ // nothing else in the styles asks for glass; a blur is motion only (v133): in a keyframe or a fade, never on a surface at rest
+ for(const f of fs.readdirSync(path.join(root,'styles/src'))){
+  const css=fs.readFileSync(path.join(root,'styles/src',f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.doesNotMatch(css,/backdrop-filter:blur/,f);
+  for(const m of css.matchAll(/\{([^{}]*filter:blur\([1-9][^{}]*)\}/g))assert.match(m[1],/opacity:(0|\.[0-3]\d*)(!important)?[;}]?/,f+': '+m[1]);
+ }
+ for(const f of fs.readdirSync(path.join(root,'scripts/src')))
+  for(const line of fs.readFileSync(path.join(root,'scripts/src',f),'utf8').split('\n').filter(l=>/filter:'blur\([1-9]|blur\([1-9]px\)'/.test(l)))
+   assert.match(line,/\.animate\(|const BLUR_IN=/,f+': '+line.trim().slice(0,80));
 });
 test('v129: a clean look with the same tools, chosen at the left end of the header or in the settings',()=>{
  const js=fs.readFileSync(path.join(root,'scripts/src/98-settings.js'),'utf8'),st=fs.readFileSync(path.join(root,'styles/src/99-liquid-switch.css'),'utf8');
  const backup=fs.readFileSync(path.join(root,'scripts/src/98-site-backup.js'),'utf8');
  // one choice in the settings key (carried by the site backup), two places to make it
  assert.match(js,/root\.classList\.toggle\('ui-clean',s\.view==='clean'\)/);
- assert.match(js,/function setView\(v\)\{const s=read\(\);s\.view=v==='clean'\?'clean':undefined;write\(s\);apply\(\);\}/);
+ assert.match(js,/function setView\(v\)\{const s=read\(\);s\.view=v==='clean'\?'clean':undefined;write\(s\);lookShift\(apply\);\}/);   // v133: through a cross-fade
  assert.match(js,/sw\.id='viewMode';sw\.setAttribute\('role','radiogroup'\)/);
  assert.match(js,/state\.append\(sw\)/);                                   // at the left end of the header (RTL)
  assert.match(js,/choice\('view','full',s\.view!=='clean','מלא'\)\+choice\('view','clean',s\.view==='clean','נקי'\)/);
@@ -176,7 +184,7 @@ test('v129: a clean look with the same tools, chosen at the left end of the head
  assert.match(layer,/@media \(max-width:760px\)\{#financeApp \.view-mode\{display:none!important\}\}/);
  assert.match(layer,/@media \(min-width:761px\)\{/);
  assert.match(layer,/html\.ui-clean #financeApp\.shell:is\(\[data-area\],:not\(\[data-area\]\)\) #controlsBody \.field:is\(:hover,:focus-within\)/);
- assert.match(layer,/\.results \.formula-help:focus-visible\{opacity:1!important\}/);
+ assert.match(layer,/\.results \.formula-help:focus-visible\{opacity:1!important;filter:none!important\}/);
  assert.doesNotMatch(layer,/(range-control|field-help|pos-target-switch|formula-help)[^{]*\{[^}]*display:none/);
 });
 test('v128: five font weights and a few radii, rounded up so a circle stays a circle; one font family',()=>{
@@ -192,4 +200,37 @@ test('one background per area: the same colours in the styles and in the sweep, 
  const st=fs.readFileSync(path.join(root,'styles/src/99-area-colors.css'),'utf8'),pal=fs.readFileSync(path.join(root,'scripts/src/12-color-palette.js'),'utf8');
  for(const c of ['#8e2350','#3c7d52','#3a64a0','#8a5a2b']){assert.ok(st.includes('--ambient:'+c+'!important'),c);assert.ok(source.includes(c),c);}
  assert.ok(!pal.includes("'--ambient'"));assert.ok(pal.includes("setProperty('--accent',tone.dark)"));
+});
+test('v133: the looks share one geometry, a two-way switch flips from anywhere on it, fades go through a blur, the changes table fits',()=>{
+ const st=fs.readFileSync(path.join(root,'styles/src/99-liquid-switch.css'),'utf8');
+ // the clean look changes no geometry: no size of type, padding, margin, gap, grid, width, border width or display
+ const clean=st.slice(st.indexOf('/* 7 · v129')).replace(/\/\*[\s\S]*?\*\//g,'').split('\n').filter(l=>/^\s*html\.ui-clean/.test(l));
+ assert.ok(clean.length>20);
+ for(const l of clean)assert.doesNotMatch(l.slice(l.lastIndexOf('{')),/font-size|padding|margin|gap:|grid-template|width:|height:|display:|border:0|border:1px|border-inline|inset:/,l.slice(0,120));
+ // the reveal under the pointer is as strong as the hiding rule (the hidden list names the reset buttons by id)
+ assert.match(st,/\.controls \.panel-head:is\(:hover,:focus-within\) \.panel-actions>:is\(#scenarioToggle,#advancedToggle,#resetBtn,#resetAllBtn\),/);
+ // a change of look is one cross-fade through a blur, off with reduced motion
+ const set=fs.readFileSync(path.join(root,'scripts/src/98-settings.js'),'utf8');
+ assert.match(set,/function lookShift\(change\)\{/);
+ assert.match(set,/typeof document\.startViewTransition!=='function'\|\|!motionAllowed\(\)/);
+ assert.match(set,/root\.classList\.add\('look-vt'\)/);
+ assert.match(st,/html\.look-vt::view-transition-old\(root\)\{display:block;mix-blend-mode:normal;animation:look-out \.3s ease both\}/);
+ assert.match(st,/@keyframes look-in\{from\{opacity:0;filter:blur\(5px\)\}to\{opacity:1;filter:blur\(0\)\}\}/);
+ assert.match(st,/@media \(prefers-reduced-motion:reduce\)\{html\.look-vt::view-transition-old\(root\),html\.look-vt::view-transition-new\(root\)\{animation:none!important\}\}/);
+ const amb=fs.readFileSync(path.join(root,'styles/src/99-ambient-motion.css'),'utf8');
+ assert.match(amb,/@keyframes vt-focus-in\{from\{opacity:0;filter:blur\(6px\)\}to\{opacity:1;filter:blur\(0\)\}\}/);
+ // two-way switches: one capture listener for every switch of exactly two choices with one on; pointer presses only
+ assert.ok(manifest.javascript.indexOf('98-two-way')>manifest.javascript.indexOf('98-phone-lite'));
+ assert.equal(manifest.javascript[manifest.javascript.indexOf('98-two-way')+1],'99-startup');
+ const two=fs.readFileSync(path.join(root,'scripts/src/98-two-way.js'),'utf8');
+ assert.match(two,/if\(items\.length!==2\)return null;/);
+ assert.match(two,/if\(on\.length!==1\)return null;/);
+ assert.match(two,/event\.button!==0\|\|event\.detail===0\|\|event\.defaultPrevented/);
+ assert.match(two,/if\(!sw\|\|\(choice&&choice!==sw\.on\)\)return;/);
+ assert.match(two,/sw\.other\.click\(\);/);
+ assert.match(two,/\},true\);/);
+ // "מה השתנה" fits the side column: the name may wrap, less padding, no fixed nowrap on the name
+ const bud=fs.readFileSync(path.join(root,'styles/src/99-budget.css'),'utf8');
+ assert.match(bud,/\.bud-changes-t td:first-child\{white-space:normal;overflow-wrap:anywhere;min-width:4\.5em\}/);
+ assert.match(bud,/\.bud-changes-t :is\(th,td\)\{padding:5px 4px\}/);
 });

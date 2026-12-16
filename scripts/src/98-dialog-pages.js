@@ -51,7 +51,7 @@
         updateModalPage(overlay);
         if(state.page!==before&&motionAllowed()){
           state.pageBlur?.cancel();
-          state.pageBlur=inner.animate([{opacity:1},{opacity:.55,offset:.45},{opacity:1}],{duration:200,easing:'ease-out'});   // v128: a dip, not a blur
+          state.pageBlur=inner.animate([{opacity:1,filter:'blur(0)'},{opacity:.55,filter:'blur(3px)',offset:.45},{opacity:1,filter:'blur(0)'}],{duration:220,easing:'ease-out'});   // v133: a dip through a blur
         }
       };
       state.previous.addEventListener('click',()=>turnPage(-1));

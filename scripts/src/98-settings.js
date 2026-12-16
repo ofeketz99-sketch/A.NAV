@@ -35,6 +35,16 @@
       const app=q('financeApp');if(app)app.style.setProperty('--settings-rev',String((Number(app.style.getPropertyValue('--settings-rev'))||0)+1));
     }
     apply();
+    // v133 · A change of look is one cross-fade of the page through a soft blur (99-liquid-switch.css, html.look-vt). Both looks
+    // have one geometry (v133), so nothing moves under the fade. Without View Transitions, or with reduced motion, it is a cut.
+    let lookRun=null;
+    function lookShift(change){
+      if(typeof document.startViewTransition!=='function'||!motionAllowed()||document.documentElement.classList.contains('nav-vt')){change();return;}
+      lookRun?.skipTransition?.();
+      root.classList.add('look-vt');
+      const run=lookRun=document.startViewTransition(change);
+      run.finished.catch(()=>{}).then(()=>{if(lookRun===run){lookRun=null;root.classList.remove('look-vt');}});
+    }
 
     const phoneFull=()=>{try{return localStorage.getItem(PHONE_KEY)==='1';}catch(e){return false;}};
     const order=()=>(typeof tabOrder!=='undefined'&&Array.isArray(tabOrder)?tabOrder:defaultOrder).filter(t=>defaultOrder.includes(t));
@@ -111,7 +121,7 @@
     window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
 
     // v129 · The look: full or clean. One choice, two places (this dialog and the switch in the header).
-    function setView(v){const s=read();s.view=v==='clean'?'clean':undefined;write(s);apply();}
+    function setView(v){const s=read();s.view=v==='clean'?'clean':undefined;write(s);lookShift(apply);}
     const state=document.querySelector('#financeApp .frame-state');
     if(state&&!q('viewMode')){
       const sw=document.createElement('div');

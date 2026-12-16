@@ -3197,8 +3197,8 @@ html.nav-vt .results{view-transition-name:vt-results}
 /* Keep the old sheet beneath the new one while both soften and refocus. */
 ::view-transition-old(vt-controls),::view-transition-old(vt-results){mix-blend-mode:normal;animation:vt-soft-out .28s ease-out both}
 ::view-transition-new(vt-controls),::view-transition-new(vt-results){mix-blend-mode:normal;animation:vt-focus-in .28s ease-out both}
-@keyframes vt-soft-out{from{opacity:1}to{opacity:.35}}   /* v128: opacity only, no blur */
-@keyframes vt-focus-in{from{opacity:0}to{opacity:1}}
+@keyframes vt-soft-out{from{opacity:1;filter:blur(0)}to{opacity:.35;filter:blur(4px)}}   /* v133: through a blur again */
+@keyframes vt-focus-in{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
 
 #controlsBody.animate-in,.results.animate-in{
   animation:nav-fade .26s ease-out both;
@@ -4614,6 +4614,13 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-odd-t td:nth-child(2){font-weight:700}
 .bud-odd-t td small{display:block;font-size:11px;color:var(--inv-muted);font-weight:500}
 .bud-odd-kind{margin-top:2px}
+/* 24 · "מה השתנה" fits its card (133): the side column is about 260px wide and the four columns were cut at its edge behind a
+   scrollbar. The name of the category may break onto a second line; the figures keep one line, with less padding around them. */
+.bud-changes-t{width:100%}
+.bud-changes-t :is(th,td){padding:5px 4px}
+.bud-changes-t td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:4.5em}
+.bud-changes-t td:first-child :is(a,button,b){white-space:normal}
+.bud-changes-t .bud-how{padding:1px 5px}
 
 /* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
 
@@ -5468,39 +5475,34 @@ html.phone-lite #financeApp #controlsBody>.field:not(.lite-open){border-radius:0
 @media (max-width:760px){#financeApp .view-mode{display:none!important}}
 @media (min-width:761px){
   /* the header: the switch alone at the left end (the footer already says where the data is kept); indices as plain text */
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .frame-state{background:transparent!important;border-color:transparent!important;box-shadow:none!important;padding-inline:0!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .frame-state>:is(.frame-state-dot,.frame-state-copy){display:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .frame-state{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .frame-state>:is(.frame-state-dot,.frame-state-copy){opacity:0!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .market-strip .mk{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .market-strip :is(.mk-bar,.mk-fng>svg){display:none!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .market-strip .mk-rate{background:none!important;border:0!important;padding:0!important;color:var(--c-muted)!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .market-strip :is(.mk-bar,.mk-fng>svg){opacity:0!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .market-strip .mk-rate{background:none!important;border-color:transparent!important;color:var(--c-muted)!important}
   /* a field row: the name, the box, what it stands for and a line for where it sits; the rest on the row in use */
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field :is(.limits,.field-help,.pos-target-switch,.range-control .default-tick,.range-control .slider-band),
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field .pos-echo:not([data-alt]){opacity:0!important;transition:opacity .12s ease!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field .pos-echo:not([data-alt]){opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field .range-control{opacity:.5!important;transition:opacity .12s ease!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field .range-control input[type=range]::-webkit-slider-thumb{opacity:0!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field .range-control input[type=range]::-moz-range-thumb{opacity:0!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) :is(.range-control,.limits,.field-help,.pos-target-switch,.pos-echo,.range-control .default-tick){opacity:1!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) .range-control .slider-band{opacity:.3!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) :is(.range-control,.limits,.field-help,.pos-target-switch,.pos-echo,.range-control .default-tick){opacity:1!important;filter:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) .range-control .slider-band{opacity:.3!important;filter:none!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) .range-control input[type=range]::-webkit-slider-thumb{opacity:1!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) .range-control input[type=range]::-moz-range-thumb{opacity:1!important}
-  /* the results: one strip for the four figures, a '?' on the card in use, the reason as plain text */
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .stat-grid{gap:0!important;background:var(--c-surface)!important;border:1px solid var(--c-line)!important;border-radius:var(--r-l)!important;overflow:hidden}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .stat-grid>.stat{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .stat-grid>.stat+.stat{border-inline-start:1px solid var(--c-line)!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .results .formula-help{opacity:0!important;transition:opacity .12s ease!important}
+  /* the results: the four figures without their cards (each in its own place, a hairline between them), a '?' on the card
+     in use, the reason as plain text */
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .stat-grid>.stat{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .stat-grid>.stat+.stat{box-shadow:inset -1px 0 0 var(--c-line)!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .results .formula-help{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .results :is(.hero-result,.stat,.chart-panel):is(:hover,:focus-within) .formula-help,
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .results .formula-help:focus-visible{opacity:1!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .hero-status{background:none!important;border-color:transparent!important;box-shadow:none!important;padding-inline:0!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .results .formula-help:focus-visible{opacity:1!important;filter:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .hero-status{background:none!important;border-color:transparent!important;box-shadow:none!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .pos-why:not(.is-on){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
   /* the small buttons of the panels are words until the pointer is on them */
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.mini-tool,.subtle-tool,.panel-actions .reset){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-  /* six sizes for the type of the calculators and the frame (was twenty, from 9px to 42px with half pixels between) */
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.limits span,.band-tag,.market-strip .mk>b,.market-strip .mk-rate,.frame-brand-copy small,.hero-description,.hero-secondary-description,.hero-baseline-label,.chart-caption,.chart-mode,.composition-labels span,.chart-bottom,.transfer-prefix,.stat-label-text,.pos-echo,.pos-size small,.pos-why small,.pos-amt small,.mini-tool,.subtle-tool,.panel-actions .reset,.notes-toggle,.transfer-button,footer span){font-size:11px!important}
+  /* the small print in one grey (v133: the sizes of the full look; a size that changed with the look moved what came after it) */
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.limits span,.market-strip .mk>b,.frame-brand-copy small,.hero-baseline-label,.chart-caption,.composition-labels span,.chart-bottom,.transfer-prefix,.stat-label-text,.pos-echo,.pos-size small,.pos-why small,.pos-amt small){color:var(--c-muted)!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.field-heading label,.select-field label,.pos-target-switch>button,.value-box>span,.area-switch>button,.tab-label,.hero-secondary-label,.meter-label,.hero-status,.notes-title,.market-strip .mk-chg){font-size:13px!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.chart-title,.hero-label,.pos-mark>.pos-mark-price,.pos-why b,.pos-amt bdi,.hero-baseline-delta){font-size:15px!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.stat-number,.market-strip .mk-val,.panel h2){font-size:19px!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .hero-secondary-number{font-size:27px!important}
 }
 @media (min-width:761px) and (hover:hover) and (pointer:fine){
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.mini-tool,.subtle-tool,.panel-actions .reset):hover{background:var(--c-sunken)!important}
@@ -5513,31 +5515,51 @@ html.phone-lite #financeApp #controlsBody>.field:not(.lite-open){border-radius:0
      under the chart, the transfer prefix and the explanation under the reward to risk. The notes rail is quiet until used.
    - "No change from the base" says nothing, so it shows only on the card under the pointer.
    - Position, with the ladder on show: the four figures under the hero, the line of prices in the hero and the
-     composition bar are the ladder's own numbers a second and third time, so they are not shown (the full look keeps
-     them; with "מדדים" on, the ladder is gone and they are back).
-   As in section 7, controls fade (opacity) and keep their place and the focus; only repeated figures leave the layout. */
+     composition bar are the ladder's own numbers a second and third time, so they fade, and come back under the pointer
+     (the full look keeps them; with "מדדים" on, the ladder is gone and they are back).
+   v133: everything here fades (opacity, with a blur) and keeps its place; nothing leaves the layout, so switching the look
+   moves nothing. */
 @media (min-width:761px){
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field{background:transparent!important;border-color:transparent!important;box-shadow:inset 0 -1px 0 var(--c-line)!important;border-radius:0!important;transition:background-color .12s ease!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within){background:var(--c-sunken)!important;box-shadow:none!important;border-radius:var(--r-m)!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.tabs-bar .workspace-tools,.controls .panel-actions>:is(#scenarioToggle,#advancedToggle,#resetBtn,#resetAllBtn):not([aria-pressed="true"]):not([aria-expanded="true"]),.chart-panel .chart-mode:not([aria-pressed="true"]),.chart-panel .risk-vol-control,.chart-panel .chart-caption,.chart-panel .chart-bottom,.transfer-actions .transfer-prefix,.hero-secondary-description,.hero-baseline:has(.is-equal)){opacity:0!important;transition:opacity .12s ease!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.tabs-bar:is(:hover,:focus-within) .workspace-tools,.controls .panel-head:is(:hover,:focus-within) .panel-actions>*,.chart-panel:is(:hover,:focus-within) :is(.chart-mode,.risk-vol-control,.chart-caption,.chart-bottom),.transfer-actions:is(:hover,:focus-within) .transfer-prefix,.hero-result:is(:hover,:focus-within) :is(.hero-secondary-description,.hero-baseline)){opacity:1!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.tabs-bar .workspace-tools,.controls .panel-actions>:is(#scenarioToggle,#advancedToggle,#resetBtn,#resetAllBtn):not([aria-pressed="true"]):not([aria-expanded="true"]),.chart-panel .chart-mode:not([aria-pressed="true"]),.chart-panel .risk-vol-control,.chart-panel .chart-caption,.chart-panel .chart-bottom,.transfer-actions .transfer-prefix,.hero-secondary-description,.hero-baseline:has(.is-equal)){opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.tabs-bar:is(:hover,:focus-within) .workspace-tools,.controls .panel-head:is(:hover,:focus-within) .panel-actions>:is(#scenarioToggle,#advancedToggle,#resetBtn,#resetAllBtn),.chart-panel:is(:hover,:focus-within) :is(.chart-mode,.risk-vol-control,.chart-caption,.chart-bottom),.transfer-actions:is(:hover,:focus-within) .transfer-prefix,.hero-result:is(:hover,:focus-within) :is(.hero-secondary-description,.hero-baseline)){opacity:1!important;filter:none!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .side-rail:not(:hover):not(:focus-within){opacity:.5;transition:opacity .15s ease}
-  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .results:has(#chart .pos-ladder){grid-template-rows:minmax(0,.84fr) minmax(0,1.65fr)!important}
   html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .results:has(#chart .pos-ladder)>.stat-grid,
-  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .chart-panel:has(#chart .pos-ladder) #composition{display:none!important}
-  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .hero-result:not(:hover):not(:focus-within) #heroDesc{opacity:0!important;transition:opacity .12s ease!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .chart-panel:has(#chart .pos-ladder) #composition{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .results:has(#chart .pos-ladder)>.stat-grid:is(:hover,:focus-within),
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .chart-panel:has(#chart .pos-ladder) #composition:is(:hover,:focus-within){opacity:1!important;filter:none!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #heroDesc{transition:opacity .2s ease,filter .2s ease}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .hero-result:not(:hover):not(:focus-within) #heroDesc{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
 }
 /* 9 · v132 · The clean look, a third pass, position with the ladder on show (the full look and the phone keep all of it).
    - The four cells beside the ladder: the one that decided the quantity is the hero's number and state again, the risk per
      unit and the fees are parts of the loss at the stop that the ladder shows. Only the other limit stays (by the cap when
-     the risk decided, by the risk when the cap did), and the ladder takes the width the cells leave.
-   - The line under the exposure bar keeps the value and the share of the account; the part at risk is the dial's figure.
+     the risk decided, by the risk when the cap did); the others come back with the pointer on the cells.
+   - The line under the exposure bar keeps the value and the share of the account; the part at risk is the dial's figure
+     (back with the pointer on the bar).
    - "גודל תיק מההשקעות" is used once in a while, so it appears with the pointer on the row; "נכנסתי · לרשום בלוג" stays.
-   Repeated figures leave the layout; the button fades (opacity) and keeps its place and the focus. */
+   v133: all of it fades (opacity, with a blur) and keeps its place, so switching the look moves nothing. */
 @media (min-width:761px){
-  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-chart{grid-template-columns:minmax(0,1fr) auto!important}
-  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-whys{grid-template-columns:auto!important}
   html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-whys>.pos-why:is(.is-on,:nth-child(n+3)),
-  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-size .pos-size-rq{display:none!important}
-  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .transfer-actions:not(:hover):not(:focus-within) [data-pos-act="fill"]{opacity:0!important;transition:opacity .12s ease!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-size .pos-size-rq{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-whys:is(:hover,:focus-within)>.pos-why:is(.is-on,:nth-child(n+3)),
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-size:is(:hover,:focus-within) .pos-size-rq{opacity:1!important;filter:none!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .transfer-actions [data-pos-act="fill"]{transition:opacity .2s ease,filter .2s ease}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .transfer-actions:not(:hover):not(:focus-within) [data-pos-act="fill"]{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
 }
+/* 10 · v133 · Still, and into focus.
+   - The two looks have one geometry: the clean look only fades (opacity, with a 4px blur) and takes away frames and fills;
+     no size of type, padding, gap, grid or display changes with it (sections 7–9), so the switch moves nothing.
+   - A change of look is one cross-fade of the page through a soft blur (lookShift, 98-settings.js); what the clean look
+     hides comes into focus under the pointer; fades of screens and areas sharpen from a blur again (75-motion-helpers.js,
+     98-area-shell.js, 99-ambient-motion.css). Reduced motion, here or in the settings, turns all of it off.
+   - A switch of two choices takes a press anywhere on it to the other choice (98-two-way.js), so all of it is a target.
+   - Fix: the rule of section 8 that brings the tools back under the pointer was weaker than the rule that hides them (the
+     hidden list names the reset buttons by id), so they never came back; its list names them by id too. */
+html.look-vt::view-transition-old(root){display:block;mix-blend-mode:normal;animation:look-out .3s ease both}
+html.look-vt::view-transition-new(root){mix-blend-mode:normal;animation:look-in .3s ease both}
+@keyframes look-out{from{opacity:1;filter:blur(0)}to{opacity:0;filter:blur(5px)}}
+@keyframes look-in{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
+@media (prefers-reduced-motion:reduce){html.look-vt::view-transition-old(root),html.look-vt::view-transition-new(root){animation:none!important}}
+#financeApp :is(.view-mode,.lite-view-switch,.pos-target-switch,.notes-mode,.inv-chips,.schedule-type){cursor:pointer}

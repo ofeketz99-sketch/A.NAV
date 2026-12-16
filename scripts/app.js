@@ -2010,17 +2010,18 @@
   // is still fading out makes the first change at once and fades out from wherever the screen is.
   const FADE_OUT={duration:130,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
   const FADE_IN={duration:280,easing:'cubic-bezier(.22,1,.36,1)'};
-  // v128 · Fades are opacity only (v121 added a blur, which read as decoration). blurIn keeps its name for its callers: something
-  // that arrives in place (prices that were loading) fades in from dim.
+  // v133 · Fades come into focus again: what leaves softens into a blur and what arrives sharpens from one (v128 had made them
+  // opacity only). blurIn: something that arrives in place (prices that were loading) sharpens from dim.
+  const BLUR_IN='blur(6px)',BLUR_OUT='blur(4px)';
   function blurIn(list){
     if(!motionAllowed())return;
-    for(const el of shownEls(list))el.animate([{opacity:.25},{opacity:1}],FADE_IN);
+    for(const el of shownEls(list))el.animate([{opacity:.25,filter:BLUR_IN},{opacity:1,filter:'blur(0)'}],FADE_IN);
   }
   const fadeLanes=new Map();
   const shownEls=list=>[].concat(list||[]).filter(el=>el&&el.isConnected&&el.getClientRects().length);
   function fadeIn(list){
     if(!motionAllowed())return;
-    for(const el of shownEls(list))el.animate([{opacity:0},{opacity:1}],FADE_IN);
+    for(const el of shownEls(list))el.animate([{opacity:0,filter:BLUR_IN},{opacity:1,filter:'blur(0)'}],FADE_IN);
   }
   function fadeSwap(lane,outList,change,inList){
     const prev=fadeLanes.get(lane);
@@ -2031,7 +2032,7 @@
       if(prev)fadeIn(typeof inList==='function'?inList():(inList||els));
       return;
     }
-    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from},{opacity:0}],FADE_OUT);});
+    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from,filter:'blur(0)'},{opacity:0,filter:BLUR_OUT}],FADE_OUT);});
     prev?.cancel();
     let done=false;
     const entry={
@@ -3232,7 +3233,7 @@
         updateModalPage(overlay);
         if(state.page!==before&&motionAllowed()){
           state.pageBlur?.cancel();
-          state.pageBlur=inner.animate([{opacity:1},{opacity:.55,offset:.45},{opacity:1}],{duration:200,easing:'ease-out'});   // v128: a dip, not a blur
+          state.pageBlur=inner.animate([{opacity:1,filter:'blur(0)'},{opacity:.55,filter:'blur(3px)',offset:.45},{opacity:1,filter:'blur(0)'}],{duration:220,easing:'ease-out'});   // v133: a dip through a blur
         }
       };
       state.previous.addEventListener('click',()=>turnPage(-1));
@@ -6004,7 +6005,7 @@
     }
     function enter(el){
       if(!motionAllowed()||!el)return;
-      el.animate([{opacity:0},{opacity:1}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});   // v128: no blur
+      el.animate([{opacity:0,filter:'blur(6px)'},{opacity:1,filter:'blur(0)'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});   // v133: into focus
     }
     // v117: a tap fades the area on show out and the new one in (fadeSwap, 75-motion-helpers.js); a change made by another
     // module (anav:go) is made at once, since it may open a view right after.
@@ -10164,6 +10165,16 @@
       const app=q('financeApp');if(app)app.style.setProperty('--settings-rev',String((Number(app.style.getPropertyValue('--settings-rev'))||0)+1));
     }
     apply();
+    // v133 · A change of look is one cross-fade of the page through a soft blur (99-liquid-switch.css, html.look-vt). Both looks
+    // have one geometry (v133), so nothing moves under the fade. Without View Transitions, or with reduced motion, it is a cut.
+    let lookRun=null;
+    function lookShift(change){
+      if(typeof document.startViewTransition!=='function'||!motionAllowed()||document.documentElement.classList.contains('nav-vt')){change();return;}
+      lookRun?.skipTransition?.();
+      root.classList.add('look-vt');
+      const run=lookRun=document.startViewTransition(change);
+      run.finished.catch(()=>{}).then(()=>{if(lookRun===run){lookRun=null;root.classList.remove('look-vt');}});
+    }
 
     const phoneFull=()=>{try{return localStorage.getItem(PHONE_KEY)==='1';}catch(e){return false;}};
     const order=()=>(typeof tabOrder!=='undefined'&&Array.isArray(tabOrder)?tabOrder:defaultOrder).filter(t=>defaultOrder.includes(t));
@@ -10240,7 +10251,7 @@
     window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
 
     // v129 · The look: full or clean. One choice, two places (this dialog and the switch in the header).
-    function setView(v){const s=read();s.view=v==='clean'?'clean':undefined;write(s);apply();}
+    function setView(v){const s=read();s.view=v==='clean'?'clean':undefined;write(s);lookShift(apply);}
     const state=document.querySelector('#financeApp .frame-state');
     if(state&&!q('viewMode')){
       const sw=document.createElement('div');
@@ -10505,6 +10516,44 @@
     phone.addEventListener?.('change',apply);
     window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
     apply();
+  })();
+  // v133 · A switch of two choices answers a press anywhere on it. On the choice that is not on: that choice, as before. On the
+  // one that is on, or on the switch between them: the other one, so there is no need to aim at the other half.
+  // A switch is any element whose own children are exactly two choices (a button or a tab / radio with aria-selected,
+  // aria-checked or aria-pressed) with exactly one of them on: the look (מלא | נקי), the two views on the phone, the ways of a
+  // field (% | ₪, % | מחיר), the notes (משותף | לפי לשונית), the chips of the investments, the kind of a planned deposit and
+  // the two-way rows of the settings. The press is caught on its way down (capture) and becomes a click on the other choice,
+  // so every switch keeps its own handler. Only a press of the pointer: a click from the keyboard or from code (detail 0)
+  // keeps its usual meaning.
+  (function(){
+    const CHOICE=':is(button,[role="tab"],[role="radio"]):is([aria-selected],[aria-checked],[aria-pressed])';
+    const isOn=b=>['aria-selected','aria-checked','aria-pressed'].some(a=>b.getAttribute(a)==='true');
+    function twoWay(group){
+      if(!group||!group.children||group.children.length<2)return null;
+      const items=[...group.children].filter(c=>c.matches(CHOICE));
+      if(items.length!==2)return null;
+      const on=items.filter(isOn);
+      if(on.length!==1)return null;
+      const other=items[items[0]===on[0]?1:0];
+      if(other.disabled||other.hidden||other.getAttribute('aria-disabled')==='true')return null;
+      return {on:on[0],other};
+    }
+    function pressOnSwitch(target){
+      const choice=target.closest(CHOICE);
+      if(choice)return {sw:twoWay(choice.parentElement),choice};
+      for(let el=target,i=0;el&&i<2;el=el.parentElement,i++){const sw=twoWay(el);if(sw)return {sw,choice:null};}
+      return {sw:null,choice:null};
+    }
+    document.addEventListener('click',event=>{
+      if(event.button!==0||event.detail===0||event.defaultPrevented)return;
+      const t=event.target instanceof Element?event.target:null;if(!t)return;
+      const {sw,choice}=pressOnSwitch(t);
+      if(!sw||(choice&&choice!==sw.on))return;
+      event.preventDefault();event.stopPropagation();
+      const hadFocus=sw.on===document.activeElement;
+      sw.other.click();
+      if(hadFocus&&sw.other.isConnected)sw.other.focus({preventScroll:true});
+    },true);
   })();
   // Double click a slider, including its surrounding track, restores its factory default.
   controlList.addEventListener('dblclick',e=>{
