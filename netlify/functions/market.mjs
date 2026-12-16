@@ -4,6 +4,7 @@
 // GET /api/market?symbols=AAPL,TEVA:TASE → { provider, quotes:[{symbol, price, previousClose, asOf, currency, source}], errors:[…] }
 //   v136: without the key the quotes come from Yahoo's public chart data (delayed); daily history still needs the key.
 // GET /api/market?strip=1           → { fng, spx, usdils, at }  (header strip; no key needed, each part may be null)
+// GET /api/market?profile=DLO[&kind=crypto] → { symbol, name, exchange, logo }  (v138: logo is a data: URL or null)
 const PROVIDER = 'twelvedata';
 const TTL_MS = 60_000;          // one quote per symbol per minute at most, shared by all visitors of this function instance
 const MAX_SYMBOLS = 30;
@@ -152,12 +153,50 @@ async function strip(key, fetchFn, now) {
 }
 export function resetStripCache() { stripCache = null; }
 
+// v138: who a symbol is, for the head of the position calculator: the company's name and exchange (Yahoo's chart meta) and its
+// logo (financialmodelingprep's public images, no key). The logo comes back inside the JSON as a data: URL, because the site's
+// CSP allows images only from itself and data:. Each part may be null; a day per symbol in this instance's memory.
+const PROFILE_TTL_MS = 86_400_000, LOGO_MAX = 200_000;
+const profiles = new Map();
+export const logoSymbol = (s, crypto) => crypto ? s.replace(/[-/]?USDT?$/, '') + 'USD' : s.endsWith(':TASE') ? s.slice(0, -5) + '.TA' : s.replace(/\./g, '-');
+export function normalizeProfile(symbol, j, crypto = false) {
+  const m = j?.chart?.result?.[0]?.meta;
+  if (!m) return { symbol, name: null, exchange: null };
+  const name = String(m.longName || m.shortName || '').trim().replace(crypto ? / USD$/ : /$^/, '') || null;
+  return { symbol, name, exchange: crypto ? null : String(m.fullExchangeName || m.exchangeName || '').trim() || null };
+}
+async function logo(fetchFn, sym) {
+  try {
+    const r = await fetchFn('https://financialmodelingprep.com/image-stock/' + encodeURIComponent(sym) + '.png');
+    const type = (r.headers.get('content-type') || '').split(';')[0].trim();
+    if (!r.ok || !/^image\/(png|jpeg|webp|gif)$/.test(type)) return null;
+    const buf = Buffer.from(await r.arrayBuffer());
+    return buf.length > 64 && buf.length <= LOGO_MAX ? 'data:' + type + ';base64,' + buf.toString('base64') : null;
+  } catch (e) { return null; }
+}
+async function profile(url, fetchFn, now) {
+  const symbol = (url.searchParams.get('profile') || '').trim().toUpperCase(), crypto = url.searchParams.get('kind') === 'crypto';
+  if (!SYMBOL.test(symbol)) return json({ error: 'bad-symbols', bad: [symbol] }, 400);
+  const id = symbol + (crypto ? '|c' : ''), c = profiles.get(id);
+  if (c && now - c.at < PROFILE_TTL_MS) return json(c.body, 200, { 'cache-control': 'public, max-age=86400' });
+  const ysym = crypto ? symbol.replace(/[-/]?USDT?$/, '') + '-USD' : yahooSymbol(symbol);
+  const [meta, img] = await Promise.all([
+    getJsonFrom(fetchFn, 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(ysym) + '?range=1d&interval=1d', PAGE_HEADERS).then(j => normalizeProfile(symbol, j, crypto), () => null),
+    logo(fetchFn, logoSymbol(symbol, crypto))
+  ]);
+  const body = { symbol, name: meta?.name || null, exchange: meta?.exchange || null, logo: img };
+  if (meta || img) profiles.set(id, { at: now, body });
+  return json(body, 200, { 'cache-control': meta && img ? 'public, max-age=86400' : 'no-store' });
+}
+export function resetProfileCache() { profiles.clear(); }
+
 export async function handle(request, env = process.env, fetchFn = fetch, now = Date.now()) {
   if (request.method !== 'GET') return json({ error: 'method' }, 405, { allow: 'GET' });
   const url = new URL(request.url);
   const key = env.TWELVEDATA_API_KEY;
   if (url.searchParams.has('ping')) return json({ ok: true, provider: key ? PROVIDER : 'yahoo' }, 200, { 'cache-control': 'no-store' });
   if (url.searchParams.has('strip')) return strip(key, fetchFn, now);
+  if (url.searchParams.has('profile')) return profile(url, fetchFn, now);
   if (!key && !url.searchParams.has('symbols')) return json({ error: 'not-configured' }, 503);
   if (url.searchParams.has('history')) {
     try { return await history(url, key, fetchFn, now); }

@@ -41,13 +41,19 @@
         :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ${p.frac?'':' או לסמן שברי מניות'}.`
         :p.limit==='cap'?`הכמות נעצרה בתקרה של ${positionPct(p.capPct)} מהתיק (${money(p.capValue)}), ולכן הסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`
         :`אם הסטופ נפגע: הפסד של ${money(p.loss)}, ${positionPct(p.lossPct)} מהתיק, כולל עמלות. לא כולל פער מחירים בפתיחה.`;
-      show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה',[nb('כניסה',P(p.entry)),nb('סטופ',P(p.stop)),nb('יעד',P(p.target))].join(' · '),[
-        ['שווי הפוזיציה',money(p.valueIls),`${L(positionPct(p.share))} מהתיק${usd?' · '+P(p.value):''}`],
-        ['הפסד בסטופ',money(p.loss),`${L(positionPct(p.lossPct))} מהתיק · כולל עמלות`],
-        ['מחיר סטופ',positionPrice(p.stop,p.sign),`${L('−'+positionPct(p.stopPct))} · ${P(p.perUnit)} ליחידה`],
-        ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))} · ${L(positionR(p.rr))}`]   // v127: R in sight however the target is set
-      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
-      [nb('נקודת איזון אחרי עמלות:',P(p.breakeven)),nb('סיכון מתוכנן',M(p.budget))].concat(!none&&p.unused>=1?[nb('לא נוצל',M(p.unused))]:[]).join(' · '),
+      // v138: one home for each figure. The hero: the units (and, with a symbol, who it is); the dial: the share of the account
+      // at risk; beside it the net ratio. The cards: the money — value, loss, break-even, gain — each with a note shown nowhere
+      // else. The ladder: the three prices. So the hero has no line of prices, the chart no caption repeating the state (the
+      // hero's chip says it), the bar of loss against gain under the chart is gone (50-composition) and the line under the
+      // chart says only what is not on screen: the part of the planned risk the rounding left unused.
+      const be=p.entry>0?100*(p.breakeven/p.entry-1):0,gainPct=p.account>0?100*p.gain/p.account:0;
+      show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה','',[
+        ['שווי הפוזיציה',money(p.valueIls),none?'אין כמות לקנייה':`${L(positionPct(p.share))} מהתיק${usd?' · '+P(p.value):''}`],
+        ['הפסד בסטופ',money(p.loss),none?'אין כמות לקנייה':`כולל עמלות ${M(p.fees)}`],
+        ['נקודת איזון',positionPrice(p.breakeven,p.sign),none?'אין כמות לקנייה':`${L('+'+positionPct(be))} מהכניסה · אחרי עמלות`],
+        ['רווח ביעד',money(p.gain),none?'אין כמות לקנייה':`${L((gainPct<0?'−':'+')+positionPct(Math.abs(gainPct)))} לתיק · ${L(positionR(p.rr))}`]   // v127: R in sight however the target is set
+      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע',positionGuidesHtml(p)]:['סטופ, כניסה ויעד','',positionLadder(p)]),
+      !none&&p.unused>=1?`מהסיכון המתוכנן (${M(p.budget)}) נשארו ${M(p.unused)} לא מנוצלים${p.limit==='cap'?', בגלל התקרה':', בגלל עיגול הכמות'}`:'',
       reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת');
     }else{
       const annualMonthly=advanced.budget.annualItems.reduce((sum,item)=>sum+item.amount,0)/12;
@@ -57,6 +63,7 @@
         ['הוצאות',money(expenses),'ללא חיסכון'],['חיסכון שנתי',money(s.savings*12),'בקצב קבוע'],['דיור מסך ההכנסה',pct(housingShare),'דיור'],['שיעור החיסכון',pct(saveShare),'מהנטו']
       ],'חלוקת הכנסה','חלוקת תקציב',(budgetFlowMode?budgetFlowChart([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]),s.income):budgetBars([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]))),`סה״כ הוצאות והפקדות מתוכננות: ${money(expenses+s.savings)} מתוך הכנסה של ${money(s.income)}.`,left<0?`גירעון של ${money(-left)} בחודש. כדאי לצמצם הוצאות או להתאים את החיסכון.`:`אם התקציב יישמר, עודף שנתי: ${money(left*12)}.`,left<0?'warn':left/s.income<.05?'info':'good',left<0?'גירעון חודשי':left/s.income<.05?'מרווח תקציבי נמוך':'עודף תקציבי');
     }
+    if(typeof positionHeroIdentity==='function')positionHeroIdentity();   // v138: the symbol's head (98-position-symbol.js)
     const budgetToggle=q('budgetChartToggle');budgetToggle.hidden=active!=='budget';
     budgetToggle.setAttribute('aria-pressed',String(budgetFlowMode));
     budgetToggle.textContent=budgetFlowMode?'סרגלים':'תזרים';
@@ -106,6 +113,12 @@
       if(Object.keys(from).length)el.animate([from,to],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
     }
   }
+  // v138: the scale comes back to its best fit once nothing is held (not dragged, not typed in); the parts glide there.
+  function positionLadderSettle(){
+    if(active!=='position'||positionEditOn.hold||positionEditOn.typing||positionGuidesOn())return;
+    if(document.querySelector('#controlsBody input[type=range]:active')){positionLadder.settle=setTimeout(positionLadderSettle,500);return;}
+    positionLadder.view=null;renderResults();
+  }
   // v104: the position on a price ladder; v116: vertical, like a price chart — the target on top, the entry in the
   // middle, the stop at the bottom — with the gain and loss zones on the rail, their ₪ amounts beside them and the
   // break-even after fees as a dotted line. Plain HTML, so it fills a phone's height and a desktop's side column.
@@ -117,9 +130,16 @@
     const top=Math.max(p.target,p.entry),band=Math.max(1e-12,top-p.stop),v=positionLadder.view;
     let lo,hi;
     // v130: while a price is dragged on the chart, the scale holds still under the finger.
+    // v138: the best fit is where it comes back to. A held scale that is not the best fit (after a drag on the chart, or a
+    // slider moved in the panel) settles to it once the hands are off for a moment, gliding there; it never stays squeezed.
+    const pad=Math.max(p.perUnit*.35,band*.235),fitLo=Math.max(0,p.stop-pad),fitHi=top+pad;
     if(v&&v.sign===p.sign&&(positionEditOn.hold||p.stop>=v.lo+(v.hi-v.lo)*.04&&top<=v.hi-(v.hi-v.lo)*.04&&band>=(v.hi-v.lo)*.35)){lo=v.lo;hi=v.hi;}
-    else{const pad=Math.max(p.perUnit*.35,band*.235);lo=Math.max(0,p.stop-pad);hi=top+pad;}
+    else{lo=fitLo;hi=fitHi;}
     positionLadder.view={lo,hi,sign:p.sign};
+    if(typeof setTimeout==='function'){   // (not in the tests' sandbox)
+      clearTimeout(positionLadder.settle);
+      if(Math.abs(lo-fitLo)+Math.abs(hi-fitHi)>(fitHi-fitLo)*.01)positionLadder.settle=setTimeout(positionLadderSettle,700);
+    }
     const span=Math.max(1e-12,hi-lo);
     const y=v=>100*(hi-Math.min(hi,Math.max(lo,v)))/span,f=v=>v.toFixed(3)+'%';
     // Labels keep a minimum distance, so a 10R target never sits on the entry; the ticks on the rail stay exact.
@@ -144,14 +164,15 @@
     for(let k=Math.ceil(lo/step);k*step<hi&&grid.length<4000;k++){const at=y(k*step);if(at>1&&at<99)grid+=`<i class="pos-grid" style="top:${f(at)}" data-k="g-${Number((k*step).toPrecision(12))}" aria-hidden="true"></i>`;}
     // v118: how much of the account the position takes, the part at risk at the stop, and the cap, on one bar.
     // v130: with editing on, the bar also carries the chosen risk and the cap as handles, and its scale holds during a drag.
-    const edit=positionEditOn()&&!positionGuidesOn(),hold=positionEditOn.hold&&positionLadder.sizeScale>0;
-    const scale=hold?positionLadder.sizeScale:Math.max(p.capPct>0&&(p.capPct<100||edit)?p.capPct:0,p.share||0,p.lossPct||0,edit?p.riskPct||0:0,1)*1.1,w=x=>f(Math.min(100,Math.max(0,100*(x||0)/scale)));
-    positionLadder.sizeScale=scale;
-    const knob=(kind,at,label,text)=>`<span class="pos-grip pos-size-grip pos-grip-${kind}${positionEditOn.drag===kind?' is-drag':''}" style="inset-inline-start:${w(at)}" data-k="p-${kind}" data-pos-grip="${kind}" tabindex="0" role="slider" aria-orientation="horizontal" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Number((at||0).toFixed(2))}" aria-valuetext="${escapeHtml(text)}" title="${label}: ${escapeHtml(text)} · גוררים או חיצים"></span>`;
-    const size=none&&!edit?'':`<div class="pos-size" role="img" aria-label="${escapeHtml(`הפוזיציה ${positionPct(p.share)} מהתיק, בסיכון בסטופ ${positionPct(p.lossPct)}${p.capPct>0&&p.capPct<100?`, תקרה ${positionPct(p.capPct)}`:''}`)}">`+
+    // v138: the risk and the cap are no longer dragged here: two knobs on a thin bar moved every number of the plan with no
+    // sign of what they were (they are set in the panel, where their names are). The bar only shows, and only on the phone,
+    // where there are no cards (99-position.css hides it on wider screens: the cards and the dial say the same).
+    const edit=positionEditOn()&&!positionGuidesOn();
+    const scale=Math.max(p.capPct>0&&p.capPct<100?p.capPct:0,p.share||0,p.lossPct||0,1)*1.1,w=x=>f(Math.min(100,Math.max(0,100*(x||0)/scale)));
+    const size=none?'':`<div class="pos-size" role="img" aria-label="${escapeHtml(`הפוזיציה ${positionPct(p.share)} מהתיק, בסיכון בסטופ ${positionPct(p.lossPct)}${p.capPct>0&&p.capPct<100?`, תקרה ${positionPct(p.capPct)}`:''}`)}">`+
       `<div class="pos-size-bar"><span class="pos-size-fill" style="width:${w(p.share)}" data-k="s-fill"></span><span class="pos-size-risk" style="width:${w(p.lossPct)}" data-k="s-risk"></span>`+
-      (p.capPct>0&&p.capPct<100&&!edit?`<i class="pos-size-cap" style="inset-inline-start:${w(p.capPct)}" data-k="s-cap" title="תקרה ${escapeHtml(positionPct(p.capPct))}"></i>`:'')+
-      (edit?knob('risk',p.riskPct,'סיכון לעסקה',`${positionPct(p.riskPct)} · ${money(p.budget)}`)+knob('cap',p.capPct,'תקרת פוזיציה',`${positionPct(p.capPct)} · ${money(p.capValue)}`):'')+`</div>`+
+      (p.capPct>0&&p.capPct<100?`<i class="pos-size-cap" style="inset-inline-start:${w(p.capPct)}" data-k="s-cap" title="תקרה ${escapeHtml(positionPct(p.capPct))}"></i>`:'')+
+      `</div>`+
       `<small><b>${L(escapeHtml(money(p.valueIls)))}</b> · ${L(escapeHtml(positionPct(p.share)))} מהתיק<span class="pos-size-rq"> · <b class="pos-size-r">${L(escapeHtml(positionPct(p.lossPct)))}</b> בסיכון</span></small></div>`;   // v132: the part at risk in its own span (the clean look leaves it to the dial)
     // v120: on the phone the results and the chart are one screen: the units, the state and the reward to risk head the ladder
     // (99-phone-lite.css shows it there only; the desktop keeps its cards above the chart).
@@ -206,11 +227,9 @@
     const winsText=need===null?(p.qty>0?'אין רווח ביעד אחרי עמלות':'אין כמות לקנייה'):`די ש־<b>${wins} מתוך 10</b> עסקאות כאלה יגיעו ליעד כדי לא להפסיד`;
     const label=has?`סיכון מול סיכוי ${num}, ${band[3]}. ${need===null?'':`נדרשת הצלחה של ${positionPct(need)} מהעסקאות כדי לא להפסיד.`}`:'סיכון מול סיכוי: אין';
     return `<div class="pos-whys pos-rr" data-tone="${tone}" role="group" aria-label="${escapeHtml(label)}">`+
-      `<div class="pos-rr-top"><small>סיכון : סיכוי</small>${has?`<span class="pos-rr-tag">${band[3]}</span>`:''}</div>`+
-      `<b class="pos-rr-num" dir="ltr">${num}</b>`+
+      `<div class="pos-rr-top"><small>מה היחס דורש</small>${has?`<span class="pos-rr-tag">${band[3]}</span>`:''}</div>`+
       `<div class="pos-rr-scale" aria-hidden="true"><div class="pos-rr-bar">${bands}${has?`<i class="pos-rr-pin" style="inset-inline-start:${at(p.ratio)}" data-k="rr-pin"></i>`:''}</div>${ticks}</div>`+
       `<div class="pos-rr-wins"><span class="pos-rr-dots" aria-hidden="true">${dots}</span><small>${winsText}</small></div>`+
-      `<small class="pos-rr-note">${need===null?'':`הצלחה לאיזון: <bdi dir="ltr">${escapeHtml(positionPct(need))}</bdi> · `}אחרי עמלות של <bdi dir="ltr">${escapeHtml(money(p.fees))}</bdi> (קנייה ומכירה)</small>`+
       `</div>`;
   }
   // v106: the plan against common rules of thumb, each with its formula in the user's numbers.

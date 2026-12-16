@@ -4,6 +4,8 @@
   // % or as a price, a target as R, % or a price, …; positionModes), through changeValue, so the boxes, the sliders, undo
   // and the saved state follow as if it was typed. The keyboard reaches every handle (arrows, PageUp/PageDown).
   // The choice is kept apart from the calculators' data, in anav.position.edit.v1. No calculation changes.
+  // v138: only the three prices are dragged. The risk and the cap had knobs on the exposure bar, and moving one changed the
+  // whole plan with no name on it; they are set in the panel. When a drag ends the ladder takes its best fit again.
   function positionEditOn(set){
     if(typeof set==='boolean'){positionEditOn.on=set;try{localStorage.setItem('anav.position.edit.v1',set?'1':'0');}catch(_){}}
     if(positionEditOn.on===undefined){try{positionEditOn.on=localStorage.getItem('anav.position.edit.v1')==='1';}catch(_){positionEditOn.on=false;}}
@@ -99,29 +101,23 @@
       if(event.target.closest('.pos-num,.pos-num-input'))return null;   // v131: a number on the chart is typed in, not dragged
       const own=event.target.closest('[data-pos-grip]');
       if(own)return own.dataset.posGrip;
-      const ladder=event.target.closest('.pos-ladder[data-edit]'),bar=event.target.closest('.pos-size');
-      const grips=ladder?ladder.querySelectorAll('.pos-rail-grip'):bar?bar.querySelectorAll('.pos-size-grip'):[];
-      let best=null,dist=ladder?24:18;
+      const ladder=event.target.closest('.pos-ladder[data-edit]');
+      const grips=ladder?ladder.querySelectorAll('.pos-rail-grip'):[];
+      let best=null,dist=24;
       for(const g of grips){
-        const r=g.getBoundingClientRect(),d=ladder?Math.abs(event.clientY-(r.top+r.height/2)):Math.abs(event.clientX-(r.left+r.width/2));
+        const r=g.getBoundingClientRect(),d=Math.abs(event.clientY-(r.top+r.height/2));
         if(d<dist){dist=d;best=g.dataset.posGrip;}
       }
       return best;
     }
     function move(event){
-      if(isRail(drag.kind)){
+      {
         const rail=chartEl.querySelector('.pos-ladder .pos-rail'),v=positionLadder.view;
         if(!rail||!v)return;
         const r=rail.getBoundingClientRect(),span=v.hi-v.lo;
         const at=clamp((event.clientY-r.top)/Math.max(1,r.height),0,1),step=positionNiceStep(span/Math.max(1,r.height));
         const price=v.hi-at*span;
         positionEditPrice(drag.kind,step?Number((Math.round(price/step)*step).toPrecision(12)):price);
-      }else{
-        const bar=chartEl.querySelector('.pos-size-bar'),scale=positionLadder.sizeScale;
-        if(!bar||!(scale>0))return;
-        const r=bar.getBoundingClientRect(),rtl=getComputedStyle(bar).direction==='rtl';
-        const at=clamp((rtl?r.right-event.clientX:event.clientX-r.left)/Math.max(1,r.width),0,1);
-        positionEditShare(drag.kind,at*scale);
       }
     }
     chartEl.addEventListener('pointerdown',event=>{
@@ -146,7 +142,7 @@
       const kind=drag.kind;drag=null;
       positionEditOn.hold=false;positionEditOn.drag=null;
       try{chartEl.releasePointerCapture(event.pointerId);}catch(_){}
-      if(active==='position'){renderResults();chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.focus({preventScroll:true});}   // the scale may settle again; the parts glide to it
+      if(active==='position'){positionLadder.view=null;renderResults();chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.focus({preventScroll:true});}   // the scale may settle again; the parts glide to it
     }
     chartEl.addEventListener('pointerup',finish);
     chartEl.addEventListener('pointercancel',finish);
@@ -155,20 +151,14 @@
     chartEl.addEventListener('keydown',event=>{
       const g=event.target.closest('[data-pos-grip]');
       if(!g||!editing())return;
-      const kind=g.dataset.posGrip,rail=isRail(kind);
-      const rtl=!rail&&getComputedStyle(g.parentElement).direction==='rtl';
-      const up=['ArrowUp','PageUp',rtl?'ArrowLeft':'ArrowRight'],down=['ArrowDown','PageDown',rtl?'ArrowRight':'ArrowLeft'];
+      const kind=g.dataset.posGrip;if(!isRail(kind))return;
+      const up=['ArrowUp','PageUp','ArrowRight'],down=['ArrowDown','PageDown','ArrowLeft'];
       if(!up.includes(event.key)&&!down.includes(event.key))return;
       event.preventDefault();event.stopImmediatePropagation();
       const sign=up.includes(event.key)?1:-1,times=/^Page/.test(event.key)?10:1,p=positionPlan(states.position);
-      if(rail){
-        const v=positionLadder.view,step=positionNiceStep((v?v.hi-v.lo:p.entry)/80)||.01;
-        const now=kind==='entry'?p.entry:kind==='stop'?p.stop:p.target;
-        positionEditPrice(kind,Number((Math.round(now/step)*step+sign*times*step).toPrecision(12)));
-      }else{
-        const now=kind==='risk'?p.riskPct:p.capPct,step=kind==='risk'?(now<1?.05:.1):1;
-        positionEditShare(kind,Number((now+sign*times*step).toFixed(4)));
-      }
+      const v=positionLadder.view,step=positionNiceStep((v?v.hi-v.lo:p.entry)/80)||.01;
+      const now=kind==='entry'?p.entry:kind==='stop'?p.stop:p.target;
+      positionEditPrice(kind,Number((Math.round(now/step)*step+sign*times*step).toPrecision(12)));
       chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.focus({preventScroll:true});
     });
     // v131: the numbers on the ladder are typed in. A press on a price (or on the % beside the target or the stop) turns it

@@ -212,8 +212,10 @@
         L(fxEq('הפסד בסטופ',FX.v('כמות')+X+perUnit()+rate+PLUS+FX.v('עמלות')));
         D('כמות',U(p.qty));D('כניסה',P(p.entry));D('סטופ',P(p.stop));rateLegend();D('עמלות',M(p.fees),'קנייה ומכירה');
         spec.note='הסטופ הוא הוראה, לא הבטחה: פער בפתיחת המסחר יכול לסגור במחיר נמוך יותר.';
-      }else if(slot==='stat:2'){
-        L(fxEq('סטופ',FX.v('כניסה')+X+FX.par(FX.n('1')+MINUS+FX.v('מרחק'))));D('כניסה',P(p.entry));D('מרחק',R(p.stopPct));
+      }else if(slot==='stat:2'){   // v138: the break-even (was the stop price, which the ladder shows)
+        L(fxEq('נקודת איזון',FX.v('כניסה')+PLUS+FX.frac(FX.v('עמלות'),FX.v('כמות')+rate)));
+        D('כניסה',P(p.entry));D('עמלות',M(p.fees),'קנייה ומכירה');D('כמות',U(p.qty));rateLegend();
+        spec.note='מעל המחיר הזה העסקה ברווח אחרי עמלות; מתחתיו בהפסד.';
       }else if(slot==='stat:3'){
         L(fxEq('יעד',FX.v('כניסה')+PLUS+FX.v('R')+X+perUnit()),fxEq('רווח ביעד',FX.v('כמות')+X+FX.par(FX.v('יעד')+MINUS+FX.v('כניסה'))+rate+MINUS+FX.v('עמלות')));
         D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('R',fxNum(positionR(p.rr)),'יחס רווח לסיכון');D('יעד',P(p.target));D('כמות',U(p.qty));rateLegend();D('עמלות',M(p.fees));

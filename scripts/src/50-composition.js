@@ -1,5 +1,8 @@
   function renderComposition(){
     const s=states[active];
+    // v138: not in position: the loss and the gain are its cards, and a bar of one against the other said them a third time.
+    q('composition').hidden=active==='position';
+    if(active==='position'){q('composition').innerHTML='';return;}
     let a=0,b=0,al='',bl='',negative=false;
     if(active==='mortgage'){
       a=Math.max(0,s.equity);b=Math.max(0,s.price-s.equity);al='הון עצמי';bl='מימון בנקאי';

@@ -66,7 +66,70 @@
       }
       return null;
     }
+    // ---------- v138: who the symbol is, at the head of the hero ----------
+    // The name, the exchange and the logo come from /api/market?profile= once per symbol (kept for the session; a miss is
+    // asked again after a minute). Until they come, the head is a blurred placeholder in the shape of what will be there.
+    // The price is not repeated here (it is the entry, on the ladder); only the day's move, which is shown nowhere else.
+    const prof={cache:new Map(),pending:new Set()};
+    const profileKey=()=>s().symbol+'|'+kind();
+    // A logo drawn in white for dark pages would vanish on the light tile. Its pixels are measured once: a logo with a clear
+    // background whose drawn part is light gets a dark tile (a logo on its own opaque square keeps the light one).
+    function logoIsLight(src){
+      return new Promise(done=>{
+        const img=new Image();
+        img.onload=()=>{try{
+          const n=32,c=document.createElement('canvas');c.width=c.height=n;
+          const g=c.getContext('2d');g.drawImage(img,0,0,n,n);
+          const d=g.getImageData(0,0,n,n).data;let sum=0,w=0,clear=0;
+          for(let i=0;i<d.length;i+=4){const a=d[i+3]/255;if(a<.2){clear++;continue;}sum+=a*(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]);w+=a;}
+          done(clear>n*n*.15&&w>0&&sum/w>200);
+        }catch(_){done(false);}};
+        img.onerror=()=>done(false);img.src=src;
+      });
+    }
+    async function fetchProfile(){
+      const sym=s().symbol;if(!sym)return;
+      const id=profileKey(),old=prof.cache.get(id);
+      if(prof.pending.has(id)||old&&(!old.miss||Date.now()-old.at<60000))return;
+      prof.pending.add(id);
+      let body=null;
+      try{const r=await fetch('/api/market?profile='+encodeURIComponent(sym)+(kind()==='crypto'?'&kind=crypto':''));if(r.ok)body=await r.json();}catch(_){}
+      prof.pending.delete(id);
+      const str=v=>typeof v==='string'?v.slice(0,120):'';
+      const logo=str(body?.logo)&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(body.logo)?body.logo:'';
+      const light=logo?await logoIsLight(logo):false;
+      prof.cache.set(id,{name:str(body?.name),exchange:str(body?.exchange),logo,light,miss:!body||!body.name&&!logo,at:Date.now()});
+      hero();
+    }
+    function hero(){
+      const el=q('heroIdentity');if(!el)return;
+      const st=s(),sym=active==='position'?st.symbol||'':'';
+      if(!sym){if(!el.hidden){el.hidden=true;el.innerHTML='';el.dataset.key='';}return;}
+      const pf=prof.cache.get(profileKey());
+      if(!pf)fetchProfile();
+      const quote=pq.symbol===sym?pq.quote:null;
+      const loading=!pf||pq.status==='loading'&&!quote;
+      const short=sym.replace(/:TASE$/,''),mono=short.replace(/[^A-Z0-9]/g,'').slice(0,short.length>3?2:3)||'?';
+      const day=quote&&quote.price>0&&quote.previousClose>0?100*(quote.price/quote.previousClose-1):null;
+      const name=pf?.name||'',where=pf?.exchange||(positionMarkets[st.market]?.label||'');
+      const missing=!loading&&!name&&!quote;
+      const sub=missing?(pq.status==='offline'?'אין חיבור · אין נתונים על הסימול':'לא נמצאו נתונים על הסימול'):[name,where].filter(Boolean).join(' · ');
+      const key=[sym,loading,pf?.logo?pf.logo.length:0,sub,day===null?'':day.toFixed(2)].join('|');
+      el.hidden=false;
+      if(el.dataset.key===key)return;
+      const was=el.dataset.state;
+      el.dataset.key=key;el.dataset.state=loading?'loading':missing?'missing':'ready';
+      const logo=pf?.logo?`<img src="${pf.logo}" alt="" decoding="async">`:`<span class="hero-id-mono" aria-hidden="true">${escapeHtml(mono)}</span>`;
+      const move=day===null?'':`<span class="hero-id-day ${day>0.005?'is-up':day<-0.005?'is-down':''}" title="השינוי היום, מול סגירה קודמת"><bdi dir="ltr">${day>0?'+':day<0?'−':''}${escapeHtml(Math.abs(day).toFixed(2))}%</bdi> היום</span>`;
+      el.innerHTML=`<span class="hero-id-logo${pf?.light?' is-light':''}">${logo}</span><span class="hero-id-text"><b dir="ltr">${escapeHtml(short)}</b>`+
+        `<small>${loading?'<i class="hero-id-bar"></i>':escapeHtml(sub)}</small></span>${loading?'':move}`;
+      el.setAttribute('aria-label',loading?'טוען נתונים על '+short:short+(sub?', '+sub:''));
+      el.setAttribute('aria-busy',String(loading));
+      if(was==='loading'&&!loading&&typeof motionAllowed==='function'&&motionAllowed())
+        el.animate([{filter:'blur(6px)',opacity:.4},{filter:'blur(0)',opacity:1}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'});
+    }
     function paint(){
+      hero();
       if(active!=='position')return;
       const root=q('controlsBody');if(!root)return;
       for(const id of ['account','entry','fx']){
@@ -195,8 +258,11 @@
     },60000);
     // The investments may get their prices after the calculator was drawn.
     if(typeof InvestAPI!=='undefined'&&InvestAPI)InvestAPI.onRefresh(()=>{if(active==='position')fillAccount();});
-    return {html,bind,paint,fetchQuote,fillAccount,state:pq};
+    return {html,bind,paint,hero,fetchQuote,fillAccount,state:pq};
   })();
+
+  // v138: called by renderResults (65-calculator-results.js) for every calculator; the head shows only in position.
+  function positionHeroIdentity(){try{positionSymbol.hero();}catch(_){}}
 
   // v137: the open risk at the stops of the portfolio, for the line under the ladder (65-calculator-results.js).
   function positionOpenRisk(){

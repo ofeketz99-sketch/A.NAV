@@ -1287,6 +1287,9 @@
   }
   function renderComposition(){
     const s=states[active];
+    // v138: not in position: the loss and the gain are its cards, and a bar of one against the other said them a third time.
+    q('composition').hidden=active==='position';
+    if(active==='position'){q('composition').innerHTML='';return;}
     let a=0,b=0,al='',bl='',negative=false;
     if(active==='mortgage'){
       a=Math.max(0,s.equity);b=Math.max(0,s.price-s.equity);al='הון עצמי';bl='מימון בנקאי';
@@ -1710,13 +1713,19 @@
         :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ${p.frac?'':' או לסמן שברי מניות'}.`
         :p.limit==='cap'?`הכמות נעצרה בתקרה של ${positionPct(p.capPct)} מהתיק (${money(p.capValue)}), ולכן הסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`
         :`אם הסטופ נפגע: הפסד של ${money(p.loss)}, ${positionPct(p.lossPct)} מהתיק, כולל עמלות. לא כולל פער מחירים בפתיחה.`;
-      show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה',[nb('כניסה',P(p.entry)),nb('סטופ',P(p.stop)),nb('יעד',P(p.target))].join(' · '),[
-        ['שווי הפוזיציה',money(p.valueIls),`${L(positionPct(p.share))} מהתיק${usd?' · '+P(p.value):''}`],
-        ['הפסד בסטופ',money(p.loss),`${L(positionPct(p.lossPct))} מהתיק · כולל עמלות`],
-        ['מחיר סטופ',positionPrice(p.stop,p.sign),`${L('−'+positionPct(p.stopPct))} · ${P(p.perUnit)} ליחידה`],
-        ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))} · ${L(positionR(p.rr))}`]   // v127: R in sight however the target is set
-      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
-      [nb('נקודת איזון אחרי עמלות:',P(p.breakeven)),nb('סיכון מתוכנן',M(p.budget))].concat(!none&&p.unused>=1?[nb('לא נוצל',M(p.unused))]:[]).join(' · '),
+      // v138: one home for each figure. The hero: the units (and, with a symbol, who it is); the dial: the share of the account
+      // at risk; beside it the net ratio. The cards: the money — value, loss, break-even, gain — each with a note shown nowhere
+      // else. The ladder: the three prices. So the hero has no line of prices, the chart no caption repeating the state (the
+      // hero's chip says it), the bar of loss against gain under the chart is gone (50-composition) and the line under the
+      // chart says only what is not on screen: the part of the planned risk the rounding left unused.
+      const be=p.entry>0?100*(p.breakeven/p.entry-1):0,gainPct=p.account>0?100*p.gain/p.account:0;
+      show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה','',[
+        ['שווי הפוזיציה',money(p.valueIls),none?'אין כמות לקנייה':`${L(positionPct(p.share))} מהתיק${usd?' · '+P(p.value):''}`],
+        ['הפסד בסטופ',money(p.loss),none?'אין כמות לקנייה':`כולל עמלות ${M(p.fees)}`],
+        ['נקודת איזון',positionPrice(p.breakeven,p.sign),none?'אין כמות לקנייה':`${L('+'+positionPct(be))} מהכניסה · אחרי עמלות`],
+        ['רווח ביעד',money(p.gain),none?'אין כמות לקנייה':`${L((gainPct<0?'−':'+')+positionPct(Math.abs(gainPct)))} לתיק · ${L(positionR(p.rr))}`]   // v127: R in sight however the target is set
+      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע',positionGuidesHtml(p)]:['סטופ, כניסה ויעד','',positionLadder(p)]),
+      !none&&p.unused>=1?`מהסיכון המתוכנן (${M(p.budget)}) נשארו ${M(p.unused)} לא מנוצלים${p.limit==='cap'?', בגלל התקרה':', בגלל עיגול הכמות'}`:'',
       reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת');
     }else{
       const annualMonthly=advanced.budget.annualItems.reduce((sum,item)=>sum+item.amount,0)/12;
@@ -1726,6 +1735,7 @@
         ['הוצאות',money(expenses),'ללא חיסכון'],['חיסכון שנתי',money(s.savings*12),'בקצב קבוע'],['דיור מסך ההכנסה',pct(housingShare),'דיור'],['שיעור החיסכון',pct(saveShare),'מהנטו']
       ],'חלוקת הכנסה','חלוקת תקציב',(budgetFlowMode?budgetFlowChart([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]),s.income):budgetBars([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]))),`סה״כ הוצאות והפקדות מתוכננות: ${money(expenses+s.savings)} מתוך הכנסה של ${money(s.income)}.`,left<0?`גירעון של ${money(-left)} בחודש. כדאי לצמצם הוצאות או להתאים את החיסכון.`:`אם התקציב יישמר, עודף שנתי: ${money(left*12)}.`,left<0?'warn':left/s.income<.05?'info':'good',left<0?'גירעון חודשי':left/s.income<.05?'מרווח תקציבי נמוך':'עודף תקציבי');
     }
+    if(typeof positionHeroIdentity==='function')positionHeroIdentity();   // v138: the symbol's head (98-position-symbol.js)
     const budgetToggle=q('budgetChartToggle');budgetToggle.hidden=active!=='budget';
     budgetToggle.setAttribute('aria-pressed',String(budgetFlowMode));
     budgetToggle.textContent=budgetFlowMode?'סרגלים':'תזרים';
@@ -1775,6 +1785,12 @@
       if(Object.keys(from).length)el.animate([from,to],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
     }
   }
+  // v138: the scale comes back to its best fit once nothing is held (not dragged, not typed in); the parts glide there.
+  function positionLadderSettle(){
+    if(active!=='position'||positionEditOn.hold||positionEditOn.typing||positionGuidesOn())return;
+    if(document.querySelector('#controlsBody input[type=range]:active')){positionLadder.settle=setTimeout(positionLadderSettle,500);return;}
+    positionLadder.view=null;renderResults();
+  }
   // v104: the position on a price ladder; v116: vertical, like a price chart — the target on top, the entry in the
   // middle, the stop at the bottom — with the gain and loss zones on the rail, their ₪ amounts beside them and the
   // break-even after fees as a dotted line. Plain HTML, so it fills a phone's height and a desktop's side column.
@@ -1786,9 +1802,16 @@
     const top=Math.max(p.target,p.entry),band=Math.max(1e-12,top-p.stop),v=positionLadder.view;
     let lo,hi;
     // v130: while a price is dragged on the chart, the scale holds still under the finger.
+    // v138: the best fit is where it comes back to. A held scale that is not the best fit (after a drag on the chart, or a
+    // slider moved in the panel) settles to it once the hands are off for a moment, gliding there; it never stays squeezed.
+    const pad=Math.max(p.perUnit*.35,band*.235),fitLo=Math.max(0,p.stop-pad),fitHi=top+pad;
     if(v&&v.sign===p.sign&&(positionEditOn.hold||p.stop>=v.lo+(v.hi-v.lo)*.04&&top<=v.hi-(v.hi-v.lo)*.04&&band>=(v.hi-v.lo)*.35)){lo=v.lo;hi=v.hi;}
-    else{const pad=Math.max(p.perUnit*.35,band*.235);lo=Math.max(0,p.stop-pad);hi=top+pad;}
+    else{lo=fitLo;hi=fitHi;}
     positionLadder.view={lo,hi,sign:p.sign};
+    if(typeof setTimeout==='function'){   // (not in the tests' sandbox)
+      clearTimeout(positionLadder.settle);
+      if(Math.abs(lo-fitLo)+Math.abs(hi-fitHi)>(fitHi-fitLo)*.01)positionLadder.settle=setTimeout(positionLadderSettle,700);
+    }
     const span=Math.max(1e-12,hi-lo);
     const y=v=>100*(hi-Math.min(hi,Math.max(lo,v)))/span,f=v=>v.toFixed(3)+'%';
     // Labels keep a minimum distance, so a 10R target never sits on the entry; the ticks on the rail stay exact.
@@ -1813,14 +1836,15 @@
     for(let k=Math.ceil(lo/step);k*step<hi&&grid.length<4000;k++){const at=y(k*step);if(at>1&&at<99)grid+=`<i class="pos-grid" style="top:${f(at)}" data-k="g-${Number((k*step).toPrecision(12))}" aria-hidden="true"></i>`;}
     // v118: how much of the account the position takes, the part at risk at the stop, and the cap, on one bar.
     // v130: with editing on, the bar also carries the chosen risk and the cap as handles, and its scale holds during a drag.
-    const edit=positionEditOn()&&!positionGuidesOn(),hold=positionEditOn.hold&&positionLadder.sizeScale>0;
-    const scale=hold?positionLadder.sizeScale:Math.max(p.capPct>0&&(p.capPct<100||edit)?p.capPct:0,p.share||0,p.lossPct||0,edit?p.riskPct||0:0,1)*1.1,w=x=>f(Math.min(100,Math.max(0,100*(x||0)/scale)));
-    positionLadder.sizeScale=scale;
-    const knob=(kind,at,label,text)=>`<span class="pos-grip pos-size-grip pos-grip-${kind}${positionEditOn.drag===kind?' is-drag':''}" style="inset-inline-start:${w(at)}" data-k="p-${kind}" data-pos-grip="${kind}" tabindex="0" role="slider" aria-orientation="horizontal" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Number((at||0).toFixed(2))}" aria-valuetext="${escapeHtml(text)}" title="${label}: ${escapeHtml(text)} · גוררים או חיצים"></span>`;
-    const size=none&&!edit?'':`<div class="pos-size" role="img" aria-label="${escapeHtml(`הפוזיציה ${positionPct(p.share)} מהתיק, בסיכון בסטופ ${positionPct(p.lossPct)}${p.capPct>0&&p.capPct<100?`, תקרה ${positionPct(p.capPct)}`:''}`)}">`+
+    // v138: the risk and the cap are no longer dragged here: two knobs on a thin bar moved every number of the plan with no
+    // sign of what they were (they are set in the panel, where their names are). The bar only shows, and only on the phone,
+    // where there are no cards (99-position.css hides it on wider screens: the cards and the dial say the same).
+    const edit=positionEditOn()&&!positionGuidesOn();
+    const scale=Math.max(p.capPct>0&&p.capPct<100?p.capPct:0,p.share||0,p.lossPct||0,1)*1.1,w=x=>f(Math.min(100,Math.max(0,100*(x||0)/scale)));
+    const size=none?'':`<div class="pos-size" role="img" aria-label="${escapeHtml(`הפוזיציה ${positionPct(p.share)} מהתיק, בסיכון בסטופ ${positionPct(p.lossPct)}${p.capPct>0&&p.capPct<100?`, תקרה ${positionPct(p.capPct)}`:''}`)}">`+
       `<div class="pos-size-bar"><span class="pos-size-fill" style="width:${w(p.share)}" data-k="s-fill"></span><span class="pos-size-risk" style="width:${w(p.lossPct)}" data-k="s-risk"></span>`+
-      (p.capPct>0&&p.capPct<100&&!edit?`<i class="pos-size-cap" style="inset-inline-start:${w(p.capPct)}" data-k="s-cap" title="תקרה ${escapeHtml(positionPct(p.capPct))}"></i>`:'')+
-      (edit?knob('risk',p.riskPct,'סיכון לעסקה',`${positionPct(p.riskPct)} · ${money(p.budget)}`)+knob('cap',p.capPct,'תקרת פוזיציה',`${positionPct(p.capPct)} · ${money(p.capValue)}`):'')+`</div>`+
+      (p.capPct>0&&p.capPct<100?`<i class="pos-size-cap" style="inset-inline-start:${w(p.capPct)}" data-k="s-cap" title="תקרה ${escapeHtml(positionPct(p.capPct))}"></i>`:'')+
+      `</div>`+
       `<small><b>${L(escapeHtml(money(p.valueIls)))}</b> · ${L(escapeHtml(positionPct(p.share)))} מהתיק<span class="pos-size-rq"> · <b class="pos-size-r">${L(escapeHtml(positionPct(p.lossPct)))}</b> בסיכון</span></small></div>`;   // v132: the part at risk in its own span (the clean look leaves it to the dial)
     // v120: on the phone the results and the chart are one screen: the units, the state and the reward to risk head the ladder
     // (99-phone-lite.css shows it there only; the desktop keeps its cards above the chart).
@@ -1875,11 +1899,9 @@
     const winsText=need===null?(p.qty>0?'אין רווח ביעד אחרי עמלות':'אין כמות לקנייה'):`די ש־<b>${wins} מתוך 10</b> עסקאות כאלה יגיעו ליעד כדי לא להפסיד`;
     const label=has?`סיכון מול סיכוי ${num}, ${band[3]}. ${need===null?'':`נדרשת הצלחה של ${positionPct(need)} מהעסקאות כדי לא להפסיד.`}`:'סיכון מול סיכוי: אין';
     return `<div class="pos-whys pos-rr" data-tone="${tone}" role="group" aria-label="${escapeHtml(label)}">`+
-      `<div class="pos-rr-top"><small>סיכון : סיכוי</small>${has?`<span class="pos-rr-tag">${band[3]}</span>`:''}</div>`+
-      `<b class="pos-rr-num" dir="ltr">${num}</b>`+
+      `<div class="pos-rr-top"><small>מה היחס דורש</small>${has?`<span class="pos-rr-tag">${band[3]}</span>`:''}</div>`+
       `<div class="pos-rr-scale" aria-hidden="true"><div class="pos-rr-bar">${bands}${has?`<i class="pos-rr-pin" style="inset-inline-start:${at(p.ratio)}" data-k="rr-pin"></i>`:''}</div>${ticks}</div>`+
       `<div class="pos-rr-wins"><span class="pos-rr-dots" aria-hidden="true">${dots}</span><small>${winsText}</small></div>`+
-      `<small class="pos-rr-note">${need===null?'':`הצלחה לאיזון: <bdi dir="ltr">${escapeHtml(positionPct(need))}</bdi> · `}אחרי עמלות של <bdi dir="ltr">${escapeHtml(money(p.fees))}</bdi> (קנייה ומכירה)</small>`+
       `</div>`;
   }
   // v106: the plan against common rules of thumb, each with its formula in the user's numbers.
@@ -2862,7 +2884,7 @@
     savings:['הסכום ההתחלתי וכל ההפקדות.','ההפרש בין שווי החיסכון לסך ההפקדות.','הרווח מתוך השווי הסופי של החיסכון.','הפער בין הצבירה העתידית ליעד.'],
     index:['סך ההפקדות לתיק.','הרווח המשוער מעבר להפקדות.','שווי עתידי במונחי כוח קנייה של היום.','עלות דמי הניהול או השפעת המס בהגדרות.'],
     loan:['סך הריבית שתשולם.','הקרן והריבית יחד.','מספר שנות ההחזר בפועל.','פער ריבית לעומת תרחיש ללא תשלום נוסף.'],
-    position:['הכמות כפול מחיר הכניסה, בשקלים.','מה יורד מהתיק אם הסטופ נפגע: המרחק לסטופ על כל הכמות, ועוד עמלת קנייה ומכירה.','מחיר הכניסה פחות המרחק לסטופ.','מה נשאר אם המחיר מגיע ליעד, אחרי שתי העמלות.'],
+    position:['הכמות כפול מחיר הכניסה, בשקלים.','מה יורד מהתיק אם הסטופ נפגע: המרחק לסטופ על כל הכמות, ועוד עמלת קנייה ומכירה.','המחיר שבו העסקה יוצאת בלי רווח ובלי הפסד, אחרי עמלת הקנייה והמכירה.','מה נשאר אם המחיר מגיע ליעד, אחרי שתי העמלות.'],
     budget:['הוצאות חודשיות, כולל חלק יחסי של הוצאות שנתיות, ללא חיסכון.','ההפרשה החודשית כפול 12.','עלויות הדיור כאחוז מההכנסה.','החיסכון החודשי כאחוז מההכנסה.']
   };
 
@@ -2905,7 +2927,7 @@
       const p=positionPlan(s),P=v=>positionPrice(v,p.sign);
       if(index===0){add('כמות',positionUnits(p.qty));add('מחיר כניסה',P(p.entry));if(p.cur==='USD'){add('שווי בדולרים',P(p.value));add('שער דולר',positionPrice(p.fx,'₪'));}add('שווי בשקלים',money(p.valueIls));add('חלק מהתיק',positionPct(p.share));}
       else if(index===1){add('סיכון ליחידה',P(p.perUnit));add('כמות',positionUnits(p.qty));add('עמלות קנייה ומכירה',money(p.fees));add('הפסד בסטופ',money(p.loss));add('הסיכון שנבחר',money(p.budget)+' · '+positionPct(p.riskPct));}
-      else if(index===2){add('מחיר כניסה',P(p.entry));add('מרחק לסטופ',positionPct(p.stopPct));add('מחיר סטופ',P(p.stop));}
+      else if(index===2){add('מחיר כניסה',P(p.entry));add('כמות',positionUnits(p.qty));add('עמלות קנייה ומכירה',money(p.fees));if(p.cur==='USD')add('שער דולר',positionPrice(p.fx,'₪'));add('נקודת איזון',P(p.breakeven));add('מעל הכניסה',positionPct(p.entry>0?100*(p.breakeven/p.entry-1):0));}   // v138: was the stop price, which the ladder shows
       else{add('מחיר יעד',P(p.target));add('יחס רווח לסיכון',positionR(p.rr));add('רווח לפני עמלות',money(p.qty>0?p.gain+p.fees:0));add('רווח אחרי עמלות',money(p.gain));}
     }else if(tab==='budget'){
       const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+Number(item.amount||0),0)/12;
@@ -7850,6 +7872,8 @@
   // % or as a price, a target as R, % or a price, …; positionModes), through changeValue, so the boxes, the sliders, undo
   // and the saved state follow as if it was typed. The keyboard reaches every handle (arrows, PageUp/PageDown).
   // The choice is kept apart from the calculators' data, in anav.position.edit.v1. No calculation changes.
+  // v138: only the three prices are dragged. The risk and the cap had knobs on the exposure bar, and moving one changed the
+  // whole plan with no name on it; they are set in the panel. When a drag ends the ladder takes its best fit again.
   function positionEditOn(set){
     if(typeof set==='boolean'){positionEditOn.on=set;try{localStorage.setItem('anav.position.edit.v1',set?'1':'0');}catch(_){}}
     if(positionEditOn.on===undefined){try{positionEditOn.on=localStorage.getItem('anav.position.edit.v1')==='1';}catch(_){positionEditOn.on=false;}}
@@ -7945,29 +7969,23 @@
       if(event.target.closest('.pos-num,.pos-num-input'))return null;   // v131: a number on the chart is typed in, not dragged
       const own=event.target.closest('[data-pos-grip]');
       if(own)return own.dataset.posGrip;
-      const ladder=event.target.closest('.pos-ladder[data-edit]'),bar=event.target.closest('.pos-size');
-      const grips=ladder?ladder.querySelectorAll('.pos-rail-grip'):bar?bar.querySelectorAll('.pos-size-grip'):[];
-      let best=null,dist=ladder?24:18;
+      const ladder=event.target.closest('.pos-ladder[data-edit]');
+      const grips=ladder?ladder.querySelectorAll('.pos-rail-grip'):[];
+      let best=null,dist=24;
       for(const g of grips){
-        const r=g.getBoundingClientRect(),d=ladder?Math.abs(event.clientY-(r.top+r.height/2)):Math.abs(event.clientX-(r.left+r.width/2));
+        const r=g.getBoundingClientRect(),d=Math.abs(event.clientY-(r.top+r.height/2));
         if(d<dist){dist=d;best=g.dataset.posGrip;}
       }
       return best;
     }
     function move(event){
-      if(isRail(drag.kind)){
+      {
         const rail=chartEl.querySelector('.pos-ladder .pos-rail'),v=positionLadder.view;
         if(!rail||!v)return;
         const r=rail.getBoundingClientRect(),span=v.hi-v.lo;
         const at=clamp((event.clientY-r.top)/Math.max(1,r.height),0,1),step=positionNiceStep(span/Math.max(1,r.height));
         const price=v.hi-at*span;
         positionEditPrice(drag.kind,step?Number((Math.round(price/step)*step).toPrecision(12)):price);
-      }else{
-        const bar=chartEl.querySelector('.pos-size-bar'),scale=positionLadder.sizeScale;
-        if(!bar||!(scale>0))return;
-        const r=bar.getBoundingClientRect(),rtl=getComputedStyle(bar).direction==='rtl';
-        const at=clamp((rtl?r.right-event.clientX:event.clientX-r.left)/Math.max(1,r.width),0,1);
-        positionEditShare(drag.kind,at*scale);
       }
     }
     chartEl.addEventListener('pointerdown',event=>{
@@ -7992,7 +8010,7 @@
       const kind=drag.kind;drag=null;
       positionEditOn.hold=false;positionEditOn.drag=null;
       try{chartEl.releasePointerCapture(event.pointerId);}catch(_){}
-      if(active==='position'){renderResults();chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.focus({preventScroll:true});}   // the scale may settle again; the parts glide to it
+      if(active==='position'){positionLadder.view=null;renderResults();chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.focus({preventScroll:true});}   // the scale may settle again; the parts glide to it
     }
     chartEl.addEventListener('pointerup',finish);
     chartEl.addEventListener('pointercancel',finish);
@@ -8001,20 +8019,14 @@
     chartEl.addEventListener('keydown',event=>{
       const g=event.target.closest('[data-pos-grip]');
       if(!g||!editing())return;
-      const kind=g.dataset.posGrip,rail=isRail(kind);
-      const rtl=!rail&&getComputedStyle(g.parentElement).direction==='rtl';
-      const up=['ArrowUp','PageUp',rtl?'ArrowLeft':'ArrowRight'],down=['ArrowDown','PageDown',rtl?'ArrowRight':'ArrowLeft'];
+      const kind=g.dataset.posGrip;if(!isRail(kind))return;
+      const up=['ArrowUp','PageUp','ArrowRight'],down=['ArrowDown','PageDown','ArrowLeft'];
       if(!up.includes(event.key)&&!down.includes(event.key))return;
       event.preventDefault();event.stopImmediatePropagation();
       const sign=up.includes(event.key)?1:-1,times=/^Page/.test(event.key)?10:1,p=positionPlan(states.position);
-      if(rail){
-        const v=positionLadder.view,step=positionNiceStep((v?v.hi-v.lo:p.entry)/80)||.01;
-        const now=kind==='entry'?p.entry:kind==='stop'?p.stop:p.target;
-        positionEditPrice(kind,Number((Math.round(now/step)*step+sign*times*step).toPrecision(12)));
-      }else{
-        const now=kind==='risk'?p.riskPct:p.capPct,step=kind==='risk'?(now<1?.05:.1):1;
-        positionEditShare(kind,Number((now+sign*times*step).toFixed(4)));
-      }
+      const v=positionLadder.view,step=positionNiceStep((v?v.hi-v.lo:p.entry)/80)||.01;
+      const now=kind==='entry'?p.entry:kind==='stop'?p.stop:p.target;
+      positionEditPrice(kind,Number((Math.round(now/step)*step+sign*times*step).toPrecision(12)));
       chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.focus({preventScroll:true});
     });
     // v131: the numbers on the ladder are typed in. A press on a price (or on the % beside the target or the stop) turns it
@@ -8118,7 +8130,70 @@
       }
       return null;
     }
+    // ---------- v138: who the symbol is, at the head of the hero ----------
+    // The name, the exchange and the logo come from /api/market?profile= once per symbol (kept for the session; a miss is
+    // asked again after a minute). Until they come, the head is a blurred placeholder in the shape of what will be there.
+    // The price is not repeated here (it is the entry, on the ladder); only the day's move, which is shown nowhere else.
+    const prof={cache:new Map(),pending:new Set()};
+    const profileKey=()=>s().symbol+'|'+kind();
+    // A logo drawn in white for dark pages would vanish on the light tile. Its pixels are measured once: a logo with a clear
+    // background whose drawn part is light gets a dark tile (a logo on its own opaque square keeps the light one).
+    function logoIsLight(src){
+      return new Promise(done=>{
+        const img=new Image();
+        img.onload=()=>{try{
+          const n=32,c=document.createElement('canvas');c.width=c.height=n;
+          const g=c.getContext('2d');g.drawImage(img,0,0,n,n);
+          const d=g.getImageData(0,0,n,n).data;let sum=0,w=0,clear=0;
+          for(let i=0;i<d.length;i+=4){const a=d[i+3]/255;if(a<.2){clear++;continue;}sum+=a*(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]);w+=a;}
+          done(clear>n*n*.15&&w>0&&sum/w>200);
+        }catch(_){done(false);}};
+        img.onerror=()=>done(false);img.src=src;
+      });
+    }
+    async function fetchProfile(){
+      const sym=s().symbol;if(!sym)return;
+      const id=profileKey(),old=prof.cache.get(id);
+      if(prof.pending.has(id)||old&&(!old.miss||Date.now()-old.at<60000))return;
+      prof.pending.add(id);
+      let body=null;
+      try{const r=await fetch('/api/market?profile='+encodeURIComponent(sym)+(kind()==='crypto'?'&kind=crypto':''));if(r.ok)body=await r.json();}catch(_){}
+      prof.pending.delete(id);
+      const str=v=>typeof v==='string'?v.slice(0,120):'';
+      const logo=str(body?.logo)&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(body.logo)?body.logo:'';
+      const light=logo?await logoIsLight(logo):false;
+      prof.cache.set(id,{name:str(body?.name),exchange:str(body?.exchange),logo,light,miss:!body||!body.name&&!logo,at:Date.now()});
+      hero();
+    }
+    function hero(){
+      const el=q('heroIdentity');if(!el)return;
+      const st=s(),sym=active==='position'?st.symbol||'':'';
+      if(!sym){if(!el.hidden){el.hidden=true;el.innerHTML='';el.dataset.key='';}return;}
+      const pf=prof.cache.get(profileKey());
+      if(!pf)fetchProfile();
+      const quote=pq.symbol===sym?pq.quote:null;
+      const loading=!pf||pq.status==='loading'&&!quote;
+      const short=sym.replace(/:TASE$/,''),mono=short.replace(/[^A-Z0-9]/g,'').slice(0,short.length>3?2:3)||'?';
+      const day=quote&&quote.price>0&&quote.previousClose>0?100*(quote.price/quote.previousClose-1):null;
+      const name=pf?.name||'',where=pf?.exchange||(positionMarkets[st.market]?.label||'');
+      const missing=!loading&&!name&&!quote;
+      const sub=missing?(pq.status==='offline'?'אין חיבור · אין נתונים על הסימול':'לא נמצאו נתונים על הסימול'):[name,where].filter(Boolean).join(' · ');
+      const key=[sym,loading,pf?.logo?pf.logo.length:0,sub,day===null?'':day.toFixed(2)].join('|');
+      el.hidden=false;
+      if(el.dataset.key===key)return;
+      const was=el.dataset.state;
+      el.dataset.key=key;el.dataset.state=loading?'loading':missing?'missing':'ready';
+      const logo=pf?.logo?`<img src="${pf.logo}" alt="" decoding="async">`:`<span class="hero-id-mono" aria-hidden="true">${escapeHtml(mono)}</span>`;
+      const move=day===null?'':`<span class="hero-id-day ${day>0.005?'is-up':day<-0.005?'is-down':''}" title="השינוי היום, מול סגירה קודמת"><bdi dir="ltr">${day>0?'+':day<0?'−':''}${escapeHtml(Math.abs(day).toFixed(2))}%</bdi> היום</span>`;
+      el.innerHTML=`<span class="hero-id-logo${pf?.light?' is-light':''}">${logo}</span><span class="hero-id-text"><b dir="ltr">${escapeHtml(short)}</b>`+
+        `<small>${loading?'<i class="hero-id-bar"></i>':escapeHtml(sub)}</small></span>${loading?'':move}`;
+      el.setAttribute('aria-label',loading?'טוען נתונים על '+short:short+(sub?', '+sub:''));
+      el.setAttribute('aria-busy',String(loading));
+      if(was==='loading'&&!loading&&typeof motionAllowed==='function'&&motionAllowed())
+        el.animate([{filter:'blur(6px)',opacity:.4},{filter:'blur(0)',opacity:1}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'});
+    }
     function paint(){
+      hero();
       if(active!=='position')return;
       const root=q('controlsBody');if(!root)return;
       for(const id of ['account','entry','fx']){
@@ -8247,8 +8322,11 @@
     },60000);
     // The investments may get their prices after the calculator was drawn.
     if(typeof InvestAPI!=='undefined'&&InvestAPI)InvestAPI.onRefresh(()=>{if(active==='position')fillAccount();});
-    return {html,bind,paint,fetchQuote,fillAccount,state:pq};
+    return {html,bind,paint,hero,fetchQuote,fillAccount,state:pq};
   })();
+
+  // v138: called by renderResults (65-calculator-results.js) for every calculator; the head shows only in position.
+  function positionHeroIdentity(){try{positionSymbol.hero();}catch(_){}}
 
   // v137: the open risk at the stops of the portfolio, for the line under the ladder (65-calculator-results.js).
   function positionOpenRisk(){
@@ -10278,8 +10356,10 @@
         L(fxEq('הפסד בסטופ',FX.v('כמות')+X+perUnit()+rate+PLUS+FX.v('עמלות')));
         D('כמות',U(p.qty));D('כניסה',P(p.entry));D('סטופ',P(p.stop));rateLegend();D('עמלות',M(p.fees),'קנייה ומכירה');
         spec.note='הסטופ הוא הוראה, לא הבטחה: פער בפתיחת המסחר יכול לסגור במחיר נמוך יותר.';
-      }else if(slot==='stat:2'){
-        L(fxEq('סטופ',FX.v('כניסה')+X+FX.par(FX.n('1')+MINUS+FX.v('מרחק'))));D('כניסה',P(p.entry));D('מרחק',R(p.stopPct));
+      }else if(slot==='stat:2'){   // v138: the break-even (was the stop price, which the ladder shows)
+        L(fxEq('נקודת איזון',FX.v('כניסה')+PLUS+FX.frac(FX.v('עמלות'),FX.v('כמות')+rate)));
+        D('כניסה',P(p.entry));D('עמלות',M(p.fees),'קנייה ומכירה');D('כמות',U(p.qty));rateLegend();
+        spec.note='מעל המחיר הזה העסקה ברווח אחרי עמלות; מתחתיו בהפסד.';
       }else if(slot==='stat:3'){
         L(fxEq('יעד',FX.v('כניסה')+PLUS+FX.v('R')+X+perUnit()),fxEq('רווח ביעד',FX.v('כמות')+X+FX.par(FX.v('יעד')+MINUS+FX.v('כניסה'))+rate+MINUS+FX.v('עמלות')));
         D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('R',fxNum(positionR(p.rr)),'יחס רווח לסיכון');D('יעד',P(p.target));D('כמות',U(p.qty));rateLegend();D('עמלות',M(p.fees));

@@ -753,6 +753,7 @@
     }
 
 
+.composition[hidden]{display:none!important}   /* v138: position has no composition bar */
     /* A calm, animated circular metric. Neutral cream throughout every tab. */
     .hero-result{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between!important;gap:12px;direction:rtl}
     .hero-copy{flex:1 1 auto;min-width:0;text-align:right}
@@ -3077,6 +3078,73 @@ body{padding:0!important}
  #chart .pos-open{flex-wrap:nowrap;white-space:nowrap}
  #chart .pos-open small:not(.pos-open-none){display:none}
 }
+
+/* v138 · One home for each figure, a head for the symbol, buttons on the left.
+   (1) Hero: no line of prices (the ladder has them) and no "ללא שינוי" while nothing changed; with a symbol, its head: the logo
+   (or its letters), the symbol, the company and the exchange, and the day's move. While the name and the logo are on their way
+   the head is a blurred placeholder of the same shape, and it comes into focus when they arrive (98-position-symbol.js).
+   (2) The cards: the money of the plan in one row, the loss red and the gain green, each with its own note again (no note
+   repeats the dial or the ladder now). (3) The chart: no ₪ beside the zones and no exposure bar on wider screens (the cards
+   and the dial say them), no caption repeating the hero's chip. (4) The two buttons to the investments sit at the left end of
+   the panel, one height, with an icon, and the empty line above them goes. */
+#financeApp:not([data-theme="position"]) .hero-id,.hero-id[hidden]{display:none!important}
+.hero-id{display:flex;align-items:center;gap:10px;min-width:0;margin:0 0 8px;color:#fff9ee}
+.hero-id-logo{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;overflow:hidden;background:#fffaf2;box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(255,249,238,.35)}
+.hero-id-logo.is-light{background:#1f2a27;box-shadow:0 1px 2px rgba(0,0,0,.25),0 0 0 1px rgba(255,249,238,.22)}
+.hero-id-logo img{display:block;width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box}
+.hero-id-mono{font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--accent,#2f5f55)}
+.hero-id-text{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.2}
+.hero-id-text b{font-size:15px;font-weight:800;letter-spacing:.03em;text-align:right}
+.hero-id-text small{font-size:11.5px;font-weight:500;color:rgba(255,249,238,.74);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34ch}
+.hero-id-day{flex:none;margin-inline-start:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;background:rgba(255,249,238,.12);color:rgba(255,249,238,.85)}
+.hero-id-day bdi{font-variant-numeric:tabular-nums}
+.hero-id-day.is-up{background:rgba(159,214,176,.2);color:#c9eed4}.hero-id-day.is-down{background:rgba(229,154,134,.22);color:#ffd2c6}
+.hero-id[data-state="missing"] .hero-id-text small{color:rgba(255,232,196,.9)}
+.hero-id[data-state="loading"]{animation:hero-id-breathe 1.1s ease-in-out infinite alternate}
+@keyframes hero-id-breathe{from{filter:blur(2px);opacity:.35}to{filter:blur(.6px);opacity:.85}}
+.hero-id[data-state="loading"] .hero-id-logo,.hero-id-bar{background:linear-gradient(100deg,rgba(255,249,238,.24) 30%,rgba(255,249,238,.6) 50%,rgba(255,249,238,.24) 70%) 0 0/250% 100%;animation:hero-id-shine 1.3s linear infinite}
+.hero-id[data-state="loading"] .hero-id-logo{box-shadow:none}
+.hero-id[data-state="loading"] .hero-id-mono{visibility:hidden}
+.hero-id-bar{display:block;width:140px;height:9px;margin-top:4px;border-radius:6px}
+@keyframes hero-id-shine{to{background-position:-250% 0}}
+@media (prefers-reduced-motion:reduce){.hero-id[data-state="loading"],.hero-id[data-state="loading"] .hero-id-logo,.hero-id-bar{animation:none;filter:blur(.8px)}}
+html.calm-motion :is(.hero-id[data-state="loading"],.hero-id[data-state="loading"] .hero-id-logo,.hero-id-bar){animation:none;filter:blur(.8px)}
+#financeApp[data-theme="position"] #heroDesc:empty{display:none}
+#financeApp[data-theme="position"] .hero-baseline:has(.is-equal){visibility:hidden}
+#financeApp[data-theme="position"] #chartCaption:empty,#financeApp[data-theme="position"] #chartBottom:empty{display:none}
+
+@media(min-width:761px){
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-grid{gap:10px}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat{--tone:#6a5f53;position:relative;padding:8px 13px 9px!important;gap:2px;overflow:hidden}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat::before{content:"";position:absolute;inset-block:10px;inset-inline-start:0;width:3px;border-radius:0 3px 3px 0;background:var(--tone);opacity:.75}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(1){--tone:var(--accent)}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(2){--tone:#b24a3c}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(3){--tone:#b98a2e}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(4){--tone:#2e7a4f}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-number{font-size:clamp(17px,2.5vh,21px);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(2) .stat-number{color:#8e3a2f}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(4) .stat-number{color:#24603e}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-mini{display:block;font-size:11px;line-height:1.25;color:#85776a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html:not(.phone-lite) #financeApp[data-theme="position"] #chart .pos-size{display:none}
+ html:not(.phone-lite) #financeApp[data-theme="position"] #chart .pos-amts{display:none}
+ html:not(.phone-lite) #financeApp[data-theme="position"] #chart .pos-ladder{grid-template-columns:minmax(0,1fr) 34px minmax(0,.18fr)}
+}
+@media(min-width:761px) and (max-height:760px){
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-mini{display:none}
+}
+
+/* The buttons to the investments: the left end of the panel (the end of a right-to-left row), one height, an icon each. */
+#financeApp[data-theme="position"] .transfer-actions{justify-content:flex-end;gap:8px}
+#financeApp[data-theme="position"] .transfer-prefix{display:none}
+#financeApp[data-theme="position"] .transfer-actions .transfer-button{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:10px;font-size:12px;font-weight:600;line-height:1;
+ border:1px solid #d9cdbd;background:#fffdf9;color:#3f342a;box-shadow:0 1px 1px rgba(43,33,26,.05);transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}
+#financeApp[data-theme="position"] .transfer-actions .transfer-button::before{content:"";flex:none;width:15px;height:15px;background:currentColor;
+ -webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+#financeApp[data-theme="position"] .transfer-actions [data-pos-act="fill"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='14' rx='3'/%3E%3Cpath d='M16 13h2M3 10h18M7 6V4h10v2'/%3E%3C/svg%3E")}
+#financeApp[data-theme="position"] .transfer-actions [data-pos-act="log"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+ order:2;background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+#financeApp[data-theme="position"] .transfer-actions .transfer-button:not(.pos-log-button):is(:hover,:focus-visible){background:#f6efe5;border-color:#c9b9a5;color:#2b2621}
+#financeApp[data-theme="position"] .transfer-actions .pos-log-button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 86%,#000);border-color:color-mix(in srgb,var(--accent) 86%,#000);color:#fff}
 
 /* Monthly savings breakdown, opened from the main budget savings input. */
 .allocation-field-trigger{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:3px 8px;border:1px solid #cbb9a1;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;cursor:pointer}

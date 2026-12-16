@@ -64,3 +64,4 @@
     }
 
 
+.composition[hidden]{display:none!important}   /* v138: position has no composition bar */

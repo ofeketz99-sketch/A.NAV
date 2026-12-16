@@ -379,3 +379,43 @@ test('v127: the ways are saved, restored, kept in scenarios and the baseline, an
  assert.match(move,/updatePositionEcho\(\);/);
  assert.match(res,/\$\{L\(positionR\(p\.rr\)\)\}`\]/);
 });
+
+// v138: one home for each figure; the symbol's head in the hero; the ladder back to its best fit; buttons on the left.
+test('v138: no figure twice — hero without prices, no composition bar, the break-even card, the ratio once',()=>{
+ const res=read('scripts/src/65-calculator-results.js').replace(/\r\n/g,'\n'),comp=read('scripts/src/50-composition.js'),css=read('styles/src/99-position.css').replace(/\r\n/g,'\n');
+ const branch=res.slice(res.indexOf("}else if(active==='position'){"),res.indexOf('    }else{\n      const annualMonthly'));
+ assert.match(branch,/show\('יחידות לקנייה',positionUnits\(p\.qty,''\),'פוזיציה','',\[/);
+ assert.deepEqual([...branch.matchAll(/\n        \['([^']+)',/g)].map(m=>m[1]),['שווי הפוזיציה','הפסד בסטופ','נקודת איזון','רווח ביעד']);
+ assert.match(branch,/\['סטופ, כניסה ויעד','',positionLadder\(p\)\]/);   // the state is the hero's chip only
+ assert.doesNotMatch(branch,/נקודת איזון אחרי עמלות:|nb\('סיכון מתוכנן'/);
+ assert.match(comp,/q\('composition'\)\.hidden=active==='position';/);
+ assert.doesNotMatch(res,/pos-rr-num/);
+ // the card details and the formula follow the new third card
+ const wb=read('scripts/src/98-workbench.js'),fh=read('scripts/src/98-formula-help.js');
+ assert.match(wb,/else if\(index===2\)\{add\('מחיר כניסה',P\(p\.entry\)\);add\('כמות'/);
+ assert.match(fh,/fxEq\('נקודת איזון',FX\.v\('כניסה'\)\+PLUS\+FX\.frac\(FX\.v\('עמלות'\),FX\.v\('כמות'\)\+rate\)\)/);
+ // wider screens: no ₪ beside the zones, no exposure bar; the notes of the cards are back; buttons at the left end
+ assert.match(css,/#chart \.pos-size\{display:none\}/);assert.match(css,/#chart \.pos-amts\{display:none\}/);
+ assert.match(css,/\.results \.stat-mini\{display:block;/);
+ assert.match(css,/#financeApp\[data-theme="position"\] \.transfer-actions\{justify-content:flex-end;gap:8px\}/);
+ assert.match(css,/#financeApp\[data-theme="position"\] \.transfer-prefix\{display:none\}/);
+});
+test('v138: the ladder comes back to its best fit; the bar has no knobs',()=>{
+ const res=read('scripts/src/65-calculator-results.js'),edit=read('scripts/src/98-position-edit.js');
+ assert.match(res,/function positionLadderSettle\(\)\{/);
+ assert.match(res,/positionLadder\.settle=setTimeout\(positionLadderSettle,700\)/);
+ assert.match(edit,/if\(active==='position'\)\{positionLadder\.view=null;renderResults\(\);/);   // a drag ends at the best fit
+ assert.doesNotMatch(res,/knob\(/);
+ assert.equal((edit.match(/positionEditShare\(/g)||[]).length,1);   // declared (and tested), never called from the chart
+});
+test('v138: the symbol\'s head in the hero — one slot, a placeholder while loading, only in position',()=>{
+ const html=read('index.html'),sym=read('scripts/src/98-position-symbol.js'),css=read('styles/src/99-position.css');
+ assert.match(html,/<div class="hero-copy"><div class="hero-id" id="heroIdentity" aria-live="polite" hidden><\/div><div class="hero-top">/);
+ assert.match(sym,/fetch\('\/api\/market\?profile='\+encodeURIComponent\(sym\)/);
+ assert.match(sym,/\^data:image\\\/\(png\|jpeg\|webp\|gif\);base64,/);   // only an image is put in the page
+ assert.match(sym,/el\.dataset\.state=loading\?'loading':missing\?'missing':'ready'/);
+ assert.match(sym,/function positionHeroIdentity\(\)\{try\{positionSymbol\.hero\(\);\}catch\(_\)\{\}\}/);
+ assert.match(css,/#financeApp:not\(\[data-theme="position"\]\) \.hero-id,\.hero-id\[hidden\]\{display:none!important\}/);
+ assert.match(css,/@keyframes hero-id-breathe\{/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.hero-id\[data-state="loading"\]/);
+});

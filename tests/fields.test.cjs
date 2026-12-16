@@ -2,7 +2,7 @@
 // v116: value boxes with grouped digits, and the vertical position ladder.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8').replace(/\r\n/g,'\n');   // a Windows checkout (autocrlf) reads as the repository
 const controls=read('scripts/src/40-input-controls.js');
 const begin=controls.indexOf('  // v116: value boxes show grouped digits'),end=controls.indexOf('  // v106: scaled sliders');
 assert.ok(begin>=0&&end>begin,'value box helpers must exist');
@@ -65,8 +65,10 @@ test('the ladder explains missing inputs instead of drawing',()=>{
 });
 test('result lines isolate signed numbers and keep a label with its price',()=>{
  assert.match(results,/const L=t=>'\\u2066'\+t\+'\\u2069'/);
- assert.match(results,/nb\('סטופ',P\(p\.stop\)\)/);
- assert.match(results,/L\('\+'\+positionPct\(p\.targetPct\)\)/);
+ // v138: the hero has no line of prices (the ladder has them); the cards' notes keep their signs left to right
+ assert.match(results,/show\('יחידות לקנייה',positionUnits\(p\.qty,''\),'פוזיציה','',\[/);
+ assert.match(results,/\['נקודת איזון',positionPrice\(p\.breakeven,p\.sign\),/);
+ assert.match(results,/L\('\+'\+positionPct\(be\)\)/);
 });
 
 // v118: the chart follows the data, and a field's "?" opens with one tap on a touch screen.
@@ -117,7 +119,8 @@ test('v130: editing from the chart — handles on the ladder and the bar, a stil
  assert.match(off,/<div class="pos-ladder" role="img"/);
  L.positionEditOn.on=true;L.positionLadder.view=null;
  const on=L.positionLadder(L.positionPlan(base));
- for(const k of ['entry','stop','target','risk','cap'])assert.match(on,new RegExp('data-pos-grip="'+k+'" tabindex="0" role="slider"'));
+ for(const k of ['entry','stop','target'])assert.match(on,new RegExp('data-pos-grip="'+k+'" tabindex="0" role="slider"'));
+ assert.doesNotMatch(on,/data-pos-grip="(risk|cap)"|pos-size-grip/);   // v138: the risk and the cap are set in the panel only
  assert.match(on,/<div class="pos-ladder" data-edit="on" role="group"/);
  assert.match(on,/class="pos-edit-chip" data-pos-edit-toggle aria-pressed="true"/);
  // the scale holds under the finger, however far the price goes
@@ -211,7 +214,8 @@ test('v134: risk : reward beside the ladder in place of the four cells',()=>{
  const p=L.positionPlan(base),html=L.positionLadder(p);
  assert.ok(p.qty>0&&p.ratio>0);
  assert.match(html,/<div class="pos-whys pos-rr" data-tone="(good|ok|warn)" role="group" aria-label="[^"]+">/);
- assert.ok(html.includes('<b class="pos-rr-num" dir="ltr">1 : '+Number(p.ratio.toFixed(2))+'</b>'));
+ assert.doesNotMatch(html,/pos-rr-num/);   // v138: the ratio is the hero's figure, not repeated beside the ladder
+ assert.match(html,/<small>מה היחס דורש<\/small><span class="pos-rr-tag">/);
  assert.doesNotMatch(html,/לפי התקרה|סיכון ליחידה|עמלות הלוך ושוב/);
  // how many of ten must reach the target: the smallest count that is at least the break-even share
  const need=100/(1+p.ratio),wins=Math.ceil(need/10-1e-9);
@@ -232,10 +236,10 @@ test('v134: risk : reward beside the ladder in place of the four cells',()=>{
  const none=L.positionPlan({...base,account:100});
  assert.equal(none.qty,0);
  const n=L.positionRrHtml(none);
- assert.match(n,/data-tone="none"/);assert.match(n,/<b class="pos-rr-num" dir="ltr">—<\/b>/);assert.doesNotMatch(n,/pos-rr-pin|is-win/);assert.match(n,/אין כמות לקנייה/);
+ assert.match(n,/data-tone="none"/);assert.doesNotMatch(n,/pos-rr-pin|is-win/);assert.match(n,/אין כמות לקנייה/);
  // styles: the panel, the short screens, the clean look keeps the ratio and the scale
  const css=read('styles/src/99-position.css'),sw=read('styles/src/99-liquid-switch.css');
- assert.match(css,/\.pos-rr\{--rr:#7a6c5d;display:flex;/);assert.match(css,/\.pos-rr-num\{align-self:flex-start;font-size:30px;/);
+ assert.match(css,/\.pos-rr\{--rr:#7a6c5d;display:flex;/);
  assert.doesNotMatch(css+sw,/\.pos-why\b/);
  assert.match(sw,/ \.pos-rr\{background:transparent!important;border-color:transparent!important;box-shadow:none!important\}/);
 });

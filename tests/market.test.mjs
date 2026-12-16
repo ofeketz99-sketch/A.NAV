@@ -204,3 +204,38 @@ test('the browser strip and the site policy no longer use public CORS proxies', 
   for (const s of ['corsproxy', 'allorigins', 'query1.finance.yahoo.com', 'dataviz.cnn.io']) { assert.ok(!strip.includes(s), s); assert.ok(!headers.includes(s), s); }
   assert.match(strip, /\/api\/market\?strip=1/);
 });
+
+// v138: who a symbol is (name, exchange, logo) for the head of the position calculator. The logo is returned as a data: URL,
+// since the site's CSP allows images only from itself and data:.
+test('v138: a profile gives the name, the exchange and the logo as data:, and keeps nothing it cannot use', async () => {
+ const { resetProfileCache, logoSymbol } = await import('../netlify/functions/market.mjs');
+ resetProfileCache();
+ const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(200, 1)]);
+ const seen = [];
+ const net = url => {
+  seen.push(url);
+  if (url.includes('finance.yahoo.com')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ chart: { result: [{ meta: { longName: 'DLocal Limited', fullExchangeName: 'NasdaqGS', regularMarketPrice: 12 } }] } }) });
+  return Promise.resolve({ ok: true, status: 200, headers: new Headers({ 'content-type': 'image/png' }), arrayBuffer: async () => png });
+ };
+ const r = await handle(req('?profile=dlo'), {}, net, 5e12);
+ const j = await r.json();
+ assert.equal(r.status, 200);
+ assert.deepEqual({ ...j, logo: j.logo.slice(0, 22) }, { symbol: 'DLO', name: 'DLocal Limited', exchange: 'NasdaqGS', logo: 'data:image/png;base64,' });
+ assert.equal(Buffer.from(j.logo.split(',')[1], 'base64').length, png.length);
+ assert.ok(seen.some(u => u === 'https://financialmodelingprep.com/image-stock/DLO.png'));
+ // cached for the day: no second call
+ const n = seen.length; await handle(req('?profile=DLO'), {}, net, 5e12 + 60_000); assert.equal(seen.length, n);
+ // symbols for the logo source: Tel Aviv, a class share, crypto
+ assert.equal(logoSymbol('TEVA:TASE'), 'TEVA.TA'); assert.equal(logoSymbol('BRK.B'), 'BRK-B'); assert.equal(logoSymbol('BTC', true), 'BTCUSD');
+ // not an image, or no answer: null, never a guess
+ resetProfileCache();
+ const html = url => url.includes('yahoo') ? Promise.reject(new Error('down')) : Promise.resolve({ ok: true, status: 200, headers: new Headers({ 'content-type': 'text/html' }), arrayBuffer: async () => new ArrayBuffer(10) });
+ const k = await (await handle(req('?profile=ZZZZ'), {}, html, 6e12)).json();
+ assert.deepEqual(k, { symbol: 'ZZZZ', name: null, exchange: null, logo: null });
+ assert.equal((await handle(req('?profile=%3Cx%3E'), {}, net, 6e12)).status, 400);
+ // crypto: the coin's name without "USD", no exchange
+ resetProfileCache();
+ const coin = url => url.includes('yahoo') ? Promise.resolve({ ok: true, status: 200, json: async () => ({ chart: { result: [{ meta: { shortName: 'Bitcoin USD', exchangeName: 'CCC' } }] } }) }) : Promise.resolve({ ok: false, status: 404, headers: new Headers({ 'content-type': 'text/html' }) });
+ const c = await (await handle(req('?profile=BTC&kind=crypto'), {}, coin, 7e12)).json();
+ assert.equal(c.name, 'Bitcoin'); assert.equal(c.exchange, null); assert.equal(c.logo, null);
+});
