@@ -29,7 +29,8 @@ function records(){
 // ---- the site, and its font from a package so that widths do not depend on the network ----
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer((q,r)=>{
-  const f=path.join(root,path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/\/$/,'/index.html'));
+  // '/' becomes index.html before the path is made native (on Windows path.normalize turns '/' into '\').
+  const f=path.join(root,path.normalize(decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html')));
   if(!f.startsWith(root)||!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404);return r.end();}
   r.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);
 });
@@ -95,6 +96,16 @@ function cut(){
     };
     const tabs=async sel=>pg.$$eval(sel,l=>l.filter(e=>e.checkVisibility()).map(e=>e.id||e.dataset.tab));
     for(const t of await tabs('#tabList .tab')){await pg.evaluate(t=>document.querySelector('#tabList .tab[data-tab="'+t+'"]').click(),t);await look('calc-'+t);}
+    // v136: the symbol of the position calculator: the list of the portfolio's symbols open, then a symbol the site has no
+    // price for (no network here), with the line beside the entry price; then back to no symbol.
+    if((await tabs('#tabList .tab')).includes('position')){
+      const sym=(v,enter)=>pg.evaluate(([v,enter])=>{const i=document.getElementById('positionSymbol');i.focus();i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));if(enter)i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));},[v,enter]);
+      await pg.evaluate(()=>document.querySelector('#tabList .tab[data-tab="position"]').click());
+      await sym('A',false);await look('calc-position-list');
+      await sym('A',true);await pg.waitForTimeout(800);await look('calc-position-symbol');
+      if(!await pg.evaluate(()=>document.querySelector('#controlsBody .pos-quote')?.textContent))throw Error('no line beside the entry price');
+      await sym('',true);await pg.waitForTimeout(200);
+    }
     for(const [area,app] of [['invest','#investApp'],['budget','#budgetApp']]){
       await pg.click('[data-area-target='+area+']');await pg.waitForTimeout(300);
       for(const id of await tabs(app+' .invest-tabs [role=tab]')){await pg.evaluate(i=>document.getElementById(i).click(),id);await look(id);}

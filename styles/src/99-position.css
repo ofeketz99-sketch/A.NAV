@@ -252,3 +252,33 @@
  #controlsBody:has(>.pos-market)>.pos-market{padding-block:0!important}
  #controlsBody:has(>.pos-market)>.pos-market select{height:25px!important}
 }
+
+/* v136 · The symbol opens the market row: its name over its box, beside the market's; one row as before, so the fit of v135
+   holds. The list opens under it. The line beside the name of a price says where the number came from and when, or that it
+   was typed; it is a button (try again, or take the newer price). Old prices are amber, a missing one is plain text. */
+#controlsBody>.pos-market:has(>.pos-sym){display:grid;grid-template-columns:minmax(86px,.75fr) minmax(0,1.65fr);grid-template-areas:"sl ml" "si mr";column-gap:10px;align-items:stretch}
+.pos-market>.pos-sym{display:contents}
+.pos-market>.pos-sym>label{grid-area:sl}
+.pos-market>label[for="positionMarket"]{grid-area:ml}
+.pos-market>.pos-market-row{grid-area:mr;min-width:0}
+.pos-sym-box{grid-area:si;position:relative;min-width:0;display:flex}
+.pos-sym-box input{box-sizing:border-box;width:100%;min-width:0;height:auto;min-height:29px;margin:0;padding:0 9px;font:inherit;font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--c-ink,#1f1a16);
+  background:var(--c-surface,#fff);border:1px solid var(--c-line-2,#ddd3c5);border-radius:var(--r-m,10px);outline-color:var(--accent);text-align:left}
+.pos-sym-box input::placeholder{text-transform:none;font-weight:500;letter-spacing:0;color:var(--c-muted,#8a7f72);text-align:right}
+.pos-sym-box input:focus{box-shadow:0 0 0 3px var(--accent-soft,rgba(0,0,0,.08))}
+.pos-sym-ac{position:absolute;z-index:40;top:calc(100% + 4px);inset-inline-start:0;width:max(100%,240px);max-height:236px;overflow-y:auto;margin:0;padding:4px;list-style:none;
+  background:var(--c-surface,#fff);border:1px solid var(--c-line-2,#ddd3c5);border-radius:var(--r-m,10px);box-shadow:var(--sh-2,0 8px 24px rgba(0,0,0,.12))}
+.pos-sym-ac li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;column-gap:8px;padding:6px 8px;border-radius:var(--r-s,6px);cursor:pointer}
+.pos-sym-ac li b{font-size:13px;font-weight:800;color:var(--c-ink,#1f1a16)}
+.pos-sym-ac li span{font-size:12px;color:var(--c-ink-2,#4f463c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pos-sym-ac li small{font-size:11px;color:var(--c-muted,#8a7f72);white-space:nowrap}
+.pos-sym-ac li[aria-selected="true"],.pos-sym-ac li:hover{background:color-mix(in srgb,var(--accent) 11%,#fff)}
+#controlsBody .field-heading>.pos-quote{flex:0 1 auto;min-width:0;max-width:100%;margin:0;padding:0 2px;border:0!important;background:none!important;box-shadow:none!important;
+  font:inherit;font-size:11px;font-weight:500;line-height:1.2;color:var(--c-muted,#8a7f72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-height:0;height:auto}
+#controlsBody .field-heading:has(>.pos-quote)>label{flex:none;white-space:nowrap}   /* the name keeps its line; the source gives way, with "…" */
+#controlsBody .field-heading>.pos-quote[aria-disabled="true"]{cursor:default}
+#controlsBody .field-heading>.pos-quote.is-stale{color:#a15c00}
+#controlsBody .field-heading>.pos-quote.is-offer{color:var(--accent);font-weight:700}
+#controlsBody .field-heading>.pos-quote.is-miss{color:var(--c-ink-2,#4f463c)}
+#controlsBody .field-heading>.pos-quote.is-wait{cursor:progress}
+@media (hover:hover) and (pointer:fine){#controlsBody .field-heading>.pos-quote[data-act]:not([data-act=""]):hover{text-decoration:underline}}

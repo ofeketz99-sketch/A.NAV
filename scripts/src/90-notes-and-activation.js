@@ -106,6 +106,7 @@
       values[id]=getResetPoint(tab,id);
     }
     if(tab==='mortgage'){values.kind='first';values.equity=Math.min(values.equity,values.price);}
+    if(tab==='position'){values.symbol='';values.auto={};}   // v136: a reset starts without a symbol and without filled prices
     states[tab]=values;
     if(full){
       compareIds[tab]=null;

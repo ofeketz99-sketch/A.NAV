@@ -24,7 +24,7 @@
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
       tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];states.position.symbol='';states.position.auto={};tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -51,6 +51,9 @@
     if(typeof saved.values.position?.fractional==='boolean')states.position.fractional=saved.values.position.fractional;
     // v121/v127: how each group of the position is set (target: rr/pct/price; risk, stop, cap: pct or amt/price).
     for(const g of Object.values(positionModes))if(g.modes.some(m=>m[0]===saved.values.position?.[g.key]))states.position[g.key]=saved.values.position[g.key];
+    // v136: the symbol (optional) and the numbers the site filled last (entry, fx, account), to tell them from typed ones.
+    {const sym=String(saved.values.position?.symbol??'').trim().toUpperCase();if(/^[A-Z0-9.\-]{1,12}$/.test(sym))states.position.symbol=sym;
+     const a=saved.values.position?.auto;if(a&&typeof a==='object')for(const k of ['entry','fx','account'])if(typeof a[k]==='number'&&Number.isFinite(a[k]))states.position.auto[k]=a[k];}
     if(Object.hasOwn(configs,saved.active))active=saved.active;
     // v104: an order saved before a tab existed keeps its order; the new tab goes last.
     if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&

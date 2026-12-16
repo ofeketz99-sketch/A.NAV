@@ -17,7 +17,8 @@
       manual:{label:'הוזן ידנית'},excel:{label:'מהאקסל'},
       coinbase:{label:'Coinbase',url:'https://www.coinbase.com',note:'מחיר ספוט חי'},
       ecb:{label:'ECB (Frankfurter)',url:'https://www.frankfurter.app',note:'שער ייחוס יומי של הבנק המרכזי האירופי'},
-      twelvedata:{label:'Twelve Data',url:'https://twelvedata.com',note:'לפי תנאי התוכנית'}
+      twelvedata:{label:'Twelve Data',url:'https://twelvedata.com',note:'לפי תנאי התוכנית'},
+      yahoo:{label:'Yahoo',url:'https://finance.yahoo.com',note:'מחיר מושהה, כשלאתר אין מפתח לספק המניות'}   // v136
     };
     const kindOf=(symbol,market)=>market==='CRYPTO'||CRYPTO.test(symbol)?'crypto':'stock';
     const baseCoin=s=>s.replace(/(USD|USDT)$/,'');

@@ -393,3 +393,17 @@ html:not(.phone-lite) .phone-show-pick{display:none!important}
   html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:not(.lite-open) .limits{inset-inline-end:118px}
   html.phone-lite #financeApp #controlsBody>.field:has(.pos-target-switch) .field-heading::after{display:none}
 }
+
+/* v136 · Position on the phone: the row of the symbol and the market leads the list (the symbol decides the market and the
+   prices). The symbol takes a line of its own; the market and fractional shares the line under it. */
+html.phone-lite #financeApp #controlsBody>.pos-market{order:0!important}
+html.phone-lite #financeApp #controlsBody>.pos-market:has(>.pos-sym){display:flex!important;flex-wrap:wrap!important;row-gap:6px!important;border-bottom:1px solid color-mix(in srgb,var(--accent) 12%,#e9e1d5)!important}
+html.phone-lite #financeApp #controlsBody>.pos-market>.pos-sym{display:flex;align-items:center;gap:10px;flex:1 0 100%;min-width:0}
+html.phone-lite #financeApp #controlsBody>.pos-market>.pos-sym>label{flex:none;margin:0!important;font-size:13.5px!important;font-weight:700}
+html.phone-lite #financeApp #controlsBody .pos-sym-box{flex:1 1 auto}
+html.phone-lite #financeApp #controlsBody .pos-sym-box input{height:36px;font-size:16px}
+html.phone-lite #financeApp #controlsBody .pos-sym-ac{max-height:min(208px,40dvh)}
+html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:last-child{border-bottom:0!important}
+html.phone-lite #financeApp #controlsBody>.pos-market:has(>.pos-sym)>.pos-market-row{flex:1 1 0!important}
+/* The source of a price sits under the name of its row, so the name keeps its room. */
+html.phone-lite #financeApp #controlsBody .field-heading>.pos-quote{position:absolute;inset-inline-start:0;bottom:1px;max-width:calc(100% - 150px);font-size:10.5px;line-height:1.1}

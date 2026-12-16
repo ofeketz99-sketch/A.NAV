@@ -15,10 +15,34 @@ const req = q => new Request('https://site.example/api/market' + q);
 test('ping says whether a key is configured, without revealing it', async () => {
   const on = await (await handle(req('?ping=1'), { TWELVEDATA_API_KEY: 'secret-key' })).json();
   assert.deepEqual(on, { ok: true, provider: 'twelvedata' });
+  // v136: without the key quotes come from Yahoo, so the site still has stock prices; daily history still needs the key.
   const off = await (await handle(req('?ping=1'), {})).json();
-  assert.equal(off.ok, false);
-  const r = await handle(req('?symbols=AAA'), {});
+  assert.deepEqual(off, { ok: true, provider: 'yahoo' });
+  const r = await handle(req('?history=AAA&start=2026-01-01&end=2026-02-01'), {});
   assert.equal(r.status, 503);
+});
+
+test('v136: without the key, quotes from Yahoo: US as is, Tel Aviv as .TA in agorot, an unknown symbol is an error', async () => {
+  const seen = [];
+  const f = url => {
+    seen.push(url);
+    if (/chart\/AAPL\?/.test(url)) return reply({ chart: { result: [{ meta: { regularMarketPrice: 187.2, chartPreviousClose: 185, currency: 'USD', regularMarketTime: 1797400000 } }] } });
+    if (/chart\/TEVA\.TA\?/.test(url)) return reply({ chart: { result: [{ meta: { regularMarketPrice: 6150, chartPreviousClose: 6100, currency: 'ILA', regularMarketTime: 1797400000 } }] } });
+    if (/chart\/BRK-B\?/.test(url)) return reply({ chart: { result: [{ meta: { regularMarketPrice: 480, currency: 'USD' } }] } });
+    return reply({ chart: { result: null, error: { code: 'Not Found', description: 'No data found, symbol may be delisted' } } }, 404);
+  };
+  const body = await (await handle(req('?symbols=AAPL,TEVA:TASE,BRK.B,ZZZZQ'), {}, f, 3e12)).json();
+  assert.equal(body.provider, 'yahoo');
+  const by = Object.fromEntries(body.quotes.map(q => [q.symbol, q]));
+  assert.equal(by.AAPL.price, 187.2); assert.equal(by.AAPL.source, 'yahoo'); assert.equal(by.AAPL.currency, 'USD');
+  assert.equal(by['TEVA:TASE'].price, 61.5); assert.equal(by['TEVA:TASE'].currency, 'ILS'); assert.equal(by['TEVA:TASE'].previousClose, 61);
+  assert.equal(by['BRK.B'].price, 480);
+  assert.deepEqual(body.errors.map(e => e.symbol), ['ZZZZQ']);
+  assert.ok(seen.every(u => /^https:\/\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\//.test(u)));
+  // the key, when there is one, still decides: Twelve Data and not Yahoo
+  const keyed = [];
+  await handle(req('?symbols=EEE'), { TWELVEDATA_API_KEY: 'k' }, url => { keyed.push(url); return reply({ close: '5', currency: 'USD' }); }, 4e12);
+  assert.match(keyed[0], /twelvedata/);
 });
 
 test('symbols are validated; the key goes only to the provider', async () => {
