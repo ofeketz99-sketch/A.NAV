@@ -60,6 +60,22 @@
       :positionEditSet('maxPos',Math.round(x));
     return false;
   }
+  // v131: a number typed on the ladder. "$1,234.50", "−5%" and "12" all read as numbers.
+  function positionTypedNumber(text){
+    const v=parseFloat(String(text).replace(/[−–]/g,'-').replace(/[^\d.\-]/g,''));
+    return Number.isFinite(v)?v:NaN;
+  }
+  // A price typed for the entry, the stop or the target goes the way a drag does; a % beside the stop or the target is that
+  // distance from the entry, written as a % when that is the way on show and as the price it stands for otherwise.
+  function positionEditTyped(key,v){
+    const s=states.position,p=positionPlan(s);
+    if(!Number.isFinite(v)||!(p.entry>0))return false;
+    if(key==='entry'||key==='stop'||key==='target')return v>0&&positionEditPrice(key,v);
+    const x=Math.abs(v);
+    if(key==='stop-pct')return x>0&&x<100&&(positionModeOf(s,'stop')==='pct'?positionEditSet('stop',x):positionEditPrice('stop',p.entry*(1-x/100)));
+    if(key==='target-pct')return x>0&&(positionModeOf(s,'target')==='pct'?positionEditSet('tpPct',x):positionEditPrice('target',p.entry*(1+x/100)));
+    return false;
+  }
   {
     const chartEl=q('chart');
     let drag=null;
@@ -80,6 +96,7 @@
     });
     // The handle under the pointer, or the nearest one within reach of it (a thin line is hard to hit with a finger).
     function pick(event){
+      if(event.target.closest('.pos-num,.pos-num-input'))return null;   // v131: a number on the chart is typed in, not dragged
       const own=event.target.closest('[data-pos-grip]');
       if(own)return own.dataset.posGrip;
       const ladder=event.target.closest('.pos-ladder[data-edit]'),bar=event.target.closest('.pos-size');
@@ -153,5 +170,37 @@
         positionEditShare(kind,Number((now+sign*times*step).toFixed(4)));
       }
       chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.focus({preventScroll:true});
+    });
+    // v131: the numbers on the ladder are typed in. A press on a price (or on the % beside the target or the stop) turns it
+    // into a box; Enter or leaving the box sets it, Escape puts it back. A price goes through positionEditPrice, so it is
+    // written in the way on show for its group; a % beside the stop or the target sets that distance from the entry.
+    function openTyping(btn){
+      const key=btn.dataset.posNum,text=btn.textContent.trim(),raw=String(Math.abs(positionTypedNumber(text))||'');
+      const box=document.createElement('input');
+      box.type='text';box.inputMode='decimal';box.dir='ltr';box.autocomplete='off';box.spellcheck=false;
+      box.className=btn.className.replace(/\bpos-num\b/,'pos-num-input');box.value=raw;
+      box.setAttribute('aria-label',btn.getAttribute('aria-label')?.replace(/, לחיצה להקלדה$/,'')||key);
+      box.style.setProperty('--w',String(Math.max(4,raw.length+1)));
+      let done=false;
+      const close=commit=>{
+        if(done)return;done=true;positionEditOn.typing=false;
+        const changed=commit&&box.value.trim()!==raw&&positionEditTyped(key,positionTypedNumber(box.value));
+        if(!changed)renderResults();   // nothing written: the label comes back as it was
+        if(commit!=='blur')chartEl.querySelector(`[data-pos-num="${key}"]`)?.focus({preventScroll:true});
+      };
+      box.addEventListener('keydown',event=>{
+        if(event.key==='Enter'){event.preventDefault();close(true);}
+        else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(false);}
+        event.stopPropagation();   // the arrows move the caret in the box, not a handle
+      });
+      box.addEventListener('input',()=>box.style.setProperty('--w',String(Math.max(4,box.value.length+1))));
+      box.addEventListener('blur',()=>close('blur'));
+      positionEditOn.typing=true;
+      btn.replaceWith(box);box.focus({preventScroll:true});box.select();
+    }
+    chartEl.addEventListener('click',event=>{
+      const btn=event.target.closest('.pos-num');
+      if(!btn||!editing())return;
+      event.preventDefault();openTyping(btn);
     });
   }

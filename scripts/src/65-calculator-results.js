@@ -128,7 +128,13 @@
     if(lS>93){lS=93;lE=Math.min(lE,lS-G);lT=Math.min(lT,lE-G);}
     const P=v=>escapeHtml(positionPrice(v,p.sign)),L=t=>`<bdi dir="ltr">${t}</bdi>`;
     const none=!(p.qty>0),gain=none?'—':(p.gain>=0?'+':'−')+money(Math.abs(p.gain)),loss=none?'—':'−'+money(p.loss);
-    const mark=(kind,at,label,price,note)=>`<span class="pos-mark pos-mark-${kind}" style="top:${f(at)}" data-k="m-${kind}"><b>${label}</b>${L(P(price))}${note?`<small>${L(note)}</small>`:''}</span>`;
+    // v131: a price label is three columns of one width on every label (the name, the move from the entry, the price next
+    // to the rail), so the three prices stand one under the other with their decimal points in line. With editing on, the
+    // price and the move are buttons that open a box to type in (98-position-edit.js).
+    const num=(key,text,cls,label)=>edit?`<button type="button" class="${cls} pos-num" data-pos-num="${key}" dir="ltr" aria-label="${escapeHtml(label+': '+text)}, לחיצה להקלדה" title="${escapeHtml(label)}: לחיצה להקלדה">${escapeHtml(text)}</button>`:`<bdi class="${cls}" dir="ltr">${escapeHtml(text)}</bdi>`;
+    const mark=(kind,at,label,price,note)=>`<span class="pos-mark pos-mark-${kind}" style="top:${f(at)}" data-k="m-${kind}"><b>${label}</b><small class="pos-mark-q">${note?num(kind+'-pct',note,'pos-mark-pct',label+' באחוזים מהכניסה'):''}</small>${num(kind,positionPrice(price,p.sign),'pos-mark-price',label==='כניסה'?'מחיר כניסה':label)}</span>`;
+    const qT='+'+positionPct(p.targetPct),qS='−'+positionPct(p.stopPct);
+    const cols=`--pw:${Math.max(...[p.target,p.entry,p.stop].map(v=>positionPrice(v,p.sign).length))};--qw:${Math.max(qT.length,qS.length)}`;
     const tick=(kind,at)=>`<i class="pos-tick pos-tick-${kind}" style="top:${f(at)}" data-k="t-${kind}" aria-hidden="true"></i>`;
     const grip=(kind,at,label,price)=>`<span class="pos-grip pos-rail-grip pos-grip-${kind}${positionEditOn.drag===kind?' is-drag':''}" style="top:${f(at)}" data-k="p-${kind}" data-pos-grip="${kind}" tabindex="0" role="slider" aria-orientation="vertical" aria-label="${label}" aria-valuemin="${Number(lo.toPrecision(6))}" aria-valuemax="${Number(hi.toPrecision(6))}" aria-valuenow="${Number(price.toPrecision(8))}" aria-valuetext="${escapeHtml(positionPrice(price,p.sign))}" title="${label}: ${escapeHtml(positionPrice(price,p.sign))} · גוררים למעלה או למטה, או חיצים"></span>`;
     const amount=(kind,at,label,value)=>`<span class="pos-amt pos-amt-${kind}" style="top:${f(at)}" data-k="a-${kind}"><small>${label}</small>${L(escapeHtml(value))}</span>`;
@@ -158,7 +164,7 @@
       `<span class="pos-head-rr"><small>רווח לסיכון</small><b>${none||!(p.loss>0)?'—':L('1 : '+(p.gain/p.loss).toFixed(2))}</b></span></div>`;
     const cell=(label,value,on)=>`<div class="pos-why${on?' is-on':''}"><small>${label}</small><b dir="ltr">${value}</b></div>`;
     return `<div class="pos-chart"><div class="pos-main">${head}<div class="pos-ladder"${edit?' data-edit="on"':''} role="${edit?'group':'img'}" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
-      `<div class="pos-marks">`+mark('target',lT,'יעד',p.target,'+'+positionPct(p.targetPct))+mark('entry',lE,'כניסה',p.entry,'')+mark('stop',lS,'סטופ',p.stop,'−'+positionPct(p.stopPct))+`</div>`+
+      `<div class="pos-marks" style="${cols}">`+mark('target',lT,'יעד',p.target,qT)+mark('entry',lE,'כניסה',p.entry,'')+mark('stop',lS,'סטופ',p.stop,qS)+`</div>`+
       `<div class="pos-rail"><span class="pos-zone pos-gain" style="top:${f(yT)};height:${f(yE-yT)}" data-k="z-gain"></span>`+
       `<span class="pos-zone pos-loss" style="top:${f(yE)};height:${f(yS-yE)}" data-k="z-loss"></span>`+grid+
       (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" data-k="be" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+

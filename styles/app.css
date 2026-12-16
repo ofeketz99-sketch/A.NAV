@@ -2952,12 +2952,37 @@ body{padding:0!important}
 .pos-size-grip{top:50%;width:16px;height:16px;margin-inline-start:-8px;transform:translateY(-50%);border-radius:50%;background:#fff;border:2px solid currentColor;box-shadow:0 1px 3px #2b211a33;cursor:ew-resize}
 .pos-size-grip::before{content:"";position:absolute;inset:-8px}
 .pos-grip-risk{color:#8e3a2f}.pos-grip-cap{color:#6a5f53}
-.pos-grip:is(:hover,.is-drag)::before{background:color-mix(in srgb,currentColor 14%,#fff)}
+
 .pos-size-grip:is(:hover,.is-drag){background:color-mix(in srgb,currentColor 14%,#fff)}
-.pos-grip:focus-visible::before,.pos-size-grip:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 35%,transparent)}
+.pos-size-grip:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 35%,transparent)}
 .pos-edit-chip{flex:none;font:inherit;font-size:11px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;border:1px solid #e0d6c8;background:#fbf8f3;color:#5a4f44;cursor:pointer}
 .pos-edit-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 @media (pointer:coarse){.pos-rail-grip{height:34px}.pos-rail-grip::before{width:30px;height:14px}.pos-size-grip{width:20px;height:20px;margin-inline-start:-10px}.pos-size-grip::before{inset:-12px}}
+
+/* v131 · The ladder, tidied. (1) The bar's knob: its hit area stays invisible (it was painted as a pale square on hover).
+   (2) A price label is three columns of one width on all three labels (--pw/--qw, set by positionLadder): the name, the
+   move from the entry and the price next to the rail, so the prices stand in one column with their decimal points in line.
+   (3) The rail handles are small filled pills in the colour of their line, with a white grip, not a white box with a dash.
+   (4) With editing on, the price and the % are buttons that open a box to type in (98-position-edit.js). */
+.pos-size-grip::before{border-radius:50%;background:none!important;box-shadow:none!important}
+.pos-mark{display:flex;align-items:baseline;justify-content:flex-end;gap:7px}
+.pos-mark>b{flex:none;order:0;min-width:2.8em;font-size:11px;font-weight:700;letter-spacing:.01em;text-align:end}
+.pos-mark>.pos-mark-q{flex:none;order:1;min-width:calc((var(--qw,0) + 1)*1ch);font-size:11px;font-weight:600;opacity:.9;text-align:end;font-variant-numeric:tabular-nums}
+.pos-mark>.pos-mark-q:empty{visibility:hidden}
+.pos-mark>.pos-mark-price{flex:none;order:2;min-width:calc((var(--pw,0) + 1)*1ch);font-size:15px;font-weight:700;color:#2b2621;text-align:right;font-variant-numeric:tabular-nums;line-height:1.2}
+.pos-mark-entry>.pos-mark-price{color:#1f1a16}
+@media(min-width:1051px) and (max-height:820px){.pos-mark>.pos-mark-price{font-size:13px}.pos-mark>:is(b,.pos-mark-q){font-size:10px}}
+.pos-amt{gap:1px}
+.pos-amt small{font-size:11px;font-weight:600;letter-spacing:.01em}
+.pos-rail-grip::before{width:24px;height:10px;border-radius:6px;background:currentColor;border:2px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,currentColor 55%,transparent),0 1px 3px #2b211a40;transition:transform .12s ease}
+.pos-rail-grip::after{width:8px;height:1px;border:0;background:transparent;box-shadow:0 -1.5px 0 0 #ffffffd9,0 1.5px 0 0 #ffffffd9;opacity:1}
+.pos-rail-grip:is(:hover,.is-drag)::before{transform:translate(-50%,-50%) scale(1.15)}
+.pos-rail-grip:focus-visible::before{box-shadow:0 0 0 1px currentColor,0 0 0 4px color-mix(in srgb,currentColor 30%,transparent)}
+.pos-ladder[data-edit] .pos-tick{opacity:.55}
+.pos-num{appearance:none;pointer-events:auto;font:inherit;color:inherit;letter-spacing:inherit;line-height:inherit;background:none;border:0;border-radius:4px;padding:1px 3px;margin:-1px -3px;cursor:text;text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.pos-num:hover{background:color-mix(in srgb,currentColor 9%,transparent);text-decoration-color:currentColor}
+.pos-num:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,#2b2621);outline-offset:1px}
+.pos-num-input{pointer-events:auto;box-sizing:content-box;width:calc(var(--w,5)*1ch);margin:-3px -5px;padding:2px 4px;font:inherit;font-variant-numeric:tabular-nums;color:#1f1a16;background:#fff;border:1px solid var(--accent);border-radius:6px;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);text-align:right;outline:none}
 
 /* Monthly savings breakdown, opened from the main budget savings input. */
 .allocation-field-trigger{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:3px 8px;border:1px solid #cbb9a1;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;cursor:pointer}
@@ -5473,10 +5498,32 @@ html.phone-lite #financeApp #controlsBody>.field:not(.lite-open){border-radius:0
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.limits span,.band-tag,.market-strip .mk>b,.market-strip .mk-rate,.frame-brand-copy small,.hero-description,.hero-secondary-description,.hero-baseline-label,.chart-caption,.chart-mode,.composition-labels span,.chart-bottom,.transfer-prefix,.stat-label-text,.pos-echo,.pos-size small,.pos-why small,.pos-amt small,.mini-tool,.subtle-tool,.panel-actions .reset,.notes-toggle,.transfer-button,footer span){font-size:11px!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.limits span,.market-strip .mk>b,.frame-brand-copy small,.hero-baseline-label,.chart-caption,.composition-labels span,.chart-bottom,.transfer-prefix,.stat-label-text,.pos-echo,.pos-size small,.pos-why small,.pos-amt small){color:var(--c-muted)!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.field-heading label,.select-field label,.pos-target-switch>button,.value-box>span,.area-switch>button,.tab-label,.hero-secondary-label,.meter-label,.hero-status,.notes-title,.market-strip .mk-chg){font-size:13px!important}
-  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.chart-title,.hero-label,.pos-mark bdi,.pos-why b,.pos-amt bdi,.hero-baseline-delta){font-size:15px!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.chart-title,.hero-label,.pos-mark>.pos-mark-price,.pos-why b,.pos-amt bdi,.hero-baseline-delta){font-size:15px!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.stat-number,.market-strip .mk-val,.panel h2){font-size:19px!important}
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .hero-secondary-number{font-size:27px!important}
 }
 @media (min-width:761px) and (hover:hover) and (pointer:fine){
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.mini-tool,.subtle-tool,.panel-actions .reset):hover{background:var(--c-sunken)!important}
+}
+
+/* 8 · v131 · The clean look, a second pass: what was still on show twice or all the time.
+   - Field rows lose their tinted boxes: a hairline between rows, the box under the pointer or with the focus.
+   - Tools that are used now and then appear where the pointer is: the tab bar's colour / undo / export, the data panel's
+     scenarios / advanced / reset (a button that is open stays), the chart's mode buttons (one that is on stays), the line
+     under the chart, the transfer prefix and the explanation under the reward to risk. The notes rail is quiet until used.
+   - "No change from the base" says nothing, so it shows only on the card under the pointer.
+   - Position, with the ladder on show: the four figures under the hero, the line of prices in the hero and the
+     composition bar are the ladder's own numbers a second and third time, so they are not shown (the full look keeps
+     them; with "מדדים" on, the ladder is gone and they are back).
+   As in section 7, controls fade (opacity) and keep their place and the focus; only repeated figures leave the layout. */
+@media (min-width:761px){
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field{background:transparent!important;border-color:transparent!important;box-shadow:inset 0 -1px 0 var(--c-line)!important;border-radius:0!important;transition:background-color .12s ease!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within){background:var(--c-sunken)!important;box-shadow:none!important;border-radius:var(--r-m)!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.tabs-bar .workspace-tools,.controls .panel-actions>:is(#scenarioToggle,#advancedToggle,#resetBtn,#resetAllBtn):not([aria-pressed="true"]):not([aria-expanded="true"]),.chart-panel .chart-mode:not([aria-pressed="true"]),.chart-panel .risk-vol-control,.chart-panel .chart-caption,.chart-panel .chart-bottom,.transfer-actions .transfer-prefix,.hero-secondary-description,.hero-baseline:has(.is-equal)){opacity:0!important;transition:opacity .12s ease!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.tabs-bar:is(:hover,:focus-within) .workspace-tools,.controls .panel-head:is(:hover,:focus-within) .panel-actions>*,.chart-panel:is(:hover,:focus-within) :is(.chart-mode,.risk-vol-control,.chart-caption,.chart-bottom),.transfer-actions:is(:hover,:focus-within) .transfer-prefix,.hero-result:is(:hover,:focus-within) :is(.hero-secondary-description,.hero-baseline)){opacity:1!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .side-rail:not(:hover):not(:focus-within){opacity:.5;transition:opacity .15s ease}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .results:has(#chart .pos-ladder){grid-template-rows:minmax(0,.84fr) minmax(0,1.65fr)!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .results:has(#chart .pos-ladder)>.stat-grid,
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .chart-panel:has(#chart .pos-ladder) #composition{display:none!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .hero-result:not(:hover):not(:focus-within) #heroDesc{opacity:0!important;transition:opacity .12s ease!important}
 }

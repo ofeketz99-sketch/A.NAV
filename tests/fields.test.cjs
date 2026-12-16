@@ -126,14 +126,15 @@ test('v130: editing from the chart — handles on the ladder and the bar, a stil
  assert.deepEqual({...L.positionLadder.view},v0);
  L.positionEditOn.hold=false;L.positionEditOn.on=false;L.positionLadder.view=null;
  // the mapping: a price or a share → the field of the way that is on show
- const edit=read('scripts/src/98-position-edit.js'),cut=edit.indexOf('  {\n    const chartEl');
+ const edit=read('scripts/src/98-position-edit.js').replace(/\r\n/g,'\n'),cut=edit.indexOf('  {\n    const chartEl');
  assert.ok(cut>0);
  const modes=config.match(/const positionModes=\{[\s\S]*?\n  \};/)[0];
  const block=config.slice(config.indexOf("position:{title:'מחשבון כניסה לפוזיציה'"));
  const fields=[...block.matchAll(/\['(\w+)','[^']*',([\d.]+),([\d.]+)/g)].slice(0,13).map(m=>[m[1],'',Number(m[2]),Number(m[3])]);
  const E=vm.runInNewContext(markets+'\n'+modes+'\n'+sizing+'\nconst clamp=(v,a,b)=>Math.min(b,Math.max(a,v));const states={position:{}};const writes=[];'+
   'const configs={position:{fields:'+JSON.stringify(fields)+'}};function changeValue(id,v){states.position[id]=v;writes.push([id,v]);}\n'+edit.slice(0,cut)+
-  '\n({states,writes,positionEditPrice,positionEditShare,positionNiceStep})');
+  '\n({states,writes,positionEditPrice,positionEditShare,positionNiceStep,positionEditTyped,positionTypedNumber})');
+ globalThis.__v131E=E;
  const set=s=>{E.states.position=s;E.writes.length=0;};
  set({...base});E.positionEditPrice('stop',90);assert.deepEqual([...E.writes[0]],['stop',10]);
  set({...base,stopBy:'price',stopPrice:95});E.positionEditPrice('stop',92.5);assert.deepEqual([...E.writes[0]],['stopPrice',92.5]);
@@ -155,4 +156,37 @@ test('v130: editing from the chart — handles on the ladder and the bar, a stil
  assert.match(res,/editToggle\.hidden=active!=='position'/);
  const manifest=JSON.parse(read('tools/manifest.json')).javascript;
  assert.equal(manifest.indexOf('98-position-edit'),manifest.indexOf('98-position-link')+1);
+});
+test('v131: the ladder tidied — one column for the prices, numbers typed on the chart, no square on the bar, a quieter clean look',()=>{
+ // the labels: name, move and price in one width on all three labels; the prices are buttons only with editing on
+ L.positionEditOn.on=false;L.positionLadder.view=null;
+ const off=L.positionLadder(L.positionPlan(base));
+ assert.match(off,/<div class="pos-marks" style="--pw:\d+;--qw:\d+">/);
+ assert.equal((off.match(/<bdi class="pos-mark-price" dir="ltr">/g)||[]).length,3);
+ assert.doesNotMatch(off,/data-pos-num/);
+ L.positionEditOn.on=true;L.positionLadder.view=null;
+ const on=L.positionLadder(L.positionPlan(base));
+ for(const k of ['target','target-pct','entry','stop','stop-pct'])assert.match(on,new RegExp('<button type="button" class="[^"]*pos-num" data-pos-num="'+k+'"'));
+ L.positionEditOn.on=false;L.positionLadder.view=null;
+ // a typed number goes to the field of the way on show
+ const E=globalThis.__v131E,set=st=>{E.states.position=st;E.writes.length=0;};
+ assert.equal(E.positionTypedNumber('$1,234.50'),1234.5);assert.equal(E.positionTypedNumber('−5%'),-5);assert.ok(Number.isNaN(E.positionTypedNumber('abc')));
+ set({...base});E.positionEditTyped('target',115);assert.deepEqual([...E.writes[0]],['rr',3]);
+ set({...base});E.positionEditTyped('stop-pct',-8);assert.deepEqual([...E.writes[0]],['stop',8]);
+ set({...base,stopBy:'price',stopPrice:95});E.positionEditTyped('stop-pct',10);assert.deepEqual([...E.writes[0]],['stopPrice',90]);
+ set({...base,target:'pct'});E.positionEditTyped('target-pct',12);assert.deepEqual([...E.writes[0]],['tpPct',12]);
+ set({...base});E.positionEditTyped('entry',0);assert.equal(E.writes.length,0,'a price of zero is not written');
+ set({...base});E.positionEditTyped('stop-pct',150);assert.equal(E.writes.length,0,'a stop of 100% or more is not written');
+ const edit=read('scripts/src/98-position-edit.js');
+ assert.match(edit,/if\(event\.target\.closest\('\.pos-num,\.pos-num-input'\)\)return null;/,'a press on a number is not a drag');
+ // the square: the knob's hit area is round and never painted
+ const css=read('styles/src/99-position.css');
+ assert.doesNotMatch(css,/\.pos-grip:is\(:hover,\.is-drag\)::before\{background/);
+ assert.match(css,/\.pos-size-grip::before\{border-radius:50%;background:none!important;box-shadow:none!important\}/);
+ // the clean look, second pass: repeated figures leave only with the ladder on show; tools fade, never display:none
+ const sw=read('styles/src/99-liquid-switch.css'),sec=sw.slice(sw.indexOf('/* 8 · v131'));
+ assert.ok(sec.length>100);
+ assert.match(sec,/\.results:has\(#chart \.pos-ladder\)>\.stat-grid,\n.*\.chart-panel:has\(#chart \.pos-ladder\) #composition\{display:none!important\}/);
+ assert.equal((sec.match(/display:none/g)||[]).length,1);
+ assert.match(sec,/\.workspace-tools/);assert.match(sec,/#resetAllBtn/);
 });

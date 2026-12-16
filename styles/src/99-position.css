@@ -176,9 +176,34 @@
 .pos-size-grip{top:50%;width:16px;height:16px;margin-inline-start:-8px;transform:translateY(-50%);border-radius:50%;background:#fff;border:2px solid currentColor;box-shadow:0 1px 3px #2b211a33;cursor:ew-resize}
 .pos-size-grip::before{content:"";position:absolute;inset:-8px}
 .pos-grip-risk{color:#8e3a2f}.pos-grip-cap{color:#6a5f53}
-.pos-grip:is(:hover,.is-drag)::before{background:color-mix(in srgb,currentColor 14%,#fff)}
+
 .pos-size-grip:is(:hover,.is-drag){background:color-mix(in srgb,currentColor 14%,#fff)}
-.pos-grip:focus-visible::before,.pos-size-grip:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 35%,transparent)}
+.pos-size-grip:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 35%,transparent)}
 .pos-edit-chip{flex:none;font:inherit;font-size:11px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;border:1px solid #e0d6c8;background:#fbf8f3;color:#5a4f44;cursor:pointer}
 .pos-edit-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 @media (pointer:coarse){.pos-rail-grip{height:34px}.pos-rail-grip::before{width:30px;height:14px}.pos-size-grip{width:20px;height:20px;margin-inline-start:-10px}.pos-size-grip::before{inset:-12px}}
+
+/* v131 · The ladder, tidied. (1) The bar's knob: its hit area stays invisible (it was painted as a pale square on hover).
+   (2) A price label is three columns of one width on all three labels (--pw/--qw, set by positionLadder): the name, the
+   move from the entry and the price next to the rail, so the prices stand in one column with their decimal points in line.
+   (3) The rail handles are small filled pills in the colour of their line, with a white grip, not a white box with a dash.
+   (4) With editing on, the price and the % are buttons that open a box to type in (98-position-edit.js). */
+.pos-size-grip::before{border-radius:50%;background:none!important;box-shadow:none!important}
+.pos-mark{display:flex;align-items:baseline;justify-content:flex-end;gap:7px}
+.pos-mark>b{flex:none;order:0;min-width:2.8em;font-size:11px;font-weight:700;letter-spacing:.01em;text-align:end}
+.pos-mark>.pos-mark-q{flex:none;order:1;min-width:calc((var(--qw,0) + 1)*1ch);font-size:11px;font-weight:600;opacity:.9;text-align:end;font-variant-numeric:tabular-nums}
+.pos-mark>.pos-mark-q:empty{visibility:hidden}
+.pos-mark>.pos-mark-price{flex:none;order:2;min-width:calc((var(--pw,0) + 1)*1ch);font-size:15px;font-weight:700;color:#2b2621;text-align:right;font-variant-numeric:tabular-nums;line-height:1.2}
+.pos-mark-entry>.pos-mark-price{color:#1f1a16}
+@media(min-width:1051px) and (max-height:820px){.pos-mark>.pos-mark-price{font-size:13px}.pos-mark>:is(b,.pos-mark-q){font-size:10px}}
+.pos-amt{gap:1px}
+.pos-amt small{font-size:11px;font-weight:600;letter-spacing:.01em}
+.pos-rail-grip::before{width:24px;height:10px;border-radius:6px;background:currentColor;border:2px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,currentColor 55%,transparent),0 1px 3px #2b211a40;transition:transform .12s ease}
+.pos-rail-grip::after{width:8px;height:1px;border:0;background:transparent;box-shadow:0 -1.5px 0 0 #ffffffd9,0 1.5px 0 0 #ffffffd9;opacity:1}
+.pos-rail-grip:is(:hover,.is-drag)::before{transform:translate(-50%,-50%) scale(1.15)}
+.pos-rail-grip:focus-visible::before{box-shadow:0 0 0 1px currentColor,0 0 0 4px color-mix(in srgb,currentColor 30%,transparent)}
+.pos-ladder[data-edit] .pos-tick{opacity:.55}
+.pos-num{appearance:none;pointer-events:auto;font:inherit;color:inherit;letter-spacing:inherit;line-height:inherit;background:none;border:0;border-radius:4px;padding:1px 3px;margin:-1px -3px;cursor:text;text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.pos-num:hover{background:color-mix(in srgb,currentColor 9%,transparent);text-decoration-color:currentColor}
+.pos-num:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,#2b2621);outline-offset:1px}
+.pos-num-input{pointer-events:auto;box-sizing:content-box;width:calc(var(--w,5)*1ch);margin:-3px -5px;padding:2px 4px;font:inherit;font-variant-numeric:tabular-nums;color:#1f1a16;background:#fff;border:1px solid var(--accent);border-radius:6px;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);text-align:right;outline:none}
