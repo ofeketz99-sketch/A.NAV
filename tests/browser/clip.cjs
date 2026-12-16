@@ -21,7 +21,8 @@ function records(){
     s=B.addStatement(s,{period:k,card:'0000',issuer:'x',final:i>0,asOf:i?B.shift(k,1)+'-11':iso(now),chargeDate:B.shift(k,1)+'-10',sections:{pending:[],immediate:[],regular:rows}},{}).state;
   }
   const day=n=>iso(new Date(now-n*864e5)),tx=[{id:'d',type:'deposit',date:day(300),amount:60000,currency:'ILS',fee:0}];
-  ['AAA','BBB','CCC','DDD'].forEach((symbol,i)=>{tx.push({id:'b'+i,type:'buy',date:day(200-i*20),symbol,qty:20+i,price:100+i*37.5,fee:5});if(i<2)tx.push({id:'s'+i,type:'sell',date:day(180-i*20),symbol,qty:20+i,price:112+i*20,fee:5});});
+  // v137: one open position has a stop and one has none, so the open risk shows both lists.
+  ['AAA','BBB','CCC','DDD'].forEach((symbol,i)=>{tx.push({id:'b'+i,type:'buy',date:day(200-i*20),symbol,qty:20+i,price:100+i*37.5,fee:5,...(i===2?{tradePlan:{stop:150}}:{})});if(i<2)tx.push({id:'s'+i,type:'sell',date:day(180-i*20),symbol,qty:20+i,price:112+i*20,fee:5});});
   const pf=E.normalize({...E.defaults(),instruments:Object.fromEntries(['AAA','BBB','CCC','DDD'].map(a=>[a,{market:'TASE',currency:'ILS'}])),transactions:tx,snapshots:[[280,60400],[120,63900],[10,66100]].map(([n,value],i)=>({id:'v'+i,date:day(n),value}))});
   return {'anav.budget.v1':JSON.stringify(s),'anav.portfolio.v1':JSON.stringify(pf)};
 }
@@ -29,7 +30,8 @@ function records(){
 // ---- the site, and its font from a package so that widths do not depend on the network ----
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer((q,r)=>{
-  const f=path.join(root,path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/\/$/,'/index.html'));
+  // '/' becomes index.html before the path is made native (on Windows path.normalize turns '/' into '\').
+  const f=path.join(root,path.normalize(decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html')));
   if(!f.startsWith(root)||!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404);return r.end();}
   r.writeHead(200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);
 });
@@ -95,6 +97,19 @@ function cut(){
     };
     const tabs=async sel=>pg.$$eval(sel,l=>l.filter(e=>e.checkVisibility()).map(e=>e.id||e.dataset.tab));
     for(const t of await tabs('#tabList .tab')){await pg.evaluate(t=>document.querySelector('#tabList .tab[data-tab="'+t+'"]').click(),t);await look('calc-'+t);}
+    // v136: the symbol of the position calculator: the list of the portfolio's symbols open, then a symbol the site has no
+    // price for (no network here), with the line beside the entry price; then back to no symbol.
+    if((await tabs('#tabList .tab')).includes('position')){
+      const sym=(v,enter)=>pg.evaluate(([v,enter])=>{const i=document.getElementById('positionSymbol');i.focus();i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));if(enter)i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));},[v,enter]);
+      await pg.evaluate(()=>document.querySelector('#tabList .tab[data-tab="position"]').click());
+      await sym('A',false);await look('calc-position-list');
+      await sym('A',true);await pg.waitForTimeout(800);await look('calc-position-symbol');
+      if(!await pg.evaluate(()=>document.querySelector('#controlsBody .pos-quote')?.textContent))throw Error('no line beside the entry price');
+      // v137: the pick stays the pick (the old field's blur used to put back the typed 'A').
+      const picked=await pg.evaluate(()=>document.getElementById('positionSymbol').value);
+      if(picked!=='AAA')throw Error('the symbol picked from the list became '+JSON.stringify(picked));
+      await sym('',true);await pg.waitForTimeout(200);
+    }
     for(const [area,app] of [['invest','#investApp'],['budget','#budgetApp']]){
       await pg.click('[data-area-target='+area+']');await pg.waitForTimeout(300);
       for(const id of await tabs(app+' .invest-tabs [role=tab]')){await pg.evaluate(i=>document.getElementById(i).click(),id);await look(id);}

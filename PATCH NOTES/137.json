@@ -1,0 +1,19 @@
+{
+  "version": 137,
+  "date": "2026-12-16",
+  "branch": "dev",
+  "title": "Open risk: what every open position loses at its stop, in the holdings and before and after a new trade",
+  "changes": [
+    "New: investments, 'פילוח תיק', under the prices: 'סיכון פתוח בסטופ' — the sum of what every open position would lose if its stop were hit now, in ₪ and as a share of the portfolio. Each position is a chip with its part and its stop; a click opens the trade, where its plan and stop are set.",
+    "The loss runs from the current price to the stop, times the quantity, plus the fee of the sale, in ₪ at the current dollar rate. With no current price it runs from the average cost and says 'לפי עלות'. A price already under its stop adds nothing more and says so.",
+    "Positions with no stop are on a line of their own, 'בלי סטופ · לא נספרות', with their value; they are never counted as zero. A position with a stop whose loss cannot be found (no price and no cost, or no dollar rate) is listed under 'לא חושבו'.",
+    "New: position calculator, under the exposure bar: 'סיכון פתוח ₪X · Y% ← ₪Z · W% עם העסקה', the open risk before the new trade and with its loss at the stop, as a share of the calculator's account size; the count of positions with no stop beside it, the list and the amounts on hover.",
+    "The stop of a position is the trade plan's (kept on the first buy of a trade, as sent by 'נכנסתי · לרשום בלוג' or set in the trade's analysis). New module 97-open-risk.js, pure and tested in Node.",
+    "Fix (136): picking a symbol from the list could put back the letters typed before it ('A' instead of AAA), because the field drawn before the pick still answered its blur. A field that is no longer on the page now ignores it, and the browser check makes sure a pick stays.",
+    "Fix: in a laptop window 730px high or less, the panel beside the ladder set the height of the chart's row, so the exposure bar and its line ran under the bottom edge (since v134). The row is now the chart's height, the ladder may be a little lower there, and the open risk keeps to one line.",
+    "No calculation of the calculator, DOM id, storage key or backup format changed.",
+    "Tests: 281 pass (6 new). npm run test:browser: 162 screens, 0 problems (the made-up portfolio now has one position with a stop and one without).",
+    "Browser (local server with the real /api/market, live prices from Yahoo and the ECB, a made-up portfolio): AAPL with a stop at $160 from $327.68 = ₪11,281.53, 4.97% of ₪227,035; TEVA with no stop on its own line; the click opens the AAPL trade; in the calculator ₪11,282 · 4.51% ← ₪13,773 · 5.51% for NVDA and ← ₪13,779 for TEVA picked by typing 'te'. 1366×768, 1366×600, 360×740. Not checked on a real phone, in Safari, or on Netlify itself."
+  ],
+  "backup": "backups/2026-12-16T12-10-32Z-137"
+}

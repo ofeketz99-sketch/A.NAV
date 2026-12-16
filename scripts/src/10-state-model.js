@@ -7,6 +7,7 @@
   states.mortgage.kind='first';
   states.position.market='US';states.position.fractional=false;states.position.target='rr';   // v121: 'rr' | 'pct' | 'price'
   for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];   // v127: riskBy, stopBy, capBy ('pct' first)
+  states.position.symbol='';states.position.auto={};   // v136: optional symbol; auto = the numbers the site filled last
   const allowedKinds=['first','upgrade','invest'];
   const defaultOrder=Object.keys(configs);
   const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'};

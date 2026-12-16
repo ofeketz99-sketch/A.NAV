@@ -1,7 +1,8 @@
 // Server-side market quotes for A.NAV (Netlify Function, served at /api/market).
 // The provider key lives only in the Netlify environment variable TWELVEDATA_API_KEY; it is never sent to the browser.
-// GET /api/market?ping=1            → { ok, provider }  (ok=false when no key is configured)
+// GET /api/market?ping=1            → { ok, provider }  (v136: without a key the provider is 'yahoo', quotes only)
 // GET /api/market?symbols=AAPL,TEVA:TASE → { provider, quotes:[{symbol, price, previousClose, asOf, currency, source}], errors:[…] }
+//   v136: without the key the quotes come from Yahoo's public chart data (delayed); daily history still needs the key.
 // GET /api/market?strip=1           → { fng, spx, usdils, at }  (header strip; no key needed, each part may be null)
 const PROVIDER = 'twelvedata';
 const TTL_MS = 60_000;          // one quote per symbol per minute at most, shared by all visitors of this function instance
@@ -104,6 +105,29 @@ export function normalizeYahoo(j) {
   if (!price) return null;
   return { price, previousClose: prev, asOf: Number.isFinite(m.regularMarketTime) ? new Date(m.regularMarketTime * 1000).toISOString() : null, source: 'yahoo' };
 }
+// v136: stock quotes without the key. TEVA:TASE is TEVA.TA there and is priced in agorot (ILA), like Twelve Data; BRK.B is BRK-B.
+export const yahooSymbol = s => s.endsWith(':TASE') ? s.slice(0, -5).replace(/\./g, '-') + '.TA' : s.replace(/\./g, '-');
+export function normalizeYahooQuote(symbol, j) {
+  const m = j?.chart?.result?.[0]?.meta;
+  let price = num(m?.regularMarketPrice), prev = num(m?.chartPreviousClose ?? m?.previousClose), currency = m?.currency || null;
+  if (!price) return { error: { symbol, message: String(j?.chart?.error?.description || 'no price') } };
+  if (currency === 'ILA') { price /= 100; prev = prev ? prev / 100 : null; currency = 'ILS'; }
+  return { quote: { symbol, price, previousClose: prev, asOf: Number.isFinite(m.regularMarketTime) ? new Date(m.regularMarketTime * 1000).toISOString() : null, currency, source: 'yahoo' } };
+}
+async function yahooQuotes(symbols, fetchFn) {
+  const out = [], errors = [];
+  await Promise.all(symbols.map(async s => {
+    try {
+      const r = await fetchFn('https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(yahooSymbol(s)) + '?range=1d&interval=1d', { headers: PAGE_HEADERS });
+      // An unknown symbol answers 404 with a chart.error; that is "no price", not a failure of the provider.
+      const j = await r.json().catch(() => null);
+      if (!r.ok && !j?.chart) throw new Error('provider HTTP ' + r.status);
+      const n = normalizeYahooQuote(s, j);
+      n.quote ? out.push(n.quote) : errors.push(n.error);
+    } catch (e) { errors.push({ symbol: s, message: String(e.message || e) }); }
+  }));
+  return { out, errors };
+}
 const yahoo = (fetchFn, sym) => getJsonFrom(fetchFn, 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?range=1d&interval=1d', PAGE_HEADERS).then(normalizeYahoo);
 async function usdIls(fetchFn, key) {
   if (key) {
@@ -132,9 +156,9 @@ export async function handle(request, env = process.env, fetchFn = fetch, now = 
   if (request.method !== 'GET') return json({ error: 'method' }, 405, { allow: 'GET' });
   const url = new URL(request.url);
   const key = env.TWELVEDATA_API_KEY;
-  if (url.searchParams.has('ping')) return json({ ok: !!key, provider: key ? PROVIDER : null }, 200, { 'cache-control': 'no-store' });
+  if (url.searchParams.has('ping')) return json({ ok: true, provider: key ? PROVIDER : 'yahoo' }, 200, { 'cache-control': 'no-store' });
   if (url.searchParams.has('strip')) return strip(key, fetchFn, now);
-  if (!key) return json({ error: 'not-configured' }, 503);
+  if (!key && !url.searchParams.has('symbols')) return json({ error: 'not-configured' }, 503);
   if (url.searchParams.has('history')) {
     try { return await history(url, key, fetchFn, now); }
     catch (e) { return json({ error: 'provider', message: String(e.message || e) }, 502); }
@@ -147,7 +171,7 @@ export async function handle(request, env = process.env, fetchFn = fetch, now = 
   let errors = [];
   if (need.length) {
     try {
-      const r = await fetchQuotes(need, key, fetchFn);
+      const r = key ? await fetchQuotes(need, key, fetchFn) : await yahooQuotes(need, fetchFn);
       for (const q of r.out) { cache.set(q.symbol, { at: now, quote: q }); quotes.push(q); }
       errors = r.errors;
     } catch (e) {
@@ -155,7 +179,7 @@ export async function handle(request, env = process.env, fetchFn = fetch, now = 
       for (const s of need) { const c = cache.get(s); if (c) quotes.push(c.quote); else errors.push({ symbol: s, message: String(e.message || e) }); }
     }
   }
-  return json({ provider: PROVIDER, quotes, errors });
+  return json({ provider: key ? PROVIDER : 'yahoo', quotes, errors });
 }
 
 export default (request) => handle(request);

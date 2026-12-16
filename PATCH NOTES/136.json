@@ -1,0 +1,22 @@
+{
+  "version": 136,
+  "date": "2026-12-16",
+  "branch": "dev",
+  "title": "Position: a symbol that fills the market, the entry price and the dollar rate; the account size from the investments",
+  "changes": [
+    "New: position calculator, a 'סימול' field at the start of the market row (on the phone the row now leads the list, the symbol on a line of its own). Typing shows the symbols of the portfolio first (with the quantity held), then the rest of the log; any other symbol can be typed. Optional: without a symbol the calculator is as before.",
+    "Picking a symbol sets the market from the log (crypto by its name), the entry price through MarketData and /api/market, and the dollar rate in a dollar market. A quote the portfolio already has, and that is fresh, is used as is; nothing is written back to the portfolio's prices.",
+    "Beside the name of the entry price (and of the dollar rate) a line says where the number came from and when ('Yahoo · 15/12 23:00'); an old price adds 'ישן' in amber. Every minute while the calculator is on show, a price older than its refresh time is asked for again; a click on the line asks at once.",
+    "A number the user typed is never replaced by a refresh: the line says 'הוקלד ידנית', and when a newer price arrives it offers 'עדכני $X · להחליף'. A new symbol fills again (it is a new trade); a stop or a target set as a price keeps its distance from the new entry.",
+    "No price: 'אין מחיר ל־X · להקליד ידנית'; no network: 'אין חיבור · להקליד ידנית'. The numbers in the fields stay as they were.",
+    "'נכנסתי · לרשום בלוג' sends the symbol to the buy form too.",
+    "The account size is filled from the investments when every holding there has a price that is not old, while it is still the number the site filled (or, before it was ever filled, the calculator's starting value). A typed size stays. The line 'מההשקעות' marks it. The button 'גודל תיק מההשקעות' is as before.",
+    "/api/market without TWELVEDATA_API_KEY now answers quotes from Yahoo's public chart data (delayed): US symbols as they are, Tel Aviv as X.TA, converted from agorot. The ping says provider 'yahoo'. With the key nothing changed. Daily history still needs the key.",
+    "Saved: states.position.symbol and states.position.auto ({entry, fx, account}: the last numbers the site filled), in values.position of the same storage key and backup. An old save loads with no symbol. A reset of the calculator clears both. The Excel export has a 'סימול' row when there is one.",
+    "New modules: 97-position-quote.js (pure, tested in Node) and 98-position-symbol.js. No calculation, DOM id, storage key or backup format changed.",
+    "Fix during the check: with a long message beside it, the name 'מחיר כניסה' broke onto two lines at 1366×768 and pushed its range under the next row; the name now keeps its line and the message gives way with '…' (the whole of it on hover).",
+    "Tests: 275 pass (9 new; the ping test now expects Yahoo without a key). npm run test:browser also opens the symbol list and a symbol with no price: 162 screens, 0 problems. Its static server returned 404 for the home page on Windows (path.normalize turned / into \\ before index.html was added); fixed, so the check runs on Windows too.",
+    "Browser (local server with the real /api/market, no key, live prices from Yahoo, the ECB and Coinbase): AAPL $327.68 (close of 15/12), TEVA on TASE ₪131.70 (13:43), ZZZZQX 'אין מחיר', the server stopped 'אין חיבור', a typed entry price kept after a reload with the newer price offered, the account size 227,035 from a made-up portfolio and a typed 250,000 kept, the buy form with AAPL. 1366×768, 1366×650, 390×844. Not checked on a real phone, in Safari, or on Netlify itself."
+  ],
+  "backup": "backups/2026-12-16T11-50-05Z-136"
+}

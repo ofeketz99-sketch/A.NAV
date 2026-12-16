@@ -158,7 +158,9 @@
     // v121: what decided the quantity, in words: the risk chosen, or the cap of one position (then the risk is smaller).
     const stateWhy=none?'אין כמות שעומדת בסיכון שהוגדר':p.limit==='cap'?`לפי הסיכון היה אפשר לקנות יותר, אבל הפוזיציה הייתה עוברת את התקרה (${positionPct(p.capPct)} מהתיק). לכן הכמות קטנה יותר, והסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`:`הכמות נקבעה כך שבסטופ ההפסד יהיה ${positionPct(p.riskPct)} מהתיק, כפי שהגדרת.`;
     const state=none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת';
-    const head=`<div class="pos-head"><span class="pos-head-qty" data-k="h-qty"><b>${L(escapeHtml(positionUnits(p.qty,'')))}</b><small>יחידות</small></span>`+
+    // v136: the symbol, when one is set, names the units.
+    const symbol=typeof states==='object'?states.position?.symbol:'',sym=symbol?`<bdi dir="ltr">${escapeHtml(symbol)}</bdi>`:'';
+    const head=`<div class="pos-head"><span class="pos-head-qty" data-k="h-qty"><b>${L(escapeHtml(positionUnits(p.qty,'')))}</b><small>${sym||'יחידות'}</small></span>`+
       `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}" title="${escapeHtml(stateWhy)}">${state}</span>`+
       `<button type="button" class="pos-edit-chip" data-pos-edit-toggle aria-pressed="${edit}" title="גרירת הכניסה, הסטופ, היעד, הסיכון והתקרה בגרף">עריכה</button>`+
       `<span class="pos-head-rr"><small>רווח לסיכון</small><b>${none||!(p.loss>0)?'—':L('1 : '+(p.gain/p.loss).toFixed(2))}</b></span></div>`;
@@ -174,10 +176,25 @@
       (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" data-k="be" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+
       tick('target',yT)+tick('entry',yE)+tick('stop',yS)+
       (edit?grip('target',yT,'יעד',p.target)+grip('stop',yS,'סטופ',p.stop)+grip('entry',yE,'מחיר כניסה',p.entry):'')+`</div>`+
-      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+`</div>`+
+      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+positionOpenHtml(p)+`</div>`+
       rr+`</div>`;
   }
   // v134: the risk : reward panel. Net of fees, as in 'מדדים'; the scale runs to 4 (a larger ratio stands at its end).
+  // v137: under the bar, the open risk at the stops of the portfolio before this trade and with it, in ₪ and as a share of
+  // the account the calculator sizes from (97-open-risk.js). Positions with no stop are counted apart, never as zero.
+  function positionOpenHtml(p){
+    const risk=typeof positionOpenRisk==='function'?positionOpenRisk():null;
+    if(!risk||(!risk.count&&!risk.noStop.length&&!risk.unknown.length))return '';
+    const w=OpenRisk.withTrade(risk,p.qty>0?p.loss:0,p.account);
+    const L=t=>`<bdi dir="ltr">${t}</bdi>`,M=v=>L(escapeHtml(money(v))),Pc=v=>v===null?'—':L(escapeHtml(positionPct(v)));
+    const list=risk.rows.map(r=>`${r.symbol} ${r.below?'מתחת לסטופ':money(r.lossIls)}`).join(' · ');
+    const title=`סיכון פתוח בסטופ, מתוך גודל התיק במחשבון: לפני העסקה ${money(w.before)}${w.beforePct===null?'':` (${positionPct(w.beforePct)})`}, אחריה ${money(w.after)}${w.afterPct===null?'':` (${positionPct(w.afterPct)})`}.`+
+      (list?` לפי נייר: ${list}.`:'')+(risk.noStop.length?` בלי סטופ, לא נספרות: ${risk.noStop.map(x=>x.symbol).join(', ')}.`:'')+(risk.unknown.length?` לא חושבו: ${risk.unknown.map(x=>x.symbol).join(', ')}.`:'');
+    return `<div class="pos-open" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" role="note">`+
+      `<span class="pos-open-name">סיכון פתוח</span><b>${M(w.before)} · ${Pc(w.beforePct)}</b><span class="pos-open-arrow" aria-hidden="true">←</span>`+
+      `<b class="pos-open-after">${M(w.after)} · ${Pc(w.afterPct)}</b><small>עם העסקה</small>`+
+      (risk.noStop.length?`<small class="pos-open-none">${risk.noStop.length} בלי סטופ</small>`:'')+`</div>`;
+  }
   function positionRrHtml(p){
     const g=positionGuides(p),has=p.qty>0&&p.loss>0&&p.ratio>0,band=has?g.ratio.band:null,tone=has?band[2]:'none';
     const MAX=4,at=v=>(100*Math.min(MAX,Math.max(0,v))/MAX).toFixed(2)+'%';

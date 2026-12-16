@@ -105,7 +105,8 @@
     if(isSaving)q('scheduleCount').textContent=contributions[active].length||'';
     let html='';
     if(active==='mortgage')html='<div class="select-field"><label for="propertyKind">סוג הנכס</label><select id="propertyKind"><option value="first">דירה יחידה · 75%</option><option value="upgrade">דירה חליפית · 70%</option><option value="invest">להשקעה · 50%</option></select></div>';
-    if(active==='position')html='<div class="select-field pos-market"><label for="positionMarket">שוק</label><div class="pos-market-row"><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select>'+
+    // v136: the symbol opens the row (98-position-symbol.js); it sets the market, so the two stand together.
+    if(active==='position')html='<div class="select-field pos-market">'+positionSymbol.html()+'<label for="positionMarket">שוק</label><div class="pos-market-row"><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select>'+
       // v105: fractional shares, for brokers that sell part of a share. Crypto is always fractional.
       '<label class="pos-frac" for="positionFractional"><input type="checkbox" id="positionFractional"><span>שברי מניות</span></label></div></div>';
     const byId=Object.fromEntries(c.fields.map(f=>[f[0],f]));
@@ -247,6 +248,7 @@
       if(positionMarkets[s.market]?.frac)return;
       s.fractional=e.target.checked;renderResults();saveState();
     });
+    if(active==='position')positionSymbol.bind();   // v136: the symbol, its prices and the account size
     syncReleaseLocksButton();
     if(isSaving){
       q('controlsBody').querySelectorAll('[data-pin-field]').forEach(button=>button.addEventListener('click',()=>{

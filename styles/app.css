@@ -3029,6 +3029,55 @@ body{padding:0!important}
  #controlsBody:has(>.pos-market)>.pos-market select{height:25px!important}
 }
 
+/* v136 · The symbol opens the market row: its name over its box, beside the market's; one row as before, so the fit of v135
+   holds. The list opens under it. The line beside the name of a price says where the number came from and when, or that it
+   was typed; it is a button (try again, or take the newer price). Old prices are amber, a missing one is plain text. */
+#controlsBody>.pos-market:has(>.pos-sym){display:grid;grid-template-columns:minmax(86px,.75fr) minmax(0,1.65fr);grid-template-areas:"sl ml" "si mr";column-gap:10px;align-items:stretch}
+.pos-market>.pos-sym{display:contents}
+.pos-market>.pos-sym>label{grid-area:sl}
+.pos-market>label[for="positionMarket"]{grid-area:ml}
+.pos-market>.pos-market-row{grid-area:mr;min-width:0}
+.pos-sym-box{grid-area:si;position:relative;min-width:0;display:flex}
+.pos-sym-box input{box-sizing:border-box;width:100%;min-width:0;height:auto;min-height:29px;margin:0;padding:0 9px;font:inherit;font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--c-ink,#1f1a16);
+  background:var(--c-surface,#fff);border:1px solid var(--c-line-2,#ddd3c5);border-radius:var(--r-m,10px);outline-color:var(--accent);text-align:left}
+.pos-sym-box input::placeholder{text-transform:none;font-weight:500;letter-spacing:0;color:var(--c-muted,#8a7f72);text-align:right}
+.pos-sym-box input:focus{box-shadow:0 0 0 3px var(--accent-soft,rgba(0,0,0,.08))}
+.pos-sym-ac{position:absolute;z-index:40;top:calc(100% + 4px);inset-inline-start:0;width:max(100%,240px);max-height:236px;overflow-y:auto;margin:0;padding:4px;list-style:none;
+  background:var(--c-surface,#fff);border:1px solid var(--c-line-2,#ddd3c5);border-radius:var(--r-m,10px);box-shadow:var(--sh-2,0 8px 24px rgba(0,0,0,.12))}
+.pos-sym-ac li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;column-gap:8px;padding:6px 8px;border-radius:var(--r-s,6px);cursor:pointer}
+.pos-sym-ac li b{font-size:13px;font-weight:800;color:var(--c-ink,#1f1a16)}
+.pos-sym-ac li span{font-size:12px;color:var(--c-ink-2,#4f463c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pos-sym-ac li small{font-size:11px;color:var(--c-muted,#8a7f72);white-space:nowrap}
+.pos-sym-ac li[aria-selected="true"],.pos-sym-ac li:hover{background:color-mix(in srgb,var(--accent) 11%,#fff)}
+#controlsBody .field-heading>.pos-quote{flex:0 1 auto;min-width:0;max-width:100%;margin:0;padding:0 2px;border:0!important;background:none!important;box-shadow:none!important;
+  font:inherit;font-size:11px;font-weight:500;line-height:1.2;color:var(--c-muted,#8a7f72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-height:0;height:auto}
+#controlsBody .field-heading:has(>.pos-quote)>label{flex:none;white-space:nowrap}   /* the name keeps its line; the source gives way, with "…" */
+#controlsBody .field-heading>.pos-quote[aria-disabled="true"]{cursor:default}
+#controlsBody .field-heading>.pos-quote.is-stale{color:#a15c00}
+#controlsBody .field-heading>.pos-quote.is-offer{color:var(--accent);font-weight:700}
+#controlsBody .field-heading>.pos-quote.is-miss{color:var(--c-ink-2,#4f463c)}
+#controlsBody .field-heading>.pos-quote.is-wait{cursor:progress}
+@media (hover:hover) and (pointer:fine){#controlsBody .field-heading>.pos-quote[data-act]:not([data-act=""]):hover{text-decoration:underline}}
+/* v137 · Under the bar, the open risk of the portfolio at its stops, before this trade and with it; positions with no stop
+   apart (amber), never counted as zero. One line; on a narrow screen it wraps, it is never cut. */
+.pos-open{flex:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0;font-size:10.5px;line-height:1.3;color:#7a6c5d}
+.pos-open b{color:#2b2621;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos-open b.pos-open-after{color:#8e3a2f}
+.pos-open-arrow{color:#a99a88}
+.pos-open small{font-size:10.5px;white-space:nowrap}
+.pos-open small.pos-open-none{color:#a15c00;font-weight:600}
+/* A laptop window with the browser bars (730px high or less): the chart has no height to spare, so the line stays one line
+   ("עם העסקה" goes, the arrow says it) and the ladder may be a little lower. The row is the chart's height: the panel beside the ladder used to set it, so the bar
+   and its line ran under the bottom edge (since v134). */
+@media(min-width:1051px) and (max-height:730px){
+ #chart .pos-chart{grid-template-rows:minmax(0,1fr)}
+ #chart .pos-chart>.pos-rr{align-self:start}   /* taller than the row: it keeps its top, as before */
+ #chart .pos-main{gap:4px}
+ #chart .pos-main>.pos-ladder{min-height:84px}
+ #chart .pos-open{flex-wrap:nowrap;white-space:nowrap}
+ #chart .pos-open small:not(.pos-open-none){display:none}
+}
+
 /* Monthly savings breakdown, opened from the main budget savings input. */
 .allocation-field-trigger{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:3px 8px;border:1px solid #cbb9a1;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;cursor:pointer}
 .allocation-field-trigger:hover,.allocation-field-trigger:focus-visible{background:var(--accent);color:white;outline-offset:2px}
@@ -4217,6 +4266,20 @@ html.hide-market #financeApp .market-strip{display:none!important}
 .inv-tri.is-sell{border-top-color:#b24a3c;margin-inline:8px 4px}
 .mk-chg .inv-tri{margin-inline:0 4px;vertical-align:1px}
 @media (prefers-reduced-motion:reduce){.inv-trade.is-found>td{animation:none;background-color:color-mix(in srgb,var(--accent) 14%,#fffdf9)}}
+/* v137 · Holdings: the open risk at the stops. The total in ₪ and as a share of the portfolio, each position a chip that opens
+   its trade; the positions with no stop on a line of their own, not counted. */
+.inv-risk{display:grid;gap:6px;margin:10px 0 0;padding:10px 12px;border:1px solid var(--inv-line,#e4dacd);border-radius:14px;background:#fffdf9}
+.inv-risk-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:12px;font-weight:600;color:#4f463c}
+.inv-risk-head strong{font-size:17px;font-weight:800;color:#8e3a2f;font-variant-numeric:tabular-nums}
+.inv-risk-head .inv-risk-pct{font-weight:700;color:#2b2621}
+.inv-risk-head small{font-size:11px;font-weight:500;color:var(--inv-muted,#8a7f72)}
+.inv-risk-list{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.inv-risk-list>span{font-size:11.5px;font-weight:700;color:#a15c00}
+.inv-risk-item{display:inline-flex;align-items:baseline;gap:6px;padding:4px 9px;border:1px solid var(--inv-line,#e4dacd);border-radius:10px;background:#fff;font:inherit;font-size:12px;color:#2b2621;cursor:pointer}
+.inv-risk-item span{font-weight:700;font-variant-numeric:tabular-nums}
+.inv-risk-item small{font-size:11px;color:var(--inv-muted,#8a7f72)}
+.inv-risk-none .inv-risk-item{border-style:dashed}
+@media (hover:hover) and (pointer:fine){.inv-risk-item:hover{border-color:#cabbab;background:#f9f4ed}}
 
 /* A.NAV 055 — calculators on narrow screens (pre-existing bug on dev): the main column was laid out as a row,
    so the tab bar took the width and the workspace collapsed to zero. Stack them vertically. */
@@ -5409,6 +5472,20 @@ html:not(.phone-lite) .phone-show-pick{display:none!important}
   html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:not(.lite-open) .limits{inset-inline-end:118px}
   html.phone-lite #financeApp #controlsBody>.field:has(.pos-target-switch) .field-heading::after{display:none}
 }
+
+/* v136 · Position on the phone: the row of the symbol and the market leads the list (the symbol decides the market and the
+   prices). The symbol takes a line of its own; the market and fractional shares the line under it. */
+html.phone-lite #financeApp #controlsBody>.pos-market{order:0!important}
+html.phone-lite #financeApp #controlsBody>.pos-market:has(>.pos-sym){display:flex!important;flex-wrap:wrap!important;row-gap:6px!important;border-bottom:1px solid color-mix(in srgb,var(--accent) 12%,#e9e1d5)!important}
+html.phone-lite #financeApp #controlsBody>.pos-market>.pos-sym{display:flex;align-items:center;gap:10px;flex:1 0 100%;min-width:0}
+html.phone-lite #financeApp #controlsBody>.pos-market>.pos-sym>label{flex:none;margin:0!important;font-size:13.5px!important;font-weight:700}
+html.phone-lite #financeApp #controlsBody .pos-sym-box{flex:1 1 auto}
+html.phone-lite #financeApp #controlsBody .pos-sym-box input{height:36px;font-size:16px}
+html.phone-lite #financeApp #controlsBody .pos-sym-ac{max-height:min(208px,40dvh)}
+html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:last-child{border-bottom:0!important}
+html.phone-lite #financeApp #controlsBody>.pos-market:has(>.pos-sym)>.pos-market-row{flex:1 1 0!important}
+/* The source of a price sits under the name of its row, so the name keeps its room. */
+html.phone-lite #financeApp #controlsBody .field-heading>.pos-quote{position:absolute;inset-inline-start:0;bottom:1px;max-width:calc(100% - 150px);font-size:10.5px;line-height:1.1}
 
 /* v128 · The calm layer: one small set of tokens and flat surfaces, last in the cascade so it settles what the earlier files
    left behind (glass, lit gradients, accent rims, glows). The file keeps its old name and its place (the tests pin the end of

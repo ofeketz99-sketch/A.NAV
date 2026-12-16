@@ -129,6 +129,7 @@
     setNumber(number,s[id]);
     if(sliderBands[active]?.[id])updateBandTag(active,id);
     updatePositionEcho();   // v127: R under a target set as a price, % under an amount, … follow every field
+    if(active==='position'&&origin!=='quote')positionSymbol.paint();   // v136: a typed price says so next to its field
     updateResetControls(id);
     if(active==='savings'||active==='index')syncGoalPlanningUI();
     renderResults();

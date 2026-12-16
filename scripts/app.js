@@ -148,6 +148,7 @@
   states.mortgage.kind='first';
   states.position.market='US';states.position.fractional=false;states.position.target='rr';   // v121: 'rr' | 'pct' | 'price'
   for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];   // v127: riskBy, stopBy, capBy ('pct' first)
+  states.position.symbol='';states.position.auto={};   // v136: optional symbol; auto = the numbers the site filled last
   const allowedKinds=['first','upgrade','invest'];
   const defaultOrder=Object.keys(configs);
   const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'};
@@ -253,7 +254,7 @@
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
       tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];states.position.symbol='';states.position.auto={};tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -280,6 +281,9 @@
     if(typeof saved.values.position?.fractional==='boolean')states.position.fractional=saved.values.position.fractional;
     // v121/v127: how each group of the position is set (target: rr/pct/price; risk, stop, cap: pct or amt/price).
     for(const g of Object.values(positionModes))if(g.modes.some(m=>m[0]===saved.values.position?.[g.key]))states.position[g.key]=saved.values.position[g.key];
+    // v136: the symbol (optional) and the numbers the site filled last (entry, fx, account), to tell them from typed ones.
+    {const sym=String(saved.values.position?.symbol??'').trim().toUpperCase();if(/^[A-Z0-9.\-]{1,12}$/.test(sym))states.position.symbol=sym;
+     const a=saved.values.position?.auto;if(a&&typeof a==='object')for(const k of ['entry','fx','account'])if(typeof a[k]==='number'&&Number.isFinite(a[k]))states.position.auto[k]=a[k];}
     if(Object.hasOwn(configs,saved.active))active=saved.active;
     // v104: an order saved before a tab existed keeps its order; the new tab goes last.
     if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&
@@ -511,6 +515,7 @@
         overview.push([tabLabels[tab],'שווי בסוף תקופה',r.value,'₪']);
       }else if(tab==='position'){
         const p=positionPlan(s);
+        if(s.symbol)rows.push(['סימול',s.symbol]);   // v136
         rows.push(['שוק',positionMarkets[p.market].label],['שברי יחידות',p.dec?'כן, '+p.dec+' ספרות':'לא, יחידות שלמות'],['כמות לקנייה',p.qty,'יחידות'],['מחיר סטופ',p.stop,p.sign],['מחיר יעד',p.target,p.sign],
           ['שווי הפוזיציה',p.valueIls,'₪'],['חלק מהתיק',p.share,'%'],['הפסד בסטופ, כולל עמלות',p.loss,'₪'],['רווח ביעד, אחרי עמלות',p.gain,'₪'],
           ['נקודת איזון',p.breakeven,p.sign],['כמות לפי הסיכון',p.byRisk,'יחידות'],['כמות לפי התקרה',p.byCap,'יחידות']);
@@ -972,7 +977,8 @@
     if(isSaving)q('scheduleCount').textContent=contributions[active].length||'';
     let html='';
     if(active==='mortgage')html='<div class="select-field"><label for="propertyKind">סוג הנכס</label><select id="propertyKind"><option value="first">דירה יחידה · 75%</option><option value="upgrade">דירה חליפית · 70%</option><option value="invest">להשקעה · 50%</option></select></div>';
-    if(active==='position')html='<div class="select-field pos-market"><label for="positionMarket">שוק</label><div class="pos-market-row"><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select>'+
+    // v136: the symbol opens the row (98-position-symbol.js); it sets the market, so the two stand together.
+    if(active==='position')html='<div class="select-field pos-market">'+positionSymbol.html()+'<label for="positionMarket">שוק</label><div class="pos-market-row"><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select>'+
       // v105: fractional shares, for brokers that sell part of a share. Crypto is always fractional.
       '<label class="pos-frac" for="positionFractional"><input type="checkbox" id="positionFractional"><span>שברי מניות</span></label></div></div>';
     const byId=Object.fromEntries(c.fields.map(f=>[f[0],f]));
@@ -1114,6 +1120,7 @@
       if(positionMarkets[s.market]?.frac)return;
       s.fractional=e.target.checked;renderResults();saveState();
     });
+    if(active==='position')positionSymbol.bind();   // v136: the symbol, its prices and the account size
     syncReleaseLocksButton();
     if(isSaving){
       q('controlsBody').querySelectorAll('[data-pin-field]').forEach(button=>button.addEventListener('click',()=>{
@@ -1272,6 +1279,7 @@
     setNumber(number,s[id]);
     if(sliderBands[active]?.[id])updateBandTag(active,id);
     updatePositionEcho();   // v127: R under a target set as a price, % under an amount, … follow every field
+    if(active==='position'&&origin!=='quote')positionSymbol.paint();   // v136: a typed price says so next to its field
     updateResetControls(id);
     if(active==='savings'||active==='index')syncGoalPlanningUI();
     renderResults();
@@ -1819,7 +1827,9 @@
     // v121: what decided the quantity, in words: the risk chosen, or the cap of one position (then the risk is smaller).
     const stateWhy=none?'אין כמות שעומדת בסיכון שהוגדר':p.limit==='cap'?`לפי הסיכון היה אפשר לקנות יותר, אבל הפוזיציה הייתה עוברת את התקרה (${positionPct(p.capPct)} מהתיק). לכן הכמות קטנה יותר, והסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`:`הכמות נקבעה כך שבסטופ ההפסד יהיה ${positionPct(p.riskPct)} מהתיק, כפי שהגדרת.`;
     const state=none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת';
-    const head=`<div class="pos-head"><span class="pos-head-qty" data-k="h-qty"><b>${L(escapeHtml(positionUnits(p.qty,'')))}</b><small>יחידות</small></span>`+
+    // v136: the symbol, when one is set, names the units.
+    const symbol=typeof states==='object'?states.position?.symbol:'',sym=symbol?`<bdi dir="ltr">${escapeHtml(symbol)}</bdi>`:'';
+    const head=`<div class="pos-head"><span class="pos-head-qty" data-k="h-qty"><b>${L(escapeHtml(positionUnits(p.qty,'')))}</b><small>${sym||'יחידות'}</small></span>`+
       `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}" title="${escapeHtml(stateWhy)}">${state}</span>`+
       `<button type="button" class="pos-edit-chip" data-pos-edit-toggle aria-pressed="${edit}" title="גרירת הכניסה, הסטופ, היעד, הסיכון והתקרה בגרף">עריכה</button>`+
       `<span class="pos-head-rr"><small>רווח לסיכון</small><b>${none||!(p.loss>0)?'—':L('1 : '+(p.gain/p.loss).toFixed(2))}</b></span></div>`;
@@ -1835,10 +1845,25 @@
       (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" data-k="be" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+
       tick('target',yT)+tick('entry',yE)+tick('stop',yS)+
       (edit?grip('target',yT,'יעד',p.target)+grip('stop',yS,'סטופ',p.stop)+grip('entry',yE,'מחיר כניסה',p.entry):'')+`</div>`+
-      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+`</div>`+
+      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+positionOpenHtml(p)+`</div>`+
       rr+`</div>`;
   }
   // v134: the risk : reward panel. Net of fees, as in 'מדדים'; the scale runs to 4 (a larger ratio stands at its end).
+  // v137: under the bar, the open risk at the stops of the portfolio before this trade and with it, in ₪ and as a share of
+  // the account the calculator sizes from (97-open-risk.js). Positions with no stop are counted apart, never as zero.
+  function positionOpenHtml(p){
+    const risk=typeof positionOpenRisk==='function'?positionOpenRisk():null;
+    if(!risk||(!risk.count&&!risk.noStop.length&&!risk.unknown.length))return '';
+    const w=OpenRisk.withTrade(risk,p.qty>0?p.loss:0,p.account);
+    const L=t=>`<bdi dir="ltr">${t}</bdi>`,M=v=>L(escapeHtml(money(v))),Pc=v=>v===null?'—':L(escapeHtml(positionPct(v)));
+    const list=risk.rows.map(r=>`${r.symbol} ${r.below?'מתחת לסטופ':money(r.lossIls)}`).join(' · ');
+    const title=`סיכון פתוח בסטופ, מתוך גודל התיק במחשבון: לפני העסקה ${money(w.before)}${w.beforePct===null?'':` (${positionPct(w.beforePct)})`}, אחריה ${money(w.after)}${w.afterPct===null?'':` (${positionPct(w.afterPct)})`}.`+
+      (list?` לפי נייר: ${list}.`:'')+(risk.noStop.length?` בלי סטופ, לא נספרות: ${risk.noStop.map(x=>x.symbol).join(', ')}.`:'')+(risk.unknown.length?` לא חושבו: ${risk.unknown.map(x=>x.symbol).join(', ')}.`:'');
+    return `<div class="pos-open" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" role="note">`+
+      `<span class="pos-open-name">סיכון פתוח</span><b>${M(w.before)} · ${Pc(w.beforePct)}</b><span class="pos-open-arrow" aria-hidden="true">←</span>`+
+      `<b class="pos-open-after">${M(w.after)} · ${Pc(w.afterPct)}</b><small>עם העסקה</small>`+
+      (risk.noStop.length?`<small class="pos-open-none">${risk.noStop.length} בלי סטופ</small>`:'')+`</div>`;
+  }
   function positionRrHtml(p){
     const g=positionGuides(p),has=p.qty>0&&p.loss>0&&p.ratio>0,band=has?g.ratio.band:null,tone=has?band[2]:'none';
     const MAX=4,at=v=>(100*Math.min(MAX,Math.max(0,v))/MAX).toFixed(2)+'%';
@@ -2485,6 +2510,7 @@
       values[id]=getResetPoint(tab,id);
     }
     if(tab==='mortgage'){values.kind='first';values.equity=Math.min(values.equity,values.price);}
+    if(tab==='position'){values.symbol='';values.auto={};}   // v136: a reset starts without a symbol and without filled prices
     states[tab]=values;
     if(full){
       compareIds[tab]=null;
@@ -4268,7 +4294,8 @@
       manual:{label:'הוזן ידנית'},excel:{label:'מהאקסל'},
       coinbase:{label:'Coinbase',url:'https://www.coinbase.com',note:'מחיר ספוט חי'},
       ecb:{label:'ECB (Frankfurter)',url:'https://www.frankfurter.app',note:'שער ייחוס יומי של הבנק המרכזי האירופי'},
-      twelvedata:{label:'Twelve Data',url:'https://twelvedata.com',note:'לפי תנאי התוכנית'}
+      twelvedata:{label:'Twelve Data',url:'https://twelvedata.com',note:'לפי תנאי התוכנית'},
+      yahoo:{label:'Yahoo',url:'https://finance.yahoo.com',note:'מחיר מושהה, כשלאתר אין מפתח לספק המניות'}   // v136
     };
     const kindOf=(symbol,market)=>market==='CRYPTO'||CRYPTO.test(symbol)?'crypto':'stock';
     const baseCoin=s=>s.replace(/(USD|USDT)$/,'');
@@ -4388,6 +4415,125 @@
       return true;
     }
     return {refresh,isStale,needsRefresh,kindOf,SOURCES,MAX_AGE,REFRESH_AFTER,providers,CRYPTO,fetchHistory,mergeBars,covers};
+  })();
+  // v136: the symbol of the position calculator. Pure (no DOM), tested in Node: which symbols to suggest, the market of a
+  // symbol, whether a number the site filled may be replaced, how a quote is described next to its field, and whether the
+  // portfolio has a value fresh enough to size from. The DOM part is 98-position-symbol.js.
+  const PositionQuote=(()=>{
+    const CRYPTO=/^(BTC|ETH|SOL|XRP|ADA|DOGE|LTC|AVAX|LINK|DOT)(USD|USDT)?$/;
+    const clean=s=>String(s||'').trim().toUpperCase().replace(/\s+/g,'');
+    // Same characters the server accepts (netlify/functions/market.mjs), without the :TASE suffix.
+    const valid=s=>/^[A-Z0-9.\-]{1,12}$/.test(s);
+    // Held first (largest value first), then the rest of the log by last activity. A term matches the start of a symbol
+    // first, then anywhere in the symbol or the name. An exact single match is still returned (the list shows it is known).
+    function suggest(term,data,limit=8){
+      const holdings=data?.holdings||[],instruments=data?.instruments||{},transactions=data?.transactions||[];
+      const info=new Map();
+      const row=s=>info.get(s)||{symbol:s,market:instruments[s]?.market||null,name:instruments[s]?.name||'',held:0,valueIls:-1,last:''};
+      for(const h of holdings){const x=row(h.symbol);x.market=h.market||x.market;x.name=h.name||x.name;x.held=Number(h.qty)||0;x.valueIls=Number.isFinite(h.valueIls)?h.valueIls:0;info.set(h.symbol,x);}
+      for(const t of transactions){if(!t?.symbol)continue;const x=row(t.symbol);if(String(t.date||'')>x.last)x.last=String(t.date);info.set(t.symbol,x);}
+      for(const s of Object.keys(instruments))if(!info.has(s))info.set(s,row(s));
+      let list=[...info.values()].sort((a,b)=>(b.held>0)-(a.held>0)||b.valueIls-a.valueIls||(a.last<b.last?1:a.last>b.last?-1:0)||a.symbol.localeCompare(b.symbol));
+      const t=clean(term),low=String(term||'').trim().toLowerCase();
+      if(t){
+        const starts=list.filter(x=>x.symbol.startsWith(t)),has=list.filter(x=>!x.symbol.startsWith(t)&&(x.symbol.includes(t)||(low&&x.name.toLowerCase().includes(low))));
+        list=[...starts,...has];
+      }
+      return list.slice(0,limit);
+    }
+    // The market a symbol trades in: the log knows it; crypto is recognised by name; otherwise the market on show stays.
+    function marketOf(symbol,instruments,current){
+      const s=clean(symbol);
+      if(instruments?.[s]?.market)return instruments[s].market;
+      if(CRYPTO.test(s))return 'CRYPTO';
+      return current||'US';
+    }
+    // A number the site filled may be replaced only while it is still the number the site put there.
+    function mayReplace(current,auto){
+      if(!Number.isFinite(auto)||!Number.isFinite(current))return false;
+      return Math.abs(current-auto)<=1e-9*Math.max(1,Math.abs(auto));
+    }
+    // Account size: filled from the investments while untouched (equal to the last filled value), or, before it was ever
+    // filled, while it still is the calculator's starting value. A number the user typed stays.
+    function mayFillAccount(account,auto,start){
+      return Number.isFinite(auto)?mayReplace(account,auto):account===start;
+    }
+    const two=n=>String(n).padStart(2,'0');
+    // "16:02" today, "15/12 16:02" another day, "15/12" for a rate that has only a date.
+    function when(asOf,now){
+      if(!asOf)return '';
+      if(/^\d{4}-\d{2}-\d{2}$/.test(asOf))return asOf.slice(8,10)+'/'+asOf.slice(5,7);
+      const d=new Date(asOf);if(Number.isNaN(d.getTime()))return '';
+      const n=new Date(now),hm=two(d.getHours())+':'+two(d.getMinutes());
+      return d.toDateString()===n.toDateString()?hm:two(d.getDate())+'/'+two(d.getMonth()+1)+' '+hm;
+    }
+    // {text, stale, title} for a quote: its source and time; an old price says so, it is never hidden.
+    function describe(q,kind,now,sources,isStale){
+      if(!q)return null;
+      const src=sources?.[q.source]?.label||(q.source==='yahoo'?'Yahoo':q.source||'');
+      const t=when(q.asOf,now),stale=typeof isStale==='function'?!!isStale(q,kind,now):false;
+      return {text:[src,t].filter(Boolean).join(' · ')+(stale?' · ישן':''),stale,
+        title:'מקור: '+src+(q.asOf?' · מחיר מ־'+q.asOf:'')+(q.fetchedAt?' · נבדק '+when(q.fetchedAt,now):'')+(stale?' · המחיר ישן, כדאי לבדוק לפני כניסה':'')};
+    }
+    // What a refresh of one symbol ended in: 'ok', 'offline' (no network), 'noprovider' (the site has no stock prices)
+    // or 'none' (the provider has no price for it).
+    function outcome(report,symbol,stockProvider,online){
+      if(report?.updated?.includes(symbol)||report?.fresh?.includes(symbol))return 'ok';
+      if(online===false)return 'offline';
+      if(report?.unsupported?.includes(symbol))return stockProvider?.error==='unreachable'?'offline':'noprovider';
+      return 'none';
+    }
+    const MESSAGES={
+      loading:s=>'מחפש מחיר ל־'+s+'…',
+      none:s=>'אין מחיר ל־'+s+' · להקליד ידנית',
+      offline:()=>'אין חיבור · להקליד ידנית',
+      noprovider:()=>'אין ספק מחירים · להקליד ידנית',
+      invalid:()=>'סימול לא תקין · אותיות באנגלית ומספרים'
+    };
+    // The portfolio's value, in agorot, when every holding has a price that is not old; otherwise why not.
+    function portfolioValue(calc,now,isStale,kindOf){
+      if(!calc||!(calc.totalIls>0))return {ils:null,fresh:false,why:calc?.missingPrices?.length?'missing':'empty'};
+      const old=(calc.holdings||[]).filter(h=>typeof isStale==='function'&&isStale({asOf:h.priceAsOf,source:h.priceSource},kindOf?kindOf(h.symbol,h.market):'stock',now)).map(h=>h.symbol);
+      return {ils:calc.totalIls,fresh:!old.length,why:old.length?'stale':null,stale:old};
+    }
+    return {clean,valid,suggest,marketOf,mayReplace,mayFillAccount,when,describe,outcome,MESSAGES,portfolioValue,CRYPTO};
+  })();
+  // v137: the open risk of the portfolio — what every open position would lose if its stop were hit now. Pure (no DOM),
+  // tested in Node; read by the holdings view (98-investments.js) and by the position calculator (65-calculator-results.js).
+  // A position's stop is the trade plan's (kept on the trade's first buy). The loss runs from the current price (from the
+  // average cost when there is no price, and then it says so) down to the stop, plus the fee of the sale, in ₪.
+  // A position without a stop is listed apart and never counted as zero. A price already under its stop adds nothing more.
+  const OpenRisk=(()=>{
+    function compute(calc,fees){
+      const rows=[],noStop=[],unknown=[];
+      const trades=new Map((calc?.trades||[]).map(t=>[t.id,t]));
+      const usdIls=Number(calc?.usdIls)>0?Number(calc.usdIls):null;
+      for(const h of calc?.holdings||[]){
+        const trade=trades.get(h.tradeId)||null,stop=Number(trade?.plan?.stop);
+        const valueIls=Number.isFinite(h.valueIls)?h.valueIls/100:null;
+        const base={symbol:h.symbol,market:h.market,currency:h.currency,qty:h.qty,tradeId:h.tradeId||null,valueIls};
+        if(!(stop>0)){noStop.push(base);continue;}
+        const hasPrice=Number.isFinite(h.price)&&h.price>0,ref=hasPrice?h.price:Number(h.avgCost);
+        const fx=h.currency==='USD'?usdIls:1;
+        if(!(ref>0)||!(fx>0)){unknown.push({...base,stop,why:!(ref>0)?'price':'fx'});continue;}
+        const fee=Math.max(0,Number(fees?.[h.market])||0);
+        const below=ref<=stop;
+        const lossIls=below?0:(h.qty*(ref-stop)+fee)*fx;
+        rows.push({...base,stop,ref,basis:hasPrice?'price':'cost',fee,fx,below,lossIls,stopPct:100*(1-stop/ref)});
+      }
+      rows.sort((a,b)=>b.lossIls-a.lossIls||a.symbol.localeCompare(b.symbol));
+      noStop.sort((a,b)=>(b.valueIls??-1)-(a.valueIls??-1)||a.symbol.localeCompare(b.symbol));
+      const totalIls=rows.reduce((s,r)=>s+r.lossIls,0);
+      const accountIls=Number(calc?.totalIls)>0?calc.totalIls/100:null;
+      return {rows,noStop,unknown,totalIls,accountIls,pct:accountIls?100*totalIls/accountIls:null,count:rows.length};
+    }
+    // The calculator: the open risk before the new trade and with it, as a share of the account it sizes from.
+    function withTrade(risk,loss,account){
+      const before=risk?.totalIls||0,add=Number(loss)>0?Number(loss):0,after=before+add;
+      const pc=v=>Number(account)>0?100*v/account:null;
+      return {before,after,add,beforePct:pc(before),afterPct:pc(after),noStop:risk?.noStop?.length||0,unknown:risk?.unknown?.length||0};
+    }
+    return {compute,withTrade};
   })();
 
   // Trade analysis on daily bars ([date, open, high, low, close]). Pure calculations, no DOM.
@@ -6536,6 +6682,7 @@
       const bar=past?pastBar(per,c):priceBar();
       if(!c.holdings.length){box.innerHTML=h+bar+empty(ICON.pie,past?'לא היו אחזקות בסוף התקופה':'אין כרגע אחזקות','אחזקות מחושבות אוטומטית מהקניות והמכירות בלוג.');return;}
       h+=bar;
+      if(!past)h+=openRiskHtml(c);   // v137
       const by=[['symbol','נייר'],['sector','סקטור'],['kind','סוג נכס'],['currency','מטבע'],['market','שוק']];
       h+='<div class="inv-toolbar"><span class="inv-muted">פילוח לפי</span><div class="inv-chips" role="group" aria-label="פילוח לפי">'+by.map(([k,l])=>'<button type="button" class="inv-chip" data-act="holdby" data-val="'+k+'" aria-pressed="'+(ui.holdBy===k)+'">'+l+'</button>').join('')+'</div></div>';
       h+='<div class="inv-split">'+donut(c)+'<div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>נייר</th><th>כמות</th><th>עלות ממוצעת</th><th>עלות</th><th>'+(past?'מחיר סגירה':'מחיר נוכחי')+'</th><th>שווי</th><th>רווח / הפסד</th><th>משקל</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>';
@@ -6548,6 +6695,25 @@
       }
       h+='</tbody></table></div></div><p class="inv-foot">משקל = שווי הנייר בשקלים מתוך כלל התיק <b>כולל מזומן</b>. עלות כוללת עמלות קנייה (שיטת עלות ממוצעת). ליד כל מחיר מוצגים המקור וזמן המחיר. מחיר שהוקלד ידנית משמש עד שמתקבל מחיר מספק. קריפטו: מחיר ספוט חי מ־Coinbase. דולר: שער הייחוס היומי של הבנק המרכזי האירופי (ECB), שאינו השער היציג של בנק ישראל.</p>';
       box.innerHTML=h;
+    }
+    // v137: the open risk at the stops (97-open-risk.js): the total in ₪ and as a share of the portfolio, each position's
+    // part, and apart, the positions with no stop, which are not counted. A name opens its trade, where the stop is set.
+    function openRiskHtml(c){
+      const r=OpenRisk.compute(c,pf.settings.fees);
+      if(!r.count&&!r.noStop.length&&!r.unknown.length)return '';
+      const M=v=>money(Math.round(v*100),'ILS');
+      const item=(x,inner,why)=>'<button type="button" class="inv-risk-item" data-act="analyze" data-id="'+esc(x.tradeId||'')+'" title="'+esc(why)+'">'+sym(x.symbol)+inner+'</button>';
+      const rows=r.rows.map(x=>item(x,'<span>'+(x.below?'מתחת לסטופ':M(x.lossIls))+'</span><small>סטופ '+money(E.cents(x.stop),x.currency)+(x.basis==='cost'?' · לפי עלות':'')+'</small>',
+        x.below?'המחיר כבר מתחת לסטופ, ולכן אין הפסד נוסף עד הסטופ. לחיצה פותחת את העסקה.':(x.basis==='cost'?'אין מחיר נוכחי, ולכן ההפסד מחושב ממחיר העלות. ':'')+'מ־'+x.qty+' יחידות עד הסטופ, כולל עמלת מכירה. לחיצה פותחת את העסקה.')).join('');
+      const none=r.noStop.map(x=>item(x,x.valueIls!==null?'<small>'+M(x.valueIls)+'</small>':'','אין סטופ בתוכנית העסקה. לחיצה פותחת את העסקה, ושם אפשר להוסיף סטופ.')).join('');
+      const unknown=r.unknown.map(x=>item(x,'<small>'+(x.why==='fx'?'חסר שער דולר':'חסר מחיר')+'</small>','יש סטופ, אבל אי אפשר לחשב את ההפסד.')).join('');
+      return '<section class="inv-risk" aria-label="סיכון פתוח בסטופ">'+
+        '<div class="inv-risk-head"><span>סיכון פתוח בסטופ</span><strong>'+M(r.totalIls)+'</strong><span class="inv-risk-pct">'+(r.pct===null?'אין שווי לתיק':pct(r.pct)+' מהתיק')+'</span>'+
+        '<small>'+(r.count?(r.count===1?'פוזיציה אחת':r.count+' פוזיציות')+' עם סטופ ·מהמחיר הנוכחי עד הסטופ, כולל עמלת מכירה':'אף פוזיציה פתוחה אינה עם סטופ')+'</small></div>'+
+        (rows?'<div class="inv-risk-list">'+rows+'</div>':'')+
+        (none?'<div class="inv-risk-list inv-risk-none"><span>בלי סטופ · לא נספרות</span>'+none+'</div>':'')+
+        (unknown?'<div class="inv-risk-list inv-risk-none"><span>לא חושבו</span>'+unknown+'</div>':'')+
+        '</section>';
     }
     // A past period shows closing prices of its last day; what is missing can be loaded.
     function pastBar(p,c){
@@ -7635,6 +7801,7 @@
   // v104: the position calculator and the investments area. Both directions go through InvestAPI and a click:
   // "גודל תיק מההשקעות" reads the account value and the dollar rate; "נכנסתי · לרשום בלוג" opens the buy form,
   // filled with the market, quantity, price, fee, note and a trade plan (stop, target). Nothing is saved until the form is.
+  // v136: the symbol goes with them when one is set; a filled account size and rate are marked as the site's (auto).
   function positionActionsHtml(){
     return '<span class="transfer-prefix">השקעות:</span>'+
       '<button type="button" class="transfer-button pos-log-button" data-pos-act="log" title="פותח טופס קנייה בלוג ההשקעות, ממולא מהמחשבון. נשמר רק אחרי שמירה בטופס">נכנסתי · לרשום בלוג</button>'+
@@ -7646,11 +7813,11 @@
     const field=id=>configs.position.fields.find(f=>f[0]===id),s=states.position,done=[];
     if(Number.isFinite(c.totalIls)&&c.totalIls>0){
       const [, ,min,max]=field('account');
-      s.account=clamp(Math.round(c.totalIls/100),min,max);done.push('גודל תיק '+money(s.account));
+      s.account=clamp(Math.round(c.totalIls/100),min,max);(s.auto||(s.auto={})).account=s.account;done.push('גודל תיק '+money(s.account));
     }
     if(Number.isFinite(c.usdIls)&&c.usdIls>0){
       const [, ,min,max]=field('fx');
-      s.fx=clamp(Number(c.usdIls.toFixed(4)),min,max);done.push('שער '+positionPrice(s.fx,'₪'));
+      s.fx=clamp(Number(c.usdIls.toFixed(4)),min,max);(s.auto||(s.auto={})).fx=s.fx;done.push('שער '+positionPrice(s.fx,'₪'));
     }
     if(!done.length){
       alert(c.missingPrices?.length?'אין עדיין שווי לתיק: חסרים מחירים ל־'+c.missingPrices.join(', ')+'. אפשר לעדכן מחירים בפילוח התיק.':'אין עדיין שווי לתיק באזור ההשקעות.');
@@ -7667,7 +7834,7 @@
     const P=v=>positionPrice(v,p.sign),r=v=>Number(v.toFixed(v>=1?4:8));
     const note='מחשבון כניסה: סיכון '+positionPct(p.riskPct)+' ('+money(p.budget)+') · סטופ '+P(p.stop)+' (−'+positionPct(p.stopPct)+') · יעד '+P(p.target)+' ('+positionR(p.rr)+')';
     window.dispatchEvent(new CustomEvent('anav:go',{detail:{area:'invest',view:'log'}}));
-    InvestAPI.openTx('buy',null,{market:p.market,qty:String(p.qty),price:String(r(p.entry)),fee:s.fee,note,
+    InvestAPI.openTx('buy',null,{...(s.symbol?{symbol:s.symbol}:{}),market:p.market,qty:String(p.qty),price:String(r(p.entry)),fee:s.fee,note,
       tradePlan:{stop:r(p.stop),target:r(p.target)},fromCalc:true});
   }
   q('transferActions').addEventListener('click',event=>{
@@ -7882,6 +8049,211 @@
       if(!btn||!editing())return;
       event.preventDefault();openTyping(btn);
     });
+  }
+  // v136: the symbol of the position calculator (pure part: 97-position-quote.js). Optional: without a symbol the calculator
+  // is as before. Picking one sets the market, the entry price and the dollar rate through MarketData and /api/market, and
+  // shows the source and time of each next to its field. A number the user typed is never replaced by a refresh: the newer
+  // price is offered on the same line instead. The account size follows the investments while it is the number they gave.
+  // Kept in states.position: symbol, and auto = {entry, fx, account}, the last numbers the site filled (saved with the rest).
+  const positionSymbol=(()=>{
+    const s=()=>states.position;
+    const pq={symbol:'',market:'',status:'idle',quote:null,fx:null,pending:{},seq:0,fetching:false};
+    const ac={open:false,idx:0,items:[]};
+    const field=id=>configs.position.fields.find(f=>f[0]===id);
+    const START_ACCOUNT=field('account')[5];
+    const isUsd=()=>positionMarkets[s().market]?.cur==='USD';
+    const kind=()=>MarketData.kindOf(s().symbol,s().market);
+    const auto=()=>{const st=s();if(!st.auto||typeof st.auto!=='object')st.auto={};return st.auto;};
+    const roundPrice=v=>Number(v>=1?v.toFixed(4):v.toPrecision(6));
+    function log(){
+      const A=typeof InvestAPI!=='undefined'?InvestAPI:null;
+      return {holdings:A?.calc?.holdings||[],instruments:A?.pf?.instruments||{},transactions:A?.pf?.transactions||[]};
+    }
+    // Writes a number the site found. Through changeValue when the calculator is on show, so every control follows.
+    function put(id,v){
+      const f=field(id);if(!f||!Number.isFinite(v))return;
+      const val=clamp(v,f[2],f[3]);
+      if(active==='position'&&q('number-'+id))changeValue(id,val,'quote');
+      else s()[id]=val;
+      auto()[id]=s()[id];
+    }
+    // A new instrument keeps the shape of the plan: a stop or a target set as a price keeps its distance from the entry.
+    function putEntry(price,keepShape){
+      if(!keepShape){put('entry',price);return;}
+      const st=s(),p=positionPlan(st);
+      const f=field('entry'),entry=clamp(price,f[2],f[3]);
+      const next=positionPlan({...st,entry,stopBy:'pct',stop:p.stopPct,target:'rr',rr:p.rr});
+      st.entry=entry;auto().entry=entry;
+      if(positionModeOf(st,'stop')==='price'){const g=field('stopPrice');st.stopPrice=clamp(positionModeValue(next,'stopPrice'),g[2],g[3]);}
+      if(positionModeOf(st,'target')==='price'){const g=field('tpPrice');st.tpPrice=clamp(positionModeValue(next,'tpPrice'),g[2],g[3]);}
+      if(active==='position'){renderControls();renderResults();}
+      saveState();
+    }
+    // ---------- the lines next to the fields ----------
+    function lineFor(id){
+      const st=s(),now=Date.now();
+      if(id==='account'){
+        const a=auto().account;
+        if(!Number.isFinite(a)||!PositionQuote.mayReplace(st.account,a))return null;
+        return {text:'מההשקעות',title:'שווי התיק מאזור ההשקעות. אחרי שינוי ידני הוא כבר לא מתעדכן לבד.'};
+      }
+      if(!st.symbol)return null;
+      if(id==='fx'&&!isUsd())return null;
+      const pend=pq.pending[id];
+      if(Number.isFinite(pend)){
+        const t=id==='fx'?positionPrice(pend,'₪'):positionPrice(pend,positionMarkets[st.market].sign);
+        return {text:'עדכני ⁦'+t+'⁩ · להחליף',title:'הערך שבשדה הוקלד ידנית ולכן לא הוחלף. לחיצה מחליפה אותו במחיר העדכני.',act:'apply',cls:'is-offer'};
+      }
+      if(id==='entry'){
+        if(pq.status==='loading')return {text:PositionQuote.MESSAGES.loading(st.symbol),cls:'is-wait'};
+        if(pq.status!=='ok')return pq.status==='idle'?null:{text:PositionQuote.MESSAGES[pq.status](st.symbol),cls:'is-miss',act:'retry',title:PositionQuote.MESSAGES[pq.status](st.symbol)+' · לחיצה מנסה שוב'};
+        if(!PositionQuote.mayReplace(st.entry,auto().entry))return {text:'הוקלד ידנית',title:'מחיר הכניסה הוקלד ידנית ולכן לא מתעדכן. לחיצה מחזירה את המחיר מהשוק.',act:'retry',cls:'is-typed'};
+        const d=PositionQuote.describe(pq.quote,kind(),now,MarketData.SOURCES,MarketData.isStale);
+        return d&&{text:d.text,title:d.title+' · לחיצה מרעננת',act:'retry',cls:d.stale?'is-stale':''};
+      }
+      if(id==='fx'){
+        if(!pq.fx||!PositionQuote.mayReplace(st.fx,auto().fx))return null;
+        const d=PositionQuote.describe(pq.fx,'fx',now,MarketData.SOURCES,MarketData.isStale);
+        return d&&{text:d.text,title:d.title,cls:d.stale?'is-stale':''};
+      }
+      return null;
+    }
+    function paint(){
+      if(active!=='position')return;
+      const root=q('controlsBody');if(!root)return;
+      for(const id of ['account','entry','fx']){
+        const heading=root.querySelector('[data-field="'+id+'"] .field-heading');if(!heading)continue;
+        let el=heading.querySelector('.pos-quote');const L=lineFor(id);
+        if(!L){el?.remove();continue;}
+        if(!el){el=document.createElement('button');el.type='button';el.className='pos-quote';el.dataset.pq=id;heading.querySelector('label')?.after(el);}
+        el.textContent=L.text;el.title=L.title||L.text;el.className='pos-quote'+(L.cls?' '+L.cls:'');
+        el.dataset.act=L.act||'';el.tabIndex=L.act?0:-1;el.setAttribute('aria-disabled',String(!L.act));
+      }
+    }
+    // ---------- prices ----------
+    async function fetchQuote(opts={}){
+      const st=s(),symbol=st.symbol,market=st.market;if(!symbol)return;
+      const seq=++pq.seq;pq.symbol=symbol;pq.market=market;
+      const k=MarketData.kindOf(symbol,market),now=Date.now(),A=typeof InvestAPI!=='undefined'?InvestAPI:null;
+      // The portfolio's own quotes are used while they are fresh; nothing is written back to them.
+      const held=A?.mk?.quotes?.[symbol],heldFx=A?.mk?.fx?.USDILS;
+      const useHeld=!opts.force&&held&&!MarketData.needsRefresh(held,k,now)&&(A.pf?.instruments?.[symbol]?.market||market)===market;
+      const useFx=!opts.force&&heldFx&&!MarketData.needsRefresh(heldFx,'fx',now);
+      let quote=useHeld?held:null,fx=useFx?heldFx:null,status=useHeld?'ok':'loading';
+      if(!useHeld||(!useFx&&isUsd())){
+        if(!useHeld){pq.status='loading';pq.quote=null;paint();}
+        try{
+          const r=await MarketData.refresh({instruments:{[symbol]:{market}}},{quotes:{},fx:{}},{symbols:useHeld?[]:[symbol],fx:isUsd()&&!useFx,force:true});
+          if(seq!==pq.seq)return;
+          if(!useHeld){quote=r.market.quotes[symbol]||null;status=PositionQuote.outcome(r.report,symbol,r.market.stockProvider,typeof navigator!=='undefined'?navigator.onLine:true);}
+          if(!fx)fx=r.market.fx.USDILS||null;
+        }catch(e){if(seq!==pq.seq)return;if(!useHeld)status=typeof navigator!=='undefined'&&navigator.onLine===false?'offline':'none';}
+      }
+      if(seq!==pq.seq||s().symbol!==symbol||s().market!==market)return;
+      pq.status=quote?'ok':status==='ok'?'none':status;pq.quote=quote;pq.fx=fx;pq.pending={};
+      const pick=!!opts.pick;
+      if(quote&&quote.price>0){
+        const price=roundPrice(quote.price);
+        if(pick||opts.retake||PositionQuote.mayReplace(s().entry,auto().entry))putEntry(price,pick);
+        else if(Math.abs(price-s().entry)>1e-9)pq.pending.entry=price;
+      }
+      if(isUsd()&&fx&&fx.rate>0){
+        const rate=Number(fx.rate.toFixed(4)),a=auto().fx;
+        if(pick||!Number.isFinite(a)||PositionQuote.mayReplace(s().fx,a))put('fx',rate);
+        else if(Math.abs(rate-s().fx)>1e-9)pq.pending.fx=rate;
+      }
+      saveState();paint();
+    }
+    // ---------- the account size ----------
+    function fillAccount(){
+      const A=typeof InvestAPI!=='undefined'?InvestAPI:null;if(!A?.calc)return;
+      const v=PositionQuote.portfolioValue(A.calc,Date.now(),MarketData.isStale,(x,m)=>MarketData.kindOf(x,m));
+      if(!v.fresh)return;
+      const st=s(),f=field('account'),val=clamp(Math.round(v.ils/100),f[2],f[3]);
+      if(!PositionQuote.mayFillAccount(st.account,auto().account,START_ACCOUNT))return;
+      if(val!==st.account)put('account',val);else auto().account=val;
+      saveState();paint();
+    }
+    // ---------- the field ----------
+    function html(){
+      const v=escapeHtml(s().symbol||'');
+      return '<div class="pos-sym"><label for="positionSymbol">סימול</label><div class="pos-sym-box">'+
+        '<input id="positionSymbol" type="text" value="'+v+'" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="done" placeholder="לא חובה" '+
+        'role="combobox" aria-autocomplete="list" aria-controls="positionSymbolList" aria-expanded="false" title="סימול הנייר. בחירה ממלאת את השוק, מחיר הכניסה ושער הדולר. אפשר להשאיר ריק.">'+
+        '<ul class="pos-sym-ac" id="positionSymbolList" role="listbox" aria-label="ניירות מהתיק ומהלוג" hidden></ul></div></div>';
+    }
+    function renderList(){
+      const input=q('positionSymbol'),box=q('positionSymbolList');if(!input||!box)return;
+      ac.items=ac.open?PositionQuote.suggest(input.value,log(),6):[];
+      if(ac.items.length===1&&ac.items[0].symbol===PositionQuote.clean(input.value)&&ac.items[0].symbol===s().symbol)ac.items=[];
+      if(ac.idx>=ac.items.length)ac.idx=0;
+      input.setAttribute('aria-expanded',String(!!ac.items.length));
+      if(!ac.items.length){box.hidden=true;box.innerHTML='';input.removeAttribute('aria-activedescendant');return;}
+      box.hidden=false;
+      box.innerHTML=ac.items.map((x,i)=>'<li role="option" id="posSymOpt'+i+'" data-sym="'+escapeHtml(x.symbol)+'" aria-selected="'+(i===ac.idx)+'"><b dir="ltr">'+escapeHtml(x.symbol)+'</b>'+
+        '<span>'+escapeHtml(x.name||positionMarkets[x.market]?.label||'')+'</span><small>'+(x.held>0?'בתיק · '+Number(x.held).toLocaleString('en-US',{maximumFractionDigits:6}):'בלוג')+'</small></li>').join('');
+      input.setAttribute('aria-activedescendant','posSymOpt'+ac.idx);
+    }
+    function choose(raw){
+      const st=s(),symbol=PositionQuote.clean(raw);
+      ac.open=false;
+      if(symbol===st.symbol){renderList();if(symbol&&pq.status!=='ok'&&pq.status!=='loading')fetchQuote({pick:true});return;}
+      if(!symbol){st.symbol='';pq.status='idle';pq.quote=null;pq.pending={};pq.seq++;saveState();renderControls();renderResults();ac.quiet=true;q('positionSymbol')?.focus();ac.quiet=false;return;}
+      if(!PositionQuote.valid(symbol)){pq.status='invalid';const input=q('positionSymbol');if(input)input.value=st.symbol||'';paintInvalid();return;}
+      st.symbol=symbol;st.market=PositionQuote.marketOf(symbol,log().instruments,st.market);
+      pq.status='loading';pq.pending={};
+      saveState();renderControls();renderResults();
+      ac.quiet=true;q('positionSymbol')?.focus();ac.quiet=false;   // back in the field, without opening the list again
+      fetchQuote({pick:true});
+    }
+    function paintInvalid(){
+      const heading=q('controlsBody')?.querySelector('[data-field="entry"] .field-heading');if(!heading)return;
+      let el=heading.querySelector('.pos-quote');
+      if(!el){el=document.createElement('button');el.type='button';el.className='pos-quote';heading.querySelector('label')?.after(el);}
+      el.textContent=PositionQuote.MESSAGES.invalid();el.className='pos-quote is-miss';el.dataset.act='';
+      pq.status=s().symbol?pq.quote?'ok':'none':'idle';
+    }
+    // Called by renderControls after the fields are drawn.
+    function bind(){
+      const input=q('positionSymbol');if(!input)return;
+      input.addEventListener('input',()=>{ac.open=true;ac.idx=0;renderList();});
+      input.addEventListener('focus',()=>{if(ac.quiet){ac.quiet=false;return;}ac.open=true;renderList();});
+      // Leaving the field takes what was typed; leaving the window (another app, another tab) does not.
+      // A field that was drawn again (a pick re-renders the panel) is gone: its blur must not pick its old text.
+      input.addEventListener('blur',()=>setTimeout(()=>{if(!input.isConnected||document.activeElement===input||typeof document.hasFocus==='function'&&!document.hasFocus())return;const v=input.value;ac.open=false;renderList();if(PositionQuote.clean(v)!==s().symbol)choose(v);},120));
+      input.addEventListener('keydown',e=>{
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!ac.items.length){ac.open=true;renderList();}else ac.idx=(ac.idx+(e.key==='ArrowDown'?1:-1)+ac.items.length)%ac.items.length;renderList();e.preventDefault();return;}
+        if(e.key==='Enter'){e.preventDefault();choose(ac.items.length?ac.items[ac.idx].symbol:input.value);return;}
+        if(e.key==='Escape'){if(ac.items.length){e.preventDefault();e.stopPropagation();ac.open=false;renderList();}else{input.value=s().symbol||'';}}
+      });
+      q('positionSymbolList').addEventListener('pointerdown',e=>{const li=e.target.closest('[data-sym]');if(!li)return;e.preventDefault();choose(li.dataset.sym);});
+      paint();
+      const st=s();
+      if(st.symbol&&(pq.symbol!==st.symbol||pq.market!==st.market||(pq.quote&&MarketData.needsRefresh(pq.quote,kind(),Date.now())))&&pq.status!=='loading')fetchQuote({});
+      fillAccount();
+    }
+    // The lines are buttons: retry/refresh, or take the newer price into a field the user typed.
+    document.addEventListener('click',e=>{
+      const b=e.target.closest?.('#controlsBody .pos-quote[data-act]');if(!b||!b.dataset.act||active!=='position')return;
+      e.preventDefault();
+      const id=b.dataset.pq;
+      if(b.dataset.act==='apply'&&Number.isFinite(pq.pending[id])){const v=pq.pending[id];delete pq.pending[id];if(id==='entry')put('entry',v);else put(id,v);saveState();paint();return;}
+      if(b.dataset.act==='retry')fetchQuote({force:true,retake:id==='entry'&&!PositionQuote.mayReplace(s().entry,auto().entry)});
+    });
+    // Every minute while the calculator is on show: a price older than its refresh time is asked for again.
+    setInterval(()=>{
+      if(active!=='position'||!s().symbol||pq.status==='loading'||typeof document!=='undefined'&&document.visibilityState==='hidden')return;
+      if(!pq.quote||MarketData.needsRefresh(pq.quote,kind(),Date.now()))fetchQuote({});
+    },60000);
+    // The investments may get their prices after the calculator was drawn.
+    if(typeof InvestAPI!=='undefined'&&InvestAPI)InvestAPI.onRefresh(()=>{if(active==='position')fillAccount();});
+    return {html,bind,paint,fetchQuote,fillAccount,state:pq};
+  })();
+
+  // v137: the open risk at the stops of the portfolio, for the line under the ladder (65-calculator-results.js).
+  function positionOpenRisk(){
+    const A=typeof InvestAPI!=='undefined'?InvestAPI:null;if(!A?.calc)return null;
+    return OpenRisk.compute(A.calc,A.pf?.settings?.fees);
   }
 
   // Dashboards and the chart builder. Every chart is a saved configuration over ChartData datasets, so it
