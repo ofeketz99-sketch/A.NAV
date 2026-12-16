@@ -3181,6 +3181,21 @@ html:not(.phone-lite) #controlsBody .field-top>.pos-echo:empty{display:none}
 #controlsBody .field-top>.pos-echo>i{flex:none;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.45}
 html:not(.phone-lite) #controlsBody .field-top>.pos-echo+.value-box{margin-inline-start:6px}
 
+/* v140 · The ratio panel reads on its own: a name, a sentence in shekels, a number line from 0 to 4+ left to right (weak →
+   good) with the ratio written above its pin, and the wins in plain words. The open risk as a sentence. */
+.pos-rr-name{font-size:13px;font-weight:800;color:#2b2621}
+.pos-rr-lead{margin:0;font-size:12.5px;line-height:1.45;color:#4a4038}
+.pos-rr-lead b{font-weight:800;color:var(--rr)}
+.pos-rr-scale{margin-top:22px;padding-bottom:16px}
+.pos-rr-tick{transform:translateX(-50%)}
+.pos-rr-pin>b{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:999px;background:var(--rr);color:#fff;
+  font-size:11px;font-weight:800;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pos-rr-pin.is-end>b{left:auto;right:-3px;transform:none}
+.pos-rr-pin.is-start>b{left:-3px;transform:none}
+.pos-open{gap:2px 5px}
+.pos-open-name{color:#5d5247;font-weight:600}
+.pos-open-sep{color:#b3a593}
+
 /* Monthly savings breakdown, opened from the main budget savings input. */
 .allocation-field-trigger{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:3px 8px;border:1px solid #cbb9a1;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;cursor:pointer}
 .allocation-field-trigger:hover,.allocation-field-trigger:focus-visible{background:var(--accent);color:white;outline-offset:2px}

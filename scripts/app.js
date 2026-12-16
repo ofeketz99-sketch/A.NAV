@@ -1887,25 +1887,35 @@
     const list=risk.rows.map(r=>`${r.symbol} ${r.below?'מתחת לסטופ':money(r.lossIls)}`).join(' · ');
     const title=`סיכון פתוח בסטופ, מתוך גודל התיק במחשבון: לפני העסקה ${money(w.before)}${w.beforePct===null?'':` (${positionPct(w.beforePct)})`}, אחריה ${money(w.after)}${w.afterPct===null?'':` (${positionPct(w.afterPct)})`}.`+
       (list?` לפי נייר: ${list}.`:'')+(risk.noStop.length?` בלי סטופ, לא נספרות: ${risk.noStop.map(x=>x.symbol).join(', ')}.`:'')+(risk.unknown.length?` לא חושבו: ${risk.unknown.map(x=>x.symbol).join(', ')}.`:'');
+    // v140: in words: what the portfolio loses if every stop is hit, now and with this trade; positions with no stop apart.
     return `<div class="pos-open" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" role="note">`+
-      `<span class="pos-open-name">סיכון פתוח</span><b>${M(w.before)} · ${Pc(w.beforePct)}</b><span class="pos-open-arrow" aria-hidden="true">←</span>`+
-      `<b class="pos-open-after">${M(w.after)} · ${Pc(w.afterPct)}</b><small>עם העסקה</small>`+
-      (risk.noStop.length?`<small class="pos-open-none">${risk.noStop.length} בלי סטופ</small>`:'')+`</div>`;
+      `<span class="pos-open-name">אם כל הסטופים בתיק ייפגעו:</span><span>היום</span><b>${M(w.before)} (${Pc(w.beforePct)})</b>`+
+      `<span class="pos-open-sep" aria-hidden="true">·</span><span>עם העסקה</span><b class="pos-open-after">${M(w.after)} (${Pc(w.afterPct)})</b>`+
+      (risk.noStop.length?`<small class="pos-open-none">${risk.noStop.length} פוזיציות בלי סטופ לא נספרות</small>`:'')+`</div>`;
   }
+  // v140: the panel said nothing on its own (no number, a scale running right to left with its marks backwards, a pin with
+  // no value). Now: its name, one sentence in shekels ("for every ₪1 at risk the target brings ₪3.40"), a number line read
+  // left to right like any number line (weak → good, 0 to 4+) with the ratio written on its pin, and what it asks of the
+  // trades in plain words. The ratio is net of fees, as everywhere.
   function positionRrHtml(p){
     const g=positionGuides(p),has=p.qty>0&&p.loss>0&&p.ratio>0,band=has?g.ratio.band:null,tone=has?band[2]:'none';
     const MAX=4,at=v=>(100*Math.min(MAX,Math.max(0,v))/MAX).toFixed(2)+'%';
     const need=g.winNeeded.value,wins=need===null?0:Math.min(10,Math.max(1,Math.ceil(need/10-1e-9)));
-    const num=has?'1 : '+Number(p.ratio.toFixed(2)):'—';
+    const r2=has?Number(p.ratio.toFixed(2)):0,num=has?'1 : '+r2:'—';
     const bands=sliderBands.position.rr.map(([a,b,t])=>`<span class="pos-rr-band" data-tone="${t}" style="inset-inline-start:${at(a)};width:${(100*(Math.min(MAX,b)-a)/MAX).toFixed(2)}%"></span>`).join('');
-    const ticks=[1.5,2].map(v=>`<small class="pos-rr-tick" style="inset-inline-start:${at(v)}">${v}</small>`).join('');
-    const dots=Array.from({length:10},(_,i)=>`<i class="${i<wins?'is-win':''}"></i>`).join('');
-    const winsText=need===null?(p.qty>0?'אין רווח ביעד אחרי עמלות':'אין כמות לקנייה'):`די ש־<b>${wins} מתוך 10</b> עסקאות כאלה יגיעו ליעד כדי לא להפסיד`;
-    const label=has?`סיכון מול סיכוי ${num}, ${band[3]}. ${need===null?'':`נדרשת הצלחה של ${positionPct(need)} מהעסקאות כדי לא להפסיד.`}`:'סיכון מול סיכוי: אין';
+    const ticks=[[0,'0'],[1,'1'],[1.5,'1.5'],[2,'2'],[3,'3'],[4,'4+']].map(([v,t])=>`<small class="pos-rr-tick" style="inset-inline-start:${at(v)}">${t}</small>`).join('');
+    const pinAt=has?Math.min(MAX,p.ratio)/MAX:0,side=pinAt>.86?' is-end':pinAt<.14?' is-start':'';
+    const dots=Array.from({length:10},(_,i)=>`<i class="${i<wins?'is-win':'is-loss'}"></i>`).join('');
+    const M=v=>`<bdi dir="ltr">${escapeHtml(money(v))}</bdi>`;
+    const lead=!has?(p.qty>0?'אחרי עמלות אין רווח ביעד, ולכן אין יחס.':'אין כמות לקנייה בנתונים האלה.')
+      :`על כל <b>₪1</b> שמסכנים בעסקה, היעד מחזיר <b><bdi dir="ltr">₪${escapeHtml(r2.toFixed(2))}</bdi></b> אחרי עמלות (${M(p.gain)} מול ${M(p.loss)}).`;
+    const winsText=need===null?'':`מספיק ש־<b>${wins} מתוך 10</b> עסקאות כאלה יגיעו ליעד, והשאר ייעצרו בסטופ, כדי לא להפסיד.`;
+    const label=has?`יחס רווח לסיכון ${num}, ${band[3]}. על כל שקל בסיכון היעד מחזיר ${r2.toFixed(2)} שקלים. ${need===null?'':`מספיק ש־${wins} מתוך 10 עסקאות יגיעו ליעד כדי לא להפסיד.`}`:'יחס רווח לסיכון: אין';
     return `<div class="pos-whys pos-rr" data-tone="${tone}" role="group" aria-label="${escapeHtml(label)}">`+
-      `<div class="pos-rr-top"><small>מה היחס דורש</small>${has?`<span class="pos-rr-tag">${band[3]}</span>`:''}</div>`+
-      `<div class="pos-rr-scale" aria-hidden="true"><div class="pos-rr-bar">${bands}${has?`<i class="pos-rr-pin" style="inset-inline-start:${at(p.ratio)}" data-k="rr-pin"></i>`:''}</div>${ticks}</div>`+
-      `<div class="pos-rr-wins"><span class="pos-rr-dots" aria-hidden="true">${dots}</span><small>${winsText}</small></div>`+
+      `<div class="pos-rr-top"><b class="pos-rr-name">יחס רווח לסיכון</b>${has?`<span class="pos-rr-tag">${band[3]}</span>`:''}</div>`+
+      `<p class="pos-rr-lead">${lead}</p>`+
+      `<div class="pos-rr-scale" dir="ltr" aria-hidden="true"><div class="pos-rr-bar">${bands}${has?`<i class="pos-rr-pin${side}" style="inset-inline-start:${at(p.ratio)}" data-k="rr-pin"><b>${escapeHtml(String(r2))}</b></i>`:''}</div>${ticks}</div>`+
+      (winsText?`<div class="pos-rr-wins"><span class="pos-rr-dots" dir="ltr" aria-hidden="true">${dots}</span><small>${winsText}</small></div>`:'')+
       `</div>`;
   }
   // v106: the plan against common rules of thumb, each with its formula in the user's numbers.
