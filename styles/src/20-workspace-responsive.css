@@ -2,7 +2,7 @@
     html,body { min-height:100%; }
     .shell { max-width:1850px; width:100%; }
     .brand,.topbar,.intro,.intro-stamp,.tab-dot,.hero-result::after,.hero-tag,.insight-symbol,.notes-desc,.notes-title svg,.panel-head p { display:none !important; }
-    .tab { border-radius:9px; font-weight:620; }
+    .tab { border-radius:10px; font-weight:600; }
     .hero-result { background:var(--accent); }
     .notes-panel { box-shadow:none; }
     .notes-title { font-size:14px; }
@@ -20,11 +20,11 @@
       .tabs-bar { flex:0 0 auto; min-width:0; height:43px; margin:0 0 10px; }
       .tabs { padding:0; overflow-x:auto; scrollbar-width:none; }
       .tabs::-webkit-scrollbar { display:none; }
-      .tab { min-width:0; white-space:nowrap; padding:10px clamp(9px,1vw,17px); font-size:clamp(11px,.85vw,13px); border-radius:8px; }
-      .order-toggle { height:37px; padding:7px 11px; font-size:11px; border-radius:8px; }
+      .tab { min-width:0; white-space:nowrap; padding:10px clamp(9px,1vw,17px); font-size:clamp(11px,.85vw,13px); border-radius:10px; }
+      .order-toggle { height:37px; padding:7px 11px; font-size:11px; border-radius:10px; }
       .arrange-panel { position:absolute; top:46px; inset-inline-end:0; z-index:15; width:min(350px,100%); margin:0; max-height:calc(100dvh - 100px); overflow:auto; box-shadow:0 16px 35px #32261b24; }
       .workspace { flex:1; min-height:0; height:auto; align-items:stretch; grid-template-columns:minmax(355px,.88fr) minmax(0,1.12fr); gap:12px; }
-      .panel { min-height:0; border-radius:15px; }
+      .panel { min-height:0; border-radius:18px; }
       .controls { min-width:0; height:100%; display:flex; flex-direction:column; padding:14px 18px 12px; overflow:hidden; }
       .panel-head { flex:0 0 auto; align-items:center; margin:0 0 7px; min-height:31px; }
       .panel-head h2 { font-size:16px; margin:0; }
@@ -43,12 +43,12 @@
       .select-field select { height:34px; font-size:12px; padding:0 9px; }
       .controls-foot { flex:0 0 auto; margin:0; padding:7px 0 0; font-size:10px; line-height:1.4; }
       .results { height:100%; min-height:0; display:grid; grid-template-rows:minmax(115px,.88fr) minmax(154px,1.05fr) minmax(160px,1.4fr) auto; gap:10px; overflow:hidden; }
-      .hero-result { min-height:0; height:100%; padding:18px 22px 13px; border-radius:15px; display:flex; flex-direction:column; justify-content:center; }
+      .hero-result { min-height:0; height:100%; padding:18px 22px 13px; border-radius:18px; display:flex; flex-direction:column; justify-content:center; }
       .hero-label { font-size:12px; }
       .hero-number { font-size:clamp(30px,3.1vw,48px); margin:9px 0 5px; line-height:1.05; }
       .hero-description { font-size:11px; line-height:1.45; }
       .stat-grid { min-height:0; height:100%; gap:9px; grid-template-rows:repeat(2,minmax(0,1fr)); }
-      .stat { min-height:0; padding:10px 14px; border-radius:12px; display:flex; flex-direction:column; justify-content:center; }
+      .stat { min-height:0; padding:10px 14px; border-radius:14px; display:flex; flex-direction:column; justify-content:center; }
       .stat-label { font-size:10px; margin:0 0 5px; }
       .stat-number { font-size:clamp(17px,1.5vw,23px); line-height:1.1; }
       .stat-mini { font-size:9px; margin-top:3px; }
@@ -64,8 +64,8 @@
       .bar-row { grid-template-columns:85px 1fr 75px; margin:0 0 13px; gap:7px; }
       .bar-name,.bar-amount { font-size:10px; }
       .bar-track { height:8px; }
-      .insight { min-height:0; padding:10px 13px; line-height:1.4; border-radius:11px; font-size:10.5px; }
-      .notes-panel { align-self:stretch; position:static; top:auto; min-height:0; height:100%; padding:14px; border-radius:15px; display:flex; flex-direction:column; }
+      .insight { min-height:0; padding:10px 13px; line-height:1.4; border-radius:14px; font-size:10.5px; }
+      .notes-panel { align-self:stretch; position:static; top:auto; min-height:0; height:100%; padding:14px; border-radius:18px; display:flex; flex-direction:column; }
       .notes-top { flex:0 0 auto; min-height:27px; }
       .notes-body { min-height:0; flex:1; display:flex; flex-direction:column; }
       .notes-input { min-height:0; max-height:none; flex:1; margin:11px 0 0; resize:none; padding:12px; line-height:1.65; font-size:13px; }

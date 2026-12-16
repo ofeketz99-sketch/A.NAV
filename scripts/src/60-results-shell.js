@@ -2,7 +2,7 @@
   function show(mainLabel,mainValue,tag,description,stats,chartTitle,chartCaption,chartContent,chartBottom,insight,tone='info',status='מידע'){
     q('heroLabel').textContent=mainLabel;q('heroNumber').textContent=mainValue;q('mobileLabel').textContent=mainLabel;q('mobileNumber').textContent=mainValue;q('heroTag').textContent=tag;q('heroDesc').textContent=description;
     q('stats').innerHTML=stats.map(([label,value,mini],i)=>`<button type="button" class="stat" data-stat-index="${i}" aria-label="פרטים על ${escapeHtml(label)}"><div class="stat-label"><span class="stat-label-text">${label}</span><span class="formula-help" role="button" tabindex="0" data-formula="stat:${i}" aria-label="איך מחושב: ${escapeHtml(label)}" aria-expanded="false">?</span></div><div class="stat-number">${value}</div>${mini?`<div class="stat-mini">${mini}</div>`:''}</button>`).join('');currentStats=stats.map(x=>[...x]);
-    q('chartTitle').textContent=chartTitle;q('chartCaption').textContent=chartCaption;q('chart').innerHTML=chartContent; hideChartTip();
+    q('chartTitle').textContent=chartTitle;q('chartCaption').textContent=chartCaption;const glide=chartSnapshot();q('chart').innerHTML=chartContent;chartGlide(glide); hideChartTip();   // v118: the parts glide (65-calculator-results.js)
     q('chartBottom').textContent=chartBottom+(goalIsActive()&&goalFeedback[active]&&!goalFeedback[active].reached?' · '+goalFeedback[active].message:'')+comparisonText();renderComposition();updateMeter();
     const heroStatus=q('heroStatus');
     heroStatus.hidden=!status;
@@ -35,10 +35,11 @@
       const tax=tab==='index'&&rec.advanced?.taxEnabled?Math.max(0,r.value-Math.max(r.contributed,r.inflationBasis||r.contributed))*(Number(rec.advanced.taxRate)||0)/100:0;
       return {value:r.value-tax,series:r.monthlySeries,years:s.years};
     }
+    if(tab==='position')return {value:positionPlan({...s,market:s.market||states.position.market,fractional:typeof s.fractional==='boolean'?s.fractional:states.position.fractional}).qty,series:null,years:1};
     if(tab==='budget'){const a=(rec.advanced?.annualItems||[]).reduce((total,x)=>total+(Number(x.amount)||0),0)/12;return {value:s.income-s.housing-s.bills-s.living-(s.spending||0)-s.savings-a,series:null,years:1};}
     return null;
   }
   function currentScenarioValue(){return scenarioOutput(active,{values:states[active],events:contributions[active]||[],advanced:advanced[active]||{}});}
   function comparisonText(){const rec=scenarioFor(active),base=rec&&scenarioOutput(active,rec),current=currentScenarioValue();if(!base||!current)return '';
-    const delta=current.value-base.value;return ` · מול ״${rec.name}״: ${money(base.value)} (פער ${delta>=0?'+':''}${money(delta)})`;
+    const delta=current.value-base.value,F=v=>headlineText(active,v);return ` · מול ״${rec.name}״: ${F(base.value)} (פער ${delta>=0?'+':''}${F(delta)})`;
   }

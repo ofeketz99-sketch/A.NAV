@@ -1,0 +1,17 @@
+{
+  "version": 117,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Phone: screens fade out and in, rows slide, every field shows when it fits, a neutral bar below",
+  "changes": [
+    "From a screen recording of the phone. Changes of screen fade: a tap on an area, a view of investments or the budget, a calculator (on phones) or 'תוצאות | גרף' fades what is on show out (120ms), makes the change, and fades the new screen in (210ms), opacity only. Before, the new screen was cut in and faded from .55, .6, .35 or nothing, which read as a blink. The drop of the switch still sets off on the tap. Changes made by other modules (anav:go, the position link) are made at once as before.",
+    "Things that take another's place slide: the slider under a field opens and shuts by its height, so the rows below move with it; 'עוד' grows the extra fields from nothing while the four small numbers fold up (and 'פחות' plays it back); switching to the chart slides the top to its new height and the data follow. The phone styles set these heights with !important, which an animation cannot override, so the height is played as an inline !important style for a quarter of a second (foldOpen/foldClose, 75-motion-helpers.js).",
+    "Every field when there is room: on the phone the extra fields of a calculator are shown and 'עוד' is not, whenever all of them fit in the panel. If they fit only a little tighter, the rows are a little lower and the four small numbers stand in one row (kept only if no number is cut); in the chart view the chart box gives what is missing, down to 150px. Measured at 393×790 (the recorded phone) and 375×812, 411×860: all nine position fields, in both views, and all fields of the other calculators. At 360×640 the position calculator keeps 'עוד 3 שדות' (there is no room), and opening it still shows all nine.",
+    "The bar below (Android's navigation bar) stayed pink: in an app opened from the home screen Android paints it in the manifest's theme_color, once, and a page cannot change it (theme-color changes only the bar on top, which follows the area as before). The manifest's colour is now a neutral (#e7e1d9) that sits under every area, and the strip under the frame blends from the area's colour into it. The phone picks up a new manifest when Chrome refreshes the installed app; reinstalling it from the browser applies it at once.",
+    "The position chart in the recording was still horizontal because the phone was on 115 (the recording was made before 116 was pushed); the vertical ladder of 116 is shown in the light version and was checked here at 393×790.",
+    "No calculation changed. Storage key and backup format unchanged.",
+    "Tests: a v117 test; the v114/v115 tests follow the new class names (lite-all, lite-fold). 241 pass.",
+    "Browser (headless Edge, local static server, phone emulation with touch): fades measured mid-way (opacity ~.25 between the change and the new screen), a second tap during a fade lands on the right area, the slider row 39→61→78px while it opens and 78→69→44 while it shuts, 'עוד' at 360×640, the six calculators at 393×790; 1366×768: the desktop as before. No console errors. Not checked: a real phone, Safari, and the Android bar itself (it depends on Chrome refreshing the installed app)."
+  ],
+  "backup": "backups/2026-12-13T13-54-43Z-117"
+}

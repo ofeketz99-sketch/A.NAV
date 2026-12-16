@@ -5,6 +5,7 @@
     savings:['הסכום ההתחלתי וכל ההפקדות.','ההפרש בין שווי החיסכון לסך ההפקדות.','הרווח מתוך השווי הסופי של החיסכון.','הפער בין הצבירה העתידית ליעד.'],
     index:['סך ההפקדות לתיק.','הרווח המשוער מעבר להפקדות.','שווי עתידי במונחי כוח קנייה של היום.','עלות דמי הניהול או השפעת המס בהגדרות.'],
     loan:['סך הריבית שתשולם.','הקרן והריבית יחד.','מספר שנות ההחזר בפועל.','פער ריבית לעומת תרחיש ללא תשלום נוסף.'],
+    position:['הכמות כפול מחיר הכניסה, בשקלים.','מה יורד מהתיק אם הסטופ נפגע: המרחק לסטופ על כל הכמות, ועוד עמלת קנייה ומכירה.','מחיר הכניסה פחות המרחק לסטופ.','מה נשאר אם המחיר מגיע ליעד, אחרי שתי העמלות.'],
     budget:['הוצאות חודשיות, כולל חלק יחסי של הוצאות שנתיות, ללא חיסכון.','ההפרשה החודשית כפול 12.','עלויות הדיור כאחוז מההכנסה.','החיסכון החודשי כאחוז מההכנסה.']
   };
 
@@ -43,6 +44,12 @@
       else if(index===1){add('סכום הקרן',money(s.principal));add('סך הריבית',money(r.interest));add('עלות כוללת',money(s.principal+r.interest));}
       else if(index===2){add('חודשי החזר',count(r.months));add('ללא תוספת החזר',count(base.months)+' חודשים');add('חודשים שנחסכו',count(Math.max(0,base.months-r.months)));}
       else{add('ללא תוספת החזר',money(base.interest));add('עם התשלום הנוסף',money(r.interest));add('חיסכון ריבית משוער',money(Math.max(0,base.interest-r.interest)));}
+    }else if(tab==='position'){
+      const p=positionPlan(s),P=v=>positionPrice(v,p.sign);
+      if(index===0){add('כמות',positionUnits(p.qty));add('מחיר כניסה',P(p.entry));if(p.cur==='USD'){add('שווי בדולרים',P(p.value));add('שער דולר',positionPrice(p.fx,'₪'));}add('שווי בשקלים',money(p.valueIls));add('חלק מהתיק',positionPct(p.share));}
+      else if(index===1){add('סיכון ליחידה',P(p.perUnit));add('כמות',positionUnits(p.qty));add('עמלות קנייה ומכירה',money(p.fees));add('הפסד בסטופ',money(p.loss));add('הסיכון שנבחר',money(p.budget)+' · '+positionPct(p.riskPct));}
+      else if(index===2){add('מחיר כניסה',P(p.entry));add('מרחק לסטופ',positionPct(p.stopPct));add('מחיר סטופ',P(p.stop));}
+      else{add('מחיר יעד',P(p.target));add('יחס רווח לסיכון',positionR(p.rr));add('רווח לפני עמלות',money(p.qty>0?p.gain+p.fees:0));add('רווח אחרי עמלות',money(p.gain));}
     }else if(tab==='budget'){
       const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+Number(item.amount||0),0)/12;
       const total=s.housing+s.living+s.bills+s.spending+annual;

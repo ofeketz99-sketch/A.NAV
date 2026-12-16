@@ -1,0 +1,16 @@
+{
+  "version": 132,
+  "date": "2026-12-16",
+  "branch": "dev",
+  "title": "The clean look, a third pass: one cell beside the ladder, the bar line without the dial's figure, the import button on hover",
+  "changes": [
+    "Position in the clean look, with the ladder on show (computer and tablet; the full look and the phone keep all of it). Of the four cells beside the ladder only the other limit stays: by the cap when the risk decided the quantity, by the risk when the cap did. The cell that decided is the hero's number and state again, and the risk per unit and the fees are parts of the loss at the stop on the ladder. The ladder takes the width the cells leave.",
+    "The line under the exposure bar keeps the value and the share of the account; the part at risk is the figure of the dial in the hero, so it is not repeated there.",
+    "'גודל תיק מההשקעות' is used once in a while: it appears with the pointer on the row of the investment buttons (or the focus on it). 'נכנסתי · לרשום בלוג' stays in sight.",
+    "Kept on purpose: the dial's label 'מהתיק בסיכון' (with the bar line cut it is the only place that names that figure); 'מוגבל בסיכון' under the chart's title was already hidden by section 8 of v131, and the hero's state keeps the one copy.",
+    "Code: the part at risk of the bar line is its own span .pos-size-rq (positionLadder, 65-calculator-results.js); section 9 of 99-liquid-switch.css. No calculation, DOM id, storage key or backup format changed.",
+    "Tests: 259 pass (new: the span, the four cells still in the markup, section 9 scoped to the position calculator, one display:none for repeated figures only, the log button never hidden). The v131 test now reads section 8 up to section 9.",
+    "Browser (built-in browser, local static server, 1440×900): clean look — one cell 'לפי התקרה 69', the bar line '₪11,520 · 11.52% מהתיק', the import button at opacity 0 and 1 under the pointer; a 5% cap — the state 'מוגבל בתקרה' and the one cell 'לפי הסיכון 32'; full look — four cells, the whole line, the button in sight. No console errors besides the missing local /api/market. Not checked on a real phone or tablet."
+  ],
+  "backup": "backups/2026-12-16T06-33-46Z-132"
+}

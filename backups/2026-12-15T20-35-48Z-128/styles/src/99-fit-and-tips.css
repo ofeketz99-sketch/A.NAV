@@ -1,0 +1,183 @@
+
+/* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
+
+/* 1 · Hover card: charts, field explanations and plain titles. */
+.inv-tip{
+  max-width:min(340px,calc(100vw - 16px));padding:11px 14px;border:1px solid #d8c9b6;border-radius:12px;
+  background:#fffdf9;box-shadow:0 18px 38px #2a1e1226,0 3px 8px #2a1e1212;font-size:12.5px;line-height:1.5;
+  opacity:0;transform:translateY(4px);transition:opacity .14s ease,transform .18s cubic-bezier(.2,1,.32,1);
+}
+.inv-tip[data-side="below"]{transform:translateY(-4px)}
+.inv-tip.is-open{opacity:1;transform:none}
+/* A small pointer at the thing the card describes. */
+.inv-tip::after{
+  content:"";position:absolute;left:var(--tip-x,50%);width:10px;height:10px;margin-left:-5px;background:#fffdf9;
+  border:solid #d8c9b6;border-width:0 1px 1px 0;border-bottom-right-radius:3px;
+}
+.inv-tip[data-side="above"]::after{bottom:-6px;transform:rotate(45deg)}
+.inv-tip[data-side="below"]::after{top:-6px;transform:rotate(225deg)}
+.inv-tip-title{gap:16px;margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid #efe6da;font-size:13.5px;white-space:nowrap}
+.inv-tip-title:last-child{margin:0;padding:0;border:0;white-space:normal}
+.inv-tip dl{gap:4px 22px;align-items:baseline}
+.inv-tip dt{white-space:nowrap}
+.inv-tip dd{white-space:nowrap;font-weight:650;color:#2b2621}
+.inv-tip dd bdi{unicode-bidi:plaintext}
+.inv-tip small{white-space:normal;max-width:34ch;line-height:1.5}
+.inv-tip.is-plain{max-width:min(290px,calc(100vw - 16px));padding:8px 12px;border-radius:10px;color:#3d352c;font-weight:500;line-height:1.55}
+.inv-tip.is-plain p{margin:0;text-wrap:pretty;overflow-wrap:anywhere}
+.inv-tip.is-plain p+p{margin-top:3px}
+/* The old dark boxes inside the panels. */
+.field-help .help-pop{display:none!important}
+@media (prefers-reduced-motion:reduce){.inv-tip{transition:none;transform:none!important}}
+
+/* 2 · Closed-trade bars: the hover column is the full height of the chart frame, and it is never drawn. */
+.inv-bars{position:relative;overflow:hidden}
+.inv-bars figcaption{position:relative;pointer-events:none}
+.inv-bars svg{overflow:visible}
+.inv-bar-hit:hover .inv-hit,.inv-bar-hit:focus-visible .inv-hit{fill:transparent!important}
+.inv-bar-hit:hover [data-tip-mark],.inv-bar-hit:focus-visible [data-tip-mark]{stroke:none;filter:saturate(1.35) brightness(.86)}
+.inv-bar-hit:focus-visible [data-tip-mark]{stroke:var(--accent);stroke-opacity:1;stroke-width:2}
+
+/* 3 · Header: the name stays on one line and the market tiles give way instead of covering the area switch. */
+.frame-brand-copy strong{white-space:nowrap;direction:ltr}
+.frame-brand-copy{flex:none}
+@media (min-width:1051px){
+  .frame-chrome{grid-template-columns:max-content minmax(0,1fr) max-content;gap:18px}
+  .frame-chrome-center.market-strip{justify-self:center;width:100%;padding:0}
+  .market-strip .mk,.market-strip .mk-px{min-width:0}
+  .market-strip .mk-fng{min-width:206px;max-width:236px}
+}
+@media (min-width:1051px) and (max-width:1180px){
+  .frame-chrome{gap:12px}
+  .market-strip{gap:7px}
+  .market-strip .mk-fng{min-width:190px;padding-inline:9px 7px;column-gap:6px}
+  .mk-fng .mk-rate{padding-inline:5px;letter-spacing:.02em}
+}
+
+/* 4 · Numbers and units inside Hebrew text keep their order ("30 שנים", "-5.0%"). */
+.limits span,.stat-number,.hero-number,.hero-secondary-number,#statDetailValue{unicode-bidi:plaintext}
+
+/* 5 · Calculator fields: a label is never broken inside a word. The hover tools float over the row instead of taking its width. */
+.field-heading label{overflow-wrap:normal;word-break:normal}
+@media (min-width:1051px) and (max-height:730px){
+  #controlsBody[data-count="5"],#controlsBody[data-count="6"]{--double-rows:3}
+  #controlsBody .field-heading{position:relative}
+  #controlsBody .field-heading label{flex:0 1 auto;white-space:nowrap}
+  #controlsBody .field-heading>.field-handle{position:absolute;inset-inline-start:-13px;width:13px}
+  #controlsBody .field-heading>.field-rename,#controlsBody .field-heading>.field-reset-point,#controlsBody .field-heading>.field-reset-original{
+    position:absolute;top:100%;margin-top:6px;inset-inline-start:0;z-index:2}
+  #controlsBody .field-heading>.field-reset-point{inset-inline-start:24px}
+  #controlsBody .field-heading>.field-reset-original{inset-inline-start:48px}
+  #controlsBody .field-top{row-gap:2px!important}
+  #controlsBody .goal-lock-btn,#controlsBody .allocation-field-trigger{padding:2px 8px!important;min-height:0!important;line-height:1.35}
+  #controlsBody>.field{padding:3px 10px!important}
+  #controlsBody .value-box{height:26px!important}
+  #controlsBody .range-control input[type=range]{margin:5px 0 4px!important}
+}
+@media (min-width:1051px) and (max-height:690px){
+  #controlsBody[data-count="5"] .limits,#controlsBody[data-count="6"] .limits,#controlsBody[data-count="7"] .limits,#controlsBody[data-count="8"] .limits{display:none}
+}
+
+/* 6 · Result cards on short screens: less decoration, so every line stays inside its card. */
+@media (min-width:1051px) and (max-height:820px){
+  .results .stat{padding-block:8px 5px!important;gap:1px}
+  .results .stat-number{font-size:clamp(17px,2.75vh,22px);line-height:1.15}
+  .results .stat-mini{font-size:10.5px}
+}
+@media (min-width:1051px) and (max-height:730px){
+  .results{grid-template-rows:minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr)!important}
+  .results .stat-mini{display:none}
+  .results .hero-secondary-description{-webkit-line-clamp:1}
+  .results .hero-baseline{margin-top:2px;padding-top:2px}
+  .results .hero-secondary-number{font-size:17px;margin-top:0}
+  .results .hero-result{padding-block:6px!important}
+  .results .chart-bottom{display:none}
+  .results .bar-row{font-size:11px;line-height:1.1}
+  .results .bar-amount,.results .bar-name{font-size:11px!important;line-height:1.1}
+}
+/* Wide hero, narrow column: descriptions keep to their own width. */
+.results .hero-description,.results .hero-secondary-description{text-wrap:balance}
+
+/* 7 · Investments: cards, chips and tables. */
+.invest-kpi{min-width:0}
+.invest-kpi>span{display:flex;align-items:center;gap:6px;text-wrap:balance}
+.invest-kpi>span .formula-help{margin:0}
+.invest-kpi strong{white-space:nowrap}
+.invest-kpi strong:has(.inv-num+.inv-num){font-size:inherit}
+.invest-kpi>strong:has(.inv-num+.inv-num){font-size:clamp(19px,1.95vw,27px);min-height:1.15em}
+.invest-kpi strong .inv-num+.inv-num{font-size:.62em;font-weight:700;opacity:.86}
+.invest-kpi small{text-wrap:pretty}
+.inv-multi{display:flex;gap:16px;font-style:normal}
+.inv-multi>b{display:flex;flex-direction:column;gap:1px;font-size:19px;font-weight:760;line-height:1.2}
+.inv-multi>b>em{font-size:11px;font-style:normal;font-weight:500;color:#6d665d}
+.inv-chip{white-space:nowrap}
+.inv-table thead th:first-child{background:#f7f2eb;z-index:2}
+.inv-table td small{margin-inline-start:4px}
+.inv-table td.inv-note{white-space:nowrap}
+.inv-legend li bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-pricebar .invest-btn{flex:none;margin-inline-start:auto}
+@media (max-width:1050px){
+  .invest-kpis>.invest-kpi:last-child:nth-child(odd){grid-column:1/-1}
+  .invest-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .inv-chips{display:flex;flex-wrap:wrap;max-width:100%}
+  .inv-chips>.inv-chip{flex:1 0 auto;min-height:32px}
+  .invest-kpi>span{font-size:12px;line-height:1.3;align-items:flex-start;justify-content:space-between}
+  .invest-kpi strong{flex-direction:column;align-items:flex-start;gap:0}
+  .inv-multi{gap:12px}.inv-multi>b{font-size:16px}
+  .invest-kpi:has(.inv-multi){grid-column:1/-1}
+}
+
+/* 8 · Formula cards: the line never loses its last term to the next one. */
+.fp-eq{scrollbar-width:none}
+.fx-term{align-items:center}
+.fp-legend dd{unicode-bidi:plaintext}
+
+/* 9 · Reference period: at the top of every investments tab, beside its title. */
+.invest-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 18px}
+.invest-head h2{grid-column:1;grid-row:1}
+.invest-head p{grid-column:1;grid-row:2}
+.inv-period{grid-column:2;grid-row:1/3;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px 10px;font-size:12px}
+.inv-period:empty{display:none}
+.inv-period-label{font-weight:650;color:#6a5f53}
+.inv-period .inv-chip{padding-inline:10px;font-variant-numeric:tabular-nums}
+.inv-period-more{height:31px;padding:0 8px;border:1px solid #ddd2c4;border-radius:8px;background:#fffdf9;font:inherit;color:#4f463c}
+.inv-period-dates{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.inv-period-dates label{display:inline-flex;align-items:center;gap:5px;color:#6a5f53}
+.inv-period-dates input{height:31px;padding:0 8px;border:1px solid #ddd2c4;border-radius:8px;background:#fffdf9;font:inherit;font-size:12px;color:var(--inv-ink);box-sizing:border-box}
+.inv-period-dates input:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
+.inv-period-link{display:inline-flex;align-items:center;gap:7px;color:#6a5f53;font-weight:600;cursor:pointer;white-space:nowrap}
+.inv-period-link input{position:absolute;opacity:0;width:1px;height:1px}
+.inv-period-link i{position:relative;width:28px;height:16px;border-radius:99px;background:#d8cdbf;transition:background-color .18s ease}
+.inv-period-link i::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:12px;height:12px;border-radius:50%;background:#fffdf9;box-shadow:0 1px 3px #3523174d;transition:inset-inline-start .18s ease}
+.inv-period-link input:checked+i{background:var(--accent)}
+.inv-period-link input:checked+i::after{inset-inline-start:14px}
+.inv-period-link input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:1180px){
+  .invest-head{grid-template-columns:minmax(0,1fr)}
+  .inv-period{grid-column:1;grid-row:3;justify-content:flex-start;margin-top:8px}
+}
+@media print{.inv-period{display:none!important}}
+
+/* 10 · Log: one trades table; grouping and parts are switches on it. */
+.inv-toolbar .inv-switch{font-size:12px}
+.inv-toolbar{gap:8px 12px}
+.inv-chips-soft{background:transparent;border-color:transparent;padding-inline:0}
+.inv-chips-soft .inv-chip{border:1px solid #e1d4c4;border-radius:99px;padding:4px 11px;background:#fffdf9}
+.inv-chips-soft{gap:5px}
+.inv-chips-soft .inv-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+.inv-one{font-style:normal;white-space:nowrap}
+.invest-kpi strong .inv-one .inv-num{font-size:inherit;font-weight:inherit;opacity:1}
+.inv-group>td{font-weight:650;background:color-mix(in srgb,var(--accent-soft) 45%,#fffdf9)}
+.inv-trade.is-grouped>td:first-child{padding-inline-start:30px}
+.inv-leg-line{background:#fffdf9}
+.inv-leg-line>td{padding-block:5px;font-size:12px;color:#5f554a;border-bottom-color:#f6f0e7}
+.inv-leg-line>td:first-child{padding-inline-start:30px}
+.inv-trade.is-grouped+.inv-leg-line>td:first-child,.is-grouped~.inv-leg-line>td:first-child{padding-inline-start:30px}
+.inv-leg-mark{display:inline-block;width:9px;height:9px;margin-inline-end:8px;border:solid #cdbfad;border-width:0 1.5px 1.5px 0;border-radius:0 0 4px 0;vertical-align:4px}
+.inv-leg-line.is-out{opacity:.5}
+@media (min-width:1051px) and (max-width:1180px) and (max-height:730px){.results .hero-secondary-description{display:none}}
+@media (min-width:1051px) and (max-height:660px){.results .bar-row{min-height:0}.results .bar-amount,.results .bar-name{font-size:10px!important;line-height:1}.results .bar-track{height:7px}.results .composition,.results .transfer-actions{margin-top:0!important}}
+@media (max-width:640px){.palette-dialog .tool-content{overflow-y:auto!important}.inv-period .inv-chip{padding-inline:8px}}
+@media (min-width:1181px){.invest-head{grid-template-columns:max-content minmax(0,1fr)}.invest-head p{white-space:nowrap}}

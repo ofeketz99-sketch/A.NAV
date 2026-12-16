@@ -1,6 +1,6 @@
     /* v9: elegant composition, default ticks and unified microinteractions */
     :root{--ease-ui:cubic-bezier(.2,.8,.23,1);--speed-ui:.21s}
-    .range-control .default-tick{position:absolute;z-index:1;top:50%;transform:translate(-50%,-50%);width:3px;height:8px;border-radius:4px;background:#958673;border:1px solid #fffdf9;opacity:.78;pointer-events:none;transition:opacity var(--speed-ui) ease}
+    .range-control .default-tick{position:absolute;z-index:1;top:50%;transform:translate(-50%,-50%);width:3px;height:8px;border-radius:6px;background:#958673;border:1px solid #fffdf9;opacity:.78;pointer-events:none;transition:opacity var(--speed-ui) ease}
     .field:hover .default-tick{opacity:1}
     .composition{flex:0 0 auto;padding:5px 0 3px;min-height:28px}
     .composition-labels{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;color:#877767;font-size:10px;font-variant-numeric:tabular-nums}
@@ -47,7 +47,7 @@
       .composition-labels{font-size:11px}
       .chart-panel{min-height:250px}
       .range-control .default-tick{height:9px}
-      .mobile-summary{padding:9px 15px;border-radius:12px;box-shadow:0 5px 16px #251b142b}
+      .mobile-summary{padding:9px 15px;border-radius:14px;box-shadow:0 5px 16px #251b142b}
       .mobile-summary strong{font-size:18px}
     }
     @media(max-width:540px){

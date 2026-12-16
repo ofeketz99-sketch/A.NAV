@@ -22,9 +22,9 @@
       Object.assign(states[tab],Object.fromEntries(configs[tab].fields.map(f=>[f[0],f[5]])));
       fieldLabels[tab]={};resetPoints[tab]={};fieldOrder[tab]=configs[tab].fields.map(f=>f[0]);
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
-      tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי'})[tab];
+      tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -47,10 +47,15 @@
     // The equity limit also depends on the apartment price.
     states.mortgage.equity=Math.min(states.mortgage.equity,states.mortgage.price);
     if(allowedKinds.includes(saved.values.mortgage?.kind))states.mortgage.kind=saved.values.mortgage.kind;
+    if(Object.hasOwn(positionMarkets,saved.values.position?.market))states.position.market=saved.values.position.market;
+    if(typeof saved.values.position?.fractional==='boolean')states.position.fractional=saved.values.position.fractional;
+    // v121/v127: how each group of the position is set (target: rr/pct/price; risk, stop, cap: pct or amt/price).
+    for(const g of Object.values(positionModes))if(g.modes.some(m=>m[0]===saved.values.position?.[g.key]))states.position[g.key]=saved.values.position[g.key];
     if(Object.hasOwn(configs,saved.active))active=saved.active;
-    if(Array.isArray(saved.tabOrder) && saved.tabOrder.length===defaultOrder.length &&
-       new Set(saved.tabOrder).size===defaultOrder.length && saved.tabOrder.every(x=>defaultOrder.includes(x))) {
-      tabOrder=[...saved.tabOrder];
+    // v104: an order saved before a tab existed keeps its order; the new tab goes last.
+    if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&
+       new Set(saved.tabOrder).size===saved.tabOrder.length && saved.tabOrder.every(x=>defaultOrder.includes(x))) {
+      tabOrder=[...saved.tabOrder,...defaultOrder.filter(x=>!saved.tabOrder.includes(x))];
     }
     if(saved.tabLabels && typeof saved.tabLabels==='object'){
       for(const tab of defaultOrder){
@@ -74,6 +79,13 @@
           const safe=[...new Set(proposed.map(id=>tab==='loan'&&id==='years'?'months':id).filter(id=>typeof id==='string' && ids.includes(id)))];
           const newlyAdded=tab==='index'&&!safe.includes('goal')?['goal']:[];
           fieldOrder[tab]=[...newlyAdded,...safe,...ids.filter(id=>!safe.includes(id)&&!newlyAdded.includes(id))];
+          // v121: the target fields of an order saved before them stand right after R.
+          // v127: the same for the amount and price fields of the risk, the stop and the cap: after the field of their group.
+          if(tab==='position')for(const g of Object.values(positionModes)){
+            const ids=g.modes.map(m=>m[1]),missing=ids.filter(x=>!safe.includes(x));if(!missing.length)continue;
+            const o=fieldOrder[tab].filter(x=>!missing.includes(x)),at=Math.max(...ids.filter(x=>safe.includes(x)).map(x=>o.indexOf(x)));
+            o.splice(at+1,0,...missing);fieldOrder[tab]=o;
+          }
         }
       }
     }
@@ -131,7 +143,7 @@
       }
     }
     // Accept older backups without color data, and never allow two tabs to claim one color.
-    if(saved.tabColors && typeof saved.tabColors==='object' && !Array.isArray(saved.tabColors) && !defaultOrder.every(tab=>saved.tabColors[tab]===legacyTabColors[tab])){
+    if(saved.tabColors && typeof saved.tabColors==='object' && !Array.isArray(saved.tabColors) && !Object.keys(legacyTabColors).every(tab=>saved.tabColors[tab]===legacyTabColors[tab])){
       const requested=defaultOrder.map(tab=>[tab,saved.tabColors[tab]]).filter(([tab,id])=>accentBank.some(t=>t.id===id));
       const taken=new Set();
       for(const [tab,id] of requested){if(!taken.has(id)){tabColors[tab]=id;taken.add(id);}}

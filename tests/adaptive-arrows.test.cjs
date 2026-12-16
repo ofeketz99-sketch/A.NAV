@@ -35,8 +35,10 @@ test('all numeric arrow surfaces are wired to the adaptive helper',()=>{
  const chart=read('scripts/src/98-direct-charts.js');
  assert.match(controls,/number\.addEventListener\('keydown'/);
  assert.match(controls,/slider\.addEventListener\('keydown'/);
- assert.match(controls,/number\.step=String\(adaptiveArrowStep/);
- assert.match(touch,/number\.step=String\(adaptiveArrowStep/);
+ // v116: the value box is a text field (grouped digits), so there are no native spinners to keep in step;
+ // its arrow keys use the adaptive value, and every update goes through setNumber.
+ assert.match(controls,/adaptiveArrowValue\(current,direction,unit/);
+ assert.match(touch,/setNumber\(number,s\[id\]\)/);
  assert.match(allocation,/slider\.addEventListener\('keydown'/);
  assert.match(allocation,/amount\.addEventListener\('keydown'/);
  assert.match(chart,/adaptiveArrowValue\(states\[active\]\[id\]/);

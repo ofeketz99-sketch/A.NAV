@@ -1,0 +1,16 @@
+{
+  "version": 114,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Phone: every field on one screen, no pages",
+  "changes": [
+    "Bug (from the phone): on the position calculator 'הבא' stopped at 2 and did not reach 3/3. The light version measured how many fields fit on every page, so its pages did not line up: page 1 held four, page 2 began further on, a field ('מרחק לסטופ') was skipped and the count changed under the finger. The measured paging is gone (98-fixed-screen.js); the full phone version keeps its fixed pages, checked 1/3 → 2/3 → 3/3.",
+    "Light version, for a quick look on the go: every field is one row, its name, the rule-of-thumb tag ('אגרסיבי', 'טוב') and the value, typed with the number keyboard. Its slider opens under the row when its name is tapped, one at a time (a small chevron shows it), with its ends, its bands and its menu '⋯'; it stays open while it is dragged.",
+    "The advanced fields (the position cap, the fee, the exchange rate; an extra payment; fees and inflation) wait behind one row, 'עוד N שדות', which opens them. 'איפוס' sits at the end of that row. The selects (the market with fractional shares, the kind of property) are rows too.",
+    "No pages in the light version: the main fields of every calculator fit under the results on one screen at 411×860, 375×667 and 360×640 (lower rows on short phones); if a calculator is longer, the data panel scrolls.",
+    "Investments and the budget: the numbers at the top are lower (a title, a value and one line, 93 → 65px) and the bar of prices is one row (82 → 44px).",
+    "Tests: the v109 test now expects no pages in the light version; a v114 test. 232 pass.",
+    "Browser (local static server, separate port): the six calculators at 411×860, 375×667 and 360×640: the data panel without scrolling and nothing over the results; a tap on a name opens its slider and closes the other, dragging keeps it open, a tap on the value does not close it; 'עוד' opens and closes the three advanced fields of the position calculator. The full phone version pages 1/3 → 3/3 with no field skipped. 1366×768: the desktop as before (all fields with sliders, no 'עוד'). No console errors. The investments and budget screens were seen without data only. Not checked on the phone itself."
+  ],
+  "backup": "backups/2026-12-13T12-01-18Z-114"
+}

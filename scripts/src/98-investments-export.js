@@ -62,7 +62,7 @@
 
     InvestAPI={get pf(){return pf;},get calc(){return calc;},get hist(){return hist;},get mk(){return mk;},E,
       get perfSource(){return ui.perfSource||(calc.performance.rows.length>=2?'broker':'computed');},
-      fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
+      fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,openTx,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
       daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download,restoreBackup,
       damaged:()=>!!storeNotice()};   // v089: for the badge on the area button
     refresh();

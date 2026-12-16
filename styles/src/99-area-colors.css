@@ -26,7 +26,7 @@
 .invest-app:not(.home-app),.inv-overlay{--inv-line:color-mix(in srgb,var(--accent) 24%,#e6ddd0)}
 .invest-app .invest-stage{border-color:color-mix(in srgb,var(--accent) 26%,#e1d9cd);background:linear-gradient(165deg,color-mix(in srgb,var(--accent-soft) 88%,#fffdf9) 0%,color-mix(in srgb,var(--accent-soft) 26%,#fffdf9) 46%,#fffdf9 82%)}
 .invest-app:not(.home-app) .invest-head{position:relative;padding-inline-start:13px}
-.invest-app:not(.home-app) .invest-head::before{content:"";position:absolute;inset-block:2px;inset-inline-start:0;width:4px;border-radius:4px;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 45%,#fffdf9))}
+.invest-app:not(.home-app) .invest-head::before{content:"";position:absolute;inset-block:2px;inset-inline-start:0;width:4px;border-radius:6px;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 45%,#fffdf9))}
 .invest-app .invest-head h2{color:color-mix(in srgb,var(--accent) 92%,#181511)}
 .invest-app .invest-kpi{
   position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--accent) 24%,#e1d6c8);

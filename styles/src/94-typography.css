@@ -1,6 +1,6 @@
     /* v19: prevent hover clipping and improve Hebrew readability / spacing. */
     body {
-      font-family:"Segoe UI","Arial","Noto Sans Hebrew","Helvetica Neue",sans-serif;
+      font-family:"Heebo","Noto Sans Hebrew","Segoe UI",Arial,sans-serif;
       text-rendering:optimizeLegibility;
       font-kerning:normal;
     }
@@ -15,7 +15,7 @@
 
     .hero-label {
       font-size:14.5px;
-      font-weight:660;
+      font-weight:600;
       letter-spacing:-.15px;
       line-height:1.35;
     }
@@ -32,7 +32,7 @@
     .hero-secondary-label {
       font-size:12px;
       line-height:1.42;
-      font-weight:680;
+      font-weight:700;
     }
     .hero-secondary-number {
       line-height:1.15;

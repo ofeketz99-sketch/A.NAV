@@ -4,7 +4,6 @@
   // before it). The view that opens fades in briefly, unless the system asks for less motion.
   (function(){
     const AREAS={budget:{app:q('budgetApp'),ev:'anav:budget-view'},invest:{app:q('investApp'),ev:'anav:invest-view'}};
-    const calm=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion:reduce)'):{matches:true};
     const places={};
     for(const [name,a] of Object.entries(AREAS)){
       if(!a.app)continue;
@@ -21,10 +20,8 @@
         requestAnimationFrame(()=>{
           if(fresh||Math.abs(stage.scrollTop-y)>2)stage.scrollTop=y;
           setTimeout(()=>{moving=false;},120);
-          if(fresh&&!calm.matches){
-            const panel=a.app.querySelector('.invest-view:not([hidden])');
-            panel?.animate([{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:190,easing:'cubic-bezier(.2,.8,.2,1)'});
-          }
+          // v117: the fade of a view is made where the view is changed (98-area-shell.js: out, then in); a second one
+          // here, from .35, was the flash.
         });
       });
     }

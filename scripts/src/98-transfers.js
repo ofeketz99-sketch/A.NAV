@@ -20,6 +20,7 @@
   }
   function updateTransferActions(){
     const holder=q('transferActions'),routes=availableTransfers(active);
+    if(active==='position'){holder.hidden=false;holder.innerHTML=positionActionsHtml();return;} // 98-position-link
     holder.hidden=!routes.length;
     if(!routes.length){holder.innerHTML='';return;}
     holder.innerHTML='<span class="transfer-prefix">העברת נתונים:</span>'+

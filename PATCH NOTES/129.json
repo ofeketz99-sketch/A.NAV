@@ -1,0 +1,17 @@
+{
+  "version": 129,
+  "date": "2026-12-15",
+  "branch": "dev",
+  "title": "A clean look, with the same tools: a full | clean switch at the left end of the header",
+  "changes": [
+    "Why the screen felt imprecise: one calculator screen showed 64 controls, 8 sliders with ranges and tags, 157 bits of text in 20 font sizes (9px to 42px, many half a pixel apart: 10, 10.5, 11, 11.25, 11.5, 12, 12.5), 39 text colours and 75 framed boxes.",
+    "New: a 'מלא | נקי' switch at the left end of the header (in place of the 'נשמר בדפדפן' card, which the footer already says), and the same choice in ⚙ → מראה במחשב. Stored in anav.settings.v1 as view:'clean', which the site backup already carries; no new key. Keyboard: arrows switch.",
+    "The clean look (computer and tablet; the phone keeps its own short version): a field row shows its name, its box and a quiet line for where the value sits; the knob, the range, the marks, the way switch (% | ₪ | מחיר) and the '?' appear on the row under the pointer or with the focus. A conversion that matters (an R next to a TP price, the % of a stop price) stays in sight. Things fade rather than leave, so nothing in a row moves and the keyboard still reaches them.",
+    "Results: the four figures under the hero are one strip with dividers instead of four cards; a '?' appears on the card under the pointer; the reason for the quantity is plain text; only the deciding bound keeps its tint. Small panel buttons are words until the pointer is on them. The indices in the header are plain text without boxes, bars or the gauge.",
+    "Type of the calculators and the frame: six sizes (11/13/15/19/27/42, beside the logo and the dial) instead of twenty, captions in one grey. Measured on the position screen: 11 sizes on show instead of 20, 27 text colours instead of 39, 46 framed boxes instead of 75, 54 controls on show instead of 66.",
+    "Nothing is removed: every control, figure and calculation is the same in both looks. The full look is unchanged and stays the default.",
+    "Tests: the setting, the switch and its place, the dialog choice, the layer scoped to the computer, the reveal on hover and focus, no display:none on the revealed tools. 256 pass.",
+    "Browser (built-in browser, local static server): 1440×900 and 1024×768 in both looks, investments and home in the clean look, hover and keyboard focus reveal the row's tools, the choice survives a reload and stays in step between the header and ⚙, no overflow in the header, tabs or fields; phone 375×812 unchanged and without the switch. No console errors besides the missing local /api/market. Not checked on a real tablet."
+  ],
+  "backup": "backups/2026-12-15T20-50-29Z-129"
+}

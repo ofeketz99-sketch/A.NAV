@@ -7,11 +7,11 @@
 .compare-workbench-head strong{font-size:15px;color:#32281f}
 .compare-workbench-head span,.compare-actions span{color:#837362;font-size:10px;line-height:1.5}
 .compare-dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.compare-pane{min-width:0;background:#faf5ed;border:1px solid #ded2c2;border-radius:12px;padding:11px}
+.compare-pane{min-width:0;background:#faf5ed;border:1px solid #ded2c2;border-radius:14px;padding:11px}
 .compare-pane>strong{font-size:12px;color:#463a2d}
 .compare-edit-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:10.5px;color:#655747}
 .compare-edit-row span{min-width:0}
-.compare-edit-row input{width:clamp(75px,38%,122px);min-width:65px;padding:6px 8px;border:1px solid #d6c9b8;border-radius:7px;background:#fffdf9;text-align:left;direction:ltr;font-variant-numeric:tabular-nums;font-size:11px}
+.compare-edit-row input{width:clamp(75px,38%,122px);min-width:65px;padding:6px 8px;border:1px solid #d6c9b8;border-radius:10px;background:#fffdf9;text-align:left;direction:ltr;font-variant-numeric:tabular-nums;font-size:11px}
 .compare-edit-row input:disabled{background:#ebe0d2;color:#736756;cursor:not-allowed}
 .compare-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .compare-summary>div{background:#f5efe6;border:1px solid #e4d9cb;border-radius:10px;padding:10px;min-width:0}

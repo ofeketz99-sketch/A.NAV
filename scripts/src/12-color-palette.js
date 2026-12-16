@@ -19,7 +19,7 @@
     {id:'charcoal',name:'פחם',dark:'#1f2528',soft:'#e6e0d6'}
   ];
   const legacyTabColors={mortgage:'charcoal',savings:'cognac',index:'olive',loan:'clay',budget:'ocean'};
-  const defaultTabColors={mortgage:'indigo',savings:'bronze',index:'olive',loan:'plum',budget:'ocean'};
+  const defaultTabColors={mortgage:'indigo',savings:'bronze',index:'olive',loan:'plum',budget:'ocean',position:'teal'};
   const tabColors={...defaultTabColors};
   function applyTabAccent(){
     const tone=accentBank.find(x=>x.id===tabColors[active])||accentBank[0];

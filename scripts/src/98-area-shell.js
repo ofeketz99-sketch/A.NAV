@@ -58,26 +58,44 @@
       }
     }
     function enter(el){
-      if(!motionAllowed())return;
-      el.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
+      if(!motionAllowed()||!el)return;
+      el.animate([{opacity:0,filter:'blur(6px)'},{opacity:1,filter:'blur(0)'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});   // v133: into focus
     }
-    function setArea(next){
+    // v117: a tap fades the area on show out and the new one in (fadeSwap, 75-motion-helpers.js); a change made by another
+    // module (anav:go) is made at once, since it may open a view right after.
+    const areaRoot=a=>a==='calc'?q('contentLayout'):AREAS[a]?.root;
+    function setArea(next,user){
+      if(next===area||!areas.includes(next))return;
+      if(user&&typeof fadeSwap==='function'){
+        fadeSwap('area',()=>areaRoot(area),()=>changeArea(next,false),()=>areaRoot(next));
+        return;
+      }
+      changeArea(next,true);
+    }
+    function changeArea(next,show){
       if(next===area||!areas.includes(next))return;
       const button=a=>a==='home'?homeBtn:switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
-      const prevColor=AREAS[area]?AREAS[area].color:CALC_COLOR;
+      // v111: the colour on screen (a colour chosen in the settings, 98-settings.js), else the area's own.
+      let shown='';try{shown=getComputedStyle(app).getPropertyValue('--ambient').trim();}catch(e){}
+      const prevColor=shown||(AREAS[area]?AREAS[area].color:CALC_COLOR);
       area=next;render();persist();
       playNavMotion(dir,prevColor);
       if(area==='calc'){
         // Charts rendered while hidden have no geometry; redo layout now that the calculators are visible again.
-        applyViewportLayout();renderResults();enter(q('contentLayout'));
-      }else enter(AREAS[area].root.querySelector(area==='home'?'.home-stage':'.invest-stage'));
+        applyViewportLayout();renderResults();if(show)enter(q('contentLayout'));
+      }else if(show)enter(AREAS[area].root.querySelector(area==='home'?'.home-stage':'.invest-stage'));
     }
-    function setView(k,next){
+    function setView(k,next,user){
       const a=AREAS[k];
       if(next===open[k]||!a.views.includes(next))return;
+      const shownView=()=>a.root.querySelector('.invest-view:not([hidden])');
+      if(user&&typeof fadeSwap==='function'&&!a.root.hidden){
+        fadeSwap('view-'+k,shownView,()=>{if(open[k]!==next&&a.views.includes(next)){open[k]=next;render();persist();}},shownView);
+        return;
+      }
       open[k]=next;render();persist();
-      enter(a.root.querySelector('.invest-view:not([hidden])'));
+      enter(shownView());
     }
     // Arrow keys move between tabs (RTL: left is "next"), Home/End jump to the ends.
     function tabKeys(buttons,choose){
@@ -93,12 +111,12 @@
         e.preventDefault();choose(buttons[n]);buttons[n].focus();
       };
     }
-    switcher.addEventListener('click',e=>{const b=e.target.closest('[data-area-target]');if(b)setArea(b.dataset.areaTarget);});
-    switcher.addEventListener('keydown',tabKeys(areaButtons,b=>setArea(b.dataset.areaTarget)));
-    if(homeBtn)homeBtn.addEventListener('click',()=>setArea('home'));
+    switcher.addEventListener('click',e=>{const b=e.target.closest('[data-area-target]');if(b)setArea(b.dataset.areaTarget,true);});
+    switcher.addEventListener('keydown',tabKeys(areaButtons,b=>setArea(b.dataset.areaTarget,true)));
+    if(homeBtn)homeBtn.addEventListener('click',()=>setArea('home',true));
     for(const [k,a] of tabbed()){
-      a.tabs.addEventListener('click',e=>{const b=e.target.closest(a.attr);if(b)setView(k,b.dataset[a.data]);});
-      a.tabs.addEventListener('keydown',tabKeys(a.buttons,b=>setView(k,b.dataset[a.data])));
+      a.tabs.addEventListener('click',e=>{const b=e.target.closest(a.attr);if(b)setView(k,b.dataset[a.data],true);});
+      a.tabs.addEventListener('keydown',tabKeys(a.buttons,b=>setView(k,b.dataset[a.data],true)));
     }
     // Another module opens a view of its own area (a month chosen in the months list).
     window.addEventListener('anav:open-view',e=>{const d=e.detail||{};if(AREAS[d.area])setView(d.area,d.view);});

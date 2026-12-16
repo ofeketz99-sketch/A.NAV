@@ -3,7 +3,7 @@
 
 /* 1 · Hover card: charts, field explanations and plain titles. */
 .inv-tip{
-  max-width:min(340px,calc(100vw - 16px));padding:11px 14px;border:1px solid #d8c9b6;border-radius:12px;
+  max-width:min(340px,calc(100vw - 16px));padding:11px 14px;border:1px solid #d8c9b6;border-radius:14px;
   background:#fffdf9;box-shadow:0 18px 38px #2a1e1226,0 3px 8px #2a1e1212;font-size:12.5px;line-height:1.5;
   opacity:0;transform:translateY(4px);transition:opacity .14s ease,transform .18s cubic-bezier(.2,1,.32,1);
 }
@@ -20,7 +20,7 @@
 .inv-tip-title:last-child{margin:0;padding:0;border:0;white-space:normal}
 .inv-tip dl{gap:4px 22px;align-items:baseline}
 .inv-tip dt{white-space:nowrap}
-.inv-tip dd{white-space:nowrap;font-weight:650;color:#2b2621}
+.inv-tip dd{white-space:nowrap;font-weight:600;color:#2b2621}
 .inv-tip dd bdi{unicode-bidi:plaintext}
 .inv-tip small{white-space:normal;max-width:34ch;line-height:1.5}
 .inv-tip.is-plain{max-width:min(290px,calc(100vw - 16px));padding:8px 12px;border-radius:10px;color:#3d352c;font-weight:500;line-height:1.55}
@@ -108,7 +108,7 @@
 .invest-kpi strong .inv-num+.inv-num{font-size:.62em;font-weight:700;opacity:.86}
 .invest-kpi small{text-wrap:pretty}
 .inv-multi{display:flex;gap:16px;font-style:normal}
-.inv-multi>b{display:flex;flex-direction:column;gap:1px;font-size:19px;font-weight:760;line-height:1.2}
+.inv-multi>b{display:flex;flex-direction:column;gap:1px;font-size:19px;font-weight:700;line-height:1.2}
 .inv-multi>b>em{font-size:11px;font-style:normal;font-weight:500;color:#6d665d}
 .inv-chip{white-space:nowrap}
 .inv-table thead th:first-child{background:#f7f2eb;z-index:2}
@@ -140,12 +140,12 @@
 .invest-head p{grid-column:1;grid-row:2}
 .inv-period{grid-column:2;grid-row:1/3;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px 10px;font-size:12px}
 .inv-period:empty{display:none}
-.inv-period-label{font-weight:650;color:#6a5f53}
+.inv-period-label{font-weight:600;color:#6a5f53}
 .inv-period .inv-chip{padding-inline:10px;font-variant-numeric:tabular-nums}
-.inv-period-more{height:31px;padding:0 8px;border:1px solid #ddd2c4;border-radius:8px;background:#fffdf9;font:inherit;color:#4f463c}
+.inv-period-more{height:31px;padding:0 8px;border:1px solid #ddd2c4;border-radius:10px;background:#fffdf9;font:inherit;color:#4f463c}
 .inv-period-dates{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .inv-period-dates label{display:inline-flex;align-items:center;gap:5px;color:#6a5f53}
-.inv-period-dates input{height:31px;padding:0 8px;border:1px solid #ddd2c4;border-radius:8px;background:#fffdf9;font:inherit;font-size:12px;color:var(--inv-ink);box-sizing:border-box}
+.inv-period-dates input{height:31px;padding:0 8px;border:1px solid #ddd2c4;border-radius:10px;background:#fffdf9;font:inherit;font-size:12px;color:var(--inv-ink);box-sizing:border-box}
 .inv-period-dates input:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
 .inv-period-link{display:inline-flex;align-items:center;gap:7px;color:#6a5f53;font-weight:600;cursor:pointer;white-space:nowrap}
 .inv-period-link input{position:absolute;opacity:0;width:1px;height:1px}
@@ -169,7 +169,7 @@
 .inv-chips-soft .inv-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
 .inv-one{font-style:normal;white-space:nowrap}
 .invest-kpi strong .inv-one .inv-num{font-size:inherit;font-weight:inherit;opacity:1}
-.inv-group>td{font-weight:650;background:color-mix(in srgb,var(--accent-soft) 45%,#fffdf9)}
+.inv-group>td{font-weight:600;background:color-mix(in srgb,var(--accent-soft) 45%,#fffdf9)}
 .inv-trade.is-grouped>td:first-child{padding-inline-start:30px}
 .inv-leg-line{background:#fffdf9}
 .inv-leg-line>td{padding-block:5px;font-size:12px;color:#5f554a;border-bottom-color:#f6f0e7}

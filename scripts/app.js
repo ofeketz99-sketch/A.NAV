@@ -1,44 +1,4 @@
 
-  // Entry splash: shown on the first visit after a few minutes away, after a site update, or on reload.
-  (function(){
-    const el=document.getElementById('splash');
-    if(!el)return;
-    const KEY='anav.splash.v1',AWAY=5*60*1000;
-    let show=true,record=null;
-    try{
-      const now=Date.now(),saved=JSON.parse(localStorage.getItem(KEY)||'null')||{};
-      const lm=Date.parse(document.lastModified),ver=Number.isFinite(lm)&&Math.abs(now-lm)>5000?String(lm):'';
-      const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
-      show=!saved.t||now-saved.t>AWAY||saved.v!==ver||(nav&&nav.type==='reload');
-      record=()=>{try{localStorage.setItem(KEY,JSON.stringify({t:Date.now(),v:ver}));}catch(e){}};
-      record();
-      window.addEventListener('pagehide',record);
-      document.addEventListener('visibilitychange',()=>{if(document.hidden)record();});
-    }catch(e){show=true;}
-    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)show=false;
-    if(!show){el.remove();return;}
-    // Measure the resting layout first so the shine band can be positioned per piece, then start once fonts are ready.
-    const start=()=>{
-      if(!el.isConnected)return;
-      const word=el.querySelector('.splash-word');
-      if(word){
-        const wr=word.getBoundingClientRect();
-        word.style.setProperty('--ww',wr.width+'px');
-        word.style.setProperty('--s0',(-wr.width*.45)+'px');
-        word.style.setProperty('--s1',(wr.width*1.05)+'px');
-        word.querySelectorAll('.sp').forEach(piece=>piece.style.setProperty('--ox',(piece.getBoundingClientRect().left-wr.left)+'px'));
-      }
-      document.documentElement.classList.add('splash-run');
-    };
-    const fontsReady=document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,500))]):Promise.resolve();
-    fontsReady.then(start);
-    const done=()=>{el.remove();document.documentElement.classList.remove('splash-run');};
-    el.addEventListener('animationend',e=>{if(e.target===el)done();});
-    el.addEventListener('click',done);
-    document.addEventListener('keydown',done,{once:true});
-    setTimeout(done,5500);
-  })();
-
 (function(){
   'use strict';
   const app=document.getElementById('financeApp');
@@ -102,9 +62,27 @@
     savings:{rate:'תשואה שנתית משוערת עם צבירה חודשית; אינה מובטחת.',goal:'יעד נומינלי מחושב בהנחת תשואה קבועה. אפשר לנעול אותו ולפתור משתנה אחר.'},
     index:{goal:'יעד שווי נומינלי לפני מס ובלא קיזוז אינפלציה. נעילת היעד תחשב משתנה נבחר.',rate:'ממוצע שנתי משוער, לפני אינפלציה. היסטורית מדד S&P 500 הניב בערך 10% לשנה בדולרים כולל דיבידנדים לאורך עשרות שנים, אך לא ברצף ולא כהבטחה.',fees:'דמי ניהול מקטינים את הצמיחה המצטברת.',inflation:'שחיקת כוח הקנייה; משמשת לחישוב ערך בכסף של היום.'},
     loan:{months:'בחרו את מספר חודשי ההחזר. כל צעד בסליידר הוא חודש אחד.',rate:'ריבית נומינלית שנתית; חישוב חודשי לפי חלוקה ב־12.',extra:'תשלום נוסף להפחתת קרן, לפני עמלות פירעון.'},
-    budget:{spending:'הוצאות נוספות.',savings:'חיסכון חודשי.'}
+    budget:{spending:'הוצאות נוספות.',savings:'חיסכון חודשי.'},
+    position:{account:'שווי התיק בשקלים, כולל מזומן. הכפתור "גודל תיק מההשקעות" ממלא אותו מאזור ההשקעות.',risk:'כמה אחוז מהתיק מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה.',entry:'המחיר ליחידה שבו נכנסים, במטבע הנייר.',stop:'כמה אחוז מתחת למחיר הכניסה נמצא הסטופ.',rr:'היעד, בכפולות של המרחק לסטופ: 2 פירושו יעד במרחק כפול מהסטופ.',tpPct:'כמה אחוז מעל מחיר הכניסה נמצא היעד. יחס הרווח לסיכון מחושב ממנו.',tpPrice:'המחיר ליחידה שבו מממשים את הרווח (TP). יחס הרווח לסיכון מחושב ממנו.',riskAmt:'כמה שקלים מוכנים להפסיד אם הסטופ נפגע, כולל עמלת קנייה ומכירה. האחוז מהתיק מחושב ממנו.',stopPrice:'המחיר ליחידה שבו יוצאים בהפסד (SL). המרחק מהכניסה מחושב ממנו.',maxPosAmt:'השווי המרבי של פוזיציה אחת בשקלים, גם כשהסטופ קרוב מאוד.',maxPos:'הגודל המרבי של פוזיציה אחת, באחוזים מהתיק, גם כשהסטופ קרוב מאוד.',fee:'עמלה לכל פעולה במטבע הנייר. נספרת פעמיים: בקנייה ובמכירה.',fx:'שקלים לדולר. משמש רק בניירות שנסחרים בדולרים.'}
   };
-  const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[]};
+  const secondaryFields={mortgage:['extra'],savings:[],index:['fees','inflation'],loan:['extra'],budget:[],position:['maxPos','maxPosAmt','fee','fx']};
+  // v106: sliders that are not a straight line. 'log': every step multiplies (12 thousand and 10 million both have room).
+  // 'window': the slider spans a third to three times the value it had when something other than the slider last set it.
+  // The number box keeps the field's whole range. sig: significant digits the slider snaps to; floor: its finest step.
+  // v113: min/max, when given, are the slider's ends inside the field's range: the entry price slider runs 0.1 to 3,000,
+  // and a higher price (crypto) is typed in the box, with the thumb at the end.
+  const sliderScales={position:{account:{type:'log',sig:2,floor:1000},risk:{type:'log',sig:2,floor:.05},stop:{type:'log',sig:2,floor:.05},entry:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPrice:{type:'log',sig:3,floor:.01,min:.1,max:3000},tpPct:{type:'log',sig:2,floor:.1},riskAmt:{type:'log',sig:2,floor:10},stopPrice:{type:'log',sig:3,floor:.01,min:.1,max:3000},maxPosAmt:{type:'log',sig:2,floor:100}}};
+  // v127: a field in % can also be set as an amount (₪) or a price; one field of a group is on show, with a switch in its row.
+  // [mode, field, switch text, title]. The first mode is the old field; 'target' keeps its v121 key. Here and not in 40-input-controls
+  // because the storage (15) reads the modes before the controls load.
+  const positionModes={
+    risk:{key:'riskBy',label:'סיכון לעסקה',modes:[['pct','risk','%','אחוז מהתיק'],['amt','riskAmt','₪','סכום בשקלים']]},
+    stop:{key:'stopBy',label:'סטופ',modes:[['pct','stop','%','מרחק באחוזים מהכניסה'],['price','stopPrice','מחיר','מחיר הסטופ (SL)']]},
+    target:{key:'target',label:'יעד',modes:[['rr','rr','R','יחס רווח לסיכון'],['pct','tpPct','%','תשואה באחוזים'],['price','tpPrice','מחיר','מחיר יעד (TP)']]},
+    cap:{key:'capBy',label:'תקרת פוזיציה',modes:[['pct','maxPos','%','אחוז מהתיק'],['amt','maxPosAmt','₪','סכום בשקלים']]}
+  };
+  // v104: the position calculator's markets, the same three as the investments area.
+  const positionMarkets={US:{label:'ארה״ב',cur:'USD',sign:'$',frac:false},TASE:{label:'ת״א',cur:'ILS',sign:'₪',frac:false},CRYPTO:{label:'קריפטו',cur:'USD',sign:'$',frac:true}};
   const loanTermYears=s=>Number.isFinite(s?.months)?s.months/12:(Number.isFinite(s?.years)?s.years:5);
   const configs={
     mortgage:{title:'מחשבון משכנתא',subtitle:'החזר משכנתא.',foot:'ריבית קבועה לא צמודה · עלויות נוספות בהגדרות מתקדמות.',fields:fields(
@@ -143,6 +121,22 @@
       ['living','מחיה ותחבורה',0,20000,250,5500,'₪'],
       ['spending','בזבוזים',0,15000,100,0,'₪'],
       ['savings','חיסכון חודשי',0,15000,250,2000,'₪']
+    )},
+    // v104. Units '$' and '₪.' are prices: '$' follows the chosen market (fieldUnit), '₪.' is shekels with agorot.
+    position:{title:'מחשבון כניסה לפוזיציה',subtitle:'גודל פוזיציה לפי סיכון.',foot:'הכמות מעוגלת כלפי מטה · עמלה בקנייה ובמכירה · לא כולל מס, פער מחירים והחלקה.',fields:fields(
+      ['account','גודל תיק',1000,1000000,1000,100000,'₪'],
+      ['risk','סיכון לעסקה',0.1,50,0.1,1,'%'],
+      ['riskAmt','סכום בסיכון',10,500000,10,1000,'₪'],   // v127: the risk, the stop and the cap can be an amount or a price (positionModes)
+      ['entry','מחיר כניסה',0.1,1000000,0.01,100,'$'],
+      ['stop','מרחק לסטופ',0.1,50,0.1,5,'%'],
+      ['stopPrice','מחיר סטופ',0.01,1000000,0.01,95,'$'],
+      ['rr','יחס רווח לסיכון',0.5,10,0.5,2,'R'],
+      ['tpPct','תשואה ביעד',0.1,1000,0.1,10,'%'],      // v121: the target as a gain in %, or as a price (TP); one of the three is on show
+      ['tpPrice','מחיר יעד',0.01,1000000,0.01,110,'$'],
+      ['maxPos','תקרת פוזיציה',1,100,1,25,'%'],
+      ['maxPosAmt','תקרה בשקלים',100,1000000,100,25000,'₪'],
+      ['fee','עמלה לכל צד',0,100,0.5,7.5,'$'],
+      ['fx','שער דולר',1,10,0.01,3.6,'₪.']
     )}
   };
   // Each calculator keeps its own inputs. The same snapshot is also stored locally
@@ -152,9 +146,11 @@
   const states={};
   for (const [key,c] of Object.entries(configs)) states[key]=Object.fromEntries(c.fields.map(f=>[f[0],f[5]]));
   states.mortgage.kind='first';
+  states.position.market='US';states.position.fractional=false;states.position.target='rr';   // v121: 'rr' | 'pct' | 'price'
+  for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];   // v127: riskBy, stopBy, capBy ('pct' first)
   const allowedKinds=['first','upgrade','invest'];
   const defaultOrder=Object.keys(configs);
-  const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי'};
+  const tabLabels={mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'};
   const fieldLabels=Object.fromEntries(defaultOrder.map(tab=>[tab,{}]));
   // Missing entries keep the original (factory) reset point.
   const resetPoints=Object.fromEntries(defaultOrder.map(tab=>[tab,{}]));
@@ -205,7 +201,7 @@
     {id:'charcoal',name:'פחם',dark:'#1f2528',soft:'#e6e0d6'}
   ];
   const legacyTabColors={mortgage:'charcoal',savings:'cognac',index:'olive',loan:'clay',budget:'ocean'};
-  const defaultTabColors={mortgage:'indigo',savings:'bronze',index:'olive',loan:'plum',budget:'ocean'};
+  const defaultTabColors={mortgage:'indigo',savings:'bronze',index:'olive',loan:'plum',budget:'ocean',position:'teal'};
   const tabColors={...defaultTabColors};
   function applyTabAccent(){
     const tone=accentBank.find(x=>x.id===tabColors[active])||accentBank[0];
@@ -255,9 +251,9 @@
       Object.assign(states[tab],Object.fromEntries(configs[tab].fields.map(f=>[f[0],f[5]])));
       fieldLabels[tab]={};resetPoints[tab]={};fieldOrder[tab]=configs[tab].fields.map(f=>f[0]);
       notesByTab[tab]='';scenarios[tab]=[];compareIds[tab]=null;
-      tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי'})[tab];
+      tabLabels[tab]=({mortgage:'משכנתא',savings:'חיסכון',index:'השקעה ב־S&P 500',loan:'הלוואה',budget:'תקציב חודשי',position:'כניסה לפוזיציה'})[tab];
     }
-    states.mortgage.kind='first';tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
+    states.mortgage.kind='first';states.position.market='US';states.position.fractional=false;states.position.target='rr';for(const g of Object.values(positionModes))states.position[g.key]=g.modes[0][0];tabOrder=[...defaultOrder];active='mortgage';notesText='';notesMode='shared';notesCollapsed=false;
     Object.assign(tabColors,defaultTabColors);goalPinned.savings=[];goalPinned.index=[];
     contributions.savings=[];contributions.index=[];
     Object.assign(advanced.mortgage,{insurance:0,purchaseCosts:0,stressRise:0,income:0});
@@ -280,10 +276,15 @@
     // The equity limit also depends on the apartment price.
     states.mortgage.equity=Math.min(states.mortgage.equity,states.mortgage.price);
     if(allowedKinds.includes(saved.values.mortgage?.kind))states.mortgage.kind=saved.values.mortgage.kind;
+    if(Object.hasOwn(positionMarkets,saved.values.position?.market))states.position.market=saved.values.position.market;
+    if(typeof saved.values.position?.fractional==='boolean')states.position.fractional=saved.values.position.fractional;
+    // v121/v127: how each group of the position is set (target: rr/pct/price; risk, stop, cap: pct or amt/price).
+    for(const g of Object.values(positionModes))if(g.modes.some(m=>m[0]===saved.values.position?.[g.key]))states.position[g.key]=saved.values.position[g.key];
     if(Object.hasOwn(configs,saved.active))active=saved.active;
-    if(Array.isArray(saved.tabOrder) && saved.tabOrder.length===defaultOrder.length &&
-       new Set(saved.tabOrder).size===defaultOrder.length && saved.tabOrder.every(x=>defaultOrder.includes(x))) {
-      tabOrder=[...saved.tabOrder];
+    // v104: an order saved before a tab existed keeps its order; the new tab goes last.
+    if(Array.isArray(saved.tabOrder) && saved.tabOrder.length && saved.tabOrder.length<=defaultOrder.length &&
+       new Set(saved.tabOrder).size===saved.tabOrder.length && saved.tabOrder.every(x=>defaultOrder.includes(x))) {
+      tabOrder=[...saved.tabOrder,...defaultOrder.filter(x=>!saved.tabOrder.includes(x))];
     }
     if(saved.tabLabels && typeof saved.tabLabels==='object'){
       for(const tab of defaultOrder){
@@ -307,6 +308,13 @@
           const safe=[...new Set(proposed.map(id=>tab==='loan'&&id==='years'?'months':id).filter(id=>typeof id==='string' && ids.includes(id)))];
           const newlyAdded=tab==='index'&&!safe.includes('goal')?['goal']:[];
           fieldOrder[tab]=[...newlyAdded,...safe,...ids.filter(id=>!safe.includes(id)&&!newlyAdded.includes(id))];
+          // v121: the target fields of an order saved before them stand right after R.
+          // v127: the same for the amount and price fields of the risk, the stop and the cap: after the field of their group.
+          if(tab==='position')for(const g of Object.values(positionModes)){
+            const ids=g.modes.map(m=>m[1]),missing=ids.filter(x=>!safe.includes(x));if(!missing.length)continue;
+            const o=fieldOrder[tab].filter(x=>!missing.includes(x)),at=Math.max(...ids.filter(x=>safe.includes(x)).map(x=>o.indexOf(x)));
+            o.splice(at+1,0,...missing);fieldOrder[tab]=o;
+          }
         }
       }
     }
@@ -364,7 +372,7 @@
       }
     }
     // Accept older backups without color data, and never allow two tabs to claim one color.
-    if(saved.tabColors && typeof saved.tabColors==='object' && !Array.isArray(saved.tabColors) && !defaultOrder.every(tab=>saved.tabColors[tab]===legacyTabColors[tab])){
+    if(saved.tabColors && typeof saved.tabColors==='object' && !Array.isArray(saved.tabColors) && !Object.keys(legacyTabColors).every(tab=>saved.tabColors[tab]===legacyTabColors[tab])){
       const requested=defaultOrder.map(tab=>[tab,saved.tabColors[tab]]).filter(([tab,id])=>accentBank.some(t=>t.id===id));
       const taken=new Set();
       for(const [tab,id] of requested){if(!taken.has(id)){tabColors[tab]=id;taken.add(id);}}
@@ -480,7 +488,7 @@
     for(const tab of defaultOrder){
       const c=configs[tab],s=states[tab];
       const rows=[[tabLabels[tab]],[ 'מועד ייצוא',now],[],['פרמטר','ערך','יחידה','נקודת איפוס']];
-      for(const f of c.fields)rows.push([fieldLabels[tab][f[0]]||f[1],s[f[0]],f[6],getResetPoint(tab,f[0])]);
+      for(const f of c.fields)rows.push([fieldLabels[tab][f[0]]||f[1],s[f[0]],unitText(fieldUnit(tab,f[0],f[6])),getResetPoint(tab,f[0])]);
       rows.push([],['מדד','ערך','יחידה']);
       if(tab==='mortgage'||tab==='loan'){
         const debt=tab==='mortgage'?Math.max(0,s.price-s.equity):s.principal;
@@ -501,6 +509,12 @@
         rows.push([],['שינויים בהפקדות'],['חודש','סוג שינוי','סכום (₪)']);
         for(const e of contributions[tab])rows.push([e.month,e.type==='monthly'?'הפקדה חודשית חדשה':'הפקדה חד פעמית',e.amount]);
         overview.push([tabLabels[tab],'שווי בסוף תקופה',r.value,'₪']);
+      }else if(tab==='position'){
+        const p=positionPlan(s);
+        rows.push(['שוק',positionMarkets[p.market].label],['שברי יחידות',p.dec?'כן, '+p.dec+' ספרות':'לא, יחידות שלמות'],['כמות לקנייה',p.qty,'יחידות'],['מחיר סטופ',p.stop,p.sign],['מחיר יעד',p.target,p.sign],
+          ['שווי הפוזיציה',p.valueIls,'₪'],['חלק מהתיק',p.share,'%'],['הפסד בסטופ, כולל עמלות',p.loss,'₪'],['רווח ביעד, אחרי עמלות',p.gain,'₪'],
+          ['נקודת איזון',p.breakeven,p.sign],['כמות לפי הסיכון',p.byRisk,'יחידות'],['כמות לפי התקרה',p.byCap,'יחידות']);
+        overview.push([tabLabels[tab],'כמות לקנייה',p.qty,'יחידות']);
       }else{
         const extra=advanced.budget.annualItems.reduce((sum,x)=>sum+Number(x.amount||0),0)/12;
         const expense=s.housing+s.bills+s.living+s.spending+extra;
@@ -510,7 +524,7 @@
         advanced.budget.annualItems.forEach(item=>rows.push([item.title,item.amount,item.amount/12]));
         overview.push([tabLabels[tab],'יתרה חודשית',free,'₪']);
       }
-      addSheet(({mortgage:'משכנתא',savings:'חיסכון',index:'השקעות',loan:'הלוואה',budget:'תקציב'}[tab]),rows);
+      addSheet(({mortgage:'משכנתא',savings:'חיסכון',index:'השקעות',loan:'הלוואה',budget:'תקציב',position:'פוזיציה'}[tab]),rows);
     }
     const scenariosRows=[['לשונית','תרחיש','פרמטר','ערך']];
     for(const tab of defaultOrder)for(const rec of scenarios[tab]||[])for(const [key,value] of Object.entries(rec.values||{}))scenariosRows.push([tabLabels[tab],rec.name,key,value]);
@@ -617,6 +631,120 @@
     }
     return {value:balance,series,monthlySeries,contributionSeries,contributed,reachedMonth,inflationBasis};
   }
+  // v104: position entry. How many units to buy so that a stop-out costs a chosen share of the account.
+  // Pure (no DOM). The account and every result in ₪; prices and the fee in the instrument's currency,
+  // converted with the dollar rate (1 for shekel markets). positionMarkets is in 05-config (storage reads it first).
+  function positionPlan(s){
+    const market=Object.hasOwn(positionMarkets,s?.market)?s.market:'US',m=positionMarkets[market];
+    const n=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(Number(v))?Number(v):0));
+    const fx=m.cur==='USD'?(Number(s.fx)>0?Number(s.fx):1):1;
+    const account=n(s.account,0,1e12),entry=n(s.entry,0,1e12),fee=n(s.fee,0,1e9);
+    // v127: the risk and the cap can be set in ₪, the stop as a price (SL); each becomes the % it stands for, the rest is as before.
+    const ofAccount=v=>account>0?n(100*n(v,0,1e12)/account,0,100):0;
+    const riskPct=s?.riskBy==='amt'?ofAccount(s.riskAmt):n(s.risk,0,100);
+    const stopPct=s?.stopBy==='price'?(entry>0?n(100*(1-n(s.stopPrice,0,1e12)/entry),0,99.99):0):n(s.stop,0,99.99);
+    const capPct=s?.capBy==='amt'?ofAccount(s.maxPosAmt):n(s.maxPos,0,100);
+    // v121: the target can be set as R (as before), as a gain in % or as a price (TP); R is found from it, the rest is as before.
+    const rr=n(s.target==='pct'?(stopPct>0?n(s.tpPct,0,1e6)/stopPct:0)
+      :s.target==='price'?(stopPct>0&&entry>0?(n(s.tpPrice,0,1e12)/entry-1)*100/stopPct:0):s.rr,0,1000);
+    const stop=entry*(1-stopPct/100),perUnit=entry-stop;
+    const budget=account*riskPct/100;   // ₪ the user agrees to lose at the stop
+    const fees=2*fee*fx;                // buy and sell, ₪
+    const capValue=account*capPct/100;
+    const byRisk=perUnit>0?Math.max(0,(budget-fees)/(perUnit*fx)):0;
+    const byCap=entry>0?capValue/(entry*fx):0;
+    const raw=Math.min(byRisk,byCap);
+    // Rounded down, so the loss at the stop never passes the chosen risk. Crypto keeps six decimals;
+    // v105: stocks keep four when the broker sells fractional shares (the user ticks it), else whole units.
+    const fractional=s?.fractional===true,dec=m.frac?6:fractional?4:0;
+    const qty=positionFloor(raw,dec);
+    const limit=entry<=0||perUnit<=0?'input':budget<=fees?'fees':byCap<byRisk?'cap':'risk';
+    const value=qty*entry,valueIls=value*fx;
+    const loss=qty>0?qty*perUnit*fx+fees:0;
+    const target=entry+rr*perUnit;
+    const gain=qty>0?qty*rr*perUnit*fx-fees:0;
+    return {market,cur:m.cur,sign:m.sign,frac:dec>0,dec,fractional,fx,account,riskPct,entry,stopPct,stop,perUnit,rr,capPct,capValue,fee,fees,budget,
+      byRisk,byCap,qty,limit,value,valueIls,loss,gain,target,
+      targetPct:entry>0?100*(target-entry)/entry:0,
+      lossPct:account>0?100*loss/account:0,
+      share:account>0?100*valueIls/account:0,
+      ratio:loss>0?gain/loss:0,
+      breakeven:qty>0?entry+fees/(qty*fx):entry,
+      unused:Math.max(0,budget-loss)};
+  }
+  // v125: the hero dial of the position calculator. The ring is magnified: half a circle on each side of 12 o'clock
+  // is `half` percent of the account, red counter-clockwise for the loss at the stop, green clockwise for the gain at
+  // the target. Inside, at true scale (the whole circle = the account), the wedge of the position: its value now
+  // (share), the part the stop takes off its end (lossShare) and what the target adds after it (gainShare).
+  function positionDial(p){
+    const lossPct=Math.max(0,p.lossPct||0),gainPct=p.account>0?100*Math.max(0,p.gain||0)/p.account:0;
+    const need=Math.max(lossPct,gainPct)*1.15;
+    const half=[1,2,3,5,7.5,10,15,20,30,50,100].find(n=>n>=need)||100;
+    const share=Math.min(100,Math.max(0,p.share||0));
+    const lossShare=Math.min(share,lossPct),gainShare=Math.min(100-share,gainPct);
+    return {lossPct,gainPct,half,share,lossShare,gainShare};
+  }
+  // v106: rules of thumb, [from, to, tone, label]. Drawn under the sliders (40-input-controls) and used by the
+  // metrics view of the results. Common guidance for trading a single position, not advice.
+  const sliderBands={position:{
+    risk:[[0,1,'good','שמרני'],[1,2,'ok','מקובל'],[2,Infinity,'warn','אגרסיבי']],
+    rr:[[0,1.5,'warn','חלש'],[1.5,2,'ok','סביר'],[2,Infinity,'good','טוב']],
+    maxPos:[[0,20,'good','מפוזר'],[20,35,'ok','מרוכז'],[35,Infinity,'warn','ריכוז גבוה']]
+  }};
+  const positionRules={
+    streak:[[0,10,'good','נסבל'],[10,20,'ok','כואב'],[20,Infinity,'warn','כבד']]
+  };
+  function bandOf(bands,v){
+    if(!Array.isArray(bands)||!Number.isFinite(v))return null;
+    return bands.find(([from,to])=>v>=from&&v<to)||bands[bands.length-1];
+  }
+  // v106: the plan measured against those rules. Pure numbers and tones; the text is written in 65-calculator-results.
+  function positionGuides(p){
+    const has=p.qty>0,B=sliderBands.position,tone=(bands,v)=>bandOf(bands,v)?.[2]||'ok';
+    const risk=has?p.lossPct:p.riskPct;
+    const winNeeded=has&&p.ratio>0?100/(1+p.ratio):null;    // the share of trades that must win to break even
+    const streak=100*(1-Math.pow(1-Math.min(100,risk)/100,10)); // the account after ten stop-outs in a row
+    return {
+      risk:{value:risk,tone:tone(B.risk,risk),band:bandOf(B.risk,risk)},
+      ratio:{value:has?p.ratio:null,tone:has?tone(B.rr,p.ratio):'ok',band:has?bandOf(B.rr,p.ratio):null},
+      winNeeded:{value:winNeeded,tone:winNeeded===null?'ok':winNeeded<=100/3+1e-9?'good':winNeeded<=40+1e-9?'ok':'warn'},
+      streak:{value:streak,tone:tone(positionRules.streak,streak),band:bandOf(positionRules.streak,streak)},
+      share:{value:has?p.share:0,tone:tone(B.maxPos,has?p.share:0),band:bandOf(B.maxPos,has?p.share:0)}
+    };
+  }
+  // v127: the way each group of the position is set (positionModes in 05-config); an unknown value is the first way.
+  function positionModeOf(s,group){
+    const g=positionModes[group],v=s?.[g.key];
+    return g.modes.some(m=>m[0]===v)?v:g.modes[0][0];
+  }
+  // Every field that belongs to a group → whether it is the one on show.
+  function positionModeFields(s){
+    const out={};
+    for(const [group,g] of Object.entries(positionModes)){const mode=positionModeOf(s,group);for(const [k,id] of g.modes)out[id]=k===mode;}
+    return out;
+  }
+  // The value a field of a group has in the plan as it is, rounded to what its box shows; a new way starts from it.
+  function positionModeValue(p,id){
+    const r=(v,d)=>Math.round(v*10**d)/10**d,price=v=>v>=1?r(v,2):Number(v.toPrecision(4));
+    return {risk:r(p.riskPct,2),riskAmt:Math.round(p.budget),stop:r(p.stopPct,2),stopPrice:price(p.stop),
+      rr:r(p.rr,2),tpPct:r(p.targetPct,1),tpPrice:price(p.target),maxPos:Math.round(p.capPct),maxPosAmt:Math.round(p.capValue)}[id];
+  }
+  // Down to a number of decimals (0: whole units); a hair of tolerance so 57.0000000001 floating errors stay 57.
+  function positionFloor(v,dec){const k=10**(dec||0);return v>0?Math.floor(v*k+1e-6)/k:0;}
+  // A price with as many decimals as it needs: 2 from 1 up, 4 under 1, 8 under 0.01.
+  function positionPrice(v,sign){
+    const x=Number.isFinite(v)?v:0,a=Math.abs(x),d=a>=1||a===0?2:a>=.01?4:8;
+    return (x<0?'−':'')+(sign||'')+a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:d});
+  }
+  // Units: whole numbers, or up to six decimals for crypto.
+  function positionUnits(v,suffix=' יח׳'){
+    const x=Number.isFinite(v)?v:0;
+    return (x<0?'−':'')+Math.abs(x).toLocaleString('en-US',{maximumFractionDigits:6})+suffix;
+  }
+  // Percent with up to two decimals: 0.25% stays 0.25%.
+  function positionPct(v){return (Number.isFinite(v)?Number(v.toFixed(2)):0).toLocaleString('en-US',{maximumFractionDigits:2})+'%';}
+  function positionR(v){return (Number.isFinite(v)?Number(v.toFixed(2)):0)+'R';}
+
   // Inverse future-value solver. Uses exactly the same engine as the chart and
   // includes dated deposits and annual management fees; no independent formula drift.
   function goalIsActive(tab=active){return (tab==='savings'||tab==='index') && !!goalPlans[tab].locked;}
@@ -727,7 +855,7 @@
       if(pin){pin.setAttribute('aria-pressed',String(pinned));pin.setAttribute('aria-label',(pinned?'בטל נעילה':'נעל')+': '+(fieldLabels[active][id]||f[1]));
         pin.title=pinned?'שחרר ערך נעול לעריכה':'נעל את הערך כך שלא ישתנה בחישוב היעד';
         const path=pin.querySelector('path');if(path)path.setAttribute('d',pinned?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 8 0');}
-      r.value=String(states[active][id]);n.value=inputText(states[active][id]);
+      r.value=String(states[active][id]);setNumber(n,Number(inputText(states[active][id])));
       if(id==='years')r.dataset.slideStep=locked&&plan.solve==='years'?String(1/12):String(f[4]);
       paintSlider(r);
       if(computed){r.title='ערך מחושב לפי יעד נעול · בחר משתנה אחר כדי לשנות אותו';n.title=r.title;}
@@ -737,7 +865,101 @@
     syncReleaseLocksButton();
   }
 
-  function formatField(v,unit) {return unit==='₪'?money(v):unit==='%'?pct(v):count(v)+' '+unit;}
+  function formatField(v,unit) {
+    if(unit==='$'||unit==='₪.')return positionPrice(v,unit==='$'?'$':'₪');
+    if(unit==='R')return positionR(v);
+    return unit==='₪'?money(v):unit==='%'?pct(v):count(v)+' '+unit;
+  }
+  // v104: price fields of the position calculator follow the chosen market ('$' or shekels with agorot).
+  function fieldUnit(tab,id,unit){return tab==='position'&&unit==='$'&&positionMarkets[states.position.market]?.cur==='ILS'?'₪.':unit;}
+  const unitText=unit=>unit==='₪.'?'₪':unit;
+  // v116: value boxes show grouped digits (100,000) while not being edited; editing shows the plain number (data-raw).
+  function numberText(v){
+    const n=Number(v);if(!Number.isFinite(n))return String(v??'');
+    return n.toLocaleString('en-US',{maximumFractionDigits:Math.abs(n)>0&&Math.abs(n)<1?6:4});
+  }
+  // Typed text to a number: thousands separators, spaces, units and a typographic minus are accepted.
+  const parseTyped=raw=>{const t=String(raw??'').replace(/[,\s\u00a0₪$%R]/g,'').replace(/[−–]/g,'-');return t===''?NaN:Number(t);};
+  function setNumber(el,v){if(!el)return;el.dataset.raw=String(v);el.value=document.activeElement===el?String(v):numberText(v);}
+  // v106: scaled sliders (sliderScales in 05-config). Their range input runs 0..SLIDER_STEPS; these turn a thumb
+  // position into a value and back. The state, the number box and everything else keep the real value.
+  const SLIDER_STEPS=1000,sliderAnchors={};
+  function sliderScale(tab,id){return sliderScales[tab]?.[id]||null;}
+  function sliderField(tab,id){return configs[tab].fields.find(f=>f[0]===id);}
+  // The values at the two ends of the slider: the field's range, or for a 'window' a third to three times its anchor.
+  function sliderBounds(tab,id){
+    const f=sliderField(tab,id),sc=sliderScale(tab,id);
+    if(!sc)return [f[2],f[3]];
+    if(sc.type!=='window')return [Math.max(f[2],sc.min??f[2]),Math.min(f[3],sc.max??f[3])];   // v113: a slider's own ends
+    const anchor=sliderAnchors[tab+'.'+id],base=anchor>0?anchor:states[tab][id]>0?states[tab][id]:f[5];
+    return [Math.max(f[2],base/sc.span),Math.min(f[3],base*sc.span)];
+  }
+  function sliderPos(tab,id,v){
+    const [lo,hi]=sliderBounds(tab,id);
+    if(!(lo>0)||!(hi>lo))return 0;
+    return Math.round(SLIDER_STEPS*clamp(Math.log(Math.max(v,lo)/lo)/Math.log(hi/lo),0,1)*1000)/1000;
+  }
+  // Snapped to a few significant digits, never finer than the scale's floor: 12,000 rather than 12,345.
+  function sliderSnap(sc,v){
+    if(!(v>0))return v;
+    const grain=Math.max(sc.floor,Math.pow(10,Math.floor(Math.log10(v))-(sc.sig-1)));
+    return Number((Math.round(v/grain)*grain).toFixed(10));
+  }
+  function sliderValue(tab,id,pos){
+    const [lo,hi]=sliderBounds(tab,id),f=sliderField(tab,id);
+    return clamp(sliderSnap(sliderScale(tab,id),lo*Math.pow(hi/lo,clamp(pos,0,SLIDER_STEPS)/SLIDER_STEPS)),f[2],f[3]);
+  }
+  // What the range input holds for a value: its position on a scaled slider, else the value itself.
+  function sliderDomValue(tab,id,v){return sliderScale(tab,id)?String(sliderPos(tab,id,v)):String(v);}
+  // A 'window' slider re-centres on a value typed, reset or stepped past its ends; dragging keeps it still.
+  function anchorSlider(tab,id,v,force){
+    const sc=sliderScale(tab,id);if(sc?.type!=='window')return false;
+    const [lo,hi]=sliderBounds(tab,id);
+    if(!force&&v>=lo&&v<=hi&&sliderAnchors[tab+'.'+id]>0)return false;
+    sliderAnchors[tab+'.'+id]=v;
+    const field=q('range-'+id)?.closest('.field'),ends=field?.querySelectorAll('.limits > span:not(.band-tag)');
+    if(ends?.length===2){const unit=fieldUnit(tab,id,sliderField(tab,id)[6]),[a,b]=sliderBounds(tab,id);ends[0].textContent=formatField(a,unit);ends[1].textContent=formatField(b,unit);}
+    return true;
+  }
+  // v106: the rule-of-thumb bands under a slider (sliderBands in 31-position-sizing) and the tag naming the current one.
+  function sliderFraction(tab,id,v){
+    if(sliderScale(tab,id))return sliderPos(tab,id,v)/SLIDER_STEPS;
+    const f=sliderField(tab,id);return clamp((v-f[2])/((f[3]-f[2])||1),0,1);
+  }
+  function sliderBandsHtml(tab,id){
+    const bands=sliderBands[tab]?.[id];if(!bands)return '';
+    const f=sliderField(tab,id),thumb=secondaryFields[tab]?.includes(id)?14:18;
+    const at=fr=>`calc(${(fr*100).toFixed(4)}% + ${((.5-fr)*thumb).toFixed(2)}px)`;
+    return '<div class="slider-bands" aria-hidden="true">'+bands.map(([from,to,tone,label])=>{
+      const a=sliderFraction(tab,id,Math.max(from,f[2])),b=sliderFraction(tab,id,Math.min(to,f[3]));
+      return b>a?`<span class="slider-band is-${tone}" style="left:${at(a)};right:calc(100% - ${at(b)})" title="${escapeHtml(label)}: ${escapeHtml(formatField(Math.max(from,f[2]),f[6]))}${to===Infinity?' ומעלה':' עד '+escapeHtml(formatField(to,f[6]))}"></span>`:'';
+    }).join('')+'</div>';
+  }
+  function updateBandTag(tab,id){
+    const tag=q('range-'+id)?.closest('.field')?.querySelector('.band-tag');if(!tag)return;
+    const band=bandOf(sliderBands[tab]?.[id],states[tab][id]);
+    tag.textContent=band?band[3]:'';tag.dataset.tone=band?band[2]:'';
+  }
+  // v127: under each group of the position, what the value stands for in the other ways: R and the target's price or %
+  // when the target is set another way, ₪ for a % of the account and % for ₪, the stop's price or its distance.
+  function updatePositionEcho(){
+    if(active!=='position')return;
+    const root=q('controlsBody');if(!root?.querySelector('.pos-echo'))return;
+    const s=states.position,p=positionPlan(s),P=v=>'⁦'+positionPrice(v,p.sign)+'⁩',L=t=>'⁦'+t+'⁩';
+    const text={
+      risk:m=>m==='amt'?L(positionPct(p.riskPct))+' מהתיק':money(p.budget),
+      stop:m=>m==='price'?L('−'+positionPct(p.stopPct))+' מהכניסה':P(p.stop),
+      target:m=>m==='rr'?P(p.target)+' · '+L('+'+positionPct(p.targetPct)):L(positionR(p.rr))+' · '+(m==='pct'?P(p.target):L('+'+positionPct(p.targetPct))),
+      cap:m=>m==='amt'?L(positionPct(p.capPct))+' מהתיק':money(p.capValue)
+    };
+    // The phone has room for one number: the R of a target set another way, the % of an amount or of a stop price.
+    const short={risk:()=>L(positionPct(p.riskPct)),stop:()=>L('−'+positionPct(p.stopPct)),target:()=>L(positionR(p.rr)),cap:()=>L(positionPct(p.capPct))};
+    root.querySelectorAll('.pos-echo').forEach(el=>{
+      const group=el.dataset.echo,mode=positionModeOf(s,group),t=text[group]?.(mode);if(!t)return;
+      el.textContent='= '+t;el.title=positionModes[group].label+': '+t.replace(/[⁦⁩]/g,'');
+      el.dataset.short=short[group]();el.toggleAttribute('data-alt',mode!==positionModes[group].modes[0][0]);
+    });
+  }
   function renderControls(){
     const c=configs[active],s=states[active];
     q('controlTitle').textContent='נתונים';q('controlSubtitle').textContent='';
@@ -750,43 +972,84 @@
     if(isSaving)q('scheduleCount').textContent=contributions[active].length||'';
     let html='';
     if(active==='mortgage')html='<div class="select-field"><label for="propertyKind">סוג הנכס</label><select id="propertyKind"><option value="first">דירה יחידה · 75%</option><option value="upgrade">דירה חליפית · 70%</option><option value="invest">להשקעה · 50%</option></select></div>';
+    if(active==='position')html='<div class="select-field pos-market"><label for="positionMarket">שוק</label><div class="pos-market-row"><select id="positionMarket">'+Object.entries(positionMarkets).map(([k,m])=>`<option value="${k}">${m.label} · ${m.sign}${m.frac?' · יחידות שבורות':''}</option>`).join('')+'</select>'+
+      // v105: fractional shares, for brokers that sell part of a share. Crypto is always fractional.
+      '<label class="pos-frac" for="positionFractional"><input type="checkbox" id="positionFractional"><span>שברי מניות</span></label></div></div>';
     const byId=Object.fromEntries(c.fields.map(f=>[f[0],f]));
+    // v121/v127: the position target as R, % or price (TP); the risk and the cap in % or ₪; the stop in % or as a price (SL).
+    // Only the field of the way chosen in each group is on show.
+    const modeOn=active==='position'?positionModeFields(s):null;
+    const targetOff=id=>!!modeOn&&Object.hasOwn(modeOn,id)&&!modeOn[id];
     for(const id of fieldOrder[active]){
-      const [,defaultLabel,min,max,step,,unit]=byId[id];
+      const [,defaultLabel,min,max,step,,configUnit]=byId[id],unit=fieldUnit(active,id,configUnit);
       const rawLabel=fieldLabels[active][id]||defaultLabel;
       const label=compactFieldLabel(rawLabel);
       const upper=active==='mortgage'&&id==='equity'?Math.min(max,s.price):max;
       const val=clamp(s[id],min,upper);s[id]=val;
+      // v106: a scaled slider runs 0..SLIDER_STEPS; its ends show the values there. A window re-centres on every render.
+      const scale=sliderScale(active,id);if(scale?.type==='window')sliderAnchors[active+'.'+id]=val;
+      const [lo,hi]=scale?sliderBounds(active,id):[min,upper],hasBands=!!sliderBands[active]?.[id];
       const isCustom=Object.hasOwn(resetPoints[active],id);
       const resetLabel=formatField(clamp(getResetPoint(active,id),min,upper),unit);
       const isGoal=isSaving&&id==='goal';
       const goalButton=isGoal?`<button type="button" class="goal-lock-btn" id="goalLock" aria-pressed="${goalIsActive()}">${goalIsActive()?'שחרור':'נעילה'}</button>`:'';
       const pinned=isSaving&&!isGoal&&goalPinned[active].includes(id);
       const pinButton=isSaving&&!isGoal?`<button type="button" class="field-pin-btn" data-pin-field="${id}" aria-pressed="${pinned}" aria-label="${pinned?'בטל נעילה':'נעל'}: ${escapeHtml(label)}" title="${pinned?'שחרר ערך נעול לעריכה':'נעל את הערך כך שלא ישתנה בחישוב היעד'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="${pinned?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 8 0'}"/></svg></button>`:'';
-      html+=`<div class="field ${secondaryFields[active]?.includes(id)?'is-secondary':''} ${isGoal?'goal-field':''}" data-field="${id}"><div class="field-top"><div class="field-heading"><button type="button" class="field-handle" aria-label="גרור לשינוי סדר של ${escapeHtml(label)}. במקלדת: חץ למעלה או למטה" title="שנה סדר">⠿</button><label for="range-${id}" title="${escapeHtml(label)}">${escapeHtml(label)}</label>${goalButton}${pinButton}${active==='budget'&&id==='savings'?`<button type="button" class="allocation-field-trigger" data-open-allocation aria-label="פתח פילוח חיסכון חודשי" title="עריכת יעדי חיסכון חודשיים">פילוח ₪</button>`:''}${helpText[active]?.[id]?`<button type="button" class="field-help" aria-label="הסבר על ${escapeHtml(label)}">?<span class="help-pop">${escapeHtml(helpText[active][id])}</span></button>`:''}<button type="button" class="field-reset-point ${isCustom?'is-custom':''}" data-set-reset="${id}" aria-label="קבע את ${escapeHtml(formatField(val,unit))} כנקודת האיפוס של ${escapeHtml(label)}" title="קבע נקודת איפוס · כעת: ${escapeHtml(resetLabel)}">◎</button><button type="button" class="field-reset-original" data-clear-reset="${id}" aria-label="החזר נקודת איפוס מקורית של ${escapeHtml(label)}" title="החזר נקודת איפוס מקורית" ${isCustom?'':'hidden'}>↶</button><button type="button" class="field-rename" data-rename-field="${id}" aria-label="שנה שם ${escapeHtml(label)}" title="עריכת שם">✎</button><button type="button" class="field-mobile-menu" data-field-menu="${id}" aria-label="אפשרויות עבור ${escapeHtml(label)}">⋯</button></div><div class="value-box"><input aria-label="ערך ${escapeHtml(label)}" class="number-input" id="number-${id}" type="number" inputmode="decimal" min="${min}" max="${upper}" step="any" value="${val}"><span>${unit}</span></div></div><div class="range-control"><input id="range-${id}" type="range" min="${min}" max="${upper}" step="any" data-slide-step="${step}" value="${val}" aria-label="${escapeHtml(label)}"><span class="default-tick" title="איפוס: ${escapeHtml(resetLabel)}" aria-hidden="true"></span><div class="range-touch-layer" aria-hidden="true"></div></div><div class="limits"><span>${formatField(min,unit)}</span><span>${formatField(upper,unit)}</span></div>${isGoal?`<div class="goal-options" id="goalOptions" ${goalIsActive()?'':'hidden'}><div class="goal-mode-line"><label for="goalSolve" title="משתנה מחושב">חישוב</label><select id="goalSolve" aria-label="בחר משתנה שיחושב אוטומטית">${goalSolveChoices.map(([key,title])=>`<option value="${key}" ${goalPlans[active].solve===key?'selected':''}>${title}</option>`).join('')}</select></div><div id="goalFeedback" class="goal-feedback" aria-live="polite"></div></div>`:''}</div>`;
+      html+=`<div class="field ${secondaryFields[active]?.includes(id)?'is-secondary':''} ${isGoal?'goal-field':''}${targetOff(id)?' is-target-off':''}" data-field="${id}"><div class="field-top"><div class="field-heading"><button type="button" class="field-handle" aria-label="גרור לשינוי סדר של ${escapeHtml(label)}. במקלדת: חץ למעלה או למטה" title="שנה סדר">⠿</button><label for="range-${id}" title="${escapeHtml(label)}">${escapeHtml(label)}</label>${goalButton}${pinButton}${active==='budget'&&id==='savings'?`<button type="button" class="allocation-field-trigger" data-open-allocation aria-label="פתח פילוח חיסכון חודשי" title="עריכת יעדי חיסכון חודשיים">פילוח ₪</button>`:''}${helpText[active]?.[id]?`<button type="button" class="field-help" aria-label="הסבר על ${escapeHtml(label)}">?<span class="help-pop">${escapeHtml(helpText[active][id])}</span></button>`:''}<button type="button" class="field-reset-point ${isCustom?'is-custom':''}" data-set-reset="${id}" aria-label="קבע את ${escapeHtml(formatField(val,unit))} כנקודת האיפוס של ${escapeHtml(label)}" title="קבע נקודת איפוס · כעת: ${escapeHtml(resetLabel)}">◎</button><button type="button" class="field-reset-original" data-clear-reset="${id}" aria-label="החזר נקודת איפוס מקורית של ${escapeHtml(label)}" title="החזר נקודת איפוס מקורית" ${isCustom?'':'hidden'}>↶</button><button type="button" class="field-rename" data-rename-field="${id}" aria-label="שנה שם ${escapeHtml(label)}" title="עריכת שם">✎</button><button type="button" class="field-mobile-menu" data-field-menu="${id}" aria-label="אפשרויות עבור ${escapeHtml(label)}">⋯</button></div><div class="value-box"><input aria-label="ערך ${escapeHtml(label)}" class="number-input" id="number-${id}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done" min="${min}" max="${upper}" data-raw="${val}" value="${numberText(val)}"><span>${unitText(unit)}</span></div></div><div class="range-control"><input id="range-${id}" type="range" min="${scale?0:min}" max="${scale?SLIDER_STEPS:upper}" step="any" data-slide-step="${scale?1:step}"${scale?` data-scale="${scale.type}"`:""} value="${scale?sliderPos(active,id,val):val}" aria-label="${escapeHtml(label)}"><span class="default-tick" title="איפוס: ${escapeHtml(resetLabel)}" aria-hidden="true"></span><div class="range-touch-layer" aria-hidden="true"></div>${sliderBandsHtml(active,id)}</div><div class="limits"><span>${formatField(lo,unit)}</span>${hasBands?'<span class="band-tag" aria-live="polite"></span>':""}<span>${formatField(hi,unit)}</span></div>${isGoal?`<div class="goal-options" id="goalOptions" ${goalIsActive()?'':'hidden'}><div class="goal-mode-line"><label for="goalSolve" title="משתנה מחושב">חישוב</label><select id="goalSolve" aria-label="בחר משתנה שיחושב אוטומטית">${goalSolveChoices.map(([key,title])=>`<option value="${key}" ${goalPlans[active].solve===key?'selected':''}>${title}</option>`).join('')}</select></div><div id="goalFeedback" class="goal-feedback" aria-live="polite"></div></div>`:''}</div>`;
     }
     q('controlsBody').innerHTML=html;
     applyViewportLayout();
     if(active==='mortgage')q('propertyKind').value=s.kind;
+    if(active==='position'){
+      q('positionMarket').value=s.market;
+      const frac=q('positionFractional'),always=positionMarkets[s.market]?.frac;
+      frac.checked=always||s.fractional===true;frac.disabled=!!always;
+      // The switch says which way, so the field is named for its group ("יעד", "סטופ"…) unless the user named it.
+      for(const [group,g] of Object.entries(positionModes)){
+        const mode=positionModeOf(s,group),id=g.modes.find(m=>m[0]===mode)[1];
+        const field=q('controlsBody').querySelector('[data-field="'+id+'"]');if(!field)continue;
+        const label=field.querySelector('.field-heading label');
+        if(label&&!fieldLabels.position[id])label.textContent=g.label;
+        field.querySelector('.field-heading').insertAdjacentHTML('beforeend',
+          `<div class="pos-target-switch" role="tablist" aria-label="${escapeHtml(g.label)} לפי" data-mode-group="${group}">`+g.modes
+            .map(([k,,t,l])=>`<button type="button" role="tab" data-mode="${k}" aria-selected="${k===mode}" title="${escapeHtml(g.label)} לפי ${escapeHtml(l)}">${t}</button>`).join('')+'</div>');
+        // v127: what the value stands for in the other ways (R when the target is a price, % when the risk is in ₪…).
+        field.querySelector('.value-box').insertAdjacentHTML('beforebegin',`<span class="pos-echo" data-echo="${group}"></span>`);
+      }
+      updatePositionEcho();
+      frac.closest('.pos-frac').title=always?'בקריפטו הכמות תמיד בשברים, עד שש ספרות אחרי הנקודה':'סמנו אם הברוקר מוכר חלק ממניה. הכמות תעוגל למטה לארבע ספרות אחרי הנקודה.';
+      // A shekel market has no dollar rate: the field stays in place (its order is saved from the page) but is idle.
+      const fxField=q('controlsBody').querySelector('[data-field="fx"]');
+      if(fxField&&positionMarkets[s.market]?.cur!=='USD'){
+        fxField.classList.add('is-idle');fxField.title='לא בשימוש: מחירי '+positionMarkets[s.market].label+' בשקלים';
+        fxField.querySelectorAll('input').forEach(input=>input.disabled=true);
+      }
+    }
     for(const [id,,,,,,] of c.fields){
       const slider=q('range-'+id),number=q('number-'+id);
       const spec=byId[id],unit=spec[6],zeroStep=spec[4];
-      // Native number spinners use the same changing increment as keyboard arrows.
-      // Updating step never rounds or overwrites a typed number.
-      const syncNumberStep=()=>{
-        const typed=number.value.trim()===''?states[active][id]:Number(number.value);
-        number.step=String(adaptiveArrowStep(typed,unit,zeroStep));
-      };
-      syncNumberStep();
-      number.addEventListener('focus',syncNumberStep);
-      number.addEventListener('input',syncNumberStep);
+      // v116: the value box is a text field, so it can show 100,000. Focus shows the plain number, all of it selected,
+      // so a tap and typing replaces it; leaving shows the grouped digits again. Arrow keys still use the adaptive step.
+      number.addEventListener('focus',()=>{
+        number.value=number.dataset.raw??String(states[active][id]);
+        requestAnimationFrame(()=>{if(document.activeElement===number)number.select();});
+      });
+      number.addEventListener('blur',()=>{number.value=numberText(number.dataset.raw??states[active][id]);});
       slider.addEventListener('keydown',event=>{
         if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(event.key)||event.altKey||event.ctrlKey||event.metaKey)return;
         event.preventDefault();
         const direction=event.key==='ArrowUp'||event.key==='ArrowRight'?1:-1;
-        changeValue(id,adaptiveArrowValue(states[active][id],direction,unit,Number(slider.min),Number(slider.max),zeroStep),'range-arrow');
+        // v106: the number box holds the field's real limits; a scaled slider's own min/max are thumb positions.
+        changeValue(id,adaptiveArrowValue(states[active][id],direction,unit,Number(number.min),Number(number.max),zeroStep),'range-arrow');
       });
-      slider.addEventListener('input',()=>{
+      if(sliderScale(active,id))slider.addEventListener('input',()=>changeValue(id,sliderValue(active,id,Number(slider.value)),'slider'));
+      // A window let go at one of its ends moves along: the next drag goes further in that direction.
+      if(sliderScale(active,id)?.type==='window')slider.addEventListener('change',()=>{
+        const pos=Number(slider.value);
+        if(pos<=0||pos>=SLIDER_STEPS){anchorSlider(active,id,states[active][id],true);slider.value=sliderDomValue(active,id,states[active][id]);paintSlider(slider);}
+      });
+      if(sliderBands[active]?.[id])updateBandTag(active,id);
+      if(!sliderScale(active,id))slider.addEventListener('input',()=>{
         // Native range controls round an exact typed value to their step.
         // Keep step="any" for precise display, but retain the intended
         // increments when users drag the thumb or use keyboard arrows.
@@ -800,11 +1063,10 @@
       // the remaining digits, e.g. typing 6400 could produce a much larger number.
       // A normal change event fires on blur or when Enter commits an edited number.
       const commitTypedValue=()=>{
-        const raw=number.value.trim();
-        const typed=raw===''?NaN:Number(raw);
+        const typed=parseTyped(number.value);
         if(!Number.isFinite(typed)){
           // An empty/invalid edit should not overwrite the previous valid value.
-          number.value=String(states[active][id]);
+          setNumber(number,states[active][id]);
           return;
         }
         changeValue(id,typed,'number-commit');
@@ -813,8 +1075,8 @@
       number.addEventListener('keydown',event=>{
         if((event.key==='ArrowUp'||event.key==='ArrowDown')&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
           event.preventDefault();
-          const raw=number.value.trim();
-          const current=raw===''?states[active][id]:Number(raw);
+          const typed=parseTyped(number.value);
+          const current=Number.isFinite(typed)?typed:states[active][id];
           if(Number.isFinite(current)){
             const direction=event.key==='ArrowUp'?1:-1;
             changeValue(id,adaptiveArrowValue(current,direction,unit,Number(number.min),Number(number.max),zeroStep),'number-arrow');
@@ -824,7 +1086,7 @@
         if(event.key==='Enter'){event.preventDefault();number.blur();}
         if(event.key==='Escape'){
           event.preventDefault();
-          number.value=String(states[active][id]);
+          setNumber(number,states[active][id]);
           number.blur();
         }
       });
@@ -833,6 +1095,25 @@
       // Double-click is handled once by the delegated range-control handler below.
     }
     if(active==='mortgage')q('propertyKind').addEventListener('change',e=>{s.kind=e.target.value;renderResults();saveState();});
+    if(active==='position')q('positionMarket').addEventListener('change',e=>{
+      if(!Object.hasOwn(positionMarkets,e.target.value))return;
+      s.market=e.target.value;renderControls();renderResults();saveState();q('positionMarket')?.focus();
+    });
+    // v121/v127: a new way starts from the value as it is, so nothing moves; the plan then finds the rest from it.
+    if(active==='position')q('controlsBody').querySelectorAll('.pos-target-switch').forEach(sw=>sw.addEventListener('click',e=>{
+      const b=e.target.closest('[data-mode]');e.stopPropagation();
+      if(!b||b.getAttribute('aria-selected')==='true')return;
+      const group=sw.dataset.modeGroup,g=positionModes[group],k=b.dataset.mode;
+      const id=g.modes.find(m=>m[0]===k)?.[1];if(!id)return;
+      const f=c.fields.find(x=>x[0]===id),v=positionModeValue(positionPlan(s),id);
+      if(Number.isFinite(v))s[id]=clamp(v,f[2],f[3]);
+      s[g.key]=k;renderControls();renderResults();saveState();
+      q('controlsBody').querySelector('[data-mode-group="'+group+'"] [data-mode="'+k+'"]')?.focus();
+    }));
+    if(active==='position')q('positionFractional').addEventListener('change',e=>{
+      if(positionMarkets[s.market]?.frac)return;
+      s.fractional=e.target.checked;renderResults();saveState();
+    });
     syncReleaseLocksButton();
     if(isSaving){
       q('controlsBody').querySelectorAll('[data-pin-field]').forEach(button=>button.addEventListener('click',()=>{
@@ -864,8 +1145,10 @@
   // Touch controls are layered above the native range to avoid its immediate touchstart jump.
   // The native range remains available for mouse and keyboard on desktop.
   function configureTouchSlider(slider) {
-    const layer=slider.nextElementSibling;
-    if(!layer || !layer.classList.contains('range-touch-layer'))return;
+    // v107: the reset tick sits between the range and its layer, so the layer was never found and, on touch screens
+    // (where it covers the range), every touch on a slider went nowhere. It is looked up in the slider's own box.
+    const layer=slider.parentElement?.querySelector(':scope > .range-touch-layer');
+    if(!layer)return;
     let drag=null;
     function setFromPoint(x){
       const r=slider.getBoundingClientRect();
@@ -917,8 +1200,10 @@
     const tick=field?.querySelector('.default-tick');
     if(tick){
       const id=field.dataset.field, f=fById(id);
-      const reset=clamp(getResetPoint(active,id),min,max);
-      const fraction=clamp((reset-min)/(max-min||1),0,1);
+      // v106: on a scaled slider min/max are thumb positions, so the reset point is placed by its position.
+      const scaled=!!el.dataset.scale&&!!sliderScale(active,id);
+      const reset=scaled?getResetPoint(active,id):clamp(getResetPoint(active,id),min,max);
+      const fraction=scaled?sliderPos(active,id,reset)/SLIDER_STEPS:clamp((reset-min)/(max-min||1),0,1);
       const thumb=field.classList.contains('is-secondary')?14:18;
       // HTML ranges place the thumb centre between half a thumb and
       // (track width - half a thumb), not at 0..100% of the whole track.
@@ -927,7 +1212,7 @@
       // Align vertically to the actual native range track, not a guessed
       // percentage of its containing element (which has unequal margins).
       tick.style.top=(el.offsetTop+el.offsetHeight/2)+'px';
-      tick.title='נקודת איפוס: '+formatField(reset,f[6]);
+      tick.title='נקודת איפוס: '+formatField(reset,fieldUnit(active,id,f[6]));
     }
   }
   function updateResetControls(id){
@@ -939,8 +1224,8 @@
     const clearButton=field.querySelector('[data-clear-reset]');
     if(setButton){
       setButton.classList.toggle('is-custom',custom);
-      setButton.title='קבע את הערך הנוכחי כנקודת איפוס · כעת: '+formatField(getResetPoint(active,id),f[6]);
-      setButton.setAttribute('aria-label','קבע את '+formatField(current,f[6])+' כנקודת האיפוס');
+      setButton.title='קבע את הערך הנוכחי כנקודת איפוס · כעת: '+formatField(getResetPoint(active,id),fieldUnit(active,id,f[6]));
+      setButton.setAttribute('aria-label','קבע את '+formatField(current,fieldUnit(active,id,f[6]))+' כנקודת האיפוס');
     }
     if(clearButton)clearButton.hidden=!custom;
     paintSlider(q('range-'+id));
@@ -976,15 +1261,17 @@
       s.equity=clamp(s.equity,fEquity[2],equityMax);
       const sr=q('range-equity'),nr=q('number-equity');sr.max=nr.max=equityMax;
       sr.closest('.range-control').nextElementSibling.lastElementChild.textContent=money(equityMax);
-      sr.value=nr.value=s.equity;paintSlider(sr);
+      sr.value=s.equity;setNumber(nr,s.equity);paintSlider(sr);
     }
     const slider=q('range-'+id),number=q('number-'+id);
     // Always synchronize both native controls, regardless of the event source.
     // In particular, double-click reset must move the actual range thumb.
-    slider.value=String(s[id]);
-    number.value=String(s[id]);
-    // Keep native number-spinner arrows proportional after updates from every source.
-    number.step=String(adaptiveArrowStep(s[id],f[6],f[4]));
+    // v106: a window slider re-centres on a typed or reset value, or one stepped past its ends.
+    if(origin!=='slider')anchorSlider(active,id,s[id],origin==='number-commit'||origin==='reset');
+    slider.value=sliderDomValue(active,id,s[id]);
+    setNumber(number,s[id]);
+    if(sliderBands[active]?.[id])updateBandTag(active,id);
+    updatePositionEcho();   // v127: R under a target set as a price, % under an amount, … follow every field
     updateResetControls(id);
     if(active==='savings'||active==='index')syncGoalPlanningUI();
     renderResults();
@@ -1004,6 +1291,9 @@
       negative=gain<0;
       if(negative){a=Math.max(0,r.value);b=-gain;al='שווי נוכחי';bl='הפסד משוער';}
       else{a=Math.max(0,r.contributed);b=gain;al='הפקדות';bl='רווח משוער';}
+    }else if(active==='position'){
+      const p=positionPlan(s);
+      a=p.loss;b=Math.max(0,p.gain);al='הפסד בסטופ';bl='רווח ביעד';
     }else if(active==='budget'){
       const annual=(advanced.budget.annualItems||[]).reduce((sum,e)=>sum+Number(e.amount||0),0)/12;
       const committed=s.housing+s.living+s.bills+s.spending+s.savings+annual;
@@ -1021,6 +1311,29 @@
   const meterCircumferenceSecondary=2*Math.PI*39;
   const meterCircumferenceTertiary=2*Math.PI*47;
   const meterProgress=q('meterProgress'),meterProgressSecondary=q('meterProgressSecondary'),meterProgressTertiary=q('meterProgressTertiary'),meterTrackSecondary=q('meterTrackSecondary'),meterTrackTertiary=q('meterTrackTertiary'),meterNumber=q('meterNumber'),meterLabel=q('meterLabel'),meter=q('heroMeter');
+  // v125: the position calculator draws its own dial (positionDial) in a group of the same SVG; the other rings hide.
+  const svgNS='http://www.w3.org/2000/svg',meterPosition=document.createElementNS(svgNS,'g');
+  meterPosition.setAttribute('class','meter-position');meterPosition.id='meterPosition';
+  meter.querySelector('.meter-svg')?.appendChild(meterPosition);
+  function drawPositionDial(p){
+    const d=positionDial(p),cx=60,cy=60,top=-Math.PI/2,full=2*Math.PI,k=Math.PI/d.half;
+    const pt=(r,a)=>(cx+r*Math.cos(a)).toFixed(2)+' '+(cy+r*Math.sin(a)).toFixed(2);
+    const arc=(r,a0,a1,cls)=>a1-a0<1e-3?'':'<path class="'+cls+'" d="M'+pt(r,a0)+'A'+r+' '+r+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+pt(r,a1)+'"/>';
+    const wedge=(r,a0,a1,cls)=>a1-a0<1e-3?'':a1-a0>=full-1e-4?'<circle class="'+cls+'" cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>'
+      :'<path class="'+cls+'" d="M'+cx+' '+cy+'L'+pt(r,a0)+'A'+r+' '+r+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+pt(r,a1)+'Z"/>';
+    const line=(r0,r1,a,cls)=>'<path class="'+cls+'" d="M'+pt(r0,a)+'L'+pt(r1,a)+'"/>';
+    // A slice the size of a hair still shows: at least 1.2% of the circle.
+    const at=v=>top+full*v/100,min=v=>v>0?Math.max(v,1.2):0;
+    const end=at(d.share),lossStart=at(Math.max(0,d.share-min(d.lossShare))),gainEnd=at(Math.min(100,d.share+min(d.gainShare)));
+    meterPosition.innerHTML=
+      '<circle class="mp-face" cx="'+cx+'" cy="'+cy+'" r="38"/>'+
+      wedge(38,top,lossStart,'mp-wedge')+wedge(38,lossStart,end,'mp-wedge-loss')+wedge(38,end,gainEnd,'mp-wedge-gain')+
+      (d.share>0?line(0,38,end,'mp-edge'):'')+line(0,38,top,'mp-zero')+
+      '<circle class="mp-track" cx="'+cx+'" cy="'+cy+'" r="48"/>'+
+      arc(48,top-Math.min(Math.PI,d.lossPct*k),top,'mp-loss')+arc(48,top,top+Math.min(Math.PI,d.gainPct*k),'mp-gain')+
+      line(40,56,top,'mp-tick');
+    return d;
+  }
   let meterValue=0,meterTarget=0,meterFrame=0,meterFrameStart=0;
   function meterMetric(){
     const s=states[active];
@@ -1046,10 +1359,17 @@
       const total=s.principal+r.interest;
       return {value:total>0?100*r.interest/total:0,label:'חלק הריבית',detail:'אחוז הריבית מסך התשלומים לאורך חיי ההלוואה'};
     }
+    if(active==='position'){
+      const p=positionPlan(s);
+      const d=drawPositionDial(p);
+      return {value:p.lossPct,label:'מהתיק בסיכון',detail:'ההפסד בסטופ, כולל עמלות, כאחוז מהתיק. בטבעת, בהגדלה של עד '+d.half+'% לכל צד: אדום נגד כיוון השעון הוא ההפסד בסטופ, ירוק עם כיוון השעון הוא הרווח ביעד ('+pct(d.gainPct)+' מהתיק). בפנים, בקנה מידה אמיתי: פרוסת העסקה ('+pct(d.share)+' מהתיק), הקצה האדום שהסטופ מוריד ממנה והתוספת הירוקה שהיעד מוסיף לה.'};
+    }
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     const out=s.housing+s.bills+s.living+s.spending+s.savings+annual;
     return {value:s.income>0?100*out/s.income:(out>0?100:0),label:'ניצול הכנסה',detail:'אחוז ההכנסה המיועד להוצאות ולחיסכון; מעל 100% משמעו גירעון'};
   }
+  // v125: one decimal for the position, whose risk is usually 0.5–3% of the account.
+  const meterText=v=>active==='position'&&Math.abs(v)<10?(Math.round(v*10)/10).toFixed(1)+'%':Math.round(v)+'%';
   function setMeterRings(totalValue){
     const showMulti=active==='index';
     const first=clamp(totalValue,0,100);
@@ -1075,7 +1395,7 @@
     const aperture=meter.getBoundingClientRect().width*0.39;
     let widest=0;
     for(const value of [fromValue,toValue]){
-      meterNumber.textContent=Math.round(value)+'%';
+      meterNumber.textContent=meterText(value);
       widest=Math.max(widest,meterNumber.getBoundingClientRect().width);
     }
     meterNumber.textContent=currentText;
@@ -1093,14 +1413,15 @@
     const multiHint=active==='index'&&raw>100?' כל טבעת מלאה מייצגת 100%.':'';
     meter.setAttribute('aria-label',m.label+': '+pct(raw)+'. '+m.detail+multiHint);
     // The detail is shown in the formula card (98-formula-help); a native title would cover it.
-    setMeterRings(target);
-    meter.dataset.state=active==='budget'&&raw>100?'alert':active==='savings'&&raw>=100?'complete':'normal';
+    meter.dataset.mode=active==='position'?'position':'';
+    setMeterRings(active==='position'?0:target);
+    meter.dataset.state=active==='budget'&&raw>100?'alert':active==='savings'&&raw>=100?'complete':active==='position'&&!(positionPlan(states.position).qty>0)?'alert':'normal';
     if(meterFrame)cancelAnimationFrame(meterFrame);
     const from=meterValue;
     meterTarget=target;
     fitMeterNumber(from,target);
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      meterValue=target;meterNumber.textContent=Math.round(target)+'%';return;
+      meterValue=target;meterNumber.textContent=meterText(target);return;
     }
     const duration=340;
     meterFrameStart=performance.now();
@@ -1109,7 +1430,7 @@
       const smooth=1-Math.pow(1-t,3);
       const current=from+(meterTarget-from)*smooth;
       meterValue=current;
-      meterNumber.textContent=Math.round(current)+'%';
+      meterNumber.textContent=meterText(current);
       if(t<1)meterFrame=requestAnimationFrame(animate);else meterFrame=0;
     };
     meterFrame=requestAnimationFrame(animate);
@@ -1123,11 +1444,15 @@
       values.equity=Math.min(values.equity,values.price);
       values.kind='first';
     }
+    if(tab==='position'){values.market=states.position.market;values.fractional=states.position.fractional;for(const g of Object.values(positionModes))values[g.key]=states.position[g.key];} // choices, not sliders
     return values;
   }
+  // v104: the position calculator's headline is a number of units, not shekels.
+  function headlineText(tab,v){return tab==='position'?positionUnits(v):money(v);}
   function headlineValue(tab,s,events=[]){
     if(tab==='mortgage')return schedule(Math.max(0,s.price-s.equity),s.rate,s.years,s.extra).payment+advanced.mortgage.insurance;
     if(tab==='loan')return schedule(s.principal,s.rate,loanTermYears(s),s.extra).payment;
+    if(tab==='position')return positionPlan(s).qty;
     if(tab==='savings'||tab==='index')return futureValue(s,s.rate,tab==='index'?s.fees:0,events).value;
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     return s.income-s.housing-s.bills-s.living-s.spending-s.savings-annual;
@@ -1159,6 +1484,11 @@
       const r=schedule(s.principal,s.rate,loanTermYears(s),s.extra);
       return {label:'החזר לכל ₪1,000',value:money(1000*(s.principal+r.interest)/s.principal),detail:'סך החזר קרן וריבית לאורך התקופה'};
     }
+    if(active==='position'){
+      const p=positionPlan(s);
+      if(!(p.qty>0))return {label:'יחס רווח לסיכון נטו',value:'—',detail:'אין כמות לקנייה בנתונים האלה'};
+      return {label:'יחס רווח לסיכון נטו',value:'1 : '+Number(p.ratio.toFixed(2)),detail:'רווח ביעד מול הפסד בסטופ, אחרי עמלות'};
+    }
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0)/12;
     const monthly=s.income-s.housing-s.bills-s.living-s.spending-s.savings-annual;
     return {label:monthly<0?'גירעון שנתי צפוי':'עודף שנתי צפוי',value:money(monthly*12),detail:'אם התקציב החודשי יישאר קבוע'};
@@ -1170,21 +1500,21 @@
     q('heroSecondaryDesc').textContent=metric.detail;
     const current=headlineValue(active,states[active],contributions[active]||[]);
     const original=headlineValue(active,resetBaseline(active));
-    const difference=current-original;
-    const nearlyEqual=Math.abs(difference)<.5;
-    const delta=nearlyEqual?'ללא שינוי':(difference>0?'+':'−')+(Math.abs(difference)>=1000000?'₪'+compactMoney(Math.abs(difference)):money(Math.abs(difference)));
+    const difference=current-original,units=active==='position',F=v=>headlineText(active,v);
+    const nearlyEqual=Math.abs(difference)<(units?1e-9:.5);
+    const delta=nearlyEqual?'ללא שינוי':(difference>0?'+':'−')+(units?positionUnits(Math.abs(difference)):Math.abs(difference)>=1000000?'₪'+compactMoney(Math.abs(difference)):money(Math.abs(difference)));
     const baseline=q('heroBaselineDelta');
     baseline.textContent=delta;
     baseline.classList.toggle('is-equal',nearlyEqual);
-    q('heroBaseline').dataset.info='תרחיש הבסיס מבוסס על ערכי האיפוס שהגדרת לסליידרים · תוצאה בסיסית: '+money(original)+' · תוצאה נוכחית: '+money(current)+' · הפרש: '+money(difference);
-    q('heroBaseline').setAttribute('aria-label','הפרש מתרחיש בסיס נבחר: '+(nearlyEqual?'ללא שינוי':money(difference)));
+    q('heroBaseline').dataset.info='תרחיש הבסיס מבוסס על ערכי האיפוס שהגדרת לסליידרים · תוצאה בסיסית: '+F(original)+' · תוצאה נוכחית: '+F(current)+' · הפרש: '+F(difference);
+    q('heroBaseline').setAttribute('aria-label','הפרש מתרחיש בסיס נבחר: '+(nearlyEqual?'ללא שינוי':F(difference)));
   }
 
   let currentStats=[];
   function show(mainLabel,mainValue,tag,description,stats,chartTitle,chartCaption,chartContent,chartBottom,insight,tone='info',status='מידע'){
     q('heroLabel').textContent=mainLabel;q('heroNumber').textContent=mainValue;q('mobileLabel').textContent=mainLabel;q('mobileNumber').textContent=mainValue;q('heroTag').textContent=tag;q('heroDesc').textContent=description;
     q('stats').innerHTML=stats.map(([label,value,mini],i)=>`<button type="button" class="stat" data-stat-index="${i}" aria-label="פרטים על ${escapeHtml(label)}"><div class="stat-label"><span class="stat-label-text">${label}</span><span class="formula-help" role="button" tabindex="0" data-formula="stat:${i}" aria-label="איך מחושב: ${escapeHtml(label)}" aria-expanded="false">?</span></div><div class="stat-number">${value}</div>${mini?`<div class="stat-mini">${mini}</div>`:''}</button>`).join('');currentStats=stats.map(x=>[...x]);
-    q('chartTitle').textContent=chartTitle;q('chartCaption').textContent=chartCaption;q('chart').innerHTML=chartContent; hideChartTip();
+    q('chartTitle').textContent=chartTitle;q('chartCaption').textContent=chartCaption;const glide=chartSnapshot();q('chart').innerHTML=chartContent;chartGlide(glide); hideChartTip();   // v118: the parts glide (65-calculator-results.js)
     q('chartBottom').textContent=chartBottom+(goalIsActive()&&goalFeedback[active]&&!goalFeedback[active].reached?' · '+goalFeedback[active].message:'')+comparisonText();renderComposition();updateMeter();
     const heroStatus=q('heroStatus');
     heroStatus.hidden=!status;
@@ -1217,12 +1547,13 @@
       const tax=tab==='index'&&rec.advanced?.taxEnabled?Math.max(0,r.value-Math.max(r.contributed,r.inflationBasis||r.contributed))*(Number(rec.advanced.taxRate)||0)/100:0;
       return {value:r.value-tax,series:r.monthlySeries,years:s.years};
     }
+    if(tab==='position')return {value:positionPlan({...s,market:s.market||states.position.market,fractional:typeof s.fractional==='boolean'?s.fractional:states.position.fractional}).qty,series:null,years:1};
     if(tab==='budget'){const a=(rec.advanced?.annualItems||[]).reduce((total,x)=>total+(Number(x.amount)||0),0)/12;return {value:s.income-s.housing-s.bills-s.living-(s.spending||0)-s.savings-a,series:null,years:1};}
     return null;
   }
   function currentScenarioValue(){return scenarioOutput(active,{values:states[active],events:contributions[active]||[],advanced:advanced[active]||{}});}
   function comparisonText(){const rec=scenarioFor(active),base=rec&&scenarioOutput(active,rec),current=currentScenarioValue();if(!base||!current)return '';
-    const delta=current.value-base.value;return ` · מול ״${rec.name}״: ${money(base.value)} (פער ${delta>=0?'+':''}${money(delta)})`;
+    const delta=current.value-base.value,F=v=>headlineText(active,v);return ` · מול ״${rec.name}״: ${F(base.value)} (פער ${delta>=0?'+':''}${F(delta)})`;
   }
   let hoverChartModel=null;
   function lineChart(data,years,events=[],principalSeries=null){
@@ -1361,6 +1692,24 @@
       show('החזר חודשי כולל',money(r.payment),'הלוואה',`החזר בסיסי ${money(r.base)} ${s.extra>0?`+ ${money(s.extra)} להקדמת פירעון`:''}.`,[
         ['סך הריבית',money(r.interest),'עלות המימון'],['סה״כ החזרים',money(s.principal+r.interest),'קרן וריבית'],['זמן לסיום',`${count(r.months)} חודשים`,'בכפוף לתשלומים שהוגדרו'],['חיסכון בריבית',money(saved),'ללא עמלות פירעון מוקדם']
       ],'יתרת ההלוואה','לוח סילוקין',lineChart(r.monthlySeries,r.months/12),`עלות ההלוואה ביחס לקרן: ${pct(s.principal?r.interest/s.principal*100:0)}.`,`תשלום נוסף מקצר תקופה; ייתכנו עמלות.`,saved>1?'good':'info',saved>1?'קיצור תקופת ההחזר':'החזר מתוכנן');
+    }else if(active==='position'){
+      const p=positionPlan(s),usd=p.cur==='USD',none=!(p.qty>0);
+      // v116: signed numbers and prices are isolated left-to-right, so −5% and +10% keep their sign in place in Hebrew text,
+      // and a label stays on the line of its price (no-break space).
+      const L=t=>'\u2066'+t+'\u2069',P=v=>L(positionPrice(v,p.sign)),M=v=>L(money(v)),nb=(label,value)=>label+'\u00a0'+value;
+      const reason=p.limit==='input'?'צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.'
+        :p.limit==='fees'?`העמלות בקנייה ובמכירה (${money(p.fees)}) גדולות מהסיכון שנבחר (${money(p.budget)}). אפשר להגדיל את הסיכון או את התיק.`
+        :none?`יחידה אחת מסכנת יותר מ־${money(p.budget)}. אפשר להגדיל את הסיכון, לקרב את הסטופ${p.frac?'':' או לסמן שברי מניות'}.`
+        :p.limit==='cap'?`הכמות נעצרה בתקרה של ${positionPct(p.capPct)} מהתיק (${money(p.capValue)}), ולכן הסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`
+        :`אם הסטופ נפגע: הפסד של ${money(p.loss)}, ${positionPct(p.lossPct)} מהתיק, כולל עמלות. לא כולל פער מחירים בפתיחה.`;
+      show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה',[nb('כניסה',P(p.entry)),nb('סטופ',P(p.stop)),nb('יעד',P(p.target))].join(' · '),[
+        ['שווי הפוזיציה',money(p.valueIls),`${L(positionPct(p.share))} מהתיק${usd?' · '+P(p.value):''}`],
+        ['הפסד בסטופ',money(p.loss),`${L(positionPct(p.lossPct))} מהתיק · כולל עמלות`],
+        ['מחיר סטופ',positionPrice(p.stop,p.sign),`${L('−'+positionPct(p.stopPct))} · ${P(p.perUnit)} ליחידה`],
+        ['רווח ביעד',money(p.gain),`ביעד ${P(p.target)} · ${L('+'+positionPct(p.targetPct))} · ${L(positionR(p.rr))}`]   // v127: R in sight however the target is set
+      ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע',positionGuidesHtml(p)]:['סטופ, כניסה ויעד',p.limit==='cap'?'מוגבל בתקרת הפוזיציה':'מוגבל בסיכון',positionLadder(p)]),
+      [nb('נקודת איזון אחרי עמלות:',P(p.breakeven)),nb('סיכון מתוכנן',M(p.budget))].concat(!none&&p.unused>=1?[nb('לא נוצל',M(p.unused))]:[]).join(' · '),
+      reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת');
     }else{
       const annualMonthly=advanced.budget.annualItems.reduce((sum,item)=>sum+item.amount,0)/12;
       const expenses=s.housing+s.bills+s.living+s.spending+annualMonthly,left=s.income-expenses-s.savings;
@@ -1372,7 +1721,23 @@
     const budgetToggle=q('budgetChartToggle');budgetToggle.hidden=active!=='budget';
     budgetToggle.setAttribute('aria-pressed',String(budgetFlowMode));
     budgetToggle.textContent=budgetFlowMode?'סרגלים':'תזרים';
+    const guideToggle=q('positionGuideToggle');guideToggle.hidden=active!=='position';
+    guideToggle.setAttribute('aria-pressed',String(positionGuidesOn()));
+    guideToggle.textContent=positionGuidesOn()?'קו מחיר':'מדדים';
+    // v130: the switch that lets the ladder be dragged (98-position-edit.js); on only while the ladder is on show.
+    const editToggle=q('positionEditToggle');editToggle.hidden=active!=='position';
+    editToggle.setAttribute('aria-pressed',String(positionEditOn()&&!positionGuidesOn()));
   }
+  // v106: the position tab shows either the price line or the metrics; the choice is kept in its own key.
+  function positionGuidesOn(set){
+    if(typeof set==='boolean'){positionGuidesOn.on=set;try{localStorage.setItem('anav.position.view.v1',set?'guides':'ladder');}catch(_){}}
+    if(positionGuidesOn.on===undefined){try{positionGuidesOn.on=localStorage.getItem('anav.position.view.v1')==='guides';}catch(_){positionGuidesOn.on=false;}}
+    return positionGuidesOn.on;
+  }
+  q('positionGuideToggle').addEventListener('click',()=>{
+    if(active!=='position')return;
+    positionGuidesOn(!positionGuidesOn());renderResults();
+  });
   q('chartModeToggle').addEventListener('click',()=>{
     if(active!=='savings'&&active!=='index')return;
     chartModes[active]=!chartModes[active];renderResults();saveState();
@@ -1382,6 +1747,139 @@
     if(active!=='budget')return;
     budgetFlowMode=!budgetFlowMode;renderResults();saveState();
   });
+  // v118 · The chart follows the data: before it is drawn again, where each of its parts stands (data-k) is noted, and
+  // after it every part glides from there to its new place (top, height, width, left), so a moved price, a wider stop or a
+  // larger position is seen moving instead of jumping. Parts that are new fade in. Read from the screen (an animation in
+  // flight included), so a drag that draws the chart many times a second moves on without a jolt. Only while it is on show.
+  function chartSnapshot(){
+    const root=q('chart');if(!root||!root.getClientRects().length)return null;
+    const m=new Map();
+    for(const el of root.querySelectorAll('[data-k]')){const cs=getComputedStyle(el);m.set(el.dataset.k,{top:cs.top,height:cs.height,width:cs.width,left:cs.left});}
+    return m.size?m:null;
+  }
+  function chartGlide(before){
+    if(!before||positionEditOn.hold||typeof motionAllowed!=='function'||!motionAllowed())return;   // v130: a drag follows the finger, no glide
+    for(const el of q('chart').querySelectorAll('[data-k]')){
+      const o=before.get(el.dataset.k);
+      if(!o){el.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});continue;}
+      const cs=getComputedStyle(el),from={},to={};
+      for(const k of ['top','height','width','left'])if(o[k]!==cs[k]&&/px$/.test(o[k])&&/px$/.test(cs[k])){from[k]=o[k];to[k]=cs[k];}
+      if(Object.keys(from).length)el.animate([from,to],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
+    }
+  }
+  // v104: the position on a price ladder; v116: vertical, like a price chart — the target on top, the entry in the
+  // middle, the stop at the bottom — with the gain and loss zones on the rail, their ₪ amounts beside them and the
+  // break-even after fees as a dotted line. Plain HTML, so it fills a phone's height and a desktop's side column.
+  function positionLadder(p){
+    if(!(p.entry>0)||!(p.perUnit>0)){positionLadder.view=null;return '<div class="pos-chart pos-chart-empty">צריך מחיר כניסה ומרחק לסטופ גדולים מאפס.</div>';}
+    // v118: the scale stays put while the prices move inside it, so a new entry price moves the whole ladder over a still
+    // ruler. When it is set, the prices take 68% of it; it is kept while they stay 4% from its ends and take 35% or more,
+    // and set again (the parts glide to it) when they leave it.
+    const top=Math.max(p.target,p.entry),band=Math.max(1e-12,top-p.stop),v=positionLadder.view;
+    let lo,hi;
+    // v130: while a price is dragged on the chart, the scale holds still under the finger.
+    if(v&&v.sign===p.sign&&(positionEditOn.hold||p.stop>=v.lo+(v.hi-v.lo)*.04&&top<=v.hi-(v.hi-v.lo)*.04&&band>=(v.hi-v.lo)*.35)){lo=v.lo;hi=v.hi;}
+    else{const pad=Math.max(p.perUnit*.35,band*.235);lo=Math.max(0,p.stop-pad);hi=top+pad;}
+    positionLadder.view={lo,hi,sign:p.sign};
+    const span=Math.max(1e-12,hi-lo);
+    const y=v=>100*(hi-Math.min(hi,Math.max(lo,v)))/span,f=v=>v.toFixed(3)+'%';
+    // Labels keep a minimum distance, so a 10R target never sits on the entry; the ticks on the rail stay exact.
+    const G=14,yT=y(p.target),yE=y(p.entry),yS=y(p.stop);
+    let lT=Math.max(7,yT),lE=Math.max(lT+G,yE),lS=Math.max(lE+G,yS);
+    if(lS>93){lS=93;lE=Math.min(lE,lS-G);lT=Math.min(lT,lE-G);}
+    const P=v=>escapeHtml(positionPrice(v,p.sign)),L=t=>`<bdi dir="ltr">${t}</bdi>`;
+    const none=!(p.qty>0),gain=none?'—':(p.gain>=0?'+':'−')+money(Math.abs(p.gain)),loss=none?'—':'−'+money(p.loss);
+    // v131: a price label is three columns of one width on every label (the name, the move from the entry, the price next
+    // to the rail), so the three prices stand one under the other with their decimal points in line. With editing on, the
+    // price and the move are buttons that open a box to type in (98-position-edit.js).
+    const num=(key,text,cls,label)=>edit?`<button type="button" class="${cls} pos-num" data-pos-num="${key}" dir="ltr" aria-label="${escapeHtml(label+': '+text)}, לחיצה להקלדה" title="${escapeHtml(label)}: לחיצה להקלדה">${escapeHtml(text)}</button>`:`<bdi class="${cls}" dir="ltr">${escapeHtml(text)}</bdi>`;
+    const mark=(kind,at,label,price,note)=>`<span class="pos-mark pos-mark-${kind}" style="top:${f(at)}" data-k="m-${kind}"><b>${label}</b><small class="pos-mark-q">${note?num(kind+'-pct',note,'pos-mark-pct',label+' באחוזים מהכניסה'):''}</small>${num(kind,positionPrice(price,p.sign),'pos-mark-price',label==='כניסה'?'מחיר כניסה':label)}</span>`;
+    const qT='+'+positionPct(p.targetPct),qS='−'+positionPct(p.stopPct);
+    const cols=`--pw:${Math.max(...[p.target,p.entry,p.stop].map(v=>positionPrice(v,p.sign).length))};--qw:${Math.max(qT.length,qS.length)}`;
+    const tick=(kind,at)=>`<i class="pos-tick pos-tick-${kind}" style="top:${f(at)}" data-k="t-${kind}" aria-hidden="true"></i>`;
+    const grip=(kind,at,label,price)=>`<span class="pos-grip pos-rail-grip pos-grip-${kind}${positionEditOn.drag===kind?' is-drag':''}" style="top:${f(at)}" data-k="p-${kind}" data-pos-grip="${kind}" tabindex="0" role="slider" aria-orientation="vertical" aria-label="${label}" aria-valuemin="${Number(lo.toPrecision(6))}" aria-valuemax="${Number(hi.toPrecision(6))}" aria-valuenow="${Number(price.toPrecision(8))}" aria-valuetext="${escapeHtml(positionPrice(price,p.sign))}" title="${label}: ${escapeHtml(positionPrice(price,p.sign))} · גוררים למעלה או למטה, או חיצים"></span>`;
+    const amount=(kind,at,label,value)=>`<span class="pos-amt pos-amt-${kind}" style="top:${f(at)}" data-k="a-${kind}"><small>${label}</small>${L(escapeHtml(value))}</span>`;
+    // v118: a faint ruler on the rail at round prices (about five), still while the prices move over it.
+    const raw=span/5,mag=Math.pow(10,Math.floor(Math.log10(raw))),r=raw/mag,step=(r<1.5?1:r<3.5?2:r<7.5?5:10)*mag;
+    let grid='';
+    for(let k=Math.ceil(lo/step);k*step<hi&&grid.length<4000;k++){const at=y(k*step);if(at>1&&at<99)grid+=`<i class="pos-grid" style="top:${f(at)}" data-k="g-${Number((k*step).toPrecision(12))}" aria-hidden="true"></i>`;}
+    // v118: how much of the account the position takes, the part at risk at the stop, and the cap, on one bar.
+    // v130: with editing on, the bar also carries the chosen risk and the cap as handles, and its scale holds during a drag.
+    const edit=positionEditOn()&&!positionGuidesOn(),hold=positionEditOn.hold&&positionLadder.sizeScale>0;
+    const scale=hold?positionLadder.sizeScale:Math.max(p.capPct>0&&(p.capPct<100||edit)?p.capPct:0,p.share||0,p.lossPct||0,edit?p.riskPct||0:0,1)*1.1,w=x=>f(Math.min(100,Math.max(0,100*(x||0)/scale)));
+    positionLadder.sizeScale=scale;
+    const knob=(kind,at,label,text)=>`<span class="pos-grip pos-size-grip pos-grip-${kind}${positionEditOn.drag===kind?' is-drag':''}" style="inset-inline-start:${w(at)}" data-k="p-${kind}" data-pos-grip="${kind}" tabindex="0" role="slider" aria-orientation="horizontal" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Number((at||0).toFixed(2))}" aria-valuetext="${escapeHtml(text)}" title="${label}: ${escapeHtml(text)} · גוררים או חיצים"></span>`;
+    const size=none&&!edit?'':`<div class="pos-size" role="img" aria-label="${escapeHtml(`הפוזיציה ${positionPct(p.share)} מהתיק, בסיכון בסטופ ${positionPct(p.lossPct)}${p.capPct>0&&p.capPct<100?`, תקרה ${positionPct(p.capPct)}`:''}`)}">`+
+      `<div class="pos-size-bar"><span class="pos-size-fill" style="width:${w(p.share)}" data-k="s-fill"></span><span class="pos-size-risk" style="width:${w(p.lossPct)}" data-k="s-risk"></span>`+
+      (p.capPct>0&&p.capPct<100&&!edit?`<i class="pos-size-cap" style="inset-inline-start:${w(p.capPct)}" data-k="s-cap" title="תקרה ${escapeHtml(positionPct(p.capPct))}"></i>`:'')+
+      (edit?knob('risk',p.riskPct,'סיכון לעסקה',`${positionPct(p.riskPct)} · ${money(p.budget)}`)+knob('cap',p.capPct,'תקרת פוזיציה',`${positionPct(p.capPct)} · ${money(p.capValue)}`):'')+`</div>`+
+      `<small><b>${L(escapeHtml(money(p.valueIls)))}</b> · ${L(escapeHtml(positionPct(p.share)))} מהתיק<span class="pos-size-rq"> · <b class="pos-size-r">${L(escapeHtml(positionPct(p.lossPct)))}</b> בסיכון</span></small></div>`;   // v132: the part at risk in its own span (the clean look leaves it to the dial)
+    // v120: on the phone the results and the chart are one screen: the units, the state and the reward to risk head the ladder
+    // (99-phone-lite.css shows it there only; the desktop keeps its cards above the chart).
+    // v121: what decided the quantity, in words: the risk chosen, or the cap of one position (then the risk is smaller).
+    const stateWhy=none?'אין כמות שעומדת בסיכון שהוגדר':p.limit==='cap'?`לפי הסיכון היה אפשר לקנות יותר, אבל הפוזיציה הייתה עוברת את התקרה (${positionPct(p.capPct)} מהתיק). לכן הכמות קטנה יותר, והסיכון בפועל ${positionPct(p.lossPct)} ולא ${positionPct(p.riskPct)}.`:`הכמות נקבעה כך שבסטופ ההפסד יהיה ${positionPct(p.riskPct)} מהתיק, כפי שהגדרת.`;
+    const state=none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת';
+    const head=`<div class="pos-head"><span class="pos-head-qty" data-k="h-qty"><b>${L(escapeHtml(positionUnits(p.qty,'')))}</b><small>יחידות</small></span>`+
+      `<span class="pos-head-state pos-state-${none?'warn':p.limit==='cap'?'info':'good'}" title="${escapeHtml(stateWhy)}">${state}</span>`+
+      `<button type="button" class="pos-edit-chip" data-pos-edit-toggle aria-pressed="${edit}" title="גרירת הכניסה, הסטופ, היעד, הסיכון והתקרה בגרף">עריכה</button>`+
+      `<span class="pos-head-rr"><small>רווח לסיכון</small><b>${none||!(p.loss>0)?'—':L('1 : '+(p.gain/p.loss).toFixed(2))}</b></span></div>`;
+    // v134: beside the ladder, the risk against the reward (after fees) instead of four small figures: the ratio large,
+    // on a scale with its bands (weak under 1.5, fair to 2, good from 2), and what it asks of the trades — how many of ten
+    // must reach the target not to lose. The quantity's two limits, the risk per unit and the fees stay in 'מדדים'.
+    const rr=positionRrHtml(p);
+
+    return `<div class="pos-chart"><div class="pos-main">${head}<div class="pos-ladder"${edit?' data-edit="on"':''} role="${edit?'group':'img'}" aria-label="${escapeHtml(`יעד ${positionPrice(p.target,p.sign)}, כניסה ${positionPrice(p.entry,p.sign)}, סטופ ${positionPrice(p.stop,p.sign)}. ביעד ${gain}, בסטופ ${loss}.`)}">`+
+      `<div class="pos-marks" style="${cols}">`+mark('target',lT,'יעד',p.target,qT)+mark('entry',lE,'כניסה',p.entry,'')+mark('stop',lS,'סטופ',p.stop,qS)+`</div>`+
+      `<div class="pos-rail"><span class="pos-zone pos-gain" style="top:${f(yT)};height:${f(yE-yT)}" data-k="z-gain"></span>`+
+      `<span class="pos-zone pos-loss" style="top:${f(yE)};height:${f(yS-yE)}" data-k="z-loss"></span>`+grid+
+      (none?'':`<i class="pos-be" style="top:${f(y(p.breakeven))}" data-k="be" title="נקודת איזון אחרי עמלות: ${P(p.breakeven)}" aria-hidden="true"></i>`)+
+      tick('target',yT)+tick('entry',yE)+tick('stop',yS)+
+      (edit?grip('target',yT,'יעד',p.target)+grip('stop',yS,'סטופ',p.stop)+grip('entry',yE,'מחיר כניסה',p.entry):'')+`</div>`+
+      `<div class="pos-amts">`+amount('gain',(lT+lE)/2,'ביעד',gain)+amount('loss',(lE+lS)/2,'בסטופ',loss)+`</div></div>`+size+`</div>`+
+      rr+`</div>`;
+  }
+  // v134: the risk : reward panel. Net of fees, as in 'מדדים'; the scale runs to 4 (a larger ratio stands at its end).
+  function positionRrHtml(p){
+    const g=positionGuides(p),has=p.qty>0&&p.loss>0&&p.ratio>0,band=has?g.ratio.band:null,tone=has?band[2]:'none';
+    const MAX=4,at=v=>(100*Math.min(MAX,Math.max(0,v))/MAX).toFixed(2)+'%';
+    const need=g.winNeeded.value,wins=need===null?0:Math.min(10,Math.max(1,Math.ceil(need/10-1e-9)));
+    const num=has?'1 : '+Number(p.ratio.toFixed(2)):'—';
+    const bands=sliderBands.position.rr.map(([a,b,t])=>`<span class="pos-rr-band" data-tone="${t}" style="inset-inline-start:${at(a)};width:${(100*(Math.min(MAX,b)-a)/MAX).toFixed(2)}%"></span>`).join('');
+    const ticks=[1.5,2].map(v=>`<small class="pos-rr-tick" style="inset-inline-start:${at(v)}">${v}</small>`).join('');
+    const dots=Array.from({length:10},(_,i)=>`<i class="${i<wins?'is-win':''}"></i>`).join('');
+    const winsText=need===null?(p.qty>0?'אין רווח ביעד אחרי עמלות':'אין כמות לקנייה'):`די ש־<b>${wins} מתוך 10</b> עסקאות כאלה יגיעו ליעד כדי לא להפסיד`;
+    const label=has?`סיכון מול סיכוי ${num}, ${band[3]}. ${need===null?'':`נדרשת הצלחה של ${positionPct(need)} מהעסקאות כדי לא להפסיד.`}`:'סיכון מול סיכוי: אין';
+    return `<div class="pos-whys pos-rr" data-tone="${tone}" role="group" aria-label="${escapeHtml(label)}">`+
+      `<div class="pos-rr-top"><small>סיכון : סיכוי</small>${has?`<span class="pos-rr-tag">${band[3]}</span>`:''}</div>`+
+      `<b class="pos-rr-num" dir="ltr">${num}</b>`+
+      `<div class="pos-rr-scale" aria-hidden="true"><div class="pos-rr-bar">${bands}${has?`<i class="pos-rr-pin" style="inset-inline-start:${at(p.ratio)}" data-k="rr-pin"></i>`:''}</div>${ticks}</div>`+
+      `<div class="pos-rr-wins"><span class="pos-rr-dots" aria-hidden="true">${dots}</span><small>${winsText}</small></div>`+
+      `<small class="pos-rr-note">${need===null?'':`הצלחה לאיזון: <bdi dir="ltr">${escapeHtml(positionPct(need))}</bdi> · `}אחרי עמלות של <bdi dir="ltr">${escapeHtml(money(p.fees))}</bdi> (קנייה ומכירה)</small>`+
+      `</div>`;
+  }
+  // v106: the plan against common rules of thumb, each with its formula in the user's numbers.
+  // Numbers sit in <bdi> so a right-to-left formula keeps them whole.
+  function positionGuidesHtml(p){
+    const g=positionGuides(p),has=p.qty>0,usd=p.cur==='USD';
+    const N=v=>`<bdi>${escapeHtml(v)}</bdi>`,M=v=>N(money(v)),Pc=v=>N(positionPct(v)),Pr=v=>N(positionPrice(v,p.sign));
+    const num=(v,d=2)=>Number(v.toFixed(d)).toLocaleString('en-US');
+    const rate=usd?` × ${N(positionPrice(p.fx,'₪'))}`:'',L=v=>`<bdi dir="ltr">${v}</bdi>`; // a formula's numbers read left to right
+    const quantity=`<div class="pos-calc">`+
+      `<p><b>איך חושבה הכמות · </b>לפי הסיכון = ${L(`(${M(p.account)} × ${Pc(p.riskPct)} − ${M(p.fees)}) ÷ (${Pr(p.perUnit)}${rate}) = ${N(num(p.byRisk))}`)} <small>(העמלות: קנייה ומכירה)</small></p>`+
+      `<p>לפי התקרה = ${L(`${M(p.account)} × ${Pc(p.capPct)} ÷ (${Pr(p.entry)}${rate}) = ${N(num(p.byCap))}`)}</p>`+
+      `<p>כמות = הקטן מהשניים, מעוגל למטה = <strong>${N(positionUnits(p.qty,''))}</strong></p></div>`;
+    const dash='—';
+    const card=(title,metric,value,formula,range)=>
+      `<div class="pos-guide" data-tone="${has||title==='סיכון לעסקה'||title==='10 הפסדים ברצף'?metric.tone:'none'}"><div class="pos-guide-top"><i aria-hidden="true"></i><span>${title}</span><b>${value}</b></div>`+
+      `<p class="pos-guide-formula">${formula}</p><p class="pos-guide-range">${range}</p></div>`;
+    return `<div class="pos-guides">`+quantity+`<div class="pos-guide-grid">`+
+      card('סיכון לעסקה',g.risk,Pc(g.risk.value),has?`הפסד בסטופ ÷ תיק = ${L(`${M(p.loss)} ÷ ${M(p.account)}`)}`:`הסיכון שנבחר: ${M(p.budget)} מתוך ${M(p.account)}`,'עד 1% שמרני · 1–2% מקובל · מעל 2% אגרסיבי')+
+      card('יחס רווח לסיכון',g.ratio,has?N(positionR(p.ratio)):dash,has?`רווח ביעד ÷ הפסד בסטופ = ${L(`${M(p.gain)} ÷ ${M(p.loss)}`)}`:'אין כמות לקנייה','2 ומעלה טוב · 1.5–2 סביר · מתחת ל־1.5 חלש · אחרי עמלות')+
+      card('הצלחה נדרשת לאיזון',g.winNeeded,g.winNeeded.value===null?dash:Pc(g.winNeeded.value),g.winNeeded.value===null?'אין רווח ביעד אחרי עמלות':`1 ÷ (1 + יחס) = ${L(`1 ÷ ${N(num(1+p.ratio))}`)}`,'כמה מהעסקאות צריכות להגיע ליעד כדי לא להפסיד. נמוך יותר = יותר מרווח לטעות')+
+      card('10 הפסדים ברצף',g.streak,N('−'+positionPct(g.streak.value)),`הסיכון בכל הפסד, עשר פעמים = ${L(`1 − (1 − ${Pc(g.risk.value)})<sup>10</sup>`)}`,'עד 10% נסבל · 10–20% כואב · מעל 20% כבד')+
+      card('גודל הפוזיציה',g.share,has?Pc(g.share.value):dash,has?`שווי ÷ תיק = ${L(`${M(p.valueIls)} ÷ ${M(p.account)}`)}`:'אין כמות לקנייה','עד 20% מפוזר · 20–35% מרוכז · מעל 35% ריכוז גבוה')+
+      `</div><p class="pos-guides-note">כללי אצבע מקובלים למסחר בפוזיציה בודדת. הסטופ יכול להיסגר במחיר נמוך יותר בפער פתיחה.</p></div>`;
+  }
   // Future contribution planner; each calculator has an independent timeline.
   let plannerType='monthly',editingEventId=null,plannerFrom=null;
   const scheduleOverlay=q('scheduleOverlay');
@@ -1505,7 +2003,8 @@
     }
   });
   const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const motionAllowed=()=>!reduceMotion.matches;
+  // v111: also off when "תנועה מופחתת" is chosen in the settings (html.calm-motion, 98-settings.js).
+  const motionAllowed=()=>!reduceMotion.matches&&!document.documentElement.classList.contains('calm-motion');
   function rectMap(elements){
     return new Map([...elements].map(el=>[el,el.getBoundingClientRect()]));
   }
@@ -1523,8 +2022,116 @@
       ],{duration:direction==='x'?240:210,easing:'cubic-bezier(.22,1,.36,1)'});
     }
   }
+
+  // v117 · A change of screen fades: what is on show fades out, the change is made, and the new screen fades in (opacity only,
+  // which the compositor plays), instead of a cut followed by a flash. One lane per place: a second tap while the first
+  // is still fading out makes the first change at once and fades out from wherever the screen is.
+  const FADE_OUT={duration:130,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
+  const FADE_IN={duration:280,easing:'cubic-bezier(.22,1,.36,1)'};
+  // v133 · Fades come into focus again: what leaves softens into a blur and what arrives sharpens from one (v128 had made them
+  // opacity only). blurIn: something that arrives in place (prices that were loading) sharpens from dim.
+  const BLUR_IN='blur(6px)',BLUR_OUT='blur(4px)';
+  function blurIn(list){
+    if(!motionAllowed())return;
+    for(const el of shownEls(list))el.animate([{opacity:.25,filter:BLUR_IN},{opacity:1,filter:'blur(0)'}],FADE_IN);
+  }
+  const fadeLanes=new Map();
+  const shownEls=list=>[].concat(list||[]).filter(el=>el&&el.isConnected&&el.getClientRects().length);
+  function fadeIn(list){
+    if(!motionAllowed())return;
+    for(const el of shownEls(list))el.animate([{opacity:0,filter:BLUR_IN},{opacity:1,filter:'blur(0)'}],FADE_IN);
+  }
+  function fadeSwap(lane,outList,change,inList){
+    const prev=fadeLanes.get(lane);
+    if(prev)prev.run(false);                       // the first change is made; its fade-out stays until the new one starts
+    const els=shownEls(typeof outList==='function'?outList():outList);
+    if(!motionAllowed()||!els.length){
+      prev?.cancel();change();
+      if(prev)fadeIn(typeof inList==='function'?inList():(inList||els));
+      return;
+    }
+    const outs=els.map(el=>{const from=getComputedStyle(el).opacity;return el.animate([{opacity:from,filter:'blur(0)'},{opacity:0,filter:BLUR_OUT}],FADE_OUT);});
+    prev?.cancel();
+    let done=false;
+    const entry={
+      run(show=true){
+        if(done)return;done=true;
+        if(fadeLanes.get(lane)===entry)fadeLanes.delete(lane);
+        change();
+        if(!show)return;
+        fadeIn(typeof inList==='function'?inList():(inList||els));
+        entry.cancel();
+      },
+      cancel(){outs.forEach(a=>a.cancel());}
+    };
+    fadeLanes.set(lane,entry);
+    outs[0].finished.then(()=>entry.run(true),()=>{});
+  }
+
+  // v117 · Rows that open or close slide: the height goes from what it was to what it is (or to 0), so what is below moves
+  // down or up with it instead of jumping. foldOpen: the change is made first, then each row grows from its old height.
+  // foldClose: each row shrinks to 0 and fades, then the change is made. The phone styles give these boxes heights with
+  // !important, which an animation cannot override, so the height is played here as an inline !important style, frame by
+  // frame (a few rows for a quarter of a second); the fade is an opacity animation. A box being folded has data-folding.
+  const FOLD_MS=240,foldEase=p=>1-Math.pow(1-p,4),foldRuns=new WeakMap();
+  const FOLD_PROPS=['height','flex-basis','min-height','max-height','overflow','padding-top','padding-bottom','margin-top','margin-bottom'];
+  function foldTween(el,from,to,ms,done){
+    foldRuns.get(el)?.stop(false);
+    const s=el.style,saved=FOLD_PROPS.map(p=>[p,s.getPropertyValue(p),s.getPropertyPriority(p)]);
+    const set=(p,v)=>s.setProperty(p,v,'important');
+    let live=true;
+    const restore=()=>{for(const [p,v,pr] of saved){if(v)s.setProperty(p,v,pr);else s.removeProperty(p);}el.removeAttribute('data-folding');};
+    const run={stop(finish){if(!live)return;live=false;foldRuns.delete(el);restore();if(finish!==false)done?.();}};
+    foldRuns.set(el,run);el.setAttribute('data-folding','');
+    set('overflow','clip');set('min-height','0px');set('max-height','none');
+    const frame=p=>{
+      const e=foldEase(p),h=from.h+(to.h-from.h)*e;
+      set('height',h+'px');set('flex-basis',h+'px');
+      for(const k of ['padding-top','padding-bottom','margin-top','margin-bottom'])if(from[k]!==undefined)set(k,(from[k]+(to[k]-from[k])*e)+'px');
+    };
+    frame(0);
+    const t0=performance.now();
+    const step=now=>{if(!live)return;const p=Math.min(1,(now-t0)/ms);frame(p);if(p<1)requestAnimationFrame(step);else run.stop();};
+    requestAnimationFrame(step);
+    return run;
+  }
+  function foldOpen(list,change,before){
+    const els=[].concat(list||[]).filter(Boolean);
+    for(const el of els)foldRuns.get(el)?.stop(false);
+    const from=before||new Map(els.map(el=>[el,el.getClientRects().length?el.getBoundingClientRect().height:0]));
+    change();
+    if(!motionAllowed())return;
+    for(const el of els){
+      if(!el.isConnected||!el.getClientRects().length)continue;
+      const h0=from.get(el)??0,h1=el.getBoundingClientRect().height;
+      if(Math.abs(h1-h0)<1)continue;
+      foldTween(el,{h:h0},{h:h1},FOLD_MS);
+      if(!h0)el.animate([{opacity:0},{opacity:1}],{duration:FOLD_MS,easing:'ease-out'});
+    }
+  }
+  function foldClose(list,change){
+    const els=[].concat(list||[]).filter(el=>el&&el.isConnected&&el.getClientRects().length);
+    if(!motionAllowed()||!els.length){change();return Promise.resolve();}
+    const px=v=>parseFloat(v)||0;
+    return Promise.all(els.map(el=>new Promise(res=>{
+      const cs=getComputedStyle(el);
+      const from={h:el.getBoundingClientRect().height,'padding-top':px(cs.paddingTop),'padding-bottom':px(cs.paddingBottom),'margin-top':px(cs.marginTop),'margin-bottom':px(cs.marginBottom)};
+      const to={h:0,'padding-top':0,'padding-bottom':0,'margin-top':0,'margin-bottom':0};
+      // box-sizing: the height played is the border box, so the padding goes with it
+      if(cs.boxSizing!=='border-box')from.h-=from['padding-top']+from['padding-bottom']+px(cs.borderTopWidth)+px(cs.borderBottomWidth);
+      const fade=el.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'});
+      foldTween(el,from,to,200,()=>{res(fade);});
+      // stopped early (another fold of the same box): the change still comes
+      setTimeout(()=>res(fade),400);
+    }))).then(fades=>{
+      change();
+      // the box is hidden by the change now; its inline styles go back once it is gone
+      for(const el of els)foldRuns.get(el)?.stop(false);
+      fades.forEach(a=>a.cancel());
+    });
+  }
   function compactTabName(value){
-    return value==='השקעה ב־S&P 500'?'S&P 500':value==='תקציב חודשי'?'תקציב':value;
+    return value==='השקעה ב־S&P 500'?'S&P 500':value==='תקציב חודשי'?'תקציב':value==='כניסה לפוזיציה'?'פוזיציה':value;
   }
   // Direct manipulation: each tab has its own grip and inline edit control.
   // No extra arrangement menu or nested editable input inside a button.
@@ -1803,11 +2410,21 @@
   }
   // Tab change: with the View Transitions API the outgoing panels leave while the incoming ones arrive, so there is never an empty frame.
   let navTransition=null;
-  function activate(tab){
+  function activate(tab,user){
     const navDir=navDirection(active,tab),prevColor=''; // the sheets share one background, so nothing is swept out
     const apply=inPlace=>{active=tab;app.dataset.theme=tab;applyTabAccent();document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab?'true':'false'));if(goalIsActive()){if(!goalManuals[tab])goalManuals[tab]=Object.fromEntries(['initial','monthly','years','rate'].map(id=>[id,states[tab][id]]));goalSolver(tab);}playNavMotion(navDir,prevColor);renderControls();renderResults();renderNotes();if(inPlace&&motionAllowed()){for(const el of [q('controlsBody'),document.querySelector('.results')]){el.classList.remove('animate-in');void el.offsetWidth;el.classList.add('animate-in');}}saveState();};
     if(navTransition){try{navTransition.skipTransition();}catch(e){}navTransition=null;}
-    if(navDir&&motionAllowed()&&typeof document.startViewTransition==='function'){
+    // v107: phones and touch screens skip the View Transition (two full-panel snapshots per change, which dropped
+    // frames there) and take the light in-place fade instead.
+    const light=typeof matchMedia==='function'&&matchMedia('(max-width:760px),(pointer:coarse)').matches;
+    // v117: on phones a tap fades the calculator out and the next one in (fadeSwap, 75-motion-helpers.js; opacity only),
+    // instead of a cut and a fade from .6. The results and the data fade; the row of calculators and the view switch stay.
+    if(user&&navDir&&light&&typeof fadeSwap==='function'){
+      const parts=()=>[...document.querySelectorAll('#contentLayout .workspace>:is(.results,.panel.controls)')];
+      fadeSwap('calc-tab',parts,()=>{if(active!==tab)apply(false);},parts);
+      return;
+    }
+    if(navDir&&motionAllowed()&&!light&&typeof document.startViewTransition==='function'){
       const root=document.documentElement;
       root.style.setProperty('--nav-x',String(navDir));
       root.classList.add('nav-vt');
@@ -1815,7 +2432,7 @@
       transition.finished.catch(()=>{}).then(()=>{if(navTransition===transition){navTransition=null;root.classList.remove('nav-vt');}});
     }else apply(true);
   }
-  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tab)));
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tab,true)));
   const notesInput=q('notesInput');
   function renderNotes(){
     const isShared=notesMode==='shared';
@@ -1898,8 +2515,7 @@
   });
 
 
-  // Soft sea-wave layers behind the frame content (decorative, pointer-transparent).
-  if(!app.querySelector(':scope > .sea')){const sea=document.createElement('div');sea.className='sea';sea.setAttribute('aria-hidden','true');sea.innerHTML='<i></i><i></i><i></i>';app.insertBefore(sea,app.firstChild);}
+  // v128: the drifting sea waves behind the frame are gone; the background is one quiet tone (99-liquid-switch.css).
   // Details close when another tool opens; focus retained for keyboard users.
   let lastToolOpener=null;
   const toolOverlays=['scenarioOverlay','advancedOverlay','paletteOverlay'];
@@ -1936,6 +2552,9 @@
       if(allowedKinds.includes(rec.values.kind))states.mortgage.kind=rec.values.kind;
       states.mortgage.equity=Math.min(states.mortgage.equity,states.mortgage.price);
     }
+    if(tab==='position'&&Object.hasOwn(positionMarkets,rec.values.market))states.position.market=rec.values.market;
+    if(tab==='position'&&typeof rec.values.fractional==='boolean')states.position.fractional=rec.values.fractional;
+    if(tab==='position')for(const g of Object.values(positionModes))if(g.modes.some(m=>m[0]===rec.values[g.key]))states.position[g.key]=rec.values[g.key];   // v127
     if(tab==='savings'||tab==='index'){
       contributions[tab]=Array.isArray(rec.events)?structuredClone(rec.events):[];
       const locks=normalizeScenarioLockState(tab,rec.lockState);
@@ -1965,7 +2584,8 @@
     savings:['initial','monthly','years','rate'],
     index:['initial','monthly','years','rate'],
     loan:['principal','rate','months','extra'],
-    budget:['income','housing','living','savings']
+    budget:['income','housing','living','savings'],
+    position:['account','risk','entry','stop']
   };
   function updateCompareSummary(){
     const container=q('compareWorkbench');
@@ -1973,10 +2593,10 @@
     const present=currentScenarioValue(),comparison=scenarioOutput(active,scenarioFor(active));
     if(!present||!comparison)return;
     const delta=present.value-comparison.value;
-    q('compareCurrentValue').textContent=money(present.value);
-    q('compareDraftValue').textContent=money(comparison.value);
-    q('compareDifference').textContent=(delta>=0?'+':'−')+money(Math.abs(delta));
-    q('compareDifference').dataset.tone=Math.abs(delta)<.5?'neutral':delta>=0?'positive':'negative';
+    q('compareCurrentValue').textContent=headlineText(active,present.value);
+    q('compareDraftValue').textContent=headlineText(active,comparison.value);
+    q('compareDifference').textContent=(delta>=0?'+':'−')+headlineText(active,Math.abs(delta));
+    q('compareDifference').dataset.tone=Math.abs(delta)<(active==='position'?1e-9:.5)?'neutral':delta>=0?'positive':'negative';
   }
   function renderCompareWorkbench(){
     const wrapper=q('compareWorkbench'),rec=scenarios[active].find(x=>x.id===compareIds[active]);
@@ -2216,6 +2836,7 @@
     savings:['הסכום ההתחלתי וכל ההפקדות.','ההפרש בין שווי החיסכון לסך ההפקדות.','הרווח מתוך השווי הסופי של החיסכון.','הפער בין הצבירה העתידית ליעד.'],
     index:['סך ההפקדות לתיק.','הרווח המשוער מעבר להפקדות.','שווי עתידי במונחי כוח קנייה של היום.','עלות דמי הניהול או השפעת המס בהגדרות.'],
     loan:['סך הריבית שתשולם.','הקרן והריבית יחד.','מספר שנות ההחזר בפועל.','פער ריבית לעומת תרחיש ללא תשלום נוסף.'],
+    position:['הכמות כפול מחיר הכניסה, בשקלים.','מה יורד מהתיק אם הסטופ נפגע: המרחק לסטופ על כל הכמות, ועוד עמלת קנייה ומכירה.','מחיר הכניסה פחות המרחק לסטופ.','מה נשאר אם המחיר מגיע ליעד, אחרי שתי העמלות.'],
     budget:['הוצאות חודשיות, כולל חלק יחסי של הוצאות שנתיות, ללא חיסכון.','ההפרשה החודשית כפול 12.','עלויות הדיור כאחוז מההכנסה.','החיסכון החודשי כאחוז מההכנסה.']
   };
 
@@ -2254,6 +2875,12 @@
       else if(index===1){add('סכום הקרן',money(s.principal));add('סך הריבית',money(r.interest));add('עלות כוללת',money(s.principal+r.interest));}
       else if(index===2){add('חודשי החזר',count(r.months));add('ללא תוספת החזר',count(base.months)+' חודשים');add('חודשים שנחסכו',count(Math.max(0,base.months-r.months)));}
       else{add('ללא תוספת החזר',money(base.interest));add('עם התשלום הנוסף',money(r.interest));add('חיסכון ריבית משוער',money(Math.max(0,base.interest-r.interest)));}
+    }else if(tab==='position'){
+      const p=positionPlan(s),P=v=>positionPrice(v,p.sign);
+      if(index===0){add('כמות',positionUnits(p.qty));add('מחיר כניסה',P(p.entry));if(p.cur==='USD'){add('שווי בדולרים',P(p.value));add('שער דולר',positionPrice(p.fx,'₪'));}add('שווי בשקלים',money(p.valueIls));add('חלק מהתיק',positionPct(p.share));}
+      else if(index===1){add('סיכון ליחידה',P(p.perUnit));add('כמות',positionUnits(p.qty));add('עמלות קנייה ומכירה',money(p.fees));add('הפסד בסטופ',money(p.loss));add('הסיכון שנבחר',money(p.budget)+' · '+positionPct(p.riskPct));}
+      else if(index===2){add('מחיר כניסה',P(p.entry));add('מרחק לסטופ',positionPct(p.stopPct));add('מחיר סטופ',P(p.stop));}
+      else{add('מחיר יעד',P(p.target));add('יחס רווח לסיכון',positionR(p.rr));add('רווח לפני עמלות',money(p.qty>0?p.gain+p.fees:0));add('רווח אחרי עמלות',money(p.gain));}
     }else if(tab==='budget'){
       const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+Number(item.amount||0),0)/12;
       const total=s.housing+s.living+s.bills+s.spending+annual;
@@ -2385,6 +3012,7 @@
   }
   function updateTransferActions(){
     const holder=q('transferActions'),routes=availableTransfers(active);
+    if(active==='position'){holder.hidden=false;holder.innerHTML=positionActionsHtml();return;} // 98-position-link
     holder.hidden=!routes.length;
     if(!routes.length){holder.innerHTML='';return;}
     holder.innerHTML='<span class="transfer-prefix">העברת נתונים:</span>'+
@@ -2507,24 +3135,35 @@
   function applyViewportLayout(){
     const root=q('controlsBody');
     if(!root)return;
-    const fields=[...root.children];
+    const fields=[...root.children].filter(el=>!el.classList.contains('is-target-off'));   // v121: the target fields not on show
     if(layoutTab!==active){layoutTab=active;currentFieldPage=0;}
     root.dataset.count=String(fields.length);
     const mobile=window.matchMedia('(max-width:1050px)').matches;
     const available=window.innerHeight;
     // Page through inputs on narrow displays. All inputs remain mounted.
-    const perPage=!mobile?fields.length:
+    // v109: the light phone version (html.phone-lite, 98-phone-lite.js) has compact rows and one bar less, so a page holds
+    // more. Its rows differ in height (a select, a row of bands), so the page is measured: from the first guess, one field
+    // less until the last field and the pager are inside the panel. A hidden panel cannot be measured and keeps the guess.
+    const lite=document.documentElement.classList.contains('phone-lite');
+    // v114: the light version shows every field (one row each, the slider opens under the row tapped), so it has no pages.
+    let perPage=!mobile||lite?fields.length:
       available<=640?2:available<=820?3:4;
-    const pages=Math.max(1,Math.ceil(fields.length/Math.max(1,perPage)));
-    currentFieldPage=Math.min(Math.max(0,currentFieldPage),pages-1);
-    fields.forEach((element,index)=>{
-      element.hidden=mobile&&(index<currentFieldPage*perPage||index>=(currentFieldPage+1)*perPage);
-    });
-    root.style.setProperty('--visible-count',String(mobile?Math.min(perPage,fields.length-currentFieldPage*perPage):fields.length));
-    q('fieldPager').hidden=!mobile||pages===1;
-    q('fieldPageLabel').textContent=(currentFieldPage+1)+' / '+pages;
-    q('fieldPagePrev').disabled=currentFieldPage===0;
-    q('fieldPageNext').disabled=currentFieldPage===pages-1;
+    const page=()=>{
+      const pages=Math.max(1,Math.ceil(fields.length/Math.max(1,perPage)));
+      currentFieldPage=Math.min(Math.max(0,currentFieldPage),pages-1);
+      fields.forEach((element,index)=>{
+        element.hidden=mobile&&(index<currentFieldPage*perPage||index>=(currentFieldPage+1)*perPage);
+      });
+      root.style.setProperty('--visible-count',String(mobile?Math.min(perPage,fields.length-currentFieldPage*perPage):fields.length));
+      q('fieldPager').hidden=!mobile||pages===1;
+      q('fieldPageLabel').textContent=(currentFieldPage+1)+' / '+pages;
+      q('fieldPagePrev').disabled=currentFieldPage===0;
+      q('fieldPageNext').disabled=currentFieldPage===pages-1;
+    };
+    page();
+    const panel=root.closest('.panel');
+    // v114: the measured paging of v109 is gone with the pages of the light version (its pages did not line up: a field
+    // could be skipped and "הבא" could stop before the last page).
     if(!mobile){
       document.body.dataset.screenPanel='desktop';
     }else{
@@ -2533,13 +3172,23 @@
   }
   q('screenViews').addEventListener('click',event=>{
     const button=event.target.closest('[data-screen-panel]');
-    if(button)setScreenPanel(button.dataset.screenPanel);
+    if(!button||button.dataset.screenPanel===screenPanel)return;
+    // The light phone switch already animates its own result panel. Direct navigation in the full
+    // phone layout uses the same soft page change, including data and notebook pages.
+    if(event.isTrusted&&window.matchMedia('(max-width:1050px)').matches&&typeof fadeSwap==='function'){
+      const visible=()=>document.querySelector(screenPanel==='inputs'?'#contentLayout .panel.controls':screenPanel==='notes'?'#contentLayout .notes-panel':'#contentLayout .results');
+      fadeSwap('screen-panel',visible,()=>setScreenPanel(button.dataset.screenPanel),visible);
+    }else setScreenPanel(button.dataset.screenPanel);
   });
   q('fieldPagePrev').addEventListener('click',()=>{
-    currentFieldPage=Math.max(0,currentFieldPage-1);applyViewportLayout();
+    const change=()=>{currentFieldPage=Math.max(0,currentFieldPage-1);applyViewportLayout();};
+    if(typeof fadeSwap==='function')fadeSwap('field-page',q('controlsBody'),change,q('controlsBody'));
+    else change();
   });
   q('fieldPageNext').addEventListener('click',()=>{
-    currentFieldPage++;applyViewportLayout();
+    const change=()=>{currentFieldPage++;applyViewportLayout();};
+    if(typeof fadeSwap==='function')fadeSwap('field-page',q('controlsBody'),change,q('controlsBody'));
+    else change();
   });
   let layoutFrame=null;
   window.addEventListener('resize',()=>{
@@ -2596,8 +3245,17 @@
         next:pager.querySelector('[data-modal-next]')
       };
       modalPages.set(overlay,state);
-      state.previous.addEventListener('click',()=>{state.page=Math.max(0,state.page-1);updateModalPage(overlay);});
-      state.next.addEventListener('click',()=>{state.page++;updateModalPage(overlay);});
+      const turnPage=delta=>{
+        const before=state.page;
+        state.page=Math.max(0,state.page+delta);
+        updateModalPage(overlay);
+        if(state.page!==before&&motionAllowed()){
+          state.pageBlur?.cancel();
+          state.pageBlur=inner.animate([{opacity:1,filter:'blur(0)'},{opacity:.55,filter:'blur(3px)',offset:.45},{opacity:1,filter:'blur(0)'}],{duration:220,easing:'ease-out'});   // v133: a dip through a blur
+        }
+      };
+      state.previous.addEventListener('click',()=>turnPage(-1));
+      state.next.addEventListener('click',()=>turnPage(1));
       let raf=null;
       const observer=new MutationObserver(()=>{
         if(raf)cancelAnimationFrame(raf);
@@ -2768,10 +3426,29 @@
   (function(){
     const menu=q('dataMenu'),btn=q('dataMenuBtn'),list=q('dataMenuList');
     if(!menu||!btn||!list)return;
-    const setOpen=open=>{list.hidden=!open;btn.setAttribute('aria-expanded',String(open));};
+    // v106: on a phone the menu opened past the screen's edge. It opens toward the side with room.
+    const fit=()=>{
+      delete list.dataset.flip;
+      const r=list.getBoundingClientRect();
+      if(r.right>innerWidth-6||r.left<6)list.dataset.flip='';
+      const f=list.getBoundingClientRect();
+      if(f.right>innerWidth-6||f.left<6)delete list.dataset.flip; // no better on the other side either
+    };
+    const setOpen=open=>{list.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(open)fit();};
+    const close=()=>{if(!list.hidden)setOpen(false);};
     btn.addEventListener('click',e=>{e.stopPropagation();setOpen(list.hidden);});
     list.addEventListener('click',e=>{if(e.target.closest('button'))setOpen(false);});
     document.addEventListener('click',e=>{if(!list.hidden&&!menu.contains(e.target))setOpen(false);});
+    // v106: a phone does not send 'click' for a tap on a plain area, so the menu stayed open. Any touch outside it
+    // closes it (in the capture phase, as some controls stop the event), and so do scrolling, resizing and moving
+    // to another area, screen or calculator tab: the menu is part of the calculators' toolbar.
+    document.addEventListener('pointerdown',e=>{if(!list.hidden&&!menu.contains(e.target))setOpen(false);},true);
+    document.addEventListener('scroll',e=>{if(!list.hidden&&!list.contains(e.target))close();},true);
+    window.addEventListener('resize',close);
+    document.addEventListener('visibilitychange',close);
+    for(const ev of ['anav:budget-view','anav:invest-view','anav:home-view'])window.addEventListener(ev,close);
+    {const mo=new MutationObserver(close);mo.observe(document.body,{attributes:true,attributeFilter:['data-screen-panel']});
+     const app=document.getElementById('financeApp');if(app)mo.observe(app,{attributes:true,attributeFilter:['data-area','data-theme']});}
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!list.hidden){setOpen(false);btn.focus();}});
     q('printBtn').addEventListener('click',()=>{setTimeout(()=>window.print(),50);});
   })();
@@ -2799,7 +3476,9 @@
       const tile=q(id);
       if(!tile)return;
       if(!Number.isFinite(price)||!(price>0)){if(!tile.classList.contains('mk-up')&&!tile.classList.contains('mk-down')&&!tile.classList.contains('mk-flat'))tile.classList.add('mk-offline');return;}
+      const first=!tile.matches('.mk-up,.mk-down,.mk-flat');   // v121: a price that was loading comes into focus
       tile.querySelector('.mk-val').textContent=prefix+price.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+      if(first&&typeof blurIn==='function')requestAnimationFrame(()=>blurIn([tile.querySelector('.mk-val'),tile.querySelector('.mk-chg')]));
       tile.classList.remove('mk-offline','mk-up','mk-down','mk-flat');
       if(!Number.isFinite(pct)){tile.querySelector('.mk-chg').textContent='';tile.classList.add('mk-flat');return;}
       tile.querySelector('.mk-chg').innerHTML='<i class="inv-tri'+(pct>=0?' is-up':'')+'" aria-hidden="true"></i>'+Math.abs(pct).toFixed(2)+'%';
@@ -2845,6 +3524,7 @@
       const values=points.filter(Number.isFinite);
       if(!values.length){tile.classList.add('mk-offline');return;}
       const now=Math.max(0,Math.min(100,values[values.length-1]));
+      if(!tile.dataset.band&&typeof blurIn==='function')requestAnimationFrame(()=>blurIn([val,lbl]));   // v121: the first value
       val.textContent=String(Math.round(now));
       lbl.textContent=label||rate(now);
       drawDial(now);
@@ -5283,6 +5963,40 @@
     return {analyze,findings,steps,compare,anomalies,ODD,median,fit,whole,NOCAT};
   })();
 
+  // v135: when the ANAV file (98-site-backup.js) was last saved from this device, and whether it is time for a new one.
+  // Kept on this device only, in anav.backup.v1 {at, sig}: the time, and a fingerprint of the records that were in the file.
+  // Only records count (investments, charges, boards, the savings plan). Moving a calculator's slider is not a reason to remind.
+  // Pure apart from the storage it is given, so it is tested in Node.
+  const BackupReminder=(()=>{
+    const KEY='anav.backup.v1',DAYS=7,DAY=864e5;
+    const RECORDS=['anav.portfolio.v1','anav.budget.v1','anav.dashboards.v1','anav.allocation.planner.v1'];
+    const get=(s,k)=>{try{return s.getItem(k);}catch(_){return null;}};
+    // Two 32-bit hashes over the stored text: equal text gives an equal mark, and no record is kept in it.
+    function mark(storage){
+      let a=0x811c9dc5,b=5381;
+      for(const k of RECORDS){
+        const t=k+'\u0000'+(get(storage,k)||'')+'\u0001';
+        for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=(Math.imul(b,33)+c)|0;}
+      }
+      return (a>>>0).toString(36)+'-'+(b>>>0).toString(36);
+    }
+    function read(storage){
+      try{const r=JSON.parse(get(storage,KEY)||'null');return r&&typeof r.sig==='string'&&Number.isFinite(Date.parse(r.at))?{at:r.at,sig:r.sig}:null;}catch(_){return null;}
+    }
+    // at: when the file was made (a file opened here keeps its own time). sig: the mark taken with the data of the file.
+    function saved(storage,at,sig){try{storage.setItem(KEY,JSON.stringify({at,sig:sig||mark(storage)}));return true;}catch(_){return false;}}
+    // has: there are records worth keeping. A device that never saved a file is reminded at once; later, only a week after the
+    // last file and only when something changed since.
+    function state(storage,{has,now}){
+      const last=read(storage);
+      if(!has)return {last,days:null,due:false};
+      if(!last)return {last,days:null,due:true};
+      const days=Math.max(0,Math.floor((now-Date.parse(last.at))/DAY));
+      return {last,days,due:days>=DAYS&&last.sig!==mark(storage)};
+    }
+    return {KEY,DAYS,mark,read,saved,state};
+  })();
+
   // Top-level areas (calculators / investments / budget) share one frame (logo, header, footer).
   // The calculator DOM stays mounted while hidden, so its ids, state and storage are untouched by switching.
   // Each area's accent comes from CSS (!important beats the inline per-tab accent), so applyTabAccent can keep running.
@@ -5342,26 +6056,44 @@
       }
     }
     function enter(el){
-      if(!motionAllowed())return;
-      el.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
+      if(!motionAllowed()||!el)return;
+      el.animate([{opacity:0,filter:'blur(6px)'},{opacity:1,filter:'blur(0)'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});   // v133: into focus
     }
-    function setArea(next){
+    // v117: a tap fades the area on show out and the new one in (fadeSwap, 75-motion-helpers.js); a change made by another
+    // module (anav:go) is made at once, since it may open a view right after.
+    const areaRoot=a=>a==='calc'?q('contentLayout'):AREAS[a]?.root;
+    function setArea(next,user){
+      if(next===area||!areas.includes(next))return;
+      if(user&&typeof fadeSwap==='function'){
+        fadeSwap('area',()=>areaRoot(area),()=>changeArea(next,false),()=>areaRoot(next));
+        return;
+      }
+      changeArea(next,true);
+    }
+    function changeArea(next,show){
       if(next===area||!areas.includes(next))return;
       const button=a=>a==='home'?homeBtn:switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
-      const prevColor=AREAS[area]?AREAS[area].color:CALC_COLOR;
+      // v111: the colour on screen (a colour chosen in the settings, 98-settings.js), else the area's own.
+      let shown='';try{shown=getComputedStyle(app).getPropertyValue('--ambient').trim();}catch(e){}
+      const prevColor=shown||(AREAS[area]?AREAS[area].color:CALC_COLOR);
       area=next;render();persist();
       playNavMotion(dir,prevColor);
       if(area==='calc'){
         // Charts rendered while hidden have no geometry; redo layout now that the calculators are visible again.
-        applyViewportLayout();renderResults();enter(q('contentLayout'));
-      }else enter(AREAS[area].root.querySelector(area==='home'?'.home-stage':'.invest-stage'));
+        applyViewportLayout();renderResults();if(show)enter(q('contentLayout'));
+      }else if(show)enter(AREAS[area].root.querySelector(area==='home'?'.home-stage':'.invest-stage'));
     }
-    function setView(k,next){
+    function setView(k,next,user){
       const a=AREAS[k];
       if(next===open[k]||!a.views.includes(next))return;
+      const shownView=()=>a.root.querySelector('.invest-view:not([hidden])');
+      if(user&&typeof fadeSwap==='function'&&!a.root.hidden){
+        fadeSwap('view-'+k,shownView,()=>{if(open[k]!==next&&a.views.includes(next)){open[k]=next;render();persist();}},shownView);
+        return;
+      }
       open[k]=next;render();persist();
-      enter(a.root.querySelector('.invest-view:not([hidden])'));
+      enter(shownView());
     }
     // Arrow keys move between tabs (RTL: left is "next"), Home/End jump to the ends.
     function tabKeys(buttons,choose){
@@ -5377,12 +6109,12 @@
         e.preventDefault();choose(buttons[n]);buttons[n].focus();
       };
     }
-    switcher.addEventListener('click',e=>{const b=e.target.closest('[data-area-target]');if(b)setArea(b.dataset.areaTarget);});
-    switcher.addEventListener('keydown',tabKeys(areaButtons,b=>setArea(b.dataset.areaTarget)));
-    if(homeBtn)homeBtn.addEventListener('click',()=>setArea('home'));
+    switcher.addEventListener('click',e=>{const b=e.target.closest('[data-area-target]');if(b)setArea(b.dataset.areaTarget,true);});
+    switcher.addEventListener('keydown',tabKeys(areaButtons,b=>setArea(b.dataset.areaTarget,true)));
+    if(homeBtn)homeBtn.addEventListener('click',()=>setArea('home',true));
     for(const [k,a] of tabbed()){
-      a.tabs.addEventListener('click',e=>{const b=e.target.closest(a.attr);if(b)setView(k,b.dataset[a.data]);});
-      a.tabs.addEventListener('keydown',tabKeys(a.buttons,b=>setView(k,b.dataset[a.data])));
+      a.tabs.addEventListener('click',e=>{const b=e.target.closest(a.attr);if(b)setView(k,b.dataset[a.data],true);});
+      a.tabs.addEventListener('keydown',tabKeys(a.buttons,b=>setView(k,b.dataset[a.data],true)));
     }
     // Another module opens a view of its own area (a month chosen in the months list).
     window.addEventListener('anav:open-view',e=>{const d=e.detail||{};if(AREAS[d.area])setView(d.area,d.view);});
@@ -5422,9 +6154,11 @@
     tip.className='inv-tip';tip.id='invTip';tip.setAttribute('role','tooltip');tip.hidden=true;
     document.body.appendChild(tip);
     let anchor=null,timer=null,kept=null;
+    let pinned=null;   // v118: a field's "?" opened by a tap (below)
+    const unpin=()=>{pinned?.classList.remove('is-open');pinned=null;};
     // A title is put aside while its card is open and returned afterwards, so it keeps serving screen readers.
     function giveBack(){if(kept){if(!kept.el.hasAttribute('title'))kept.el.setAttribute('title',kept.title);kept=null;}}
-    function hide(){clearTimeout(timer);timer=null;anchor=null;giveBack();tip.hidden=true;tip.classList.remove('is-open');}
+    function hide(){clearTimeout(timer);timer=null;anchor=null;giveBack();tip.hidden=true;tip.classList.remove('is-open');unpin();}
     function place(r){
       const w=tip.offsetWidth,h=tip.offsetHeight,pad=8,gap=11;
       const above=r.top-gap-h>=pad||r.top>innerHeight-r.bottom;
@@ -5463,18 +6197,32 @@
     // Text at a point (calculator line charts follow the pointer along the line).
     function showAt(rect,line){clearTimeout(timer);timer=null;anchor=null;giveBack();open(cardOf(line),rect,false);}
     const at=e=>e.target.closest?.('.inv-tip-target[data-tip],.field-help,[title]:not([title=""])');
+    // v118 · On a touch screen a field's "?" opens its card with one tap and keeps it open; a tap anywhere else (or on the
+    // same "?") closes it. Before, the card opened as the finger touched and closed as it lifted (pointerout).
     document.addEventListener('pointerover',e=>{
       const el=at(e);
+      if(e.pointerType==='touch'&&(pinned||el?.matches('.field-help,.pos-head-state')))return;
       // Moving inside the element whose card is open: keep it, unless something inside it has its own.
       if(anchor&&anchor.contains(e.target)&&(!el||el.contains(anchor)))return;
       if(el&&!(e.pointerType==='touch'&&!el.matches('.inv-tip-target,.field-help')))show(el);else if(anchor)hide();
     });
-    document.addEventListener('pointerout',e=>{if(anchor&&!e.relatedTarget)hide();});
-    document.addEventListener('pointerdown',e=>{if(anchor&&!e.target.closest?.('.inv-tip-target,.field-help'))hide();});
+    document.addEventListener('pointerout',e=>{if(anchor&&!pinned&&!e.relatedTarget)hide();});
+    let lastPointer='mouse';
+    document.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse';},true);
+    document.addEventListener('click',e=>{
+      const btn=e.target.closest?.('.field-help,.pos-head-state[title]');   // v121: the state of the position explains itself too
+      if(!btn||lastPointer==='mouse')return;
+      if(pinned===btn){hide();return;}
+      hide();show(btn,true);
+      if(anchor===btn){pinned=btn;btn.classList.add('is-open');}
+    });
+    // A tap or click anywhere else closes the card; a tap on another "?" moves it there (the click above).
+    document.addEventListener('pointerdown',e=>{if(anchor&&!e.target.closest?.(pinned?'.field-help,.pos-head-state':'.inv-tip-target,.field-help'))hide();});
     document.addEventListener('focusin',e=>{const el=at(e);if(el&&el===e.target&&el.matches(':focus-visible')&&!el.matches('input,select,textarea'))show(el,true);});
     document.addEventListener('focusout',e=>{if(anchor&&anchor===e.target)hide();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tip.hidden)hide();});
-    window.addEventListener('scroll',()=>{if(anchor)hide();},{capture:true,passive:true});
+    // A card pinned by a tap stays while the page settles; it follows its "?" if that moves.
+    window.addEventListener('scroll',()=>{if(!anchor)return;if(pinned&&anchor.isConnected&&anchor.getClientRects().length)place(boxOf(anchor));else hide();},{capture:true,passive:true});
     window.addEventListener('resize',hide);
     window.addEventListener('blur',hide);
     return {hide,card,attr,showAt};
@@ -6020,6 +6768,13 @@
         h+=field('fee','עמלה ('+c+')',inp('fee',draft.fee),'ברירת מחדל ל'+E.MARKETS[market].label+': '+pf.settings.fees[market]+' '+c);
         h+=dateField;   // after the numbers: symbol → quantity → price → fee, then the date (defaults to today)
         if(cur==='USD')h+=field('fxRate','שער דולר ביום העסקה'+(draft.fxSource==='ecb'?' (ECB)':''),inp('fxRate',draft.fxRate)+'<button type="button" class="inv-mini" data-fx-fill>שער ECB לתאריך</button>',draft.opening?'מומלץ באחזקת פתיחה בדולרים: כך העלות נכנסת להון הפתיחה בשקלים.':'לא חובה. מאפשר לחשב רווח בשקלים ולהפריד את השפעת הדולר.');
+        // v104: a buy sent from the position calculator carries its stop and target; the engine keeps a plan on a trade's first buy.
+        if(t==='buy'&&!editing&&draft.tradePlan){
+          const pl=draft.tradePlan,sy=E.cleanSymbol(draft.symbol),open=sy&&E.heldOn(pf,sy,draft.date||E.todayIso(),null)>0;
+          h+='<div class="inv-wide inv-plan-note"><span><b>תוכנית מהמחשבון:</b> סטופ <bdi dir="ltr">'+c+esc(String(pl.stop??DASH))+'</bdi> · יעד <bdi dir="ltr">'+c+esc(String(pl.target??DASH))+'</bdi>. '+
+            (open?'יש כבר עסקה פתוחה ב־'+esc(sy)+', והתוכנית נשמרת רק בקנייה הראשונה של עסקה.':'נשמרת עם הקנייה ומופיעה בניתוח העסקה.')+'</span>'+
+            '<button type="button" class="inv-mini" tabindex="-1" data-drop-plan>בלי תוכנית</button></div>';
+        }
         if(t==='buy')h+='<label class="inv-check inv-wide"><input type="checkbox" name="opening"'+(draft.opening?' checked':'')+'><span><b>אחזקה מלפני תחילת התיעוד</b> · לא יורדת מהמזומן, והעלות שלה נספרת כהון שהבאת (לא כרווח)</span></label>';
         h+=marketField;
       }else if(t==='fx'){
@@ -6043,6 +6798,7 @@
         tx.symbol=E.cleanSymbol(draft.symbol);tx.qty=parseNum(draft.qty);tx.price=parseNum(draft.price);tx.fee=parseNum(draft.fee)??0;
         const fx=parseNum(draft.fxRate);if(fx!==undefined){tx.fxRate=fx;if(draft.fxSource==='ecb')tx.fxSource='ecb';}
         const old=editing&&pf.transactions.find(x=>x.id===editing);if(old?.tradePlan)tx.tradePlan=old.tradePlan;
+        else if(!editing&&t==='buy'&&draft.tradePlan){const plan=E.normalizePlan(draft.tradePlan);if(plan)tx.tradePlan=plan;} // v104: from the position calculator
         if(t==='buy'&&draft.opening)tx.opening=true;
       }else if(t==='fx'){tx.from=draft.from==='USD'?'USD':'ILS';tx.amount=parseNum(draft.amount);tx.rate=parseNum(draft.rate);}
       else{tx.currency=draft.currency==='USD'?'USD':'ILS';tx.amount=parseNum(draft.amount);}
@@ -6069,7 +6825,7 @@
       opener=document.activeElement;editing=id||null;feeTouched=!!id;
       const t=id&&pf.transactions.find(x=>x.id===id);
       if(t){draft={...t,market:t.symbol?E.instrumentOf(pf,t.symbol).market:undefined,qty:t.qty,price:t.price,fee:t.fee,fxRate:t.fxRate,amount:t.amount,rate:t.rate};}
-      else{draft={type:type||'buy',date:E.todayIso(),note:'',currency:'ILS',from:'ILS'};draft.market='US';draft.fee=pf.settings.fees.US;if(prefill){Object.assign(draft,prefill);if(prefill.market&&prefill.fee===undefined)draft.fee=pf.settings.fees[prefill.market]??draft.fee;}
+      else{draft={type:type||'buy',date:E.todayIso(),note:'',currency:'ILS',from:'ILS'};draft.market='US';draft.fee=pf.settings.fees.US;if(prefill){Object.assign(draft,prefill);if(prefill.market&&prefill.fee===undefined)draft.fee=pf.settings.fees[prefill.market]??draft.fee;if(prefill.fromCalc)feeTouched=true;}
         if(draft.type==='close'&&draft.symbol)fillClose(draft.symbol);}
       q('invTxTitle').textContent=t?'עריכת '+TYPE_LABEL[t.type]:'פעולה חדשה';
       q('invTxDelete').hidden=!t;
@@ -6090,6 +6846,7 @@
     form.addEventListener('mousedown',e=>{if(e.target.closest('[data-ac]'))e.preventDefault();});
     form.addEventListener('click',async e=>{
       const opt=e.target.closest('[data-ac]');if(opt){chooseSymbol(opt.dataset.ac);return;}
+      if(e.target.closest('[data-drop-plan]')){delete draft.tradePlan;renderFields();form.querySelector('[name="symbol"]')?.focus();return;}
       const pick=e.target.closest('[data-pick]');if(pick){fillClose(pick.dataset.pick);renderFields();form.querySelector('[name="price"]')?.focus();return;}
       const quick=e.target.closest('[data-date-set],[data-fill-qty],[data-fill-price]');
       if(quick){if(quick.dataset.dateSet)draft.date=quick.dataset.dateSet;if(quick.dataset.fillQty)draft.qty=quick.dataset.fillQty;if(quick.dataset.fillPrice)draft.price=quick.dataset.fillPrice;renderFields();
@@ -6112,7 +6869,8 @@
       if(n==='opening'){renderFields();return;}
       if(n==='symbol'||n==='market'){
         if(n==='symbol'){draft.symbol=e.target.value.toUpperCase();ac.open=true;ac.idx=0;}
-        const m=n==='market'?e.target.value:marketFor(draft.symbol);draft.market=m;
+        // v104: a market chosen in the position calculator stays until the symbol is one the log already knows.
+        const m=n==='market'?e.target.value:draft.fromCalc&&!pf.instruments[E.cleanSymbol(draft.symbol)]?draft.market:marketFor(draft.symbol);draft.market=m;
         if(!feeTouched&&!editing)draft.fee=pf.settings.fees[m];
         const pos=e.target.selectionStart;renderFields();const el=form.querySelector('[name="'+n+'"]');el?.focus();if(n==='symbol')try{el.setSelectionRange(pos,pos);}catch(_){}
         return;
@@ -6868,12 +7626,263 @@
 
     InvestAPI={get pf(){return pf;},get calc(){return calc;},get hist(){return hist;},get mk(){return mk;},E,
       get perfSource(){return ui.perfSource||(calc.performance.rows.length>=2?'broker':'computed');},
-      fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
+      fmt:{money,pct,num,date,sym,esc,compact,kpi,empty,DASH,NF},ICON,PALETTE,toast,openTrade,openTx,onRefresh:f=>refreshHooks.push(f),periodOf,asOf,
       daily:()=>DailyPerformance.compute(pf,hist,{today:E.todayIso()}),xlsx,download,restoreBackup,
       damaged:()=>!!storeNotice()};   // v089: for the badge on the area button
     refresh();
     if(!root.hidden)setTimeout(autoPrices,600);
   })();
+  // v104: the position calculator and the investments area. Both directions go through InvestAPI and a click:
+  // "גודל תיק מההשקעות" reads the account value and the dollar rate; "נכנסתי · לרשום בלוג" opens the buy form,
+  // filled with the market, quantity, price, fee, note and a trade plan (stop, target). Nothing is saved until the form is.
+  function positionActionsHtml(){
+    return '<span class="transfer-prefix">השקעות:</span>'+
+      '<button type="button" class="transfer-button pos-log-button" data-pos-act="log" title="פותח טופס קנייה בלוג ההשקעות, ממולא מהמחשבון. נשמר רק אחרי שמירה בטופס">נכנסתי · לרשום בלוג</button>'+
+      '<button type="button" class="transfer-button" data-pos-act="fill" title="שווי התיק ושער הדולר מאזור ההשקעות">גודל תיק מההשקעות</button>';
+  }
+  function fillPositionFromPortfolio(){
+    const c=InvestAPI?.calc;
+    if(!c){alert('אזור ההשקעות עוד לא נטען.');return;}
+    const field=id=>configs.position.fields.find(f=>f[0]===id),s=states.position,done=[];
+    if(Number.isFinite(c.totalIls)&&c.totalIls>0){
+      const [, ,min,max]=field('account');
+      s.account=clamp(Math.round(c.totalIls/100),min,max);done.push('גודל תיק '+money(s.account));
+    }
+    if(Number.isFinite(c.usdIls)&&c.usdIls>0){
+      const [, ,min,max]=field('fx');
+      s.fx=clamp(Number(c.usdIls.toFixed(4)),min,max);done.push('שער '+positionPrice(s.fx,'₪'));
+    }
+    if(!done.length){
+      alert(c.missingPrices?.length?'אין עדיין שווי לתיק: חסרים מחירים ל־'+c.missingPrices.join(', ')+'. אפשר לעדכן מחירים בפילוח התיק.':'אין עדיין שווי לתיק באזור ההשקעות.');
+      return;
+    }
+    activate('position');
+    const gap=c.totalIls>0?'':' · שווי התיק חסר'+(c.missingPrices?.length?' (אין מחיר ל־'+c.missingPrices.join(', ')+')':'');
+    q('saveStatus').textContent='מההשקעות: '+done.join(' · ')+gap+' · ניתן לבטל';
+  }
+  function logPosition(){
+    if(!InvestAPI?.openTx){alert('אזור ההשקעות עוד לא נטען.');return;}
+    const s=states.position,p=positionPlan(s);
+    if(!(p.qty>0)){alert('אין כמות לקנייה בנתונים האלה, ולכן אין מה לרשום.');return;}
+    const P=v=>positionPrice(v,p.sign),r=v=>Number(v.toFixed(v>=1?4:8));
+    const note='מחשבון כניסה: סיכון '+positionPct(p.riskPct)+' ('+money(p.budget)+') · סטופ '+P(p.stop)+' (−'+positionPct(p.stopPct)+') · יעד '+P(p.target)+' ('+positionR(p.rr)+')';
+    window.dispatchEvent(new CustomEvent('anav:go',{detail:{area:'invest',view:'log'}}));
+    InvestAPI.openTx('buy',null,{market:p.market,qty:String(p.qty),price:String(r(p.entry)),fee:s.fee,note,
+      tradePlan:{stop:r(p.stop),target:r(p.target)},fromCalc:true});
+  }
+  q('transferActions').addEventListener('click',event=>{
+    const button=event.target.closest('[data-pos-act]');
+    if(!button||active!=='position')return;
+    if(button.dataset.posAct==='fill')fillPositionFromPortfolio();
+    else logPosition();
+  });
+
+  // v130 · The position from its chart. A switch ("עריכה בגרף" above the chart, "עריכה" at the head of the ladder on the
+  // phone) turns the price ladder into controls: the entry, the stop and the target are dragged up and down the rail, the
+  // chosen risk and the cap along the exposure bar. Each drag writes the field that is on show for its group (a stop as a
+  // % or as a price, a target as R, % or a price, …; positionModes), through changeValue, so the boxes, the sliders, undo
+  // and the saved state follow as if it was typed. The keyboard reaches every handle (arrows, PageUp/PageDown).
+  // The choice is kept apart from the calculators' data, in anav.position.edit.v1. No calculation changes.
+  function positionEditOn(set){
+    if(typeof set==='boolean'){positionEditOn.on=set;try{localStorage.setItem('anav.position.edit.v1',set?'1':'0');}catch(_){}}
+    if(positionEditOn.on===undefined){try{positionEditOn.on=localStorage.getItem('anav.position.edit.v1')==='1';}catch(_){positionEditOn.on=false;}}
+    return positionEditOn.on;
+  }
+  // A round step for a span: 1, 2 or 5 times a power of ten.
+  function positionNiceStep(x){
+    if(!(x>0))return 0;
+    const mag=Math.pow(10,Math.floor(Math.log10(x))),r=x/mag;
+    return (r<=1?1:r<=2?2:r<=5?5:10)*mag;
+  }
+  const positionEditRound=(v,d)=>Math.round(v*10**d)/10**d;
+  // Writes one field of the position, inside its range; false when nothing changed.
+  function positionEditSet(id,value){
+    const f=configs.position.fields.find(x=>x[0]===id);
+    if(!f||!Number.isFinite(value))return false;
+    const v=clamp(value,f[2],f[3]);
+    if(Math.abs((Number(states.position[id])||0)-v)<1e-9)return false;
+    changeValue(id,v,'chart-drag');
+    return true;
+  }
+  // A price on the ladder for the entry, the stop or the target → the field that sets it now.
+  function positionEditPrice(kind,price){
+    const s=states.position,p=positionPlan(s);
+    if(!(price>0)||!(p.entry>0))return false;
+    if(kind==='entry'){
+      // A stop or a target set as a price stays where it is, so the entry keeps between them.
+      let lo=0,hi=Infinity;
+      if(positionModeOf(s,'stop')==='price')lo=p.stop*1.001;
+      if(positionModeOf(s,'target')==='price'&&p.target>p.entry)hi=p.target/1.001;
+      return positionEditSet('entry',clamp(price,lo,hi));
+    }
+    if(kind==='stop'){
+      const S=Math.min(price,p.entry*.999);
+      return positionModeOf(s,'stop')==='price'?positionEditSet('stopPrice',S)
+        :positionEditSet('stop',positionEditRound(100*(1-S/p.entry),2));
+    }
+    if(kind==='target'){
+      const T=Math.max(price,p.entry*1.001),mode=positionModeOf(s,'target');
+      if(mode==='price')return positionEditSet('tpPrice',T);
+      if(mode==='pct')return positionEditSet('tpPct',positionEditRound(100*(T/p.entry-1),2));
+      return p.perUnit>0?positionEditSet('rr',positionEditRound((T-p.entry)/p.perUnit,2)):false;
+    }
+    return false;
+  }
+  // A % of the account on the exposure bar for the risk or the cap → its field (a % or ₪).
+  function positionEditShare(kind,pct){
+    const s=states.position,p=positionPlan(s);
+    if(!Number.isFinite(pct))return false;
+    const x=Math.max(0,pct);
+    if(kind==='risk')return positionModeOf(s,'risk')==='amt'?positionEditSet('riskAmt',Math.round(p.account*x/100/10)*10)
+      :positionEditSet('risk',positionEditRound(x,x<1?2:1));
+    if(kind==='cap')return positionModeOf(s,'cap')==='amt'?positionEditSet('maxPosAmt',Math.round(p.account*x/100/100)*100)
+      :positionEditSet('maxPos',Math.round(x));
+    return false;
+  }
+  // v131: a number typed on the ladder. "$1,234.50", "−5%" and "12" all read as numbers.
+  function positionTypedNumber(text){
+    const v=parseFloat(String(text).replace(/[−–]/g,'-').replace(/[^\d.\-]/g,''));
+    return Number.isFinite(v)?v:NaN;
+  }
+  // A price typed for the entry, the stop or the target goes the way a drag does; a % beside the stop or the target is that
+  // distance from the entry, written as a % when that is the way on show and as the price it stands for otherwise.
+  function positionEditTyped(key,v){
+    const s=states.position,p=positionPlan(s);
+    if(!Number.isFinite(v)||!(p.entry>0))return false;
+    if(key==='entry'||key==='stop'||key==='target')return v>0&&positionEditPrice(key,v);
+    const x=Math.abs(v);
+    if(key==='stop-pct')return x>0&&x<100&&(positionModeOf(s,'stop')==='pct'?positionEditSet('stop',x):positionEditPrice('stop',p.entry*(1-x/100)));
+    if(key==='target-pct')return x>0&&(positionModeOf(s,'target')==='pct'?positionEditSet('tpPct',x):positionEditPrice('target',p.entry*(1+x/100)));
+    return false;
+  }
+  {
+    const chartEl=q('chart');
+    let drag=null;
+    const isRail=kind=>kind==='entry'||kind==='stop'||kind==='target';
+    const editing=()=>active==='position'&&positionEditOn()&&!positionGuidesOn();
+    function toggle(){
+      if(active!=='position')return;
+      const on=!(positionEditOn()&&!positionGuidesOn());
+      positionEditOn(on);
+      if(on&&positionGuidesOn())positionGuidesOn(false);   // the handles live on the ladder
+      renderResults();
+    }
+    q('positionEditToggle').addEventListener('click',toggle);
+    chartEl.addEventListener('click',event=>{
+      if(!event.target.closest('[data-pos-edit-toggle]'))return;
+      event.preventDefault();toggle();
+      chartEl.querySelector('[data-pos-edit-toggle]')?.focus();
+    });
+    // The handle under the pointer, or the nearest one within reach of it (a thin line is hard to hit with a finger).
+    function pick(event){
+      if(event.target.closest('.pos-num,.pos-num-input'))return null;   // v131: a number on the chart is typed in, not dragged
+      const own=event.target.closest('[data-pos-grip]');
+      if(own)return own.dataset.posGrip;
+      const ladder=event.target.closest('.pos-ladder[data-edit]'),bar=event.target.closest('.pos-size');
+      const grips=ladder?ladder.querySelectorAll('.pos-rail-grip'):bar?bar.querySelectorAll('.pos-size-grip'):[];
+      let best=null,dist=ladder?24:18;
+      for(const g of grips){
+        const r=g.getBoundingClientRect(),d=ladder?Math.abs(event.clientY-(r.top+r.height/2)):Math.abs(event.clientX-(r.left+r.width/2));
+        if(d<dist){dist=d;best=g.dataset.posGrip;}
+      }
+      return best;
+    }
+    function move(event){
+      if(isRail(drag.kind)){
+        const rail=chartEl.querySelector('.pos-ladder .pos-rail'),v=positionLadder.view;
+        if(!rail||!v)return;
+        const r=rail.getBoundingClientRect(),span=v.hi-v.lo;
+        const at=clamp((event.clientY-r.top)/Math.max(1,r.height),0,1),step=positionNiceStep(span/Math.max(1,r.height));
+        const price=v.hi-at*span;
+        positionEditPrice(drag.kind,step?Number((Math.round(price/step)*step).toPrecision(12)):price);
+      }else{
+        const bar=chartEl.querySelector('.pos-size-bar'),scale=positionLadder.sizeScale;
+        if(!bar||!(scale>0))return;
+        const r=bar.getBoundingClientRect(),rtl=getComputedStyle(bar).direction==='rtl';
+        const at=clamp((rtl?r.right-event.clientX:event.clientX-r.left)/Math.max(1,r.width),0,1);
+        positionEditShare(drag.kind,at*scale);
+      }
+    }
+    chartEl.addEventListener('pointerdown',event=>{
+      if(drag||event.button!==0||!editing())return;
+      const kind=pick(event);if(!kind)return;
+      drag={kind,pointerId:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+      positionEditOn.hold=true;positionEditOn.drag=kind;
+      chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.classList.add('is-drag');
+      try{chartEl.setPointerCapture(event.pointerId);}catch(_){}
+      event.preventDefault();event.stopPropagation();
+    });
+    chartEl.addEventListener('pointermove',event=>{
+      if(!drag||drag.pointerId!==event.pointerId)return;
+      if(active!=='position'){finish(event);return;}
+      if(!drag.moved&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<3)return;
+      drag.moved=true;move(event);
+      chartEl.querySelector(`[data-pos-grip="${drag.kind}"]`)?.classList.add('is-drag');
+      if(typeof hideChartTip==='function')hideChartTip();
+    });
+    function finish(event){
+      if(!drag||event.pointerId!==drag.pointerId)return;
+      const kind=drag.kind;drag=null;
+      positionEditOn.hold=false;positionEditOn.drag=null;
+      try{chartEl.releasePointerCapture(event.pointerId);}catch(_){}
+      if(active==='position'){renderResults();chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.focus({preventScroll:true});}   // the scale may settle again; the parts glide to it
+    }
+    chartEl.addEventListener('pointerup',finish);
+    chartEl.addEventListener('pointercancel',finish);
+    chartEl.addEventListener('lostpointercapture',event=>{if(drag&&event.pointerId===drag.pointerId)finish(event);});
+    // Keyboard: up / right (left on the bar from right to left) raise a price or a share; PageUp and PageDown take ten steps.
+    chartEl.addEventListener('keydown',event=>{
+      const g=event.target.closest('[data-pos-grip]');
+      if(!g||!editing())return;
+      const kind=g.dataset.posGrip,rail=isRail(kind);
+      const rtl=!rail&&getComputedStyle(g.parentElement).direction==='rtl';
+      const up=['ArrowUp','PageUp',rtl?'ArrowLeft':'ArrowRight'],down=['ArrowDown','PageDown',rtl?'ArrowRight':'ArrowLeft'];
+      if(!up.includes(event.key)&&!down.includes(event.key))return;
+      event.preventDefault();event.stopImmediatePropagation();
+      const sign=up.includes(event.key)?1:-1,times=/^Page/.test(event.key)?10:1,p=positionPlan(states.position);
+      if(rail){
+        const v=positionLadder.view,step=positionNiceStep((v?v.hi-v.lo:p.entry)/80)||.01;
+        const now=kind==='entry'?p.entry:kind==='stop'?p.stop:p.target;
+        positionEditPrice(kind,Number((Math.round(now/step)*step+sign*times*step).toPrecision(12)));
+      }else{
+        const now=kind==='risk'?p.riskPct:p.capPct,step=kind==='risk'?(now<1?.05:.1):1;
+        positionEditShare(kind,Number((now+sign*times*step).toFixed(4)));
+      }
+      chartEl.querySelector(`[data-pos-grip="${kind}"]`)?.focus({preventScroll:true});
+    });
+    // v131: the numbers on the ladder are typed in. A press on a price (or on the % beside the target or the stop) turns it
+    // into a box; Enter or leaving the box sets it, Escape puts it back. A price goes through positionEditPrice, so it is
+    // written in the way on show for its group; a % beside the stop or the target sets that distance from the entry.
+    function openTyping(btn){
+      const key=btn.dataset.posNum,text=btn.textContent.trim(),raw=String(Math.abs(positionTypedNumber(text))||'');
+      const box=document.createElement('input');
+      box.type='text';box.inputMode='decimal';box.dir='ltr';box.autocomplete='off';box.spellcheck=false;
+      box.className=btn.className.replace(/\bpos-num\b/,'pos-num-input');box.value=raw;
+      box.setAttribute('aria-label',btn.getAttribute('aria-label')?.replace(/, לחיצה להקלדה$/,'')||key);
+      box.style.setProperty('--w',String(Math.max(4,raw.length+1)));
+      let done=false;
+      const close=commit=>{
+        if(done)return;done=true;positionEditOn.typing=false;
+        const changed=commit&&box.value.trim()!==raw&&positionEditTyped(key,positionTypedNumber(box.value));
+        if(!changed)renderResults();   // nothing written: the label comes back as it was
+        if(commit!=='blur')chartEl.querySelector(`[data-pos-num="${key}"]`)?.focus({preventScroll:true});
+      };
+      box.addEventListener('keydown',event=>{
+        if(event.key==='Enter'){event.preventDefault();close(true);}
+        else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(false);}
+        event.stopPropagation();   // the arrows move the caret in the box, not a handle
+      });
+      box.addEventListener('input',()=>box.style.setProperty('--w',String(Math.max(4,box.value.length+1))));
+      box.addEventListener('blur',()=>close('blur'));
+      positionEditOn.typing=true;
+      btn.replaceWith(box);box.focus({preventScroll:true});box.select();
+    }
+    chartEl.addEventListener('click',event=>{
+      const btn=event.target.closest('.pos-num');
+      if(!btn||!editing())return;
+      event.preventDefault();openTyping(btn);
+    });
+  }
 
   // Dashboards and the chart builder. Every chart is a saved configuration over ChartData datasets, so it
   // updates when the data changes. Storage: anav.dashboards.v1. Colours are inline so exported SVG/PNG keep them.
@@ -8396,6 +9405,7 @@
     const esc=F.esc,DASH=F.DASH,NF=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
     const ltr=s=>'<span class="inv-num">'+s+'</span>',ils=c=>ltr((c<0?'−':'')+'₪'+NF.format(Math.abs(c)/100)),pct=v=>ltr(Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%');
     const short=c=>{const v=Math.abs(c)/100;return (c<0?'−':'')+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v));};
+    const localDay=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
     const dm=d=>F.date(d),mon=k=>['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'][+k.slice(5)-1],signed=c=>ltr((c<0?'−':'+')+'₪'+NF.format(Math.abs(c)/100));
     const UP='<i class="inv-tri is-up" aria-hidden="true"></i>',DOWN='<i class="inv-tri" aria-hidden="true"></i>';
     const card=(cls,title,go,side,body)=>'<section class="home-card '+cls+'"><h3>'+(go?'<button type="button" class="home-go" data-go="'+go+'">'+title+'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg></button>':'<span>'+title+'</span>')+(side||'')+'</h3>'+body+'</section>';
@@ -8411,6 +9421,7 @@
       return {today,has,inv,calc,
         mov:has?H.movers({calc,before,state:pf,key:ui.period,today,E:A.E}):null,
         bud:H.budget(BudgetAPI.state,today),
+        backup:BackupReminder.state(localStorage,{has:has||Object.keys(BudgetAPI.state.months).length>0,now:Date.now()}),
         todo:H.todo({budget:BudgetAPI.state,calc:has?calc:null,mk:A.mk,file:BudgetAPI.file(),today,now:Date.now()})};
     }
     let spyTried=false;
@@ -8452,9 +9463,13 @@
     }
     // v098: what needs handling, as a table: the topic, how many, and the way there. The same count as the badges.
     function todoCard(d){
-      const l=d.todo;
+      // v135: the whole-site file. It is a row of its own, not an item of H.todo: no tab holds it, so no badge counts it.
+      // data-act is the menu's own action (98-site-backup.js), so a press saves the file right here.
+      const b=d.backup,l=b.due?[...d.todo,{label:b.last?'גיבוי: עברו '+b.days+' ימים':'עוד לא נשמר גיבוי',n:null,action:'שמירת גיבוי',act:'site-backup',
+        text:(b.last?'יש שינויים מאז הגיבוי האחרון, מ־'+dm(localDay(b.last.at))+'. ':'')+'הנתונים נשמרים רק בדפדפן הזה. הגיבוי הוא קובץ ANAV אחד של כל האתר.'}]:d.todo;
+      const foot=b.last?'<p class="home-mut home-backup">גיבוי אחרון: '+ltr(dm(localDay(b.last.at)))+'</p>':'';
       return card('home-mix','דורש טיפול','',l.length?'<small>'+l.length+'</small>':'',l.length?'<div class="home-tablewrap"><table class="inv-table home-todo-t"><thead><tr><th>נושא</th><th>כמה</th><th><span class="inv-sr">פעולה</span></th></tr></thead><tbody>'+
-        l.map((t,i)=>'<tr'+(t.bad?' class="is-bad"':'')+' title="'+esc(t.text)+'"><td>'+esc(t.label||t.text)+'</td><td>'+(t.n===null?'':'<b>'+ltr(t.n)+'</b>')+'</td><td><button type="button" class="invest-btn" data-todo="'+i+'">'+t.action+'</button></td></tr>').join('')+'</tbody></table></div>':none('אין כרגע מה לטפל בו.'));
+        l.map((t,i)=>'<tr'+(t.bad?' class="is-bad"':'')+' title="'+esc(t.text)+'"><td>'+esc(t.label||t.text)+'</td><td>'+(t.n===null?'':'<b>'+ltr(t.n)+'</b>')+'</td><td><button type="button" class="invest-btn" '+(t.act?'data-act="'+t.act+'"':'data-todo="'+i+'"')+'>'+t.action+'</button></td></tr>').join('')+'</tbody></table></div>'+foot:none('אין כרגע מה לטפל בו.')+foot);
     }
     function valueCard(d){
       const s=d.inv?.series||[],dep=s.some(r=>r.dep!==null);
@@ -8543,6 +9558,7 @@
     root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-charges]')){e.preventDefault();e.target.click();}});
     window.addEventListener('anav:home-view',e=>{if(e.detail.area==='home')draw();});
     A.onRefresh(()=>draw());BudgetAPI.onChange(()=>draw());
+    window.addEventListener('anav:backup-saved',()=>draw());
     let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!root.hidden&&data)charts();},150);});
     draw();
   })();
@@ -8555,7 +9571,7 @@
     // v088: the ANAV file. The same format, version 1, with one more optional part, "extras": the savings plan of the
     // calculators and the screen preferences, so a file opened on the phone shows the same place. Older files open as before,
     // and older versions of the site ignore the extra part.
-    const PLANNER_KEY='anav.allocation.planner.v1',PREFS=['anav.budget.ui.v1','anav.ui.v1','anav.shell.v1','anav.home.v1'];
+    const PLANNER_KEY='anav.allocation.planner.v1',PREFS=['anav.budget.ui.v1','anav.ui.v1','anav.shell.v1','anav.home.v1','anav.settings.v1'];
     const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
     const today=()=>new Date().toISOString().slice(0,10);
     const readKey=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_){return null;}};
@@ -8582,15 +9598,17 @@
     // On a phone the file goes to the share sheet (Files, Drive, WhatsApp to oneself...). Where that is not offered, it downloads.
     const touch=()=>typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
     async function backup(){
-      const data=collect(),name='ANAV-'+today()+'.anav';
+      const data=collect(),name='ANAV-'+today()+'.anav',sig=BackupReminder.mark(localStorage);
+      // v135: the home page reminds a week after the last file. A share that was cancelled is not a file.
+      const done=text=>{BackupReminder.saved(localStorage,data.exportedAt,sig);window.dispatchEvent(new CustomEvent('anav:backup-saved'));return text;};
       if(touch()&&typeof File==='function'&&navigator.canShare){
         const file=new File([blobOf(data)],name,{type:'application/json'});
         if(navigator.canShare({files:[file]})){
-          try{await navigator.share({files:[file],title:name});return 'קובץ ANAV נשמר';}
+          try{await navigator.share({files:[file],title:name});return done('קובץ ANAV נשמר');}
           catch(err){if(err&&err.name==='AbortError')return 'השמירה בוטלה';}
         }
       }
-      save(data,name);return 'קובץ ANAV ירד: '+name;
+      save(data,name);return done('קובץ ANAV ירד: '+name);
     }
     // Check every part first; a part that is missing is left as it is here.
     function check(d){
@@ -8632,15 +9650,21 @@
         // The boards screen takes a copy written by "another tab" (v074), so the same path is used here.
         try{localStorage.setItem(BOARDS_KEY,JSON.stringify(d.dashboards));window.dispatchEvent(new StorageEvent('storage',{key:BOARDS_KEY}));}catch(_){}
       }
+      // v135: what is here now is what the file holds, so the file counts as this device's backup, with the file's own time.
+      // Only for a file with every record that is kept here; a part of one leaves the older data without a backup.
+      const whole=parts.portfolio&&parts.budget&&when;
+      const marked=()=>{if(whole)BackupReminder.saved(localStorage,d.exportedAt);window.dispatchEvent(new CustomEvent('anav:backup-saved'));};
       // The savings plan and the preferences are read when the page loads, so they are written last and the page loads again.
       if(parts.planner||parts.prefs){
         try{
           if(parts.planner)localStorage.setItem(PLANNER_KEY,JSON.stringify(d.extras.planner));
           if(parts.prefs)for(const k of PREFS)if(isObj(d.extras.prefs[k]))localStorage.setItem(k,JSON.stringify(d.extras.prefs[k]));
         }catch(_){}
+        marked();
         setTimeout(()=>location.reload(),1500);
         return 'נפתח: '+describe(parts)+'. הדף נטען מחדש…';
       }
+      marked();
       return 'נפתח: '+describe(parts);
     }
     // Menu items: data-act="site-backup" / "site-restore" in the three data menus. The areas ignore these acts.
@@ -8713,7 +9737,7 @@
     if(slot==='baseline'){
       const current=headlineValue(tab,s,contributions[tab]||[]),original=headlineValue(tab,resetBaseline(tab));
       L(fxEq('הפרש',FX.v('תוצאה נוכחית')+MINUS+FX.v('תוצאה בתרחיש הבסיס')));
-      D('תוצאה נוכחית',fxNum(money(current)));D('תרחיש הבסיס',fxNum(money(original)));D('הפרש',fxNum(money(current-original)));
+      D('תוצאה נוכחית',fxNum(headlineText(tab,current)));D('תרחיש הבסיס',fxNum(headlineText(tab,original)));D('הפרש',fxNum(headlineText(tab,current-original)));
       spec.note='תרחיש הבסיס הוא אותו חישוב בדיוק, עם ערכי האיפוס של הסליידרים'+(tab==='savings'||tab==='index'?' וללא שינויי הפקדות מתוזמנים':'')+'.';
       return spec;
     }
@@ -8864,6 +9888,41 @@
       }
       return spec;
     }
+    if(tab==='position'){
+      const p=positionPlan(s),usd=p.cur==='USD';
+      const P=v=>fxNum(escapeHtml(positionPrice(v,p.sign))),M=v=>fxNum(money(v)),U=v=>fxNum(positionUnits(v)),R=v=>fxNum(positionPct(v));
+      const rate=usd?X+FX.v('שער'):'',rateLegend=()=>{if(usd)D('שער',fxNum(positionPrice(p.fx,'₪')),'שקלים לדולר');};
+      const perUnit=()=>FX.par(FX.v('כניסה')+MINUS+FX.v('סטופ'));
+      if(slot==='hero'){
+        L(fxEq('לפי הסיכון',FX.frac(FX.v('תיק')+X+FX.v('סיכון')+MINUS+FX.v('עמלות'),perUnit()+rate)),
+          fxEq('לפי התקרה',FX.frac(FX.v('תיק')+X+FX.v('תקרה'),FX.v('כניסה')+rate)),
+          fxEq('כמות',FX.w('הקטן מהשניים, מעוגל למטה')));
+        D('תיק',M(p.account));D('סיכון',R(p.riskPct));D('עמלות',M(p.fees),'קנייה ומכירה');D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('תקרה',R(p.capPct));rateLegend();
+        D('לפי הסיכון',fxNum(Number(p.byRisk.toFixed(4)).toLocaleString('en-US')));D('לפי התקרה',fxNum(Number(p.byCap.toFixed(4)).toLocaleString('en-US')));
+        spec.note=p.dec===6?'בקריפטו הכמות מעוגלת למטה לשש ספרות אחרי הנקודה.':p.dec?'עם שברי מניות הכמות מעוגלת למטה לארבע ספרות אחרי הנקודה.':'הכמות מעוגלת למטה ליחידה שלמה, כך שההפסד בסטופ לא עובר את הסיכון שנבחר.';
+      }else if(slot==='stat:0'){
+        L(fxEq('שווי',FX.v('כמות')+X+FX.v('כניסה')+rate));D('כמות',U(p.qty));D('כניסה',P(p.entry));rateLegend();
+      }else if(slot==='stat:1'){
+        L(fxEq('הפסד בסטופ',FX.v('כמות')+X+perUnit()+rate+PLUS+FX.v('עמלות')));
+        D('כמות',U(p.qty));D('כניסה',P(p.entry));D('סטופ',P(p.stop));rateLegend();D('עמלות',M(p.fees),'קנייה ומכירה');
+        spec.note='הסטופ הוא הוראה, לא הבטחה: פער בפתיחת המסחר יכול לסגור במחיר נמוך יותר.';
+      }else if(slot==='stat:2'){
+        L(fxEq('סטופ',FX.v('כניסה')+X+FX.par(FX.n('1')+MINUS+FX.v('מרחק'))));D('כניסה',P(p.entry));D('מרחק',R(p.stopPct));
+      }else if(slot==='stat:3'){
+        L(fxEq('יעד',FX.v('כניסה')+PLUS+FX.v('R')+X+perUnit()),fxEq('רווח ביעד',FX.v('כמות')+X+FX.par(FX.v('יעד')+MINUS+FX.v('כניסה'))+rate+MINUS+FX.v('עמלות')));
+        D('כניסה',P(p.entry));D('סטופ',P(p.stop));D('R',fxNum(positionR(p.rr)),'יחס רווח לסיכון');D('יעד',P(p.target));D('כמות',U(p.qty));rateLegend();D('עמלות',M(p.fees));
+      }else if(slot==='secondary'){
+        L(fxEq('יחס נטו',FX.frac(FX.v('רווח ביעד'),FX.v('הפסד בסטופ'))));D('רווח ביעד',M(p.gain));D('הפסד בסטופ',M(p.loss));
+        spec.note='העמלות מקטינות את הרווח ומגדילות את ההפסד, ולכן היחס נמוך מ־R שנבחר.';
+      }else if(slot==='meter'){
+        // v125: the dial shows the share of the account at risk; the ring and the wedge are explained in the note.
+        const d=positionDial(p);
+        L(fxEq('בסיכון',ratioPct(FX.v('הפסד בסטופ'),FX.v('תיק'))),fxEq('ביעד',ratioPct(FX.v('רווח ביעד'),FX.v('תיק'))),fxEq('בעסקה',ratioPct(FX.v('שווי הפוזיציה'),FX.v('תיק'))));
+        D('הפסד בסטופ',M(p.loss));D('רווח ביעד',M(p.gain));D('שווי הפוזיציה',M(p.valueIls));D('תיק',M(p.account));
+        spec.note='הטבעת מוגדלת: כל חצי שלה הוא '+d.half+'% מהתיק. אדום נגד כיוון השעון הוא ההפסד בסטופ, ירוק עם כיוון השעון הוא הרווח ביעד. הפרוסה בפנים בקנה מידה אמיתי: העיגול כולו הוא התיק, הפרוסה היא העסקה, הקצה האדום הוא מה שהסטופ מוריד ממנה והתוספת הירוקה היא מה שהיעד מוסיף לה.';
+      }
+      return spec;
+    }
     // Budget
     const annual=(advanced.budget.annualItems||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
     const expenses=s.housing+s.bills+s.living+s.spending+annual/12,left=s.income-expenses-s.savings;
@@ -8959,6 +10018,8 @@
     formulaAnchor=null;formulaKey='';formulaPinned=false;
     formulaPop.classList.remove('is-open','is-pinned');formulaPop.hidden=true;
   }
+  // v104: switching area hides the "?" a card points at (98-area-shell sends anav:invest-view on every switch).
+  window.addEventListener('anav:invest-view',()=>{if(formulaAnchor&&!formulaAnchor.getClientRects().length)closeFormula();});
   // Results re-render on every slider move; keep an open card attached and current.
   function refreshFormulaPop(){
     if(typeof formulaPop==='undefined'||formulaPop.hidden||!formulaKey)return;
@@ -8994,61 +10055,6 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!formulaPop.hidden){const a=formulaAnchor;closeFormula();a?.focus?.({preventScroll:true});}});
   window.addEventListener('resize',()=>{if(!formulaPop.hidden){fitFormula();placeFormulaPop();}});
   window.addEventListener('scroll',()=>{if(!formulaPop.hidden){if(formulaPinned)placeFormulaPop();else closeFormula();}},{capture:true,passive:true});
-
-  // Liquid glass switches. Every row of tabs gets one glass drop that slides to the selected item and stops softly; the markup, the ids and the way
-  // a tab is chosen stay as they were. Where a list is redrawn (the chips inside a view), the drop starts from where it was.
-  (function(){
-    const NAVS=['areaSwitch','investTabs','budgetTabs','tabList','screenViews'].map(q).filter(Boolean);
-    if(!NAVS.length||typeof MutationObserver!=='function')return;
-    const ON='[aria-selected="true"],[aria-pressed="true"]',CHIPS='.inv-chips:not(.inv-chips-soft)';
-    const places=new Map();
-    // What names a list that is rebuilt on every change.
-    const keyOf=el=>el.id||[el.closest('.invest-app')?.id,el.closest('[data-view]')?.dataset.view,el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')].join('|');
-    function chosen(el){
-      const on=[...el.querySelectorAll(ON)].filter(x=>x.closest(el.id?'#'+el.id:'.inv-chips')===el);
-      return on.length===1?on[0].closest('.tab-slot')||on[0]:null;
-    }
-    const dropOf=el=>el.querySelector(':scope>.lq-drop')||el.insertAdjacentElement('afterbegin',Object.assign(document.createElement('i'),{className:'lq-drop',ariaHidden:'true'}));
-    const px=r=>({left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
-    const SLIDE={duration:380,easing:'cubic-bezier(.32,.72,0,1)'};
-    function place(el,animate){
-      const item=chosen(el),key=keyOf(el);
-      if(!item){el.classList.remove('lq');el.querySelector(':scope>.lq-drop')?.remove();return;}
-      if(!item.offsetWidth)return;
-      const fresh=!el.classList.contains('lq');
-      el.classList.add('lq');                                      // makes it the offset parent
-      // Layout places, not what is seen: a tab that is being moved is measured where it will end.
-      const to={x:item.offsetLeft,y:item.offsetTop,w:item.offsetWidth,h:item.offsetHeight},was=places.get(key);
-      const drop=dropOf(el);
-      if(!fresh&&was&&['x','y','w','h'].every(k=>Math.abs(was[k]-to[k])<.5)&&drop.style.width)return;
-      let from=was;
-      // Interrupted: continue from where the drop is now.
-      if(drop.getAnimations().length){
-        const d=drop.getBoundingClientRect(),e=el.getBoundingClientRect();
-        from={x:d.left-e.left-el.clientLeft+el.scrollLeft,y:d.top-e.top-el.clientTop+el.scrollTop,w:d.width,h:d.height};
-        drop.getAnimations().forEach(a=>a.cancel());
-      }
-      places.set(key,to);Object.assign(drop.style,px(to));
-      if(!animate||!from||!motionAllowed()||(Math.abs(from.x-to.x)<1&&Math.abs(from.y-to.y)<1))return;
-      // The way and the size are two animations, so the slide stays smooth while the screen below is being drawn.
-      drop.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px)'},{transform:'none'}],SLIDE);
-      if(Math.abs(from.w-to.w)>=1||Math.abs(from.h-to.h)>=1)drop.animate([{width:from.w+'px',height:from.h+'px'},{width:to.w+'px',height:to.h+'px'}],SLIDE);
-    }
-    let due=0,anim=true;
-    function refresh(){due=0;const a=anim;anim=true;for(const el of [...NAVS,...document.querySelectorAll(CHIPS)])place(el,a);}
-    function soon(a){if(!a)anim=false;if(!due)due=requestAnimationFrame(refresh);}
-    const mo=new MutationObserver(list=>{
-      // Its own drops are not a reason to look again.
-      if(list.some(m=>m.type!=='childList'||[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&!/^lq-/.test(n.className))))soon(true);
-    });
-    for(const el of NAVS)mo.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected']});
-    for(const id of ['investApp','budgetApp','homeApp'])if(q(id))mo.observe(q(id),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden']});
-    // A change of size moves the drop without a show.
-    if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>soon(false));for(const el of NAVS){ro.observe(el);for(const b of el.children)if(!/^lq-/.test(b.className))ro.observe(b);}}
-    window.addEventListener('resize',()=>soon(false));
-    document.fonts?.ready.then(()=>soon(false));
-    soon(false);
-  })();
 
   // v089: number badges on the tabs, as in apps. The numbers come from HomeData.attention, the same count as the home table
   // "דורש טיפול", and are drawn again after every change, so a badge goes away by itself once the thing is handled.
@@ -9123,11 +10129,43 @@
     for(const ev of ['anav:budget-view','anav:invest-view','anav:home-view'])window.addEventListener(ev,()=>{show();requestAnimationFrame(()=>{keepTab(q('budgetTabs'));keepTab(q('investTabs'));});});
     phone.addEventListener?.('change',()=>{show();measure();});
     // v103: on the narrowest phones the calculator tabs scroll too; the one chosen is brought into view.
-    q('tabList')?.addEventListener('click',()=>setTimeout(()=>{
+    // v106: the whole slot, so its "⋯" (at the slot's end) is in view too; and also when the page opens on that tab.
+    const keepCalcTab=()=>{
       const l=q('tabList'),on=l?.querySelector('.tab[aria-selected="true"]');
-      if(on&&l.scrollWidth>l.clientWidth+1)on.scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'});
-    },60));
+      if(on&&l.scrollWidth>l.clientWidth+1)(on.closest('.tab-slot')||on).scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'});
+    };
+    q('tabList')?.addEventListener('click',()=>setTimeout(keepCalcTab,200));   // v117: after the fade-out, when the tab is chosen
+    requestAnimationFrame(keepCalcTab);
     measure();
+  })();
+
+  // v106 · The phone's own bars (status bar on top, navigation bar below) take the app's frame colour (--edge, which
+  // follows the area and the calculator's colour) through <meta name="theme-color">. On phones the page behind the
+  // app takes it too (--sys-bar, 99-mobile.css), so no beige strip sits between a bar and the app; browsers that draw
+  // their bottom bar in the page's colour match as well.
+  (()=>{
+    const app=q('financeApp'),meta=document.querySelector('meta[name="theme-color"]');
+    if(!app||!meta)return;
+    const probe=document.createElement('i');probe.hidden=true;
+    const hex=v=>Math.round(Math.min(1,Math.max(0,v))*255).toString(16).padStart(2,'0');
+    // A computed colour is 'rgb(r, g, b)' or, from color-mix, 'color(srgb r g b)'.
+    function toHex(css){
+      let m=/^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(css);
+      if(m)return '#'+[m[1],m[2],m[3]].map(x=>hex(Number(x)/255)).join('');
+      m=/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(css);
+      return m?'#'+[m[1],m[2],m[3]].map(x=>hex(Number(x))).join(''):null;
+    }
+    let last='';
+    function paint(){
+      app.append(probe);probe.style.color='var(--edge, #e9e1d5)';
+      const color=toHex(getComputedStyle(probe).color);probe.remove();
+      if(!color||color===last)return;
+      // v120: every theme-color tag, the one for a phone in dark mode too (index.html), takes the colour.
+      last=color;for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.setAttribute('content',color);
+      document.documentElement.style.setProperty('--sys-bar',color);
+    }
+    new MutationObserver(()=>requestAnimationFrame(paint)).observe(app,{attributes:true,attributeFilter:['data-area','data-theme','style','class']});
+    paint();
   })();
 
   // v095 · Moving between tabs. Each tab of the investments and the budget keeps its own place in the page: going back to a
@@ -9135,7 +10173,6 @@
   // before it). The view that opens fades in briefly, unless the system asks for less motion.
   (function(){
     const AREAS={budget:{app:q('budgetApp'),ev:'anav:budget-view'},invest:{app:q('investApp'),ev:'anav:invest-view'}};
-    const calm=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion:reduce)'):{matches:true};
     const places={};
     for(const [name,a] of Object.entries(AREAS)){
       if(!a.app)continue;
@@ -9152,13 +10189,438 @@
         requestAnimationFrame(()=>{
           if(fresh||Math.abs(stage.scrollTop-y)>2)stage.scrollTop=y;
           setTimeout(()=>{moving=false;},120);
-          if(fresh&&!calm.matches){
-            const panel=a.app.querySelector('.invest-view:not([hidden])');
-            panel?.animate([{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:190,easing:'cubic-bezier(.2,.8,.2,1)'});
-          }
+          // v117: the fade of a view is made where the view is changed (98-area-shell.js: out, then in); a second one
+          // here, from .35, was the flash.
         });
       });
     }
+  })();
+  // v111 · Settings for the whole app (⚙ in the header, on every screen and size). In one place:
+  //  · the colour of each area (calculators, investments, budget): the frame and, in investments and the budget, the
+  //    accent too; "ברירת מחדל" returns the area's own colour;
+  //  · the colour of each calculator: the same bank and rule as the palette (12-color-palette.js), and a colour that
+  //    another calculator has is swapped with it;
+  //  · the phone version (light or full, the key of 98-phone-lite.js), motion (normal or reduced) and the strip of
+  //    indices in the header (desktop).
+  // v129: the look, full or clean (html.ui-clean, 99-liquid-switch.css): the same tools, fewer things on show at once.
+  // Chosen with the switch at the left end of the header or here; s.view==='clean'.
+  // Stored in localStorage anav.settings.v1 ({areas:{calc,invest,budget}: tone id, motion:'calm', market:'hide', view:'clean'}); the
+  // calculators' colours stay in the calculators' state (mirvach.finance.calculators.v1) as before. The whole-site
+  // backup carries anav.settings.v1 with the other preferences (98-site-backup.js).
+  (function(){
+    const root=document.documentElement,KEY='anav.settings.v1',PHONE_KEY='anav.phone.full.v1';
+    const AREA_LIST=[['calc','מחשבונים','#8e2350'],['invest','השקעות','#3c7d52'],['budget','ניהול תקציב','#3a64a0']];
+    const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch(e){return {};}}
+    function write(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+    const tone=id=>accentBank.find(t=>t.id===id)||null;
+
+    // The chosen colours go on <html> as variables and classes; 99-settings.css gives them to #financeApp per area.
+    function apply(){
+      const s=read(),areas=s.areas&&typeof s.areas==='object'?s.areas:{};
+      for(const [area] of AREA_LIST){
+        const t=tone(areas[area]);
+        root.classList.toggle('has-ambient-'+area,!!t);
+        if(t){root.style.setProperty('--user-ambient-'+area,t.dark);root.style.setProperty('--user-soft-'+area,t.soft);}
+        else{root.style.removeProperty('--user-ambient-'+area);root.style.removeProperty('--user-soft-'+area);}
+      }
+      root.classList.toggle('calm-motion',s.motion==='calm');
+      root.classList.toggle('hide-market',s.market==='hide');
+      root.classList.toggle('ui-clean',s.view==='clean');
+      for(const b of document.querySelectorAll('#viewMode [data-view]')){const on=(b.dataset.view==='clean')===(s.view==='clean');b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;}
+      // The phone's bars follow the frame (98-mobile.js watches the app's attributes): a change of style tells it.
+      const app=q('financeApp');if(app)app.style.setProperty('--settings-rev',String((Number(app.style.getPropertyValue('--settings-rev'))||0)+1));
+    }
+    apply();
+    // v133 · A change of look is one cross-fade of the page through a soft blur (99-liquid-switch.css, html.look-vt). Both looks
+    // have one geometry (v133), so nothing moves under the fade. Without View Transitions, or with reduced motion, it is a cut.
+    let lookRun=null;
+    function lookShift(change){
+      if(typeof document.startViewTransition!=='function'||!motionAllowed()||document.documentElement.classList.contains('nav-vt')){change();return;}
+      lookRun?.skipTransition?.();
+      root.classList.add('look-vt');
+      const run=lookRun=document.startViewTransition(change);
+      run.finished.catch(()=>{}).then(()=>{if(lookRun===run){lookRun=null;root.classList.remove('look-vt');}});
+    }
+
+    const phoneFull=()=>{try{return localStorage.getItem(PHONE_KEY)==='1';}catch(e){return false;}};
+    const order=()=>(typeof tabOrder!=='undefined'&&Array.isArray(tabOrder)?tabOrder:defaultOrder).filter(t=>defaultOrder.includes(t));
+    const swatch=(t,on,attrs)=>'<button type="button" class="set-swatch'+(on?' is-on':'')+'" '+attrs+' aria-pressed="'+on+'" title="'+esc(t.name)+'" style="--sw:'+t.dark+';--sw-soft:'+t.soft+'"><i aria-hidden="true"></i><span>'+esc(t.name)+'</span></button>';
+
+    // The dialog, in the frame of the other tool dialogs (.tool-overlay, .tool-dialog).
+    const overlay=document.createElement('div');
+    overlay.className='tool-overlay settings-overlay';overlay.id='settingsOverlay';overlay.hidden=true;
+    overlay.innerHTML='<section class="tool-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">'
+      +'<header class="tool-head"><div><h2 id="settingsTitle">הגדרות</h2><p>צבעים, תצוגה ותנועה. נשמר בדפדפן הזה ובקובץ ANAV.</p></div>'
+      +'<button type="button" class="tool-close" data-settings-close aria-label="סגירה">×</button></header>'
+      +'<div class="tool-content settings-body" id="settingsBody"></div></section>';
+    document.body.append(overlay);
+    const body=overlay.querySelector('#settingsBody');
+    let opener=null;
+
+    function render(){
+      const s=read(),areas=s.areas||{};
+      const areaRows=AREA_LIST.map(([area,label,def])=>{
+        const cur=areas[area]||'';
+        return '<div class="set-row"><div class="set-label">'+esc(label)+'</div><div class="set-swatches" role="group" aria-label="צבע '+esc(label)+'">'
+          +'<button type="button" class="set-swatch set-default'+(cur?'':' is-on')+'" data-area="'+area+'" data-tone="" aria-pressed="'+!cur+'" style="--sw:'+def+'"><i aria-hidden="true"></i><span>ברירת מחדל</span></button>'
+          +accentBank.map(t=>swatch(t,cur===t.id,'data-area="'+area+'" data-tone="'+t.id+'"')).join('')+'</div></div>';
+      }).join('');
+      const sheetRows=order().map(tab=>'<div class="set-row"><div class="set-label">'+esc(tabLabels[tab]||tab)+'</div><div class="set-swatches" role="group" aria-label="צבע '+esc(tabLabels[tab]||tab)+'">'
+        +accentBank.map(t=>swatch(t,tabColors[tab]===t.id,'data-sheet="'+tab+'" data-tone="'+t.id+'"')).join('')+'</div></div>').join('');
+      const choice=(name,val,on,label)=>'<button type="button" class="set-choice'+(on?' is-on':'')+'" data-'+name+'="'+val+'" aria-pressed="'+on+'">'+label+'</button>';
+      body.innerHTML=
+        '<section class="set-sec"><h3>צבע לכל אזור</h3><p class="set-note">צבע המסגרת והסרגלים של הטלפון. בהשקעות ובתקציב גם צבע הכפתורים.</p>'+areaRows+'</section>'
+        +'<section class="set-sec"><h3>צבע לכל מחשבון</h3><p class="set-note">צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה.</p>'+sheetRows+'</section>'
+        +'<section class="set-sec"><h3>תצוגה</h3>'
+        +'<div class="set-row set-inline"><div class="set-label">מראה במחשב</div><div class="set-choices">'+choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי')+'</div></div>'
+        +'<div class="set-row set-inline"><div class="set-label">גרסת הטלפון</div><div class="set-choices">'+choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה')+'</div></div>'
+        +'<div class="set-row set-inline"><div class="set-label">תנועה ואנימציות</div><div class="set-choices">'+choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת')+'</div></div>'
+        +'<div class="set-row set-inline"><div class="set-label">פס המדדים בכותרת</div><div class="set-choices">'+choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר')+'</div></div>'
+        +'</section>'
+        +'<div class="set-foot"><button type="button" class="set-reset" data-settings-reset>החזרת כל ההגדרות לברירת המחדל</button></div>';
+    }
+    function open(from){opener=from||document.activeElement;render();overlay.hidden=false;document.body.classList.add('schedule-open');overlay.querySelector('[data-settings-close]').focus();}
+    function close(){overlay.hidden=true;document.body.classList.remove('schedule-open');opener?.focus?.();}
+
+    function setSheet(tab,id){
+      if(!defaultOrder.includes(tab)||!tone(id)||tabColors[tab]===id)return;
+      const owner=defaultOrder.find(t=>t!==tab&&tabColors[t]===id);
+      if(owner)tabColors[owner]=tabColors[tab];   // the two calculators trade colours, so each keeps one of its own
+      tabColors[tab]=id;
+      applyTabAccent();if(typeof renderPalette==='function'&&!q('paletteOverlay')?.hidden)renderPalette();
+      renderResults();saveState();
+    }
+    body.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      const s=read();
+      if(b.dataset.area){s.areas={...(s.areas||{})};if(b.dataset.tone)s.areas[b.dataset.area]=b.dataset.tone;else delete s.areas[b.dataset.area];write(s);apply();}
+      else if(b.dataset.sheet)setSheet(b.dataset.sheet,b.dataset.tone);
+      else if(b.dataset.motion){s.motion=b.dataset.motion==='calm'?'calm':undefined;write(s);apply();}
+      else if(b.dataset.market){s.market=b.dataset.market==='hide'?'hide':undefined;write(s);apply();}
+      else if(b.dataset.view){setView(b.dataset.view);}
+      else if(b.dataset.phone){
+        try{localStorage.setItem(PHONE_KEY,b.dataset.phone==='full'?'1':'0');}catch(err){}
+        window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));   // 98-phone-lite.js applies it
+      }
+      else if('settingsReset' in b.dataset){
+        write({});apply();
+        try{localStorage.removeItem(PHONE_KEY);}catch(err){}
+        window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));
+        Object.assign(tabColors,defaultTabColors);applyTabAccent();renderResults();saveState();
+      }
+      else return;
+      const y=body.scrollTop;render();body.scrollTop=y;
+    });
+    overlay.querySelector('[data-settings-close]').addEventListener('click',close);
+    overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.preventDefault();close();}});
+    window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
+
+    // v129 · The look: full or clean. One choice, two places (this dialog and the switch in the header).
+    function setView(v){const s=read();s.view=v==='clean'?'clean':undefined;write(s);lookShift(apply);}
+    const state=document.querySelector('#financeApp .frame-state');
+    if(state&&!q('viewMode')){
+      const sw=document.createElement('div');
+      sw.className='view-mode';sw.id='viewMode';sw.setAttribute('role','radiogroup');sw.setAttribute('aria-label','מראה');
+      sw.innerHTML='<button type="button" role="radio" data-view="full" title="כל הפרטים על המסך">מלא</button><button type="button" role="radio" data-view="clean" title="אותם כלים, פחות פרטים בבת אחת">נקי</button>';
+      sw.addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
+      sw.addEventListener('keydown',e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        e.preventDefault();const v=read().view==='clean'?'full':'clean';setView(v);sw.querySelector('[data-view="'+v+'"]').focus();
+      });
+      state.append(sw);apply();
+    }
+
+    // ⚙ in the header, at the end of the row of the logo and the area switch.
+    const row=document.querySelector('#financeApp .frame-identity');
+    if(row&&!q('settingsBtn')){
+      const gear=document.createElement('button');
+      gear.type='button';gear.id='settingsBtn';gear.className='settings-btn';
+      gear.setAttribute('aria-label','הגדרות');gear.title='הגדרות: צבעים, תצוגה ותנועה';gear.setAttribute('aria-haspopup','dialog');
+      gear.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M18.93 9.39L22 9.97L22 14.03L18.93 14.61L18.74 15.05L20.5 17.64L17.64 20.5L15.05 18.74L14.61 18.93L14.03 22L9.97 22L9.39 18.93L8.95 18.74L6.36 20.5L3.5 17.64L5.26 15.05L5.07 14.61L2 14.03L2 9.97L5.07 9.39L5.26 8.95L3.5 6.36L6.36 3.5L8.95 5.26L9.39 5.07L9.97 2L14.03 2L14.61 5.07L15.05 5.26L17.64 3.5L20.5 6.36L18.74 8.95Z M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg>';
+      gear.addEventListener('click',()=>open(gear));
+      row.append(gear);
+    }
+  })();
+  // v109 · The phone version is for work on the go: on phones (≤760px) html.phone-lite keeps the everyday screens and hides
+  // the deep ones. Calculators: data, results and chart (no notebook, scenarios, full reset or colour picker). Investments:
+  // log, allocation and performance. Budget: this month, all charges and insights. Nothing is deleted or turned off: the
+  // hidden screens keep their data, and "גרסה מלאה" in the menu of each area brings everything back on this device
+  // (localStorage anav.phone.full.v1). The layout itself is in 99-phone-lite.css; the number of fields on a page in
+  // applyViewportLayout (98-fixed-screen.js).
+  (function(){
+    const root=document.documentElement,app=q('financeApp');
+    if(!app||typeof matchMedia!=='function')return;
+    const phone=matchMedia('(max-width:760px)'),KEY='anav.phone.full.v1';
+    const pocket=q('calcDock'),pocketHome=pocket?.parentNode,pocketNext=pocket?.nextSibling;
+    const LITE_VIEWS={invest:['log','holdings','performance'],budget:['month','charges','insights']};
+    const full=()=>{try{return localStorage.getItem(KEY)==='1';}catch(e){return false;}};
+    const isLite=()=>phone.matches&&!full();
+    // A screen that the light version hides is never the one on show: the first screen that it keeps opens instead.
+    function keepToShown(){
+      if(!isLite())return;
+      // v111: the data are always on screen, under the results; the top shows the results or the chart.
+      const panel=document.body.dataset.screenPanel;
+      if(panel==='notes'||panel==='inputs')document.querySelector('#screenViews [data-screen-panel="summary"]')?.click();
+      for(const [area,views] of Object.entries(LITE_VIEWS)){
+        const tabs=[...document.querySelectorAll('[data-'+area+'-view]')];
+        const on=tabs.find(b=>b.getAttribute('aria-selected')==='true');
+        if(on&&!views.includes(on.dataset[area+'View']))tabs.find(b=>b.dataset[area+'View']===views[0])?.click();
+      }
+    }
+    const labels=()=>{for(const b of document.querySelectorAll('.phone-full-toggle'))b.textContent=full()?'גרסה מקוצרת לטלפון':'גרסה מלאה';};
+    function fitAreaLabels(){
+      const narrow=isLite()&&innerWidth<=360;
+      for(const [area,longName,shortName] of [['calc','מחשבונים','חישוב'],['invest','השקעות','תיק'],['budget','ניהול תקציב','תקציב']]){
+        const button=document.querySelector('#areaSwitch [data-area-target="'+area+'"]');
+        if(button)button.textContent=narrow?shortName:longName;
+      }
+    }
+    function placePocket(on){
+      if(!pocket||!pocketHome)return;
+      if(on){if(pocket.parentNode!==app)app.append(pocket);}
+      else{
+        if(pocket.classList.contains('is-open'))openCalc(false);
+        if(pocket.parentNode!==pocketHome)pocketHome.insertBefore(pocket,pocketNext);
+      }
+    }
+    if(pocket)new MutationObserver(()=>{
+      if(document.body.classList.contains('schedule-open')&&pocket.classList.contains('is-open'))openCalc(false);
+    }).observe(document.body,{attributes:true,attributeFilter:['class']});
+    function apply(){
+      const on=isLite();
+      placePocket(on);
+      if(root.classList.contains('phone-lite')!==on){
+        root.classList.toggle('phone-lite',on);
+        if(typeof applyViewportLayout==='function')applyViewportLayout();
+        if(typeof renderResults==='function')requestAnimationFrame(()=>renderResults());
+      }
+      labels();fitAreaLabels();keepToShown();
+      if(typeof applyShown==='function')applyShown();
+    }
+    // The switch sits at the end of the menu of each area; it is shown on phones only (.menu-phone).
+    function addToggle(list){
+      if(!list||list.querySelector('.phone-full-toggle'))return;
+      const b=document.createElement('button');
+      b.type='button';b.setAttribute('role','menuitem');b.className='menu-phone phone-full-toggle';
+      b.title='בטלפון: להציג את כל המסכים והכלים, או רק את מה שצריך בדרכים';
+      b.addEventListener('click',e=>{
+        e.stopPropagation();
+        try{localStorage.setItem(KEY,full()?'0':'1');}catch(err){}
+        list.hidden=true;
+        list.closest('.data-menu,.invest-menu')?.querySelector('[aria-expanded]')?.setAttribute('aria-expanded','false');
+        apply();
+      });
+      const note=list.querySelector(':scope > .data-menu-note');
+      note?list.insertBefore(b,note):list.append(b);
+    }
+    // v111 · The switch of the top of a calculator ("תוצאות | גרף"), above the results. It only presses the matching button
+    // of #screenViews (hidden in the light version), so the view is kept and drawn by 98-fixed-screen.js as before.
+    const work=document.querySelector('#contentLayout .workspace');
+    if(work&&!work.querySelector(':scope > .lite-view-switch')){
+      const sw=document.createElement('div');
+      sw.className='lite-view-switch';sw.setAttribute('role','tablist');sw.setAttribute('aria-label','תצוגה עליונה');
+      sw.innerHTML='<button type="button" role="tab" data-lite-view="summary">תוצאות</button><button type="button" role="tab" data-lite-view="chart">גרף</button>';
+      work.prepend(sw);
+      // v117: the top fades out, changes, and fades in while its height slides to the new one (the data below follow),
+      // instead of a cut and a fade from nothing. The switch itself answers the tap at once.
+      sw.addEventListener('click',e=>{
+        const b=e.target.closest('[data-lite-view]');if(!b||b.getAttribute('aria-selected')==='true')return;
+        for(const x of sw.children)x.setAttribute('aria-selected',String(x===b));
+        const press=()=>document.querySelector('#screenViews [data-screen-panel="'+b.dataset.liteView+'"]')?.click();
+        const top=()=>document.querySelector('#contentLayout .workspace>.results');
+        if(typeof fadeSwap!=='function'){press();return;}
+        fadeSwap('lite-view',top,()=>{const t=top(),h=t?t.getBoundingClientRect().height:0;foldOpen([t],press,new Map([[t,h]]));},top);
+      });
+      const sync=()=>{const p=document.body.dataset.screenPanel;for(const b of sw.children){const on=b.dataset.liteView===(p==='chart'?'chart':'summary');b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}};
+      new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-screen-panel']});
+      sync();
+    }
+    addToggle(q('dataMenuList'));
+    document.querySelectorAll('#investApp .invest-menu-list,#budgetApp .invest-menu-list').forEach(addToggle);
+    // v120 · On the phone the user chooses what is on show: which calculators are in their row, and whether the investments and
+    // the budget are in the row of areas (say, only the position calculator and the budget). Kept on this device only
+    // (localStorage anav.phone.show.v1, the list of what is hidden), outside the saved data; the desktop and the full version
+    // show everything. One thing at least stays. A hidden calculator or area that is on show gives way to the first one shown;
+    // with no calculator left, the calculators' area goes from the row of areas too.
+    const SHOW_KEY='anav.phone.show.v1';
+    const hiddenSet=()=>{try{const v=JSON.parse(localStorage.getItem(SHOW_KEY)||'[]');return Array.isArray(v)?v.map(String):[];}catch(e){return [];}};
+    const calcSlots=()=>[...document.querySelectorAll('#tabList>.tab-slot')];
+    const areaBtn=k=>document.querySelector('#areaSwitch [data-area-target="'+k+'"]');
+    function applyShown(){
+      const off=isLite()?hiddenSet():[];
+      const slots=calcSlots(),calcOn=slots.filter(s=>!off.includes(s.dataset.tab));
+      for(const s of slots)s.classList.toggle('lite-off',off.includes(s.dataset.tab));
+      const areaOff={calc:!calcOn.length,invest:off.includes('area:invest'),budget:off.includes('area:budget')};
+      for(const [k,v] of Object.entries(areaOff))areaBtn(k)?.classList.toggle('lite-off',v);
+      const on=document.querySelector('#tabList .tab[aria-selected="true"]');
+      if(calcOn.length&&on&&off.includes(on.dataset.tab))calcOn[0].querySelector('.tab')?.click();
+      const area=document.querySelector('#areaSwitch [aria-selected="true"]')?.dataset.areaTarget;
+      if(area&&areaOff[area]){const next=['calc','invest','budget'].find(k=>!areaOff[k]);if(next)areaBtn(next)?.click();}
+      fades();
+    }
+    function openShowSheet(){
+      document.querySelector('.lite-show-sheet')?.remove();
+      const off=hiddenSet(),items=[...calcSlots().map(s=>[s.dataset.tab,s.querySelector('.tab-label')?.textContent||s.dataset.tab]),['area:invest','השקעות'],['area:budget','ניהול תקציב']];
+      const box=([k,label])=>`<label><input type="checkbox" value="${escapeHtml(k)}"${off.includes(k)?'':' checked'}><span>${escapeHtml(label)}</span></label>`;
+      const sheet=document.createElement('div');
+      sheet.className='lite-show-sheet';
+      sheet.innerHTML='<div class="lite-show-card" role="dialog" aria-modal="true" aria-labelledby="liteShowTitle"><b id="liteShowTitle">מה יוצג בטלפון</b>'+
+        '<small>רק במכשיר הזה. הנתונים של מה שמוסתר נשמרים.</small><p>מחשבונים</p><div class="lite-show-grid">'+items.slice(0,-2).map(box).join('')+
+        '</div><p>אזורים</p><div class="lite-show-grid">'+items.slice(-2).map(box).join('')+'</div><button type="button" class="lite-show-done">סיום</button></div>';
+      document.body.append(sheet);
+      const boxes=[...sheet.querySelectorAll('input')];
+      const guard=()=>{const n=boxes.filter(b=>b.checked).length;for(const b of boxes)b.disabled=b.checked&&n===1;};   // one stays
+      sheet.addEventListener('change',()=>{
+        try{localStorage.setItem(SHOW_KEY,JSON.stringify(boxes.filter(b=>!b.checked).map(b=>b.value)));}catch(e){}
+        guard();applyShown();
+      });
+      guard();
+      const close=()=>{if(!sheet.isConnected)return;const go=()=>sheet.remove();motionAllowed()?sheet.animate([{opacity:1},{opacity:0}],{duration:160}).finished.then(go,go):go();};
+      sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('.lite-show-done'))close();});
+      sheet.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+      if(motionAllowed()){sheet.animate([{opacity:0},{opacity:1}],{duration:180});sheet.firstChild.animate([{transform:'translateY(18px)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});}
+      sheet.querySelector('.lite-show-done').focus();
+    }
+    function addShowItem(list){
+      if(!list||list.querySelector('.phone-show-pick'))return;
+      const b=document.createElement('button');
+      b.type='button';b.setAttribute('role','menuitem');b.className='menu-phone phone-show-pick';b.textContent='מה יוצג בטלפון';
+      b.addEventListener('click',e=>{
+        e.stopPropagation();list.hidden=true;
+        list.closest('.data-menu,.invest-menu')?.querySelector('[aria-expanded]')?.setAttribute('aria-expanded','false');
+        openShowSheet();
+      });
+      const t=list.querySelector('.phone-full-toggle');t?list.insertBefore(b,t):list.append(b);
+    }
+    addShowItem(q('dataMenuList'));
+    document.querySelectorAll('#investApp .invest-menu-list,#budgetApp .invest-menu-list').forEach(addShowItem);
+    for(const ev of ['anav:invest-view','anav:budget-view'])window.addEventListener(ev,()=>requestAnimationFrame(keepToShown));
+    // The fields can be measured only while their panel is on show, so the page is laid out again when it comes back.
+    q('screenViews')?.addEventListener('click',()=>requestAnimationFrame(()=>{keepToShown();if(isLite()&&typeof applyViewportLayout==='function')applyViewportLayout();}));
+    // Back in the calculators, the chosen calculator is brought into view in its row.
+    q('areaSwitch')?.addEventListener('click',()=>setTimeout(()=>{const on=q('tabList')?.querySelector('.tab[aria-selected="true"]');if(isLite()&&on)(on.closest('.tab-slot')||on).scrollIntoView({inline:'nearest',block:'nearest'});fades();},80));
+    for(const ev of ['anav:invest-view','anav:budget-view'])window.addEventListener(ev,()=>setTimeout(fades,80));
+    // v112: the row of calculators fades only on the side where tabs are hidden (99-phone-lite.css, data-fade).
+    // v114: a field's slider opens under its row when the row is tapped (not its value, its "?" or its menu), one at a time;
+    // the open one stays open when the calculator is drawn again.
+    const body=q('controlsBody');let openKey='';
+    const activeTab=()=>document.querySelector('#tabList .tab[aria-selected="true"]')?.dataset.tab||'';
+    body?.addEventListener('click',e=>{
+      if(!isLite())return;
+      if(e.target.closest('input,select,textarea,.value-box,.range-control,.field-help,.field-mobile-menu,.pos-target-switch,.goal-options,.goal-lock-btn,[data-set-reset],[data-clear-reset],[data-rename-field]'))return;
+      const f=e.target.closest('.field');if(!f||!f.querySelector('.range-control'))return;
+      e.preventDefault();   // a tap on the name does not focus the hidden slider
+      const open=!f.classList.contains('lite-open');
+      // v117: the rows slide open and shut (their height), so the rows below move instead of jumping.
+      const rows=[...new Set([...body.querySelectorAll('.field.lite-open'),f])];
+      foldOpen(rows,()=>{
+        for(const x of body.querySelectorAll('.field.lite-open'))x.classList.remove('lite-open');
+        f.classList.toggle('lite-open',open);
+      });
+      openKey=open?activeTab()+'.'+f.dataset.field:'';
+      if(open)reveal(f);else below();
+    });
+    // v119: no "עוד" any more: every field of a calculator is in one list that is scrolled with the finger (no scroll bar),
+    // and the top keeps its own height. The fields that were behind "עוד" (.is-secondary) are always shown in the light
+    // version (99-phone-lite.css). The list fades at its foot while there is more below it (data-below).
+    const panelEl=body?.closest('.panel');
+    function below(){if(!panelEl)return;const on=isLite()&&panelEl.scrollHeight-panelEl.clientHeight-panelEl.scrollTop>2;panelEl.toggleAttribute('data-below',on);}
+    // Only the panel scrolls (scrollIntoView would also move its ancestors, which hide their overflow).
+    function reveal(el){
+      if(!panelEl||!el)return;
+      // v117: rows slide open for 240ms; the place is measured once they are open.
+      const wait=motionAllowed()?250:0;
+      setTimeout(()=>requestAnimationFrame(()=>{
+        const p=panelEl.getBoundingClientRect(),r=el.getBoundingClientRect(),pad=8;
+        let d=0;if(r.bottom>p.bottom-pad)d=r.bottom-p.bottom+pad;if(r.top-d<p.top+pad)d=r.top-p.top-pad;
+        if(Math.abs(d)>1)panelEl.scrollBy({top:d,behavior:motionAllowed()?'smooth':'auto'});
+        setTimeout(below,350);below();
+      }),wait);
+    }
+    panelEl?.addEventListener('scroll',below,{passive:true});
+    window.addEventListener('resize',below);
+    window.addEventListener('resize',fitAreaLabels);
+    if(panelEl&&'ResizeObserver' in window)new ResizeObserver(()=>requestAnimationFrame(below)).observe(panelEl);
+    // A calculator drawn again (another tab) starts at the top of its list.
+    let listTab=activeTab();
+    if(body)new MutationObserver(()=>{if(activeTab()!==listTab){listTab=activeTab();panelEl?.scrollTo({top:0});}requestAnimationFrame(below);}).observe(body,{childList:true});
+    if(body)new MutationObserver(()=>{
+      if(!openKey)return;
+      const [tab,id]=openKey.split('.');
+      if(tab!==activeTab()){openKey='';return;}
+      const f=body.querySelector('.field[data-field="'+id+'"]');if(f&&!f.classList.contains('lite-open'))f.classList.add('lite-open');
+    }).observe(body,{childList:true});
+    // v113: the same for the views of investments and the budget.
+    const rows=['tabList','investTabs','budgetTabs'].map(q).filter(Boolean);
+    function fades(){
+      for(const row of rows){
+        if(!row.offsetWidth)continue;
+        const x=Math.abs(row.scrollLeft),max=row.scrollWidth-row.clientWidth;   // RTL: 0 is the right end, the start
+        const right=x>1,left=x<max-1;
+        row.dataset.fade=right&&left?'both':right?'right':left?'left':'none';
+      }
+    }
+    for(const row of rows){row.addEventListener('scroll',fades,{passive:true});row.addEventListener('click',()=>setTimeout(fades,120));}
+    window.addEventListener('resize',fades);
+    // v112: the results take their own height, so when they grow or shrink the fields are paged again to the room left.
+    const top=document.querySelector('#contentLayout .workspace>.results');
+    if(top&&'ResizeObserver' in window){
+      let lastH=0,raf=0;
+      // v117: while the top slides to a new height (a fold), the layout is redone once, when it stops.
+      let settle=0;
+      new ResizeObserver(()=>{
+        if(!isLite())return;
+        if(top.matches('[data-folding]')||top.querySelector('[data-folding]')){clearTimeout(settle);settle=setTimeout(()=>top.dispatchEvent(new Event('anav:settled')),260);return;}
+        const h=Math.round(top.getBoundingClientRect().height);
+        if(h===lastH)return;lastH=h;
+        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(typeof applyViewportLayout==='function')applyViewportLayout();fades();below();});
+      }).observe(top);
+      top.addEventListener('anav:settled',()=>{lastH=Math.round(top.getBoundingClientRect().height);if(typeof applyViewportLayout==='function')applyViewportLayout();fades();below();});
+    }
+    requestAnimationFrame(fades);
+    phone.addEventListener?.('change',apply);
+    window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
+    apply();
+  })();
+  // v133 · A switch of two choices answers a press anywhere on it. On the choice that is not on: that choice, as before. On the
+  // one that is on, or on the switch between them: the other one, so there is no need to aim at the other half.
+  // A switch is any element whose own children are exactly two choices (a button or a tab / radio with aria-selected,
+  // aria-checked or aria-pressed) with exactly one of them on: the look (מלא | נקי), the two views on the phone, the ways of a
+  // field (% | ₪, % | מחיר), the notes (משותף | לפי לשונית), the chips of the investments, the kind of a planned deposit and
+  // the two-way rows of the settings. The press is caught on its way down (capture) and becomes a click on the other choice,
+  // so every switch keeps its own handler. Only a press of the pointer: a click from the keyboard or from code (detail 0)
+  // keeps its usual meaning.
+  (function(){
+    const CHOICE=':is(button,[role="tab"],[role="radio"]):is([aria-selected],[aria-checked],[aria-pressed])';
+    const isOn=b=>['aria-selected','aria-checked','aria-pressed'].some(a=>b.getAttribute(a)==='true');
+    function twoWay(group){
+      if(!group||!group.children||group.children.length<2)return null;
+      const items=[...group.children].filter(c=>c.matches(CHOICE));
+      if(items.length!==2)return null;
+      const on=items.filter(isOn);
+      if(on.length!==1)return null;
+      const other=items[items[0]===on[0]?1:0];
+      if(other.disabled||other.hidden||other.getAttribute('aria-disabled')==='true')return null;
+      return {on:on[0],other};
+    }
+    function pressOnSwitch(target){
+      const choice=target.closest(CHOICE);
+      if(choice)return {sw:twoWay(choice.parentElement),choice};
+      for(let el=target,i=0;el&&i<2;el=el.parentElement,i++){const sw=twoWay(el);if(sw)return {sw,choice:null};}
+      return {sw:null,choice:null};
+    }
+    document.addEventListener('click',event=>{
+      if(event.button!==0||event.detail===0||event.defaultPrevented)return;
+      const t=event.target instanceof Element?event.target:null;if(!t)return;
+      const {sw,choice}=pressOnSwitch(t);
+      if(!sw||(choice&&choice!==sw.on))return;
+      event.preventDefault();event.stopPropagation();
+      const hadFocus=sw.on===document.activeElement;
+      sw.other.click();
+      if(hadFocus&&sw.other.isConnected)sw.other.focus({preventScroll:true});
+    },true);
   })();
   // Double click a slider, including its surrounding track, restores its factory default.
   controlList.addEventListener('dblclick',e=>{

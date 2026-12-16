@@ -1,0 +1,17 @@
+{
+  "version": 109,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "A light phone version for work on the go; field rows on one grid",
+  "changes": [
+    "Phones (≤760px) open a light version (html.phone-lite, 98-phone-lite.js + 99-phone-lite.css). It keeps: in the calculators the data, results and chart; in investments the log, allocation and performance; in the budget this month, all charges and insights. It hides: the notebook, scenarios, the full reset, the colour picker, and the tabs תנועות כספיות, ניתוח עסקאות, לוחות וגרפים, קבועים ותשלומים, חודשים, לפי כרטיס, סיווגים. Nothing is deleted: the data of those screens stays, and if one of them is open the first kept screen of the area opens instead.",
+    "'גרסה מלאה' at the end of the menu of each area (☰ in the calculators, 'נתונים' in investments and the budget) brings everything back on this device; 'גרסה מקוצרת לטלפון' returns. Kept in localStorage anav.phone.full.v1 (the calculators' key is untouched). Desktop and wider screens are not affected.",
+    "Layout of the light version: one row for the calculator tabs with undo (↶) and the menu (☰) at its end; the views of a calculator (נתונים / תוצאות / גרף) in a bar at the bottom; no footer. Flat surfaces instead of glass, without blur. The waves behind the app (.sea, three layers turning without end, which showed through the cards as light stripes and cost frames) and the rings of the main result card are not drawn.",
+    "Alignment of a field row: the label and its '?' on the right, '⋯' always in the same column next to the value, a value box of one width (132px) whatever its unit, and the slider and its limits under them at the same inset as the panel's title (the fields used to sit 15px further in). Rows follow each other at 12px; the pager stays at the foot of the panel on every page.",
+    "More fields on a page (98-fixed-screen.js): in the light version the page is measured. It starts from 5 fields (4 up to 740px high, 3 up to 640px) and takes one less until the last field and the pager are inside the panel. The full version pages as before.",
+    "Results in the light version: smaller cards and '?' buttons, and the column scrolls when a calculator has more than fits.",
+    "Tests: tests/position.test.cjs checks the kept screens, the switch, the hidden items, the row grid and the paging. tests/area-shell.test.cjs: 'investments styles come at the end of the cascade' now allows one more file after them (99-phone-lite); the order of the existing files did not change, and 99-liquid-switch stays last.",
+    "Browser (local static server, separate port, default data): at 375×812 the data page of the mortgage shows 5 fields with '⋯' and the value boxes in one column; the pager stays at 688–728 on every page; the position calculator takes 2 pages instead of 3; results fit. At 375×667 and 360×640 the last field and the pager are inside the panel in all six calculators. The switch turns the full version on and off; opening ניתוח עסקאות or לפי כרטיס in the light version lands on the log / this month. At 1366×768 nothing changed (all fields, palette and waves on show, no switch). No console errors. Not checked on a real phone."
+  ],
+  "backup": "backups/2026-12-13T08-09-44Z-109"
+}

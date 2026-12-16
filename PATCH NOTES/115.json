@@ -1,0 +1,15 @@
+{
+  "version": 115,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Phone: the extra fields can be reached",
+  "changes": [
+    "Bug (from the phone): after 'עוד 3 שדות' was opened, the three fields were below the screen and the panel could not be scrolled to them. The cause: the fields' box was a scroll box of its own (overflow hidden and overscroll none, 99-no-scroll.css) that cannot scroll, so a swipe that began on a field stopped there and never reached the panel. In the light version that box is a plain box now, and a swipe anywhere on the data scrolls the panel.",
+    "Opening 'עוד' folds the four small numbers above (the main result stays), so the extra fields fit on the screen with the others: all nine fields of the position calculator are in view at 375×812 and at 360×640 without scrolling. Closing it brings the numbers back.",
+    "A row that opens (a slider, or the fields of 'עוד') is brought into view by scrolling the panel only, and while there is more below, the panel fades at its foot.",
+    "AGENTS.md rule 1, at the user's request: at the end of every update, once npm test passes, the work is committed and pushed to dev without asking. Every merge, and every push to another branch or remote (publishing main included), still needs the user's explicit approval first.",
+    "Tests: a v115 test. 233 pass.",
+    "Browser (local static server, separate port, phone emulation with touch): 'עוד' in the position calculator at 375×812 and 360×640 shows all nine fields; in the mortgage, S&P and loan calculators it shows their extra ones; the slider of the last field opens into view; a wheel over a field row scrolled the panel to its end (before the fix it stayed at the top); the fade only while there is more below. 1366×768: the desktop as before. No console errors. A finger swipe was not made on a real phone."
+  ],
+  "backup": "backups/2026-12-13T12-10-33Z-115"
+}

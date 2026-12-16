@@ -1,8 +1,8 @@
     /* Notebook: shared notes or independently saved per-calculator notes. */
     .notes-mode { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; padding:3px;
       background:#e4d9ca; border:1px solid #d5c5b1; border-radius:10px; margin-top:11px; flex:0 0 auto; }
-    .notes-mode button { min-width:0; border:1px solid transparent; border-radius:7px; padding:8px 5px;
-      background:transparent; color:#6e6254; font-size:12px; font-weight:650; cursor:pointer;
+    .notes-mode button { min-width:0; border:1px solid transparent; border-radius:10px; padding:8px 5px;
+      background:transparent; color:#6e6254; font-size:12px; font-weight:600; cursor:pointer;
       transition:background-color .2s ease,box-shadow .2s ease,transform .2s ease,color .2s ease; }
     .notes-mode button:hover { background:#f4ebdf; color:#3b332b; }
     .notes-mode button:active { transform:scale(.98); }

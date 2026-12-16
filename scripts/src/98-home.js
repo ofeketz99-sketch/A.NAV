@@ -11,6 +11,7 @@
     const esc=F.esc,DASH=F.DASH,NF=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
     const ltr=s=>'<span class="inv-num">'+s+'</span>',ils=c=>ltr((c<0?'−':'')+'₪'+NF.format(Math.abs(c)/100)),pct=v=>ltr(Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%');
     const short=c=>{const v=Math.abs(c)/100;return (c<0?'−':'')+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v));};
+    const localDay=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
     const dm=d=>F.date(d),mon=k=>['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'][+k.slice(5)-1],signed=c=>ltr((c<0?'−':'+')+'₪'+NF.format(Math.abs(c)/100));
     const UP='<i class="inv-tri is-up" aria-hidden="true"></i>',DOWN='<i class="inv-tri" aria-hidden="true"></i>';
     const card=(cls,title,go,side,body)=>'<section class="home-card '+cls+'"><h3>'+(go?'<button type="button" class="home-go" data-go="'+go+'">'+title+'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg></button>':'<span>'+title+'</span>')+(side||'')+'</h3>'+body+'</section>';
@@ -26,6 +27,7 @@
       return {today,has,inv,calc,
         mov:has?H.movers({calc,before,state:pf,key:ui.period,today,E:A.E}):null,
         bud:H.budget(BudgetAPI.state,today),
+        backup:BackupReminder.state(localStorage,{has:has||Object.keys(BudgetAPI.state.months).length>0,now:Date.now()}),
         todo:H.todo({budget:BudgetAPI.state,calc:has?calc:null,mk:A.mk,file:BudgetAPI.file(),today,now:Date.now()})};
     }
     let spyTried=false;
@@ -67,9 +69,13 @@
     }
     // v098: what needs handling, as a table: the topic, how many, and the way there. The same count as the badges.
     function todoCard(d){
-      const l=d.todo;
+      // v135: the whole-site file. It is a row of its own, not an item of H.todo: no tab holds it, so no badge counts it.
+      // data-act is the menu's own action (98-site-backup.js), so a press saves the file right here.
+      const b=d.backup,l=b.due?[...d.todo,{label:b.last?'גיבוי: עברו '+b.days+' ימים':'עוד לא נשמר גיבוי',n:null,action:'שמירת גיבוי',act:'site-backup',
+        text:(b.last?'יש שינויים מאז הגיבוי האחרון, מ־'+dm(localDay(b.last.at))+'. ':'')+'הנתונים נשמרים רק בדפדפן הזה. הגיבוי הוא קובץ ANAV אחד של כל האתר.'}]:d.todo;
+      const foot=b.last?'<p class="home-mut home-backup">גיבוי אחרון: '+ltr(dm(localDay(b.last.at)))+'</p>':'';
       return card('home-mix','דורש טיפול','',l.length?'<small>'+l.length+'</small>':'',l.length?'<div class="home-tablewrap"><table class="inv-table home-todo-t"><thead><tr><th>נושא</th><th>כמה</th><th><span class="inv-sr">פעולה</span></th></tr></thead><tbody>'+
-        l.map((t,i)=>'<tr'+(t.bad?' class="is-bad"':'')+' title="'+esc(t.text)+'"><td>'+esc(t.label||t.text)+'</td><td>'+(t.n===null?'':'<b>'+ltr(t.n)+'</b>')+'</td><td><button type="button" class="invest-btn" data-todo="'+i+'">'+t.action+'</button></td></tr>').join('')+'</tbody></table></div>':none('אין כרגע מה לטפל בו.'));
+        l.map((t,i)=>'<tr'+(t.bad?' class="is-bad"':'')+' title="'+esc(t.text)+'"><td>'+esc(t.label||t.text)+'</td><td>'+(t.n===null?'':'<b>'+ltr(t.n)+'</b>')+'</td><td><button type="button" class="invest-btn" '+(t.act?'data-act="'+t.act+'"':'data-todo="'+i+'"')+'>'+t.action+'</button></td></tr>').join('')+'</tbody></table></div>'+foot:none('אין כרגע מה לטפל בו.')+foot);
     }
     function valueCard(d){
       const s=d.inv?.series||[],dep=s.some(r=>r.dep!==null);
@@ -158,6 +164,7 @@
     root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-charges]')){e.preventDefault();e.target.click();}});
     window.addEventListener('anav:home-view',e=>{if(e.detail.area==='home')draw();});
     A.onRefresh(()=>draw());BudgetAPI.onChange(()=>draw());
+    window.addEventListener('anav:backup-saved',()=>draw());
     let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!root.hidden&&data)charts();},150);});
     draw();
   })();

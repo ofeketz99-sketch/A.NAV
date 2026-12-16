@@ -2,20 +2,26 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="application-name" content="A.NAV">
-  <meta name="theme-color" content="#f3eee5">
+  <meta name="theme-color" content="#d3a9b9">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#d3a9b9">
+  <!-- v108 · Opened from the home screen it runs as an app: its own window, the bars in the app's colour. -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="A.NAV">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>A.NAV | פיננסים</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <!-- Optional webfont: falls back to installed Hebrew fonts when offline. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles/app.css">
 </head>
 <body>
-<div class="splash" id="splash" aria-hidden="true"><div class="splash-logo"><div class="splash-word" dir="ltr"><span class="sp" style="--i:0;--dx:-1;--dy:0">A</span><i class="sp splash-dot"></i><span class="sp" style="--i:1;--dx:0;--dy:-1">N</span><span class="sp" style="--i:2;--dx:0;--dy:1">A</span><span class="sp" style="--i:3;--dx:1;--dy:0">V</span></div></div></div>
 <div class="shell" id="financeApp" data-theme="mortgage">
   <header class="frame-chrome" aria-label="כותרת A.NAV">
     <div class="frame-identity"><button type="button" class="frame-home" id="homeBtn" aria-label="A.NAV, דף הבית" title="דף הבית"><img class="frame-monogram" src="assets/anav-icon.png" width="40" height="40" alt=""><div class="frame-brand-copy"><strong aria-label="A.NAV">A<span class="brand-dot" aria-hidden="true"></span>NAV</strong><small>כלים פיננסיים</small></div></button><nav class="area-switch" id="areaSwitch" role="tablist" aria-label="אזור באתר"><button type="button" role="tab" id="areaCalcBtn" data-area-target="calc" aria-controls="contentLayout" aria-selected="true">מחשבונים</button><button type="button" role="tab" id="areaInvestBtn" data-area-target="invest" aria-controls="investApp" aria-selected="false" tabindex="-1">השקעות</button><button type="button" role="tab" id="areaBudgetBtn" data-area-target="budget" aria-controls="budgetApp" aria-selected="false" tabindex="-1">ניהול תקציב</button></nav></div>
@@ -42,6 +48,7 @@
           <button class="tab" data-tab="index" role="tab" aria-selected="false">S&amp;P 500</button>
           <button class="tab" data-tab="loan" role="tab" aria-selected="false">הלוואה</button>
           <button class="tab" data-tab="budget" role="tab" aria-selected="false">תקציב</button>
+          <button class="tab" data-tab="position" role="tab" aria-selected="false">פוזיציה</button>
         </nav>
         <div class="workspace-tools" role="group" aria-label="ניהול נתונים">
           <button type="button" class="mini-tool palette-trigger" id="paletteToggle" aria-label="בחירת צבע ללשונית" title="בחירת צבע ללשונית הנוכחית"><i id="paletteChip" aria-hidden="true"></i>צבע</button>
@@ -106,7 +113,7 @@
             </div>
           </div>
           <div class="stat-grid" id="stats"></div>
-          <div class="panel chart-panel"><div class="chart-top"><div class="chart-title" id="chartTitle"></div><div class="chart-tools"><div class="chart-caption" id="chartCaption"></div><button id="chartModeToggle" class="chart-mode" type="button" hidden aria-pressed="false">הפקדות</button><button id="budgetChartToggle" class="chart-mode" type="button" hidden aria-pressed="false">תזרים</button><button id="riskToggle" class="chart-mode" type="button" hidden aria-pressed="false">תרחישים</button><label class="risk-vol-control" id="riskVolWrap" hidden>תנודתיות <select id="riskVolatility" aria-label="תנודתיות תשואה שנתית לצורך הדמיה"><option value="10">10%</option><option value="18" selected>18%</option><option value="25">25%</option><option value="35">35%</option></select></label></div></div><div id="chart"></div><div class="composition" id="composition" aria-label="חלוקת סכומים"></div><div class="chart-bottom" id="chartBottom"></div><div class="risk-summary" id="riskSummary" hidden aria-live="polite"></div><div class="transfer-actions" id="transferActions" role="group" aria-label="העברת נתונים" hidden></div></div>
+          <div class="panel chart-panel"><div class="chart-top"><div class="chart-title" id="chartTitle"></div><div class="chart-tools"><div class="chart-caption" id="chartCaption"></div><button id="chartModeToggle" class="chart-mode" type="button" hidden aria-pressed="false">הפקדות</button><button id="budgetChartToggle" class="chart-mode" type="button" hidden aria-pressed="false">תזרים</button><button id="riskToggle" class="chart-mode" type="button" hidden aria-pressed="false">תרחישים</button><button id="positionGuideToggle" class="chart-mode" type="button" hidden aria-pressed="false" title="כללי אצבע ונוסחאות עם המספרים שלך">מדדים</button><button id="positionEditToggle" class="chart-mode" type="button" hidden aria-pressed="false" title="גרירת הכניסה, הסטופ והיעד בסולם, והסיכון והתקרה בפס החשיפה">עריכה בגרף</button><label class="risk-vol-control" id="riskVolWrap" hidden>תנודתיות <select id="riskVolatility" aria-label="תנודתיות תשואה שנתית לצורך הדמיה"><option value="10">10%</option><option value="18" selected>18%</option><option value="25">25%</option><option value="35">35%</option></select></label></div></div><div id="chart"></div><div class="composition" id="composition" aria-label="חלוקת סכומים"></div><div class="chart-bottom" id="chartBottom"></div><div class="risk-summary" id="riskSummary" hidden aria-live="polite"></div><div class="transfer-actions" id="transferActions" role="group" aria-label="העברת נתונים" hidden></div></div>
         </section>
       </main>
     </div>
@@ -279,7 +286,7 @@
     </div>
   </section>
   <div class="mobile-summary" aria-live="off"><span id="mobileLabel"></span><strong id="mobileNumber"></strong></div>
-  <footer><span class="topnote"><span class="status-dot" id="saveDot"></span><span id="saveStatus">הנתונים נשמרים בדפדפן</span></span><span>סימולציה בלבד · לא ייעוץ</span></footer>
+  <footer><span class="topnote"><span class="status-dot" id="saveDot"></span><span id="saveStatus">הנתונים נשמרים בדפדפן</span></span><span>Ofek Ezioni</span></footer>
 </div>
 <div class="schedule-overlay" id="scheduleOverlay" hidden>
   <div class="schedule-dialog" role="dialog" aria-modal="true" aria-labelledby="scheduleTitle">

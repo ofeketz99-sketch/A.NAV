@@ -2,8 +2,10 @@
   // Touch controls are layered above the native range to avoid its immediate touchstart jump.
   // The native range remains available for mouse and keyboard on desktop.
   function configureTouchSlider(slider) {
-    const layer=slider.nextElementSibling;
-    if(!layer || !layer.classList.contains('range-touch-layer'))return;
+    // v107: the reset tick sits between the range and its layer, so the layer was never found and, on touch screens
+    // (where it covers the range), every touch on a slider went nowhere. It is looked up in the slider's own box.
+    const layer=slider.parentElement?.querySelector(':scope > .range-touch-layer');
+    if(!layer)return;
     let drag=null;
     function setFromPoint(x){
       const r=slider.getBoundingClientRect();
@@ -55,8 +57,10 @@
     const tick=field?.querySelector('.default-tick');
     if(tick){
       const id=field.dataset.field, f=fById(id);
-      const reset=clamp(getResetPoint(active,id),min,max);
-      const fraction=clamp((reset-min)/(max-min||1),0,1);
+      // v106: on a scaled slider min/max are thumb positions, so the reset point is placed by its position.
+      const scaled=!!el.dataset.scale&&!!sliderScale(active,id);
+      const reset=scaled?getResetPoint(active,id):clamp(getResetPoint(active,id),min,max);
+      const fraction=scaled?sliderPos(active,id,reset)/SLIDER_STEPS:clamp((reset-min)/(max-min||1),0,1);
       const thumb=field.classList.contains('is-secondary')?14:18;
       // HTML ranges place the thumb centre between half a thumb and
       // (track width - half a thumb), not at 0..100% of the whole track.
@@ -65,7 +69,7 @@
       // Align vertically to the actual native range track, not a guessed
       // percentage of its containing element (which has unequal margins).
       tick.style.top=(el.offsetTop+el.offsetHeight/2)+'px';
-      tick.title='נקודת איפוס: '+formatField(reset,f[6]);
+      tick.title='נקודת איפוס: '+formatField(reset,fieldUnit(active,id,f[6]));
     }
   }
   function updateResetControls(id){
@@ -77,8 +81,8 @@
     const clearButton=field.querySelector('[data-clear-reset]');
     if(setButton){
       setButton.classList.toggle('is-custom',custom);
-      setButton.title='קבע את הערך הנוכחי כנקודת איפוס · כעת: '+formatField(getResetPoint(active,id),f[6]);
-      setButton.setAttribute('aria-label','קבע את '+formatField(current,f[6])+' כנקודת האיפוס');
+      setButton.title='קבע את הערך הנוכחי כנקודת איפוס · כעת: '+formatField(getResetPoint(active,id),fieldUnit(active,id,f[6]));
+      setButton.setAttribute('aria-label','קבע את '+formatField(current,fieldUnit(active,id,f[6]))+' כנקודת האיפוס');
     }
     if(clearButton)clearButton.hidden=!custom;
     paintSlider(q('range-'+id));
@@ -114,15 +118,17 @@
       s.equity=clamp(s.equity,fEquity[2],equityMax);
       const sr=q('range-equity'),nr=q('number-equity');sr.max=nr.max=equityMax;
       sr.closest('.range-control').nextElementSibling.lastElementChild.textContent=money(equityMax);
-      sr.value=nr.value=s.equity;paintSlider(sr);
+      sr.value=s.equity;setNumber(nr,s.equity);paintSlider(sr);
     }
     const slider=q('range-'+id),number=q('number-'+id);
     // Always synchronize both native controls, regardless of the event source.
     // In particular, double-click reset must move the actual range thumb.
-    slider.value=String(s[id]);
-    number.value=String(s[id]);
-    // Keep native number-spinner arrows proportional after updates from every source.
-    number.step=String(adaptiveArrowStep(s[id],f[6],f[4]));
+    // v106: a window slider re-centres on a typed or reset value, or one stepped past its ends.
+    if(origin!=='slider')anchorSlider(active,id,s[id],origin==='number-commit'||origin==='reset');
+    slider.value=sliderDomValue(active,id,s[id]);
+    setNumber(number,s[id]);
+    if(sliderBands[active]?.[id])updateBandTag(active,id);
+    updatePositionEcho();   // v127: R under a target set as a price, % under an amount, … follow every field
     updateResetControls(id);
     if(active==='savings'||active==='index')syncGoalPlanningUI();
     renderResults();

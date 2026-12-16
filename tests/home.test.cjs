@@ -130,6 +130,6 @@ test('wiring: the logo opens it, the modules load in order, no figures in the HT
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),man=require('../tools/manifest.json'),at=n=>man.javascript.indexOf(n);
   assert.match(html,/<button type="button" class="frame-home" id="homeBtn"[^>]*><img class="frame-monogram"[\s\S]{0,400}<\/button><nav class="area-switch"/);
   assert.match(html,/id="homeApp"[\s\S]{0,200}id="homeBody"><\/div>/);
-  assert.ok(at('97-budget-engine')<at('97-home-data')&&at('98-budget')<at('98-home')&&at('98-home')<at('98-liquid-switch'));
+  assert.ok(at('97-budget-engine')<at('97-home-data')&&at('98-budget')<at('98-home')&&at('98-home')<at('99-startup'));
   const src=read('98-home');assert.doesNotMatch(src,/mirvach\.finance|anav\.budget\.v1|anav\.portfolio\.v1/);assert.match(src,/anav\.home\.v1/);
 });

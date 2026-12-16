@@ -2,7 +2,7 @@
 /* A.NAV 044 — header market strip: three uniform tiles (S&P 500, Bitcoin, Fear & Greed). */
 .market-strip{flex:1 1 auto;width:min(100%,720px);max-width:720px;flex-direction:row!important;align-items:center;justify-content:center;gap:10px;padding:0;min-width:0}
 .mk{
-  position:relative;flex:1 1 200px;min-width:170px;height:50px;border-radius:12px;overflow:hidden;direction:ltr;text-align:left;
+  position:relative;flex:1 1 200px;min-width:170px;height:50px;border-radius:14px;overflow:hidden;direction:ltr;text-align:left;
   background:rgba(255,255,255,.58);border:1px solid rgba(60,45,30,.09);box-shadow:0 1px 3px rgba(60,45,30,.07);
   transition:background .4s,border-color .4s;
 }

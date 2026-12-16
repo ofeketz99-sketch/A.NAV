@@ -45,8 +45,17 @@
         next:pager.querySelector('[data-modal-next]')
       };
       modalPages.set(overlay,state);
-      state.previous.addEventListener('click',()=>{state.page=Math.max(0,state.page-1);updateModalPage(overlay);});
-      state.next.addEventListener('click',()=>{state.page++;updateModalPage(overlay);});
+      const turnPage=delta=>{
+        const before=state.page;
+        state.page=Math.max(0,state.page+delta);
+        updateModalPage(overlay);
+        if(state.page!==before&&motionAllowed()){
+          state.pageBlur?.cancel();
+          state.pageBlur=inner.animate([{opacity:1,filter:'blur(0)'},{opacity:.55,filter:'blur(3px)',offset:.45},{opacity:1,filter:'blur(0)'}],{duration:220,easing:'ease-out'});   // v133: a dip through a blur
+        }
+      };
+      state.previous.addEventListener('click',()=>turnPage(-1));
+      state.next.addEventListener('click',()=>turnPage(1));
       let raf=null;
       const observer=new MutationObserver(()=>{
         if(raf)cancelAnimationFrame(raf);

@@ -1,0 +1,17 @@
+{
+  "version": 112,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Desktop as before again; on the phone nothing is cut",
+  "changes": [
+    "Bug in 111: the 'תוצאות | גרף' switch of the light phone version is added to the page on every screen size but was hidden only on the phone. On the desktop it showed bare in the corner and took the first cell of the calculators' grid, so the data were squeezed and the results fell under them.",
+    "Fix: outside the light version the switch is not shown (html:not(.phone-lite)), so it takes no cell. The phone is unchanged.",
+    "Phone (from a screenshot on the phone): the numbers under the main result were cut at the bottom, and a third card showed at the edge. The top had a fixed height, and with fractional shares (or the phone's larger text) the main result is taller. Now the top takes the height it needs (a cap at 52% of the screen only for extreme text sizes), and the fields under it are paged again whenever it changes height (a ResizeObserver on the results).",
+    "The four numbers are a 2×2 grid, all on show, each a title and a number (the small line and the '?' are on the desktop; a tap on a card still opens its details).",
+    "The main result: the title and its badge on one line (a long title ends in '…'), the description two lines at most. On short phones (≤720px high) one line of description, no description under the second number, smaller numbers, so the data keep three fields.",
+    "The row of calculators fades only on the side where tabs are hidden (it was cut hard on the right after scrolling). The area switch gives each button the width of its name, so 'ניהול תקציב' is not cramped.",
+    "Tests: the v111 test now expects the 2×2 grid; a v112 test for the top that is never cut, the paging again, and the fades; the v112 desktop test. 230 pass.",
+    "Browser (local static server, separate port): 452×890 (the size of the screenshot), 375×667 and 360×640, the six calculators in both top views: nothing cut, nothing over the data, the last field and the pager inside the panel, 3–5 fields a page; with larger numbers the fields were paged again (5→4) with nothing overlapping. 1900×920 and 1366×768: the desktop as before. No console errors. Not checked on the phone itself."
+  ],
+  "backup": "backups/2026-12-13T11-34-13Z-112"
+}

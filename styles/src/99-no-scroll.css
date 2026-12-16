@@ -12,7 +12,7 @@ body{padding:0!important}
 .frame-chrome{position:relative;flex:0 0 auto;overflow:hidden}
 .frame-chrome::after{
   content:"";position:absolute;bottom:0;inset-inline-start:-22%;
-  width:22%;height:2px;pointer-events:none;border-radius:5px;
+  width:22%;height:2px;pointer-events:none;border-radius:6px;
   background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 72%,#bfaa8e),transparent);
   animation:anav-running-rule 5.8s linear infinite;
 }
@@ -114,9 +114,9 @@ body{padding:0!important}
  .screen-views{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
   flex:0 0 auto;padding:4px;margin:0 0 6px;border:1px solid #d9cbbb;
-  background:#f5efe5;border-radius:11px;
+  background:#f5efe5;border-radius:14px;
  }
- .screen-views button{font-size:11px;font-weight:750;padding:7px 3px;border:0;border-radius:8px;background:transparent;color:#726352}
+ .screen-views button{font-size:11px;font-weight:700;padding:7px 3px;border:0;border-radius:10px;background:transparent;color:#726352}
  .screen-views button[aria-selected=true]{color:#27241f;background:#fffdfa;box-shadow:0 2px 7px #2820181a,inset 0 -2px 0 var(--accent)}
  .content-layout,.content-layout.notes-collapsed{
   display:flex!important;flex-direction:column;flex:1;min-height:0;overflow:hidden!important;gap:0!important;
@@ -135,7 +135,7 @@ body{padding:0!important}
   flex:0 0 auto;margin-top:4px;min-height:30px;
  }
  .field-pager[hidden]{display:none!important}
- .field-pager button{padding:5px 12px;border-radius:7px;border:1px solid #d8caba;background:#fffaf3;font-weight:650;color:#57493c;font-size:11px}
+ .field-pager button{padding:5px 12px;border-radius:10px;border:1px solid #d8caba;background:#fffaf3;font-weight:600;color:#57493c;font-size:11px}
  .field-pager button:disabled{opacity:.3;cursor:not-allowed}
  .field-pager span{font-size:11px;font-variant-numeric:tabular-nums;color:#766858}
  #controlsBody{gap:8px!important;grid-template-rows:repeat(var(--visible-count,3),minmax(0,1fr))!important;padding:3px!important}

@@ -35,7 +35,7 @@
     .meter-center { position:absolute;inset:26%;display:flex;flex-direction:column;justify-content:center;
       align-items:center;gap:4px;text-align:center;pointer-events:none; }
     .meter-center strong { font-size:clamp(23px,2.1vw,31px);line-height:1;letter-spacing:-.7px;
-      color:#fffaf1;font-weight:720;font-variant-numeric:tabular-nums;text-shadow:none; }
+      color:#fffaf1;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:none; }
     .meter-divider { width:17px;height:1px;border-radius:2px;flex:0 0 auto;
       background:rgba(255,247,230,.42); }
     .meter-center small { font-size:clamp(9px,.78vw,11px);font-weight:600;line-height:1.08;

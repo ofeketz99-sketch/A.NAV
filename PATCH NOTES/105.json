@@ -1,0 +1,15 @@
+{
+  "version": 105,
+  "date": "2026-12-13",
+  "branch": "dev",
+  "title": "Position calculator: fractional shares",
+  "changes": [
+    "A 'שברי מניות' checkbox next to the market picker. Ticked, the quantity for US and TASE stocks is rounded down to four decimals instead of a whole unit, so a share that costs more than the risk can still be bought in part. Crypto stays fractional (six decimals) and its checkbox is shown ticked and disabled.",
+    "The choice is saved with the calculator (states.position.fractional, a boolean, false by default), in scenarios, in the reset baseline and in the Excel export ('שברי יחידות'). Saved data without it opens with whole units, as before.",
+    "The 'by risk' and 'by cap' cells, the formula note and the 'nothing to buy' hint follow the same rounding (positionFloor). The investments log already takes a fractional quantity.",
+    "Tests: tests/position.test.cjs checks four-decimal rounding, a non-boolean value, crypto, and restoring the choice.",
+    "On touch screens the checkbox label is a 40px tap target.",
+    "Browser (local static server, made-up data): 1024×768 and 375×812. US with the box ticked: 52.5555 units (₪946 ÷ $18), by cap 69.4444; crypto ticks and locks the box; TASE stays 197 (exact); unticking returns 52. The log button passes 52.5555 to the buy form (cancelled, nothing saved). Not checked: the Excel export file."
+  ],
+  "backup": "backups/2026-12-12T22-36-00Z-105"
+}

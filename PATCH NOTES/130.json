@@ -1,0 +1,17 @@
+{
+  "version": 130,
+  "date": "2026-12-15",
+  "branch": "dev",
+  "title": "Position: set the variables from the chart — an 'עריכה בגרף' switch",
+  "changes": [
+    "New: a switch above the position chart, 'עריכה בגרף' (on the phone: 'עריכה' at the head of the ladder). On, the price ladder becomes controls: the entry, the stop and the target each have a handle on the rail that is dragged up and down; the chosen risk and the cap of one position have knobs on the exposure bar under it.",
+    "Each drag writes the field that is on show for its group: a stop as a distance in % or as a price, a target as R, as a gain in % or as a price (TP), the risk and the cap as % or ₪. It goes through changeValue, so the boxes, the sliders, undo and the saved state follow as if typed. A stop never passes the entry; with a stop or a target set as a price the entry stays between them.",
+    "While dragging, the scale of the ladder and of the bar holds still under the finger (no glide); when the finger lifts it may settle again and the parts glide to it. A thin line is easy to miss, so a press near a handle (24px on the ladder, 18px on the bar) takes the nearest one. Touch does not scroll the page while on the handles.",
+    "Keyboard: every handle is a slider (role, value, label); arrows move it (on the bar, left raises, as the bar grows from right to left), PageUp and PageDown take ten steps.",
+    "The choice is kept apart from the calculators' data, in localStorage 'anav.position.edit.v1'. Switching it on from the 'מדדים' view goes back to the ladder. No calculation, DOM id, storage key or backup format changed.",
+    "Code: scripts/src/98-position-edit.js (after 98-position-link), the handles in positionLadder (65-calculator-results.js), styles at the end of 99-position.css, #positionEditToggle in index.html.",
+    "Tests: 257 pass (new: handles only when on, a still scale while dragging, every way of every group maps to the right field, the switch and its key).",
+    "Browser (Playwright, local static server): 1440×900 — the switch, dragging the stop, target, entry, risk and cap, the arrow keys, the choice survives a reload, off removes the handles; iPhone 13 — the chip, a touch drag on the stop without scrolling the page. No console errors besides the blocked market hosts. Not checked on a real phone."
+  ],
+  "backup": "backups/2026-12-15T21-36-15Z-130"
+}

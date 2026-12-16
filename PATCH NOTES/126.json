@@ -1,0 +1,15 @@
+{
+  "version": 126,
+  "date": "2026-12-14",
+  "branch": "dev",
+  "title": "Position: the cards under the dial shrink to one row",
+  "changes": [
+    "At the user's request (after v125): the dial now shows the loss, the gain and the position as shares of the account, so on a computer or tablet (761px and wider, not the light phone version) the four position cards are one compact row: label and number only. The chart below gets the height they gave up.",
+    "The note line under each number (the share of the account, the price) is hidden in the row; a click on a card still opens its detail window and its '?' its formula, as before. The cards, their order and their DOM are unchanged.",
+    "The rows of the results column in the position calculator: the top card and the chart share the height as before (0.84 to 1.65) and the card row takes only what it needs, so the dial and its label keep their room.",
+    "The other calculators keep their 2×2 cards; the phone keeps its own layout.",
+    "Tests: a v126 test. 250 pass.",
+    "Browser (local server): 1366×768, the position cards in one row of 51px, the dial label inside the top card, the chart right below; the mortgage calculator still 2×2 with its notes; 900×1000, one row in the results view. Not checked on a real phone or tablet."
+  ],
+  "backup": "backups/2026-12-14T16-53-21Z-126"
+}

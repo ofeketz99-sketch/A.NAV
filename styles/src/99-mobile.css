@@ -6,7 +6,7 @@
   #financeApp.is-compact:is([data-area="invest"],[data-area="budget"],[data-area="home"]) .frame-chrome{margin-top:calc(-1 * var(--chrome-h,50px));opacity:0;pointer-events:none}
   #financeApp .invest-tools{transition:max-height .22s ease,opacity .18s ease;max-height:60px}
   #financeApp.is-compact .invest-tools{max-height:0;opacity:0;overflow:hidden;pointer-events:none}
-  #financeApp .invest-bar{flex-wrap:wrap;gap:4px;padding:3px 4px 4px;margin:0 0 5px;border-radius:13px}
+  #financeApp .invest-bar{flex-wrap:wrap;gap:4px;padding:3px 4px 4px;margin:0 0 5px;border-radius:14px}
   #financeApp .invest-tabs{
     display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:2px;width:100%;height:auto;
     padding:7px 6px 2px;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:24px;
@@ -51,7 +51,7 @@
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(2) small{display:inline;margin-inline-start:6px}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(3){grid-area:shop;font-size:15px}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(3) small{display:block;margin:2px 0 0;font-size:12px}
-  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(4){grid-area:amt;justify-self:end;padding:4px 9px;border-radius:9px;font-size:16px;font-weight:760;text-align:end}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(4){grid-area:amt;justify-self:end;padding:4px 9px;border-radius:10px;font-size:16px;font-weight:700;text-align:end}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(5){order:6}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(6){order:5}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(7){order:1;grid-column:1/-1}
@@ -61,7 +61,7 @@
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-last-child(2){grid-area:badge;justify-self:end}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:last-child{order:7;display:flex;gap:4px;justify-content:flex-end}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id] select{width:100%;max-width:none!important;height:40px;padding:0 10px!important;font-size:16px;border:1px solid #d9ccbb!important;border-radius:10px;background-color:#fff}
-  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(7) select{height:44px;font-weight:650}
+  #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(7) select{height:44px;font-weight:600}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:is(:nth-child(5),:nth-child(6)) select{font-size:15px;padding:0 6px!important}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id] input[type=checkbox]{width:22px;height:22px;margin:0}
   #financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id] .bud-tools button{width:40px;height:40px;min-width:40px;border-radius:10px}
@@ -125,7 +125,7 @@
   #financeApp .bud-kat-open{display:inline-flex;align-items:center;position:absolute;top:10px;inset-inline-end:10px;z-index:2;min-height:36px;padding:0 12px;border:1px solid #d9ccbb;border-radius:10px;background:#fff;font:inherit;font-size:13px;color:var(--inv-ink)}
   #financeApp .bud-kat.is-open .bud-kat-open{background:#eaf0f8;border-color:#3a64a0}
   #financeApp .bud-kat:not(.is-open) :is(.bud-kat-need,.bud-check,.bud-kat-target,.bud-kat-used,.bud-tools,.bud-kat-subs){display:none!important}
-  #financeApp .bud-kat:not(.is-open) .bud-name{pointer-events:none;border-color:transparent;background:transparent;font-weight:750;padding-inline:0}
+  #financeApp .bud-kat:not(.is-open) .bud-name{pointer-events:none;border-color:transparent;background:transparent;font-weight:700;padding-inline:0}
   #financeApp .bud-kat .bud-kat-head{padding-inline-end:84px}
   #financeApp .bud-kat.is-open .bud-kat-head{padding-inline-end:0;padding-top:44px}
   #financeApp .bud-kat-stat .bud-go{margin-inline-start:0;width:100%;gap:8px}
@@ -159,4 +159,21 @@
   #financeApp .tabs-bar #tabList>.tab-slot{flex:0 0 auto!important;min-width:max-content!important}
   #financeApp .tabs-bar .tab-slot .tab{padding-inline:7px!important}
   #financeApp .tabs-bar .tab-slot .tab[aria-selected="true"]{padding-inline:8px 32px!important}
+}
+
+/* v106 (v108: also in an app opened from the home screen) · On phones the page behind the app takes the colour of the phone's bars (--sys-bar, set from the frame's --edge in
+   98-mobile.js), so a bar, the strip around the app and the app's frame read as one surface. */
+@media (max-width:760px),(display-mode:standalone){html,html body{background:var(--sys-bar,#e9e1d5)!important}}
+/* v117 · In the app opened from the home screen, Android draws its navigation bar (below the page) in the manifest's colour, once,
+   and a page cannot change it (theme-color changes only the bar on top). The manifest's colour is a neutral (#e7e1d9) that sits
+   under every area, and the strip under the frame blends from the area's colour into it, so the bar reads as a base. */
+@media (display-mode:standalone){html,html body{background:linear-gradient(to top,#e7e1d9 calc(env(safe-area-inset-bottom,0px) + 2px),var(--sys-bar,#e9e1d5) calc(env(safe-area-inset-bottom,0px) + 7px)) fixed!important}}
+/* v108 · The page reaches under the phone's bars (viewport-fit=cover in index.html; an app opened from the home screen
+   may be drawn edge to edge too), so the colour above fills them. The frame keeps out of the notch, the status bar and
+   the home indicator by their insets; where there are none, env() is 0 and nothing moves. */
+#financeApp.shell{
+  margin:calc(6px + env(safe-area-inset-top,0px)) calc(6px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px))!important;
+  width:calc(100% - 12px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;
+  height:calc(100dvh - 12px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+  max-height:calc(100dvh - 12px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
 }

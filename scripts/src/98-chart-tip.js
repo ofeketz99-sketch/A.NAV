@@ -23,9 +23,11 @@
     tip.className='inv-tip';tip.id='invTip';tip.setAttribute('role','tooltip');tip.hidden=true;
     document.body.appendChild(tip);
     let anchor=null,timer=null,kept=null;
+    let pinned=null;   // v118: a field's "?" opened by a tap (below)
+    const unpin=()=>{pinned?.classList.remove('is-open');pinned=null;};
     // A title is put aside while its card is open and returned afterwards, so it keeps serving screen readers.
     function giveBack(){if(kept){if(!kept.el.hasAttribute('title'))kept.el.setAttribute('title',kept.title);kept=null;}}
-    function hide(){clearTimeout(timer);timer=null;anchor=null;giveBack();tip.hidden=true;tip.classList.remove('is-open');}
+    function hide(){clearTimeout(timer);timer=null;anchor=null;giveBack();tip.hidden=true;tip.classList.remove('is-open');unpin();}
     function place(r){
       const w=tip.offsetWidth,h=tip.offsetHeight,pad=8,gap=11;
       const above=r.top-gap-h>=pad||r.top>innerHeight-r.bottom;
@@ -64,18 +66,32 @@
     // Text at a point (calculator line charts follow the pointer along the line).
     function showAt(rect,line){clearTimeout(timer);timer=null;anchor=null;giveBack();open(cardOf(line),rect,false);}
     const at=e=>e.target.closest?.('.inv-tip-target[data-tip],.field-help,[title]:not([title=""])');
+    // v118 · On a touch screen a field's "?" opens its card with one tap and keeps it open; a tap anywhere else (or on the
+    // same "?") closes it. Before, the card opened as the finger touched and closed as it lifted (pointerout).
     document.addEventListener('pointerover',e=>{
       const el=at(e);
+      if(e.pointerType==='touch'&&(pinned||el?.matches('.field-help,.pos-head-state')))return;
       // Moving inside the element whose card is open: keep it, unless something inside it has its own.
       if(anchor&&anchor.contains(e.target)&&(!el||el.contains(anchor)))return;
       if(el&&!(e.pointerType==='touch'&&!el.matches('.inv-tip-target,.field-help')))show(el);else if(anchor)hide();
     });
-    document.addEventListener('pointerout',e=>{if(anchor&&!e.relatedTarget)hide();});
-    document.addEventListener('pointerdown',e=>{if(anchor&&!e.target.closest?.('.inv-tip-target,.field-help'))hide();});
+    document.addEventListener('pointerout',e=>{if(anchor&&!pinned&&!e.relatedTarget)hide();});
+    let lastPointer='mouse';
+    document.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse';},true);
+    document.addEventListener('click',e=>{
+      const btn=e.target.closest?.('.field-help,.pos-head-state[title]');   // v121: the state of the position explains itself too
+      if(!btn||lastPointer==='mouse')return;
+      if(pinned===btn){hide();return;}
+      hide();show(btn,true);
+      if(anchor===btn){pinned=btn;btn.classList.add('is-open');}
+    });
+    // A tap or click anywhere else closes the card; a tap on another "?" moves it there (the click above).
+    document.addEventListener('pointerdown',e=>{if(anchor&&!e.target.closest?.(pinned?'.field-help,.pos-head-state':'.inv-tip-target,.field-help'))hide();});
     document.addEventListener('focusin',e=>{const el=at(e);if(el&&el===e.target&&el.matches(':focus-visible')&&!el.matches('input,select,textarea'))show(el,true);});
     document.addEventListener('focusout',e=>{if(anchor&&anchor===e.target)hide();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tip.hidden)hide();});
-    window.addEventListener('scroll',()=>{if(anchor)hide();},{capture:true,passive:true});
+    // A card pinned by a tap stays while the page settles; it follows its "?" if that moves.
+    window.addEventListener('scroll',()=>{if(!anchor)return;if(pinned&&anchor.isConnected&&anchor.getClientRects().length)place(boxOf(anchor));else hide();},{capture:true,passive:true});
     window.addEventListener('resize',hide);
     window.addEventListener('blur',hide);
     return {hide,card,attr,showAt};

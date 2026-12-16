@@ -1,0 +1,63 @@
+
+/* A.NAV 070 — one background per area, apart from the accent.
+   --ambient is the background only (the same values are in 98-area-shell.js, for the sweep between areas).
+   --accent is everything else: in the calculators it is the colour of the sheet, elsewhere the colour of the area. */
+#financeApp.shell{--ambient:#8e2350!important;--edge:color-mix(in srgb,var(--ambient) 37%,#fcf8f6)}
+#financeApp.shell[data-area="invest"]{--ambient:#3c7d52!important;--accent-soft:#cdeadf!important;--edge:color-mix(in srgb,var(--ambient) 33%,#fcfaf6)}
+#financeApp.shell[data-area="budget"]{--ambient:#3a64a0!important;--accent:#2f568c!important;--accent-soft:#d3e2fa!important;--edge:color-mix(in srgb,var(--ambient) 33%,#fafaf9)}
+#financeApp.shell[data-area="home"]{--ambient:#8a5a2b!important;--edge:color-mix(in srgb,var(--ambient) 30%,#fcfaf6)}
+.inv-overlay.bud-overlay{--accent:#2f568c;--accent-soft:#d3e2fa}
+
+/* 1 · Calculators: the sheet's accent on every surface, so the background never reads as the sheet's colour. */
+#financeApp[data-area="calc"] .tabs-bar,#financeApp[data-area="calc"] .area-switch,#financeApp[data-area="calc"] .screen-views{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 5%,#fffdf9eb),color-mix(in srgb,var(--accent) 13%,#fbf7f1e6) 60%,color-mix(in srgb,var(--accent) 8%,#fffdf9e6));
+}
+#financeApp[data-area="calc"] :is(.controls,.panel,.controls:hover,.panel:hover){border-color:color-mix(in srgb,var(--accent) 26%,#e1d6c8)!important;background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 10%,#fffdf9),color-mix(in srgb,var(--accent) 2.5%,#fffdf9) 64%)!important}
+#financeApp[data-area="calc"] :is(.chart-panel,.chart-panel:hover){border-color:color-mix(in srgb,var(--accent) 26%,#e1d6c8)!important;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 7%,#fffdfa),color-mix(in srgb,var(--accent) 2.5%,#fdfaf5))!important}
+#financeApp[data-area="calc"] .stat{border-color:color-mix(in srgb,var(--accent) 26%,#e1d6c8);background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 11%,#fffdf9),#fffdf9)}
+#financeApp[data-area="calc"] :is(.notes-panel,.notes-panel:hover){border-color:color-mix(in srgb,var(--accent) 26%,#e1d6c8)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 12%,#fffdf9),color-mix(in srgb,var(--accent) 4%,#fffdf9))!important}
+#financeApp[data-area="calc"] .frame-state{border-color:color-mix(in srgb,var(--accent) 24%,#e1d6c8);background:color-mix(in srgb,var(--accent) 9%,#fffdf9e6)}
+
+/* 2 · Investments and budget: more of the area's accent. */
+#financeApp:is([data-area="invest"],[data-area="budget"]) :is(.invest-bar,.area-switch){
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent-soft) 45%,#fffffff0),color-mix(in srgb,var(--accent-soft) 88%,#ffffffe6) 60%,color-mix(in srgb,var(--accent-soft) 62%,#ffffffeb));
+}
+#financeApp:is([data-area="invest"],[data-area="budget"]) .frame-state{border-color:color-mix(in srgb,var(--accent) 24%,#e1d6c8);background:color-mix(in srgb,var(--accent-soft) 60%,#fffdf9e6)}
+.invest-app:not(.home-app),.inv-overlay{--inv-line:color-mix(in srgb,var(--accent) 24%,#e6ddd0)}
+.invest-app .invest-stage{border-color:color-mix(in srgb,var(--accent) 26%,#e1d9cd);background:linear-gradient(165deg,color-mix(in srgb,var(--accent-soft) 88%,#fffdf9) 0%,color-mix(in srgb,var(--accent-soft) 26%,#fffdf9) 46%,#fffdf9 82%)}
+.invest-app:not(.home-app) .invest-head{position:relative;padding-inline-start:13px}
+.invest-app:not(.home-app) .invest-head::before{content:"";position:absolute;inset-block:2px;inset-inline-start:0;width:4px;border-radius:4px;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 45%,#fffdf9))}
+.invest-app .invest-head h2{color:color-mix(in srgb,var(--accent) 92%,#181511)}
+.invest-app .invest-kpi{
+  position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--accent) 24%,#e1d6c8);
+  background:linear-gradient(150deg,color-mix(in srgb,var(--accent-soft) 92%,#fffdf9),color-mix(in srgb,var(--accent-soft) 20%,#fffdf9) 80%);
+}
+.invest-app .invest-kpi::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,#fffdf9),var(--accent))}
+.invest-app .invest-kpi strong{color:color-mix(in srgb,var(--accent) 86%,#1c1a22)}
+.invest-app .bud-kpi.is-high::before{background:#b24a3c}.invest-app .bud-kpi.is-mid::before{background:#c98a2b}.invest-app .bud-kpi.is-low::before{background:#2e7a4f}
+.invest-app .bud-kpi.is-high{background:var(--bud-bad-bg);border-color:#e6b9ae}.invest-app .bud-kpi.is-mid{background:var(--bud-warn-bg);border-color:#ecd3a3}.invest-app .bud-kpi.is-low{background:var(--bud-good-bg);border-color:#bcd6ba}
+.invest-app .bud-kpi.is-high strong{color:var(--inv-neg)}.invest-app .bud-kpi.is-mid strong{color:var(--bud-warn)}.invest-app .bud-kpi.is-low strong{color:var(--inv-pos)}
+.invest-app .bud-kpi[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 20%,#fffdf9)}
+.invest-app .inv-table th,.invest-app .inv-table thead th:first-child{background:color-mix(in srgb,var(--accent-soft) 84%,#fffdf9);color:color-mix(in srgb,var(--accent) 74%,#2b2621)}
+.invest-app .inv-table td{border-bottom-color:color-mix(in srgb,var(--accent) 11%,#f1eae0)}
+.invest-app .bud-table tbody tr:hover{background:color-mix(in srgb,var(--accent) 8%,#fffdf9)}
+.invest-app .bud-sum td{background:color-mix(in srgb,var(--accent-soft) 70%,#fffdf9)}
+.invest-app .invest-btn:not(.invest-primary){border-color:color-mix(in srgb,var(--accent) 30%,#ddd3c6);background:color-mix(in srgb,var(--accent-soft) 40%,#fffdf9);color:color-mix(in srgb,var(--accent) 72%,#2b2621)}
+.invest-app .invest-btn:not(.invest-primary):hover{border-color:color-mix(in srgb,var(--accent) 55%,#ddd3c6);background:color-mix(in srgb,var(--accent) 13%,#fffdf9)}
+.invest-app #budFileBtn.is-warn{border-color:#ecd3a3;background:var(--bud-warn-bg);color:var(--bud-warn)}
+.invest-app :is(.inv-search,.bud-month,.inv-period-more){border-color:color-mix(in srgb,var(--accent) 28%,#ddd2c4)}
+.invest-app input[type="checkbox"],.inv-overlay input[type="checkbox"]{accent-color:var(--accent)}
+.invest-app :is(.bud-card,.bud-kat,.inv-snap,.inv-pricebar,.inv-details,.inv-chart){border-color:color-mix(in srgb,var(--accent) 22%,#e4dacd)}
+.invest-app :is(.bud-card,.bud-kat){background:linear-gradient(165deg,color-mix(in srgb,var(--accent-soft) 58%,#fffdf9),#fffdf9 62%)}
+.invest-app .bud-card h3,.invest-app .bud-limits>summary{color:color-mix(in srgb,var(--accent) 86%,#181511)}
+.invest-app .bud-bulk{border-color:color-mix(in srgb,var(--accent) 34%,#e4dacd)}
+.invest-app .bud-bulk select{border-color:color-mix(in srgb,var(--accent) 34%,#e4dacd)}
+.invest-app :is(.bud-cat,.bud-bar):hover{background:color-mix(in srgb,var(--accent) 8%,#fffdf9)}
+.invest-app .bud-subchip{background:color-mix(in srgb,var(--accent-soft) 70%,#fffdf9)}
+.invest-app .invest-empty{border-color:color-mix(in srgb,var(--accent) 38%,#ddd2c4)}
+.invest-app .inv-chips:not(.inv-chips-soft){background:linear-gradient(180deg,color-mix(in srgb,var(--accent-soft) 40%,#fffdf9),color-mix(in srgb,var(--accent-soft) 90%,#fffdf9))}
+.home-app .home-bud{--t:#2f568c}
+/* 3 · Text that lies on the background or on a tint stays readable. */
+#financeApp>footer,#financeApp>footer span,#financeApp .frame-brand-copy small{color:color-mix(in srgb,var(--ambient) 38%,#2b2621)}
+.invest-app .invest-kpi small,.invest-app .invest-head p{color:#574f47}
+@media print{.invest-app .invest-kpi::before,.invest-head::before{display:none!important}}
