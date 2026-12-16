@@ -78,18 +78,22 @@
   function updatePositionEcho(){
     if(active!=='position')return;
     const root=q('controlsBody');if(!root?.querySelector('.pos-echo'))return;
-    const s=states.position,p=positionPlan(s),P=v=>'⁦'+positionPrice(v,p.sign)+'⁩',L=t=>'⁦'+t+'⁩';
+    // v139: a quiet chip with the same number in the other ways — no "=" (it fell on the wrong side of the number in a
+    // right-to-left line), no words (the title says them); each number keeps its own left-to-right order.
+    const s=states.position,p=positionPlan(s),P=v=>positionPrice(v,p.sign),L=t=>t;
     const text={
-      risk:m=>m==='amt'?L(positionPct(p.riskPct))+' מהתיק':money(p.budget),
-      stop:m=>m==='price'?L('−'+positionPct(p.stopPct))+' מהכניסה':P(p.stop),
-      target:m=>m==='rr'?P(p.target)+' · '+L('+'+positionPct(p.targetPct)):L(positionR(p.rr))+' · '+(m==='pct'?P(p.target):L('+'+positionPct(p.targetPct))),
-      cap:m=>m==='amt'?L(positionPct(p.capPct))+' מהתיק':money(p.capValue)
+      risk:m=>m==='amt'?[positionPct(p.riskPct)]:[money(p.budget)],
+      stop:m=>m==='price'?['−'+positionPct(p.stopPct)]:[P(p.stop)],
+      target:m=>m==='rr'?[P(p.target),'+'+positionPct(p.targetPct)]:[L(positionR(p.rr))+'',m==='pct'?P(p.target):'+'+positionPct(p.targetPct)],
+      cap:m=>m==='amt'?[positionPct(p.capPct)]:[money(p.capValue)]
     };
+    const words={risk:m=>m==='amt'?'מהתיק':'בשקלים',stop:m=>m==='price'?'מתחת לכניסה':'מחיר הסטופ',target:m=>m==='rr'?'מחיר היעד והתשואה':m==='pct'?'R ומחיר היעד':'R והתשואה',cap:m=>m==='amt'?'מהתיק':'בשקלים'};
     // The phone has room for one number: the R of a target set another way, the % of an amount or of a stop price.
     const short={risk:()=>L(positionPct(p.riskPct)),stop:()=>L('−'+positionPct(p.stopPct)),target:()=>L(positionR(p.rr)),cap:()=>L(positionPct(p.capPct))};
     root.querySelectorAll('.pos-echo').forEach(el=>{
       const group=el.dataset.echo,mode=positionModeOf(s,group),t=text[group]?.(mode);if(!t)return;
-      el.textContent='= '+t;el.title=positionModes[group].label+': '+t.replace(/[⁦⁩]/g,'');
+      el.innerHTML=t.map(x=>'<bdi dir="ltr">'+escapeHtml(x)+'</bdi>').join('<i aria-hidden="true"></i>');
+      el.title=positionModes[group].label+' · '+words[group](mode)+': '+t.join(' · ');
       el.dataset.short=short[group]();el.toggleAttribute('data-alt',mode!==positionModes[group].modes[0][0]);
     });
   }

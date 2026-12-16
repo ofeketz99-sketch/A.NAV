@@ -910,3 +910,9 @@
 - **ראש הסימול:** `#heroIdentity` בתוך `.hero-copy` (`index.html`), מצויר ב־`positionSymbol.hero()` דרך `positionHeroIdentity()` מ־`renderResults` בכל מחשבון (מוסתר מחוץ לפוזיציה). מצבים `loading`/`ready`/`missing`; טעינה = מציין מקום מטושטש ונושם (הטשטוש רק בקיפריים, לפי כלל v133). לוגו לבן על רקע שקוף מקבל אריח כהה (`logoIsLight`, מדידה על canvas).
 - **`/api/market?profile=SYM[&kind=crypto]`** (`netlify/functions/market.mjs`): שם ובורסה מ־Yahoo, לוגו מ־financialmodelingprep, מוחזר כ־`data:` כי ה־CSP מתיר תמונות רק מהאתר ו־`data:`. אין לשנות את ה־CSP כדי לטעון לוגו ישירות. מטמון יום בזיכרון.
 - **סוף שורה:** בעותק Windows (`core.autocrlf=true`) הקבצים CRLF והמאגר LF. בדיקות שמתאימות `\n` צריכות לקרוא עם `.replace(/\r\n/g,'\n')` (`fields.test.cjs` עושה זאת ב־`read`).
+
+## מחיר חי ככפתור, צ'יפים ליד התיבות — 2026-12-16 (v139, ענף `dev`)
+- **`.pos-live`** (`98-position-symbol.js`, `liveFor`/`paintLive`) מחליף את `.pos-quote` של מחיר הכניסה. "חי" = יש סימול ו־`mayReplace(entry, auto.entry)`; אין מפתח שמירה חדש. מצבים: `on`/`stale`/`typed`/`wait`/`miss`/`off`. לחיצה: `retry`, `live` (מחזיר את מחיר השוק), `symbol` (פוקוס לשדה הסימול).
+- **החלפת טיקר:** `fetchQuote({pick:true})` תמיד ממלא; אם אין מחיר, `auto.entry` נמחק כדי שהמחיר הישן לא ייחשב חי. ב־`bind()` סימול שונה מהקודם (תרחיש, ביטול) נחשב בחירה.
+- **רענון:** במצב חי, פעם בדקה (`force`), כל עוד המחשבון מוצג.
+- **`.pos-echo`** (`updatePositionEcho`, `40-input-controls.js`): `<bdi dir="ltr">` לכל מספר ו־`<i>` כנקודה ביניהם, בלי "=" ובלי מילים (הן ב־`title`). בגרסה הקלה נשאר `data-short`.

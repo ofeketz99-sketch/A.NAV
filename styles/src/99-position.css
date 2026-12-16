@@ -368,3 +368,38 @@ html.calm-motion :is(.hero-id[data-state="loading"],.hero-id[data-state="loading
  order:2;background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 2px color-mix(in srgb,var(--accent) 40%,transparent)}
 #financeApp[data-theme="position"] .transfer-actions .transfer-button:not(.pos-log-button):is(:hover,:focus-visible){background:#f6efe5;border-color:#c9b9a5;color:#2b2621}
 #financeApp[data-theme="position"] .transfer-actions .pos-log-button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 86%,#000);border-color:color-mix(in srgb,var(--accent) 86%,#000);color:#fff}
+
+/* v139 · (1) The live price: a button of its own beside the name of the entry. Green and filled while the entry is the
+   market's price (a breathing dot), an outline when a typed price took it off live (a press puts it back), amber when there
+   is no price, grey with no symbol (a press goes to the symbol). (2) The other ways of a group (v127) as a quiet chip next to
+   the box: its numbers only, each left to right, a dot between two; no "=" that fell on the wrong side of the number. */
+#controlsBody .field-heading>.pos-live{--lv:#1f6a43;display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;max-width:100%;height:22px;min-height:0;margin:0;padding:0 9px 0 10px;
+  border-radius:999px;border:1px solid #bcdcc7;background:#e4f1e8;color:var(--lv);box-shadow:none;font:inherit;font-size:11px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,color .15s ease}
+#controlsBody .field-heading>.pos-live>span{overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#controlsBody .field-heading:has(>.pos-live)>label{flex:none;white-space:nowrap}
+.pos-live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;animation:pos-live-pulse 1.8s ease-out infinite}
+@keyframes pos-live-pulse{0%{box-shadow:0 0 0 0 rgba(46,122,79,.45)}70%,100%{box-shadow:0 0 0 6px rgba(46,122,79,0)}}
+#controlsBody .field-heading>.pos-live:is(:hover,:focus-visible){background:#d5eadc;border-color:#9fcbb0}
+#controlsBody .field-heading>.pos-live[data-state="typed"]{background:#fff;border-color:#9fcbb0;color:#2e7a4f}
+#controlsBody .field-heading>.pos-live[data-state="typed"] .pos-live-dot{background:transparent;box-shadow:inset 0 0 0 1.5px currentColor;animation:none}
+#controlsBody .field-heading>.pos-live[data-state="typed"]:is(:hover,:focus-visible){background:#e4f1e8}
+#controlsBody .field-heading>.pos-live[data-state="wait"]{cursor:progress}
+#controlsBody .field-heading>.pos-live[data-state="wait"] .pos-live-dot{animation:pos-live-wait .9s ease-in-out infinite alternate}
+@keyframes pos-live-wait{to{opacity:.25}}
+#controlsBody .field-heading>.pos-live[data-state="stale"] .pos-live-dot{background:#c08a2e;animation:none}
+#controlsBody .field-heading>.pos-live[data-state="miss"]{--lv:#8a5a12;background:#fbf2e2;border-color:#ead3a8}
+#controlsBody .field-heading>.pos-live[data-state="miss"] .pos-live-dot{animation:none}
+#controlsBody .field-heading>.pos-live[data-state="off"]{--lv:#7a6c5d;background:#f4efe8;border-color:#e3d9cc}
+#controlsBody .field-heading>.pos-live[data-state="off"] .pos-live-dot{background:#bcae9d;animation:none}
+#controlsBody .field-heading>.pos-live[aria-disabled="true"]{cursor:default}
+@media (prefers-reduced-motion:reduce){.pos-live-dot{animation:none!important}}
+html.calm-motion .pos-live-dot{animation:none!important}
+html.phone-lite #financeApp #controlsBody .field-heading>.pos-live{position:absolute;inset-inline-start:0;bottom:0;height:18px;max-width:calc(100% - 150px);padding:0 7px;font-size:10.5px;gap:5px}
+
+html:not(.phone-lite) #controlsBody .field-top>.pos-echo{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;background:#f4efe8;border:1px solid #e8dfd3;
+  font-size:11px;font-weight:600;color:#6f6255;box-sizing:border-box}
+html:not(.phone-lite) #controlsBody .field-top>.pos-echo:empty{display:none}
+#controlsBody .field-top>.pos-echo>bdi{font-variant-numeric:tabular-nums}
+#controlsBody .field-top>.pos-echo>i{flex:none;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.45}
+html:not(.phone-lite) #controlsBody .field-top>.pos-echo+.value-box{margin-inline-start:6px}

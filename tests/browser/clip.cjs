@@ -104,7 +104,7 @@ function cut(){
       await pg.evaluate(()=>document.querySelector('#tabList .tab[data-tab="position"]').click());
       await sym('A',false);await look('calc-position-list');
       await sym('A',true);await pg.waitForTimeout(800);await look('calc-position-symbol');
-      if(!await pg.evaluate(()=>document.querySelector('#controlsBody .pos-quote')?.textContent))throw Error('no line beside the entry price');
+      if(!await pg.evaluate(()=>document.querySelector('#controlsBody :is(.pos-live,.pos-quote)')?.textContent))throw Error('no line beside the entry price');
       // v137: the pick stays the pick (the old field's blur used to put back the typed 'A').
       const picked=await pg.evaluate(()=>document.getElementById('positionSymbol').value);
       if(picked!=='AAA')throw Error('the symbol picked from the list became '+JSON.stringify(picked));

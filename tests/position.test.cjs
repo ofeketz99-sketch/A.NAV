@@ -374,7 +374,7 @@ test('v127: the ways are saved, restored, kept in scenarios and the baseline, an
  for(const g of Object.values(V.positionModes))for(const [,id] of g.modes){assert.ok(ids.includes(id),id);assert.match(config,new RegExp(id+":'"));}
  // R and the other ways are in sight next to the box, and R in the card of the gain
  const ctl=read('scripts/src/40-input-controls.js'),res=read('scripts/src/65-calculator-results.js'),move=read('scripts/src/45-touch-sliders.js');
- assert.match(ctl,/L\(positionR\(p\.rr\)\)\+' · '/);
+ assert.match(ctl,/\[L\(positionR\(p\.rr\)\)\+'',m==='pct'\?P\(p\.target\)/);   // v139: R first, in a chip of its own numbers
  assert.match(ctl,/class="pos-echo" data-echo="\$\{group\}"/);
  assert.match(move,/updatePositionEcho\(\);/);
  assert.match(res,/\$\{L\(positionR\(p\.rr\)\)\}`\]/);

@@ -1,0 +1,15 @@
+{
+  "version": 139,
+  "date": "2026-12-16",
+  "branch": "dev",
+  "title": "Position: a green live-price button, on by default; a new ticker always takes its price; the echoes as clean chips",
+  "changes": [
+    "At the user's request: the line of source and time beside 'מחיר כניסה' became a button of its own, 'מחיר חי'. Green and filled, with a breathing dot, while the entry is the market's price; it is the default whenever there is a symbol. A price typed in the box takes it off live: the button turns to a green outline showing the market price, and a press puts the entry back on it. Amber when there is no price ('אין מחיר חי · שוב', a press tries again), grey with no symbol (a press goes to the symbol field), and 'סימול לא תקין' for a bad symbol.",
+    "A new ticker always takes its own price, also after a price was typed. If no price comes for it, the old number stays but is no longer counted as live (the button says there is no live price). A symbol changed in another way (a scenario, undo) is treated the same.",
+    "While live, the price is asked for again every minute the calculator is on show (the server keeps a quote a minute).",
+    "The small texts next to the boxes of risk, stop, target and cap (v127) looked broken: the '=' fell on the wrong side of the number in a right-to-left line, with words mixed in. They are now a quiet chip with the numbers only, each in its own left-to-right order, a dot between two (e.g. '+4.55% · $12.97'); the words are in the chip's title. The phone keeps its single number.",
+    "Tests: the v127 test follows the new chip; the browser clip check looks for the live button. 285 pass.",
+    "Browser (local server, network through a stand-in since it has no internet): 1366×768 — live by default ($12.41), typed 13 → outline, ticker BBB → 231.5 and live again, unknown ticker → amber, a press on the outline → back to the live price; the chips read ₪1,000 · $11.79 · +4.55% · $12.97 · ₪25,000. 375×812: the button under the label. No console errors. Not checked on a real phone or against the real price source."
+  ],
+  "backup": "backups/2026-12-16T16-05-44Z-139"
+}

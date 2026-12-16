@@ -52,7 +52,7 @@
         const t=id==='fx'?positionPrice(pend,'₪'):positionPrice(pend,positionMarkets[st.market].sign);
         return {text:'עדכני ⁦'+t+'⁩ · להחליף',title:'הערך שבשדה הוקלד ידנית ולכן לא הוחלף. לחיצה מחליפה אותו במחיר העדכני.',act:'apply',cls:'is-offer'};
       }
-      if(id==='entry'){
+      if(id==='entry'&&false){   // v139: the entry has the live-price button instead (liveFor)
         if(pq.status==='loading')return {text:PositionQuote.MESSAGES.loading(st.symbol),cls:'is-wait'};
         if(pq.status!=='ok')return pq.status==='idle'?null:{text:PositionQuote.MESSAGES[pq.status](st.symbol),cls:'is-miss',act:'retry',title:PositionQuote.MESSAGES[pq.status](st.symbol)+' · לחיצה מנסה שוב'};
         if(!PositionQuote.mayReplace(st.entry,auto().entry))return {text:'הוקלד ידנית',title:'מחיר הכניסה הוקלד ידנית ולכן לא מתעדכן. לחיצה מחזירה את המחיר מהשוק.',act:'retry',cls:'is-typed'};
@@ -65,6 +65,35 @@
         return d&&{text:d.text,title:d.title,cls:d.stale?'is-stale':''};
       }
       return null;
+    }
+    // ---------- v139: the live price, a button of its own beside the entry ----------
+    // Live is the default: with a symbol, the entry is the market's price and follows it (checked every minute while on
+    // show). A price typed in the box takes it off live (the button turns to an outline); a press puts it back on the
+    // market's price. A new symbol always takes its own price; if none comes, the button says so and the old number is
+    // not passed off as live.
+    const isLive=()=>{const st=s();return !!st.symbol&&PositionQuote.mayReplace(st.entry,auto().entry);};
+    function liveFor(){
+      const st=s(),now=Date.now(),sign=positionMarkets[st.market]?.sign||'';
+      if(pq.bad)return {state:'miss',text:'סימול לא תקין',title:PositionQuote.MESSAGES.invalid(),act:'symbol'};
+      if(!st.symbol)return {state:'off',text:'מחיר חי',title:'מחיר בזמן אמת: הזינו סימול, ומחיר הכניסה יהיה מחיר השוק ויתעדכן איתו',act:'symbol'};
+      if(pq.status==='loading')return {state:'wait',text:'מחפש מחיר…',title:PositionQuote.MESSAGES.loading(st.symbol)};
+      if(pq.status!=='ok'||!pq.quote)return {state:'miss',text:'אין מחיר חי · שוב',title:(PositionQuote.MESSAGES[pq.status]||PositionQuote.MESSAGES.none)(st.symbol)+' · לחיצה מנסה שוב',act:'retry'};
+      const d=PositionQuote.describe(pq.quote,kind(),now,MarketData.SOURCES,MarketData.isStale)||{title:'',stale:false};
+      if(!isLive()){
+        const v=Number.isFinite(pq.pending.entry)?pq.pending.entry:pq.quote.price;
+        return {state:'typed',text:'מחיר חי ⁦'+positionPrice(v,sign)+'⁩',title:'מחיר הכניסה הוקלד ידנית ולכן לא מתעדכן. לחיצה מחזירה אותו למחיר בזמן אמת. '+d.title,act:'live'};
+      }
+      const t=PositionQuote.when(pq.quote.asOf,now);
+      return {state:d.stale?'stale':'on',text:'מחיר חי'+(t?' · '+t:''),title:'מחיר הכניסה הוא מחיר השוק ומתעדכן איתו. '+d.title+' · לחיצה מרעננת',act:'retry'};
+    }
+    function paintLive(heading){
+      let el=heading.querySelector('.pos-live');const L=liveFor();
+      heading.querySelector('.pos-quote')?.remove();
+      if(!el){el=document.createElement('button');el.type='button';el.className='pos-live';el.innerHTML='<i class="pos-live-dot" aria-hidden="true"></i><span></span>';heading.querySelector('label')?.after(el);}
+      el.dataset.state=L.state;el.dataset.act=L.act||'';el.title=L.title;el.lastChild.textContent=L.text;
+      el.setAttribute('aria-pressed',String(L.state==='on'||L.state==='stale'));
+      el.setAttribute('aria-label',L.text.replace(/[⁦⁩]/g,'')+'. '+L.title);
+      el.setAttribute('aria-disabled',String(!L.act));
     }
     // ---------- v138: who the symbol is, at the head of the hero ----------
     // The name, the exchange and the logo come from /api/market?profile= once per symbol (kept for the session; a miss is
@@ -134,6 +163,7 @@
       const root=q('controlsBody');if(!root)return;
       for(const id of ['account','entry','fx']){
         const heading=root.querySelector('[data-field="'+id+'"] .field-heading');if(!heading)continue;
+        if(id==='entry'){paintLive(heading);continue;}
         let el=heading.querySelector('.pos-quote');const L=lineFor(id);
         if(!L){el?.remove();continue;}
         if(!el){el=document.createElement('button');el.type='button';el.className='pos-quote';el.dataset.pq=id;heading.querySelector('label')?.after(el);}
@@ -163,6 +193,7 @@
       if(seq!==pq.seq||s().symbol!==symbol||s().market!==market)return;
       pq.status=quote?'ok':status==='ok'?'none':status;pq.quote=quote;pq.fx=fx;pq.pending={};
       const pick=!!opts.pick;
+      if(pick&&!(quote&&quote.price>0))delete auto().entry;   // v139: the old symbol's price is not this one's
       if(quote&&quote.price>0){
         const price=roundPrice(quote.price);
         if(pick||opts.retake||PositionQuote.mayReplace(s().entry,auto().entry))putEntry(price,pick);
@@ -207,7 +238,7 @@
     }
     function choose(raw){
       const st=s(),symbol=PositionQuote.clean(raw);
-      ac.open=false;
+      ac.open=false;pq.bad=false;
       if(symbol===st.symbol){renderList();if(symbol&&pq.status!=='ok'&&pq.status!=='loading')fetchQuote({pick:true});return;}
       if(!symbol){st.symbol='';pq.status='idle';pq.quote=null;pq.pending={};pq.seq++;saveState();renderControls();renderResults();ac.quiet=true;q('positionSymbol')?.focus();ac.quiet=false;return;}
       if(!PositionQuote.valid(symbol)){pq.status='invalid';const input=q('positionSymbol');if(input)input.value=st.symbol||'';paintInvalid();return;}
@@ -218,11 +249,8 @@
       fetchQuote({pick:true});
     }
     function paintInvalid(){
-      const heading=q('controlsBody')?.querySelector('[data-field="entry"] .field-heading');if(!heading)return;
-      let el=heading.querySelector('.pos-quote');
-      if(!el){el=document.createElement('button');el.type='button';el.className='pos-quote';heading.querySelector('label')?.after(el);}
-      el.textContent=PositionQuote.MESSAGES.invalid();el.className='pos-quote is-miss';el.dataset.act='';
       pq.status=s().symbol?pq.quote?'ok':'none':'idle';
+      pq.bad=true;paint();
     }
     // Called by renderControls after the fields are drawn.
     function bind(){
@@ -240,11 +268,27 @@
       q('positionSymbolList').addEventListener('pointerdown',e=>{const li=e.target.closest('[data-sym]');if(!li)return;e.preventDefault();choose(li.dataset.sym);});
       paint();
       const st=s();
-      if(st.symbol&&(pq.symbol!==st.symbol||pq.market!==st.market||(pq.quote&&MarketData.needsRefresh(pq.quote,kind(),Date.now())))&&pq.status!=='loading')fetchQuote({});
+      if(st.symbol&&(pq.symbol!==st.symbol||pq.market!==st.market||(pq.quote&&MarketData.needsRefresh(pq.quote,kind(),Date.now())))&&pq.status!=='loading')
+        fetchQuote({pick:!!pq.symbol&&pq.symbol!==st.symbol});   // v139: another symbol than the last one takes its own price
       fillAccount();
     }
     // The lines are buttons: retry/refresh, or take the newer price into a field the user typed.
     document.addEventListener('click',e=>{
+      const live=e.target.closest?.('#controlsBody .pos-live');
+      if(live&&active==='position'){
+        e.preventDefault();
+        const act=live.dataset.act;
+        if(act==='symbol'){const i=q('positionSymbol');i?.focus();i?.select?.();}
+        else if(act==='live'){
+          const v=Number.isFinite(pq.pending.entry)?pq.pending.entry:pq.quote?.price;
+          pq.pending={};
+          if(v>0)put('entry',roundPrice(v));
+          saveState();paint();
+          if(!pq.quote||MarketData.needsRefresh(pq.quote,kind(),Date.now()))fetchQuote({retake:true});
+        }
+        else if(act==='retry')fetchQuote({force:true,retake:isLive()||pq.status!=='ok'});
+        return;
+      }
       const b=e.target.closest?.('#controlsBody .pos-quote[data-act]');if(!b||!b.dataset.act||active!=='position')return;
       e.preventDefault();
       const id=b.dataset.pq;
@@ -254,7 +298,9 @@
     // Every minute while the calculator is on show: a price older than its refresh time is asked for again.
     setInterval(()=>{
       if(active!=='position'||!s().symbol||pq.status==='loading'||typeof document!=='undefined'&&document.visibilityState==='hidden')return;
+      const age=pq.quote?Date.now()-Date.parse(pq.quote.fetchedAt||pq.quote.asOf||0):Infinity;
       if(!pq.quote||MarketData.needsRefresh(pq.quote,kind(),Date.now()))fetchQuote({});
+      else if(isLive()&&age>55000)fetchQuote({force:true});   // v139: the live price follows the market
     },60000);
     // The investments may get their prices after the calculator was drawn.
     if(typeof InvestAPI!=='undefined'&&InvestAPI)InvestAPI.onRefresh(()=>{if(active==='position')fillAccount();});
