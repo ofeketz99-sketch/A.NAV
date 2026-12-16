@@ -1,0 +1,19 @@
+{
+  "version": 135,
+  "date": "2026-12-16",
+  "branch": "dev",
+  "title": "Nothing cut on a laptop or a narrow phone; a reminder to save the ANAV file; a browser check for cut text",
+  "changes": [
+    "Fix: position calculator in a laptop window with the browser's bars (730px high or less). The two-column layout of short screens covers up to eight rows and position has nine, so every field stood in a 44px row with its name above its box and the value boxes were cut. A field is one line there (name, switch, box) with its slider under it; the range under the slider is not shown.",
+    "Fix: position calculator at 731–900px high (1366×768). The range and the band under each slider were cut by the next field; the content of a field now fits its 54px. Between 731 and 764px the range is not shown.",
+    "Fix: position calculator on a 360px phone. The reward to risk lost its '1', and 'כניסה' and 'סטופ' were cut; the switch of a field ran under its box. The ratio keeps its width, the names have room, and the boxes are 108px wide up to 380px.",
+    "Fix: the number badges on the area buttons were cut on phones.",
+    "New: home, 'דורש טיפול' reminds to save the ANAV file, with a button that saves it on the spot: at once on a device that has records and never saved a file, and later a week after the last file, only if the investments, the charges, the boards or the savings plan changed since. The date of the last backup is shown under the table. Moving a slider in a calculator is not a change. The reminder is in no badge.",
+    "The time of the last file and a fingerprint of the records are kept on this device only, in localStorage 'anav.backup.v1'; they are not in the file. A cancelled share is not counted. Opening a file that holds both the investments and the budget counts as a backup, with the file's own time. For a download the browser does not tell whether it was kept, so starting one counts.",
+    "New: npm run test:browser (tests/browser/clip.cjs) opens every screen at eight sizes with made-up data and the site's own font, and fails on cut text, a field taller than its row, a switch under its box, a cut badge or a script error. It needs Playwright, so it is a job of its own in the dev workflow and not part of npm test.",
+    "No calculation, DOM id, existing storage key or backup format changed.",
+    "Tests: 266 pass (5 new). The browser check on version 134 finds the faults above in position; on this version 146 screens, 0 problems.",
+    "Browser (Chrome, local static server): 1440×900, 1366×768, 1366×740, 1366×650, 1366×600, 1536×730, 390×844, 360×740, the full look; the reminder: never saved, saved, nine days later with and without a change, a file opened, a share cancelled, no data. Not checked on a real phone or in Safari."
+  ],
+  "backup": "backups/2026-12-16T11-18-24Z-135"
+}

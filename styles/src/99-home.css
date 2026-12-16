@@ -97,3 +97,6 @@
 .home-todo-t tr.is-bad td{background:#fbe9e5}
 .home-diff-t tr.home-to:hover td{background:color-mix(in srgb,var(--t,#8a5a2b) 8%,#fffdf9)}
 .home-diff-t .inv-tri{margin-inline-end:4px}
+
+/* v135 · The last backup, under the table of what needs handling. */
+.home-backup{margin-top:auto;padding-top:6px}

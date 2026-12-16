@@ -34,15 +34,17 @@
     // On a phone the file goes to the share sheet (Files, Drive, WhatsApp to oneself...). Where that is not offered, it downloads.
     const touch=()=>typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
     async function backup(){
-      const data=collect(),name='ANAV-'+today()+'.anav';
+      const data=collect(),name='ANAV-'+today()+'.anav',sig=BackupReminder.mark(localStorage);
+      // v135: the home page reminds a week after the last file. A share that was cancelled is not a file.
+      const done=text=>{BackupReminder.saved(localStorage,data.exportedAt,sig);window.dispatchEvent(new CustomEvent('anav:backup-saved'));return text;};
       if(touch()&&typeof File==='function'&&navigator.canShare){
         const file=new File([blobOf(data)],name,{type:'application/json'});
         if(navigator.canShare({files:[file]})){
-          try{await navigator.share({files:[file],title:name});return 'קובץ ANAV נשמר';}
+          try{await navigator.share({files:[file],title:name});return done('קובץ ANAV נשמר');}
           catch(err){if(err&&err.name==='AbortError')return 'השמירה בוטלה';}
         }
       }
-      save(data,name);return 'קובץ ANAV ירד: '+name;
+      save(data,name);return done('קובץ ANAV ירד: '+name);
     }
     // Check every part first; a part that is missing is left as it is here.
     function check(d){
@@ -84,15 +86,21 @@
         // The boards screen takes a copy written by "another tab" (v074), so the same path is used here.
         try{localStorage.setItem(BOARDS_KEY,JSON.stringify(d.dashboards));window.dispatchEvent(new StorageEvent('storage',{key:BOARDS_KEY}));}catch(_){}
       }
+      // v135: what is here now is what the file holds, so the file counts as this device's backup, with the file's own time.
+      // Only for a file with every record that is kept here; a part of one leaves the older data without a backup.
+      const whole=parts.portfolio&&parts.budget&&when;
+      const marked=()=>{if(whole)BackupReminder.saved(localStorage,d.exportedAt);window.dispatchEvent(new CustomEvent('anav:backup-saved'));};
       // The savings plan and the preferences are read when the page loads, so they are written last and the page loads again.
       if(parts.planner||parts.prefs){
         try{
           if(parts.planner)localStorage.setItem(PLANNER_KEY,JSON.stringify(d.extras.planner));
           if(parts.prefs)for(const k of PREFS)if(isObj(d.extras.prefs[k]))localStorage.setItem(k,JSON.stringify(d.extras.prefs[k]));
         }catch(_){}
+        marked();
         setTimeout(()=>location.reload(),1500);
         return 'נפתח: '+describe(parts)+'. הדף נטען מחדש…';
       }
+      marked();
       return 'נפתח: '+describe(parts);
     }
     // Menu items: data-act="site-backup" / "site-restore" in the three data menus. The areas ignore these acts.

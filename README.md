@@ -19,6 +19,10 @@
 npm run build
 npm run check
 npm test
+
+# טקסט חתוך, בדפדפן אמיתי (דורש חבילות, ולכן לא חלק מ־npm test)
+npm install --no-save playwright @fontsource-variable/heebo && npx playwright install chromium
+npm run test:browser
 ```
 
 **הערת תאימות:** הפיצול הראשון הוא מבני בלבד: שני קובצי ה-build זהים בתוכנם לקוד CSS ו-JavaScript המשובץ ב-`Index.html` הישן, וה-DOM זהה. אין להזיז פונקציות בין קטעי מקור בלי לבדוק תלויות וסדר הרצה.

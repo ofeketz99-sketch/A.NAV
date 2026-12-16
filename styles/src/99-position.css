@@ -224,3 +224,31 @@
 .pos-num:hover{background:color-mix(in srgb,currentColor 9%,transparent);text-decoration-color:currentColor}
 .pos-num:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,#2b2621);outline-offset:1px}
 .pos-num-input{pointer-events:auto;box-sizing:content-box;width:calc(var(--w,5)*1ch);margin:-3px -5px;padding:2px 4px;font:inherit;font-variant-numeric:tabular-nums;color:#1f1a16;background:#fff;border:1px solid var(--accent);border-radius:6px;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);text-align:right;outline:none}
+
+/* v135 · Laptops (1366×768 and the like): eight fields and the market share the height, and a field is lower than its content,
+   so the range under each slider was cut by the next field. The content is tightened to fit 54px; the text keeps its size.
+   Below 765px there is no room for the range at all, so it goes whole instead of being cut. */
+@media(min-width:1051px) and (min-height:731px) and (max-height:900px){
+ #controlsBody:has(>.pos-market)>.field{padding:2px 10px!important}
+ #controlsBody:has(>.pos-market)>.field .value-box{height:25px!important}
+ #controlsBody:has(>.pos-market)>.field .pos-target-switch{padding:1px}
+ #controlsBody:has(>.pos-market)>.field .pos-target-switch button{height:21px;min-height:0}
+ #controlsBody:has(>.pos-market)>.field .range-control input[type=range]{margin:5px 0 3px!important}
+ #controlsBody:has(>.pos-market)>.field .limits{line-height:1.05}
+}
+@media(min-width:1051px) and (min-height:731px) and (max-height:764px){#controlsBody:has(>.pos-market)>.field .limits{display:none}}
+/* A laptop window with the browser's own bars (650px or so): the two-column layout of short screens is for up to eight rows, and
+   position has nine, so each field stood in a 44px row with its name above its box, and the box was cut. One line here, the
+   name, the switch and the box, with the slider under it. */
+@media(min-width:1051px) and (max-height:730px){
+ #controlsBody:has(>.pos-market)>.field{padding:1px 10px!important}
+ #controlsBody:has(>.pos-market)>.field .field-top{flex-wrap:nowrap}
+ #controlsBody:has(>.pos-market)>.field .field-heading{flex:0 1 auto}
+ #controlsBody:has(>.pos-market)>.field .value-box{height:24px!important}
+ #controlsBody:has(>.pos-market)>.field .pos-target-switch{padding:1px}
+ #controlsBody:has(>.pos-market)>.field .pos-target-switch button{height:20px;min-height:0}
+ #controlsBody:has(>.pos-market)>.field .range-control input[type=range]{margin:4px 0 3px!important}
+ #controlsBody:has(>.pos-market)>.field .limits{display:none}
+ #controlsBody:has(>.pos-market)>.pos-market{padding-block:0!important}
+ #controlsBody:has(>.pos-market)>.pos-market select{height:25px!important}
+}
