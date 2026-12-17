@@ -23,7 +23,7 @@ test('v143: text on a colour is black or white, whichever reads better',()=>{
 test('v143: the bold look is the default; look:"calm" is the look of v142',()=>{
  const r=Look.resolve({});
  assert.equal(r.on,true);assert.equal(r.p.id,'classic');assert.equal(r.bw,3);assert.equal(r.off,5);assert.equal(r.rad,10);
- assert.equal(r.fText.id,'rubik');assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'none');assert.equal(r.tilt,false);
+ assert.equal(r.fText.id,'rubik');assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'none');assert.equal(r.tilt,true);
  assert.equal(Look.resolve({look:'calm'}).on,false);
 });
 
@@ -34,6 +34,7 @@ test('v143: stored values are checked, so an old or hand-edited file cannot brea
  assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'none');
  assert.equal(r.c.bg,'#ffe14d');assert.equal(r.c.hero,'#abcdef');assert.equal(r.c.pop,'#ffe14d');
  assert.equal(Look.resolve({pal:'grid'}).tilt,true);assert.equal(Look.resolve({pal:'grid',tilt:false}).tilt,false);
+ assert.ok(!Look.PALETTES.some(p=>'tilt' in p));
  assert.equal(Look.resolve({pal:'night'}).c.shadow,'#c6ff3d');
 });
 
@@ -93,6 +94,17 @@ test('v143: wired into the settings, loaded before them, and the sheet before th
  assert.ok(m.javascript.indexOf('75-motion-helpers')<m.javascript.indexOf('98-look'));
  assert.ok(m.css.indexOf('99-brutal')>-1&&m.css.indexOf('99-brutal')<m.css.indexOf('99-phone-lite'));
  assert.doesNotMatch(src,/mirvach\.finance\.calculators\.v1/);
+});
+
+test('v144: boxes stay straight; a tilt is only for stickers, and shadows have room',()=>{
+ const rules=css.replace(/\/\*[\s\S]*?\*\//g,'');
+ assert.doesNotMatch(rules,/--b-rot/);
+ for(const m of rules.matchAll(/([^{}]+)\{[^{}]*\brotate:-?[0-9.]+deg[^{}]*\}/g)){
+  if(/@keyframes|^\s*(from|to|\d+%)/.test(m[1]))continue;
+  assert.match(m[1],/hero-status|tab-badge|calc-toggle-badge|settings-btn|tool-close|slider-thumb|svg/,m[1].trim().slice(0,120));
+ }
+ for(const k of ['b-stamp','b-drop','b-bump'])assert.doesNotMatch(rules.match(new RegExp('@keyframes '+k+'\\{.*'))[0],/rotate/,k);
+ assert.match(css,/:is\(\.results,\.stat-grid\)\{gap:calc\(var\(--b-off\) \+ 10px\)!important\}/);
 });
 
 test('v143: motion only when it is allowed; fonts only from Google Fonts, which the CSP allows',()=>{

@@ -10787,7 +10787,7 @@
   // s.look==='calm' gives: html.ui-brutal is simply not set, so 99-brutal.css does nothing and the page is exactly v142.
   // Everything the person picks is in anav.settings.v1 with the other preferences (and so in the whole-site backup):
   //   look:'calm' | absent (bold) · pal: palette id · fText / fNum: font ids · bw: frame px · off: shadow px · rad: corner px
-  //   tilt: true | absent · pat: 'none'|'dots'|'grid'|'lines'|'diag' | absent (the palette's own) · colors: {bg,hero,pop,accent,shadow}
+  //   tilt: false | absent (v144: the sticker of the result and the counts on tabs lean; boxes are always straight) · pat: 'none'|'dots'|'grid'|'lines'|'diag' | absent (the palette's own) · colors: {bg,hero,pop,accent,shadow}
   // Applied on <html> as --b-* variables, .ui-brutal, .b-tilt and data-b-pattern (99-brutal.css reads them).
   // A colour the person picks gets its text colour worked out here (black or white, whichever reads better), so a light
   // hero gets dark words and a dark button white ones.
@@ -10799,8 +10799,8 @@
       {id:'electric',name:'כחול חשמלי',bg:'#2e5bff',card:'#ffffff',line:'#111111',hero:'#c6ff3d',pop:'#c6ff3d',accent:'#ff4d2e',tiles:['#ffffff','#c6ff3d','#ffffff','#ffb8e0'],pat:'none'},
       {id:'soft',name:'פסטל רך',bg:'#e4dbff',card:'#fffdf7',line:'#2a2340',hero:'#ffd6a5',pop:'#cdefd9',accent:'#7a5cfa',tiles:['#cdefd9','#ffe3ee','#d9ecff','#fff2b3'],pat:'none'},
       {id:'night',name:'לילה',bg:'#161616',card:'#fff8e7',line:'#111111',shadow:'#c6ff3d',hero:'#2b2b2b',pop:'#c6ff3d',accent:'#ff5fa2',tiles:['#c6ff3d','#5ce1e6','#ff8cc0','#ffb13b'],pat:'grid'},
-      {id:'grid',name:'דף משבצות',bg:'#fbfbf6',card:'#ffffff',line:'#111111',hero:'#ff7a00',pop:'#fff06a',accent:'#2e5bff',tiles:['#fff06a','#9df0c4','#ffb4c8','#a9d1ff'],pat:'grid',tilt:true},
-      {id:'kraft',name:'קרטון',bg:'#c9a46b',card:'#fff6e2',line:'#2b1d0e',hero:'#2b1d0e',pop:'#f3d28b',accent:'#c2261e',tiles:['#fff6e2','#f3d28b','#fff6e2','#e9b8a6'],pat:'diag',tilt:true}
+      {id:'grid',name:'דף משבצות',bg:'#fbfbf6',card:'#ffffff',line:'#111111',hero:'#ff7a00',pop:'#fff06a',accent:'#2e5bff',tiles:['#fff06a','#9df0c4','#ffb4c8','#a9d1ff'],pat:'grid'},
+      {id:'kraft',name:'קרטון',bg:'#c9a46b',card:'#fff6e2',line:'#2b1d0e',hero:'#2b1d0e',pop:'#f3d28b',accent:'#c2261e',tiles:['#fff6e2','#f3d28b','#fff6e2','#e9b8a6'],pat:'diag'}
     ];
     // Hebrew families from Google Fonts (the CSP allows fonts.googleapis.com and fonts.gstatic.com). A display face has one
     // weight, so it is offered only for figures and titles. Heebo is already loaded by index.html.
@@ -10840,7 +10840,7 @@
       return {on:s.look!=='calm',p,c,
         fText:font(s.fText,DEF.fText),fNum:font(s.fNum,DEF.fNum),
         bw:num('bw',KNOBS[0][2]),off:num('off',KNOBS[1][2]),rad:num('rad',KNOBS[2][2]),
-        tilt:s.tilt===undefined?!!p.tilt:!!s.tilt,pat:pick(s.pat,PATTERNS,p.pat)};
+        tilt:s.tilt===undefined?true:!!s.tilt,/* v144: stickers only; boxes stay straight */pat:pick(s.pat,PATTERNS,p.pat)};
     }
     const loaded=new Set(['heebo']);
     function loadFonts(list){
@@ -10887,7 +10887,7 @@
       h+=fontRow('גופן לטקסט','fText',r.fText,FONTS.filter(f=>f.text));
       h+=fontRow('גופן למספרים ולכותרות','fNum',r.fNum,FONTS);
       for(const [k,label,opts] of KNOBS)h+=row(label,'<div class="set-choices">'+opts.map(([v,t])=>choice('data-look-k="'+k+'" data-v="'+v+'"',r[k]===v,t)).join('')+'</div>','set-inline');
-      h+=row('הטיה','<div class="set-choices">'+choice('data-look-tilt="0"',!r.tilt,'ישר')+choice('data-look-tilt="1"',r.tilt,'מוטה קלות')+'</div>','set-inline');
+      h+=row('מדבקות','<div class="set-choices">'+choice('data-look-tilt="0"',!r.tilt,'ישרות')+choice('data-look-tilt="1"',r.tilt,'מוטות')+'</div>','set-inline');
       h+=row('מרקם הרקע','<div class="set-choices">'+PATTERNS.map(([v,t])=>choice('data-look-pat="'+v+'"',r.pat===v,t)).join('')+'</div>','set-inline');
       return h+'</section>';
     }

@@ -79,7 +79,7 @@ html.ui-brutal #financeApp.shell[data-area] .results .hero-result{
 html.ui-brutal #financeApp.shell[data-area] .results .hero-result :is(.hero-label,.hero-number,.hero-description,.hero-secondary-label,.hero-secondary-number,.hero-secondary-description,.hero-baseline-label,.hero-baseline-delta,.meter-label,.meter-center,.meter-center *){color:var(--b-hero-ink)!important}
 html.ui-brutal #financeApp.shell[data-area] .results .hero-result .hero-status{
   background:var(--b-pop)!important;color:var(--b-pop-ink)!important;border:var(--b-bw2) solid var(--b-line)!important;box-shadow:var(--b-sh-s)!important;
-  border-radius:var(--r-s)!important;font-weight:800;rotate:-2deg;display:inline-block;
+  border-radius:var(--r-s)!important;font-weight:800;display:inline-block;transition:rotate .3s var(--b-spring);
 }
 html.ui-brutal #financeApp.shell[data-area] .results .hero-result .formula-help{border-color:currentColor!important;color:var(--b-hero-ink)!important;background:transparent!important}
 html.ui-brutal #financeApp .hero-secondary{border-color:color-mix(in srgb,var(--b-hero-ink) 35%,transparent)!important}
@@ -89,7 +89,7 @@ html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat,
 html.ui-brutal #financeApp.shell .invest-app .invest-kpi,
 html.ui-brutal #financeApp.shell .invest-app .inv-widget:has(.inv-ch-kpi){
   background:var(--b-tile,var(--b-t1))!important;color:var(--b-tile-ink,var(--b-t1-ink))!important;border:var(--b-bw) solid var(--b-line)!important;
-  border-radius:var(--r-l)!important;box-shadow:var(--b-sh)!important;rotate:var(--b-rot,0deg);
+  border-radius:var(--r-l)!important;box-shadow:var(--b-sh)!important;
   transition:translate .18s var(--b-spring),rotate .25s var(--b-spring),box-shadow .18s ease!important;
 }
 html.ui-brutal #financeApp .stat-grid>.stat:nth-child(4n+2),html.ui-brutal #financeApp .invest-kpi:nth-child(4n+2),html.ui-brutal #financeApp .inv-widget:has(.inv-ch-kpi):nth-child(4n+2){--b-tile:var(--b-t2);--b-tile-ink:var(--b-t2-ink)}
@@ -98,12 +98,11 @@ html.ui-brutal #financeApp .stat-grid>.stat:nth-child(4n+4),html.ui-brutal #fina
 html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat :is(.stat-number,.stat-label,.stat-label-text,.stat-mini),
 html.ui-brutal #financeApp.shell .invest-app .invest-kpi :is(strong,span,small){color:var(--b-tile-ink,var(--b-t1-ink))!important}
 html.ui-brutal #financeApp.shell .invest-app .invest-kpi::before{display:none!important}
-html.ui-brutal.b-tilt #financeApp :is(.stat-grid>.stat,.invest-kpi):nth-child(4n+1){--b-rot:-1.2deg}
-html.ui-brutal.b-tilt #financeApp :is(.stat-grid>.stat,.invest-kpi):nth-child(4n+2){--b-rot:.9deg}
-html.ui-brutal.b-tilt #financeApp :is(.stat-grid>.stat,.invest-kpi):nth-child(4n+3){--b-rot:-.6deg}
-html.ui-brutal.b-tilt #financeApp :is(.stat-grid>.stat,.invest-kpi):nth-child(4n+4){--b-rot:1.3deg}
-html.ui-brutal.b-tilt #financeApp .inv-widget:nth-child(odd){rotate:-.4deg}
-html.ui-brutal.b-tilt #financeApp .inv-widget:nth-child(even){rotate:.4deg}
+/* v144: boxes stay straight. A tilt is a graphic touch only (⚙ → סגנון → מדבקות): the sticker on the result and the
+   counts on the tabs. */
+html.ui-brutal.b-tilt #financeApp.shell[data-area] .results .hero-result .hero-status{rotate:-3deg}
+html.ui-brutal.b-tilt #financeApp :is(.tab-badge,.calc-toggle-badge){rotate:-8deg;display:inline-block}
+@media (hover:hover) and (pointer:fine){html.ui-brutal.b-tilt #financeApp.shell[data-area] .results .hero-result:hover .hero-status{rotate:2deg}}
 
 /* 5 · Buttons: framed, a short shadow; under the pointer they lift and take the highlight colour, a press pushes them in */
 html.ui-brutal :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-add,.bud-quick,.inv-mini,.allocation-reset){
@@ -265,17 +264,25 @@ html.ui-brutal ::-webkit-scrollbar-thumb:hover{background:var(--b-accent)}
 /* 14 · Hover on the big blocks: the result and the chart lift a little */
 @media (hover:hover) and (pointer:fine){
   html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:hover,
-  html.ui-brutal #financeApp.shell .invest-app :is(.invest-kpi,.inv-widget:has(.inv-ch-kpi),.home-card):hover{translate:-2px -3px;rotate:0deg;box-shadow:var(--b-sh-l)!important}
+  html.ui-brutal #financeApp.shell .invest-app :is(.invest-kpi,.inv-widget:has(.inv-ch-kpi),.home-card):hover{translate:-2px -3px;box-shadow:var(--b-sh-l)!important}
   html.ui-brutal #financeApp.shell[data-area] .results .hero-result:hover{translate:-1px -2px;box-shadow:var(--b-sh-l)!important}
 }
 html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:active{translate:var(--b-off) var(--b-off)!important;box-shadow:var(--b-sh-0)!important;transition-duration:.05s!important}
 
+/* 14b · v144 · Room for the shadows. A gap narrower than the shadow let one card's shadow run into the next, and the
+   columns that clip (overflow:hidden) cut the shadow at their right and bottom edge. Gaps are the shadow plus 10px,
+   and those columns keep the shadow's width free on the two sides it falls on. */
+html.ui-brutal #financeApp.shell[data-area] :is(.results,.stat-grid){gap:calc(var(--b-off) + 10px)!important}
+html.ui-brutal #financeApp.shell[data-area] .results{padding:0 calc(var(--b-off) + 1px) calc(var(--b-off) + 1px) 0!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody{gap:calc(var(--b-off2) + 7px)!important;padding:2px calc(var(--b-off) + 4px) calc(var(--b-off) + 3px) 4px!important}
+html.ui-brutal #financeApp.shell .invest-app :is(.invest-kpis,.inv-board){gap:calc(var(--b-off) + 10px)!important}
+
 /* 15 · Motion (98-look.js): a screen comes in, a figure jumps, a press throws sparks */
-@keyframes b-stamp{0%{scale:.9;rotate:-2deg}55%{scale:1.07;rotate:1deg}100%{scale:1;rotate:0deg}}
+@keyframes b-stamp{0%{scale:.92}55%{scale:1.06}100%{scale:1}}
 @keyframes b-wiggle{0%,100%{rotate:0deg}25%{rotate:-12deg}55%{rotate:9deg}80%{rotate:-4deg}}
 @keyframes b-rise{from{opacity:0;translate:0 16px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
-@keyframes b-drop{from{opacity:0;translate:0 -22px;rotate:-2deg;scale:.95}to{opacity:1;translate:0 0;rotate:0deg;scale:1}}
-@keyframes b-bump{0%{scale:1}35%{scale:1.07;rotate:-1.5deg}70%{scale:.98;rotate:.5deg}100%{scale:1;rotate:0deg}}
+@keyframes b-drop{from{opacity:0;translate:0 -22px;scale:.95}to{opacity:1;translate:0 0;scale:1}}
+@keyframes b-bump{0%{scale:1}35%{scale:1.07}70%{scale:.98}100%{scale:1}}
 @keyframes b-spark{from{translate:0 0;scale:1;opacity:1}to{translate:calc(cos(var(--a)) * var(--d)) calc(sin(var(--a)) * var(--d));scale:.2;opacity:0}}
 html.ui-brutal #financeApp.b-enter :is(.results .hero-result,.stat-grid>.stat,.chart-panel,.invest-kpi,.inv-widget,.bud-card,.home-card,.invest-head,#controlsBody>.field){animation:b-rise .48s var(--b-spring) both;animation-delay:calc(var(--b-i,0) * 45ms)}
 html.ui-brutal #financeApp.b-enter :is(.stat-grid>.stat,.invest-kpi,.inv-widget,.bud-card,.home-card,#controlsBody>.field):nth-child(2){--b-i:1}
