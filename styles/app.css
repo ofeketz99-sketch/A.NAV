@@ -2400,14 +2400,11 @@ body{padding:8px}
 @media(max-width:540px){.stat-detail-row{gap:9px;padding:9px 10px}.stat-detail-row strong{white-space:normal}}
 
 /* Stage 4: direct chart manipulation with keyboard equivalents. */
-.line-chart .chart-edit-halo{cursor:ns-resize;touch-action:none;transition:stroke-width .14s ease,fill .14s ease;outline:0}
-.line-chart .chart-edit-halo:hover,.line-chart .chart-edit-halo:focus-visible{stroke-width:3;fill:#fffaf1;filter:drop-shadow(0 1px 7px #31261b38)}
 .bar-chart .bar-track{touch-action:pan-y;}
 .bar-chart [data-budget-field] .bar-track{cursor:ew-resize;touch-action:none;}
 .bar-chart [data-budget-field]:hover .bar-fill,.bar-chart [data-budget-field]:focus-visible .bar-fill{filter:brightness(1.16)}
 .bar-chart-guide{font-size:9.5px;color:#7c6d5c;padding:4px 1px;line-height:1.4}
 @media(max-width:540px){.bar-chart-guide{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.line-chart .chart-edit-halo{transition:none}}
 
 /* Stage 5 — editable two-scenario comparison, including numeric delta. */
 #scenarioOverlay .tool-dialog{width:min(860px,100%)}
@@ -5223,6 +5220,39 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 #financeApp>footer,#financeApp>footer span,#financeApp .frame-brand-copy small{color:color-mix(in srgb,var(--ambient) 38%,#2b2621)}
 .invest-app .invest-kpi small,.invest-app .invest-head p{color:#574f47}
 @media print{.invest-app .invest-kpi::before,.invest-head::before{display:none!important}}
+/* v142: alignment that follows the content, not the page direction.
+   A tile that holds one figure centres it; actions sit at the end of their row (the left in RTL);
+   a form row fills its card instead of hugging the right edge. Reading text stays right-aligned. */
+
+/* Calculator result tiles: label, figure and note centred in the tile. */
+.results .stat{text-align:center}
+.results .stat-label{display:flex;align-items:center;justify-content:center;gap:4px}
+.results .stat-label .formula-help{margin-inline:0}
+
+/* KPI tiles in investments and budget, and single-number dashboard widgets. */
+.invest-kpi{align-items:center;text-align:center}
+.invest-kpi>span{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.inv-ch-kpi{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%}
+
+/* Actions under a chart and in the data panel's toolbar sit at the end of the row. */
+.transfer-actions{justify-content:flex-end}
+.shell[data-theme="savings"] .panel-actions,
+.shell[data-theme="index"] .panel-actions{justify-content:flex-end}
+
+/* The account-value form fills its card: the fields grow, the button keeps its size. */
+.inv-snap>label{flex:1 1 170px}
+.inv-snap>label input{width:100%}
+
+/* The figure and note inside a calculator tile (00-base sets the figure to the right). */
+.results .stat :is(.stat-number,.stat-mini){text-align:center}
+
+/* Market tiles: from 1280px the four tiles are still too narrow for the name and the change on one line
+   (they overlapped). Until 1439px the change moves to the bottom line, as 073 already does below 1280px. */
+@media (min-width:1280px) and (max-width:1439px){
+  .market-strip .mk-px .mk-val{top:18px;font-size:16px}
+  .market-strip .mk-px .mk-chg{top:auto;bottom:4px;inset-inline-end:auto;inset-inline-start:11px;font-size:10.5px}
+  .market-strip .mk-px .mk-bar{display:none}
+}
 /* v109–v111 · The light phone version (html.phone-lite, set by 98-phone-lite.js on phones unless "גרסה מלאה" was chosen).
    One grid for the whole screen: every row (the header with the area switch, the calculator tabs, the view switch, the
    results, the data) runs from the same left edge to the same right edge. A calculator is one screen: the results or the
