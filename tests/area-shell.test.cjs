@@ -8,7 +8,7 @@ const source=fs.readFileSync(path.join(root,'scripts/src/98-area-shell.js'),'utf
 const views=['log','holdings','performance','cash','analysis','boards'];
 
 test('area switch sits in the header identity and keeps the logo markup intact',()=>{
- const identity=html.match(/<div class="frame-identity">([\s\S]*?)<\/nav><\/div>/);
+ const identity=html.match(/<div class="frame-identity">([\s\S]*?)<\/nav>(?:<button type="button" class="content-btn" id="contentBtn"[^>]*>[\s\S]*?<\/button>)?<\/div>/);   // v146: the content button follows the switch
  assert.ok(identity,'switch must be inside .frame-identity');
  assert.match(identity[1],/<strong aria-label="A\.NAV">A<span class="brand-dot" aria-hidden="true"><\/span>NAV<\/strong>/);
  assert.match(identity[1],/data-area-target="calc" aria-controls="contentLayout" aria-selected="true">מחשבונים</);
@@ -41,7 +41,7 @@ test('modules load inside the app closure in dependency order, before startup',(
  assert.ok(at('98-area-shell')>-1&&at('98-area-shell')<at('98-investments')&&at('98-investments')<at('99-startup'));
  const css=manifest.css,ci=n=>css.indexOf(n);
  assert.ok(ci('99-area-shell')>-1&&ci('99-area-shell')<ci('99-investments'),'investments styles load after the area shell');
- assert.ok(ci('99-investments')>=css.length-10,'investments styles come at the end of the cascade'); // v109: one more file after them (99-phone-lite); v142: 99-alignment; v143: 99-brutal
+ assert.ok(ci('99-investments')>=css.length-12,'investments styles come at the end of the cascade'); // v109: one more file after them (99-phone-lite); v142: 99-alignment; v143: 99-brutal
 });
 
 // Minimal fake DOM for running the module on its own.

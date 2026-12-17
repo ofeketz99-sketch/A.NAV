@@ -263,17 +263,24 @@
       return '<div class="inv-legs-box"><div class="inv-legs-head"><b>חלקי העסקה</b><span>'+t.legs.length+' מכירות · '+t.legWins+' ברווח · '+t.legLosses+' בהפסד · ממומש '+money(sum,t.currency,{signed:true})+'</span>'+help('legs')+'</div>'+
         '<div class="inv-table-wrap"><table class="inv-table inv-legs-table">'+LEG_HEAD+'<tbody>'+t.legs.map(legRow).join('')+'</tbody></table></div></div>';
     }
+    // v146: the actions of a row are icons in the bold look, with the word in their tip; the calm look keeps the words.
+    const ICON_EDIT='<path d="M11 2.5l2.5 2.5L6 12.5H3.5V10z"/>',ICON_DUP='<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5V3A1 1 0 009.5 2h-6A1 1 0 002.5 3v6.5a1 1 0 001 1H4"/>',ICON_DEL='<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>';
+    const rowTool=(act,id,label,tip,icon)=>'<button type="button" data-act="'+act+'" data-id="'+id+'" aria-label="'+label+'" title="'+(tip||label)+'"><svg class="inv-act-ico" viewBox="0 0 16 16" aria-hidden="true">'+icon+'</svg><span class="inv-act-txt">'+label+'</span></button>';
     function actionsTable(list,nested){
       const rows=E.ordered(list).reverse().filter(t=>nested||matches((t.symbol||'')+' '+t.note+' '+TYPE_LABEL[t.type]));
       if(!rows.length)return '<p class="inv-none">אין פעולות שמתאימות לחיפוש או לתקופה.</p>';
-      let h='<div class="inv-table-wrap"><table class="inv-table inv-actions"><thead><tr><th>תאריך</th><th>פעולה</th>'+(nested?'':'<th>נייר</th>')+'<th>כמות</th><th>מחיר</th><th>עמלה</th><th>השפעה על המזומן</th><th>רווח ממומש</th><th>הערה</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>';
+      // v146: deposits, withdrawals and conversions alone (the cash tab) have no paper, quantity, price, fee or realized gain:
+      // those columns are left out; a conversion keeps the price column for its rate.
+      const anyTrade=rows.some(t=>t.type==='buy'||t.type==='sell'),anyFx=rows.some(t=>t.type==='fx');
+      const col=(on,cell)=>on?cell:'';
+      let h='<div class="inv-table-wrap"><table class="inv-table inv-actions'+(anyTrade?'':' is-cash-only')+'"><thead><tr><th>תאריך</th><th>פעולה</th>'+col(!nested&&anyTrade,'<th>נייר</th>')+col(anyTrade,'<th>כמות</th>')+col(anyTrade||anyFx,'<th>'+(anyTrade?'מחיר':'שער')+'</th>')+col(anyTrade,'<th>עמלה</th>')+'<th>השפעה על המזומן</th>'+col(anyTrade,'<th>רווח ממומש</th>')+'<th>הערה</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>';
       for(const t of rows){
         const info=calc.txInfo[t.id]||{},trade=t.type==='buy'||t.type==='sell',cur=trade?E.instrumentOf(pf,t.symbol).currency:null;
         const flows=(info.cash||[]).map(([c,v])=>money(v,c,{signed:true})).join(' ');
-        h+='<tr'+(info.ignored?' class="inv-bad" title="לא נכלל בחישוב"':'')+'><td>'+date(t.date)+'</td><td><span class="inv-type inv-type-'+t.type+'">'+TYPE_LABEL[t.type]+'</span></td>'+(nested?'':'<td>'+(t.symbol?sym(t.symbol):DASH)+'</td>')+
-          '<td>'+(trade?num(t.qty):DASH)+'</td><td>'+(trade?money(E.cents(t.price),cur):t.type==='fx'?'<small>שער</small> '+num(t.rate,4):DASH)+'</td><td>'+(trade?money(E.cents(t.fee),cur):DASH)+'</td>'+
-          '<td>'+(flows||DASH)+'</td><td>'+(info.realized!==undefined?money(info.realized,cur,{signed:true})+(info.realizedIls!==undefined?'<small class="inv-muted"> · ₪ '+money(info.realizedIls,'ILS',{signed:true})+(info.fxEffect?' (מזה דולר '+money(info.fxEffect,'ILS',{signed:true})+')':'')+'</small>':''):DASH)+'</td>'+
-          '<td class="inv-note">'+esc(t.note)+'</td><td class="inv-row-tools"><button type="button" data-act="edit" data-id="'+t.id+'" aria-label="עריכה">עריכה</button><button type="button" data-act="dup" data-id="'+t.id+'" title="פעולה חדשה עם אותם פרטים, בתאריך היום">שכפול</button><button type="button" data-act="delete" data-id="'+t.id+'" aria-label="מחיקה">מחיקה</button></td></tr>';
+        h+='<tr'+(info.ignored?' class="inv-bad" title="לא נכלל בחישוב"':'')+'><td>'+date(t.date)+'</td><td><span class="inv-type inv-type-'+t.type+'">'+TYPE_LABEL[t.type]+'</span></td>'+col(!nested&&anyTrade,'<td>'+(t.symbol?sym(t.symbol):DASH)+'</td>')+
+          col(anyTrade,'<td>'+(trade?num(t.qty):DASH)+'</td>')+col(anyTrade||anyFx,'<td>'+(trade?money(E.cents(t.price),cur):t.type==='fx'?(anyTrade?'<small>שער</small> ':'')+num(t.rate,4):DASH)+'</td>')+col(anyTrade,'<td>'+(trade?money(E.cents(t.fee),cur):DASH)+'</td>')+
+          '<td>'+(flows||DASH)+'</td>'+col(anyTrade,'<td>'+(info.realized!==undefined?money(info.realized,cur,{signed:true})+(info.realizedIls!==undefined?'<small class="inv-muted"> · ₪ '+money(info.realizedIls,'ILS',{signed:true})+(info.fxEffect?' (מזה דולר '+money(info.fxEffect,'ILS',{signed:true})+')':'')+'</small>':''):DASH)+'</td>')+
+          '<td class="inv-note">'+esc(t.note)+'</td><td class="inv-row-tools">'+rowTool('edit',t.id,'עריכה','',ICON_EDIT)+rowTool('dup',t.id,'שכפול','פעולה חדשה עם אותם פרטים, בתאריך היום',ICON_DUP)+rowTool('delete',t.id,'מחיקה','',ICON_DEL)+'</td></tr>';
       }
       return h+'</tbody></table></div>';
     }

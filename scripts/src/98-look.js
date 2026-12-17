@@ -16,8 +16,12 @@
       {id:'soft',name:'פסטל רך',bg:'#e4dbff',card:'#fffdf7',line:'#2a2340',hero:'#ffd6a5',pop:'#cdefd9',accent:'#7a5cfa',tiles:['#cdefd9','#ffe3ee','#d9ecff','#fff2b3'],pat:'none'},
       {id:'night',name:'לילה',bg:'#161616',card:'#fff8e7',line:'#111111',shadow:'#c6ff3d',hero:'#2b2b2b',pop:'#c6ff3d',accent:'#ff5fa2',tiles:['#c6ff3d','#5ce1e6','#ff8cc0','#ffb13b'],pat:'grid'},
       {id:'grid',name:'דף משבצות',bg:'#fbfbf6',card:'#ffffff',line:'#111111',hero:'#ff7a00',pop:'#fff06a',accent:'#2e5bff',tiles:['#fff06a','#9df0c4','#ffb4c8','#a9d1ff'],pat:'grid'},
-      {id:'kraft',name:'קרטון',bg:'#c9a46b',card:'#fff6e2',line:'#2b1d0e',hero:'#2b1d0e',pop:'#f3d28b',accent:'#c2261e',tiles:['#fff6e2','#f3d28b','#fff6e2','#e9b8a6'],pat:'diag'}
+      // v146: the house palette and the default. Its values are the design spec's: card #fff6e2, rows #fffdf8, ink #2b1d0e,
+      // secondary text #6b5a43 (on cream) and #3f3122 (on brown); gold only to highlight.
+      {id:'kraft',name:'קרטון',bg:'#c9a46b',card:'#fff6e2',row:'#fffdf8',line:'#2b1d0e',muted:'#6b5a43',hero:'#2b1d0e',pop:'#f3d28b',accent:'#c2261e',tiles:['#fff6e2','#fff6e2','#fff6e2','#fff6e2'],pat:'diag'}
     ];
+    // v146: the kraft palette comes first in the dialog, being the default
+    PALETTES.unshift(PALETTES.pop());
     // Hebrew families from Google Fonts (the CSP allows fonts.googleapis.com and fonts.gstatic.com). A display face has one
     // weight, so it is offered only for figures and titles. Heebo is already loaded by index.html.
     const FONTS=[
@@ -39,7 +43,7 @@
       ['rad','פינות',[[0,'ישרות'],[6,'קטנות'],[10,'רגילות'],[20,'עגולות']]]
     ];
     const COLOR_KEYS=[['bg','רקע'],['hero','תוצאה ראשית'],['pop','הדגשה'],['accent','כפתור ראשי'],['shadow','צל']];
-    const DEF={pal:'classic',fText:'rubik',fNum:'rubik',bw:3,off:5,rad:10};
+    const DEF={pal:'kraft',fText:'rubik',fNum:'rubik',bw:3,off:5,rad:10};
     const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null;
     const pick=(v,list,d)=>list.some(x=>x[0]===v)?v:d;
     const pal=s=>PALETTES.find(p=>p.id===s.pal)||PALETTES[0];
@@ -56,7 +60,7 @@
       return {on:s.look!=='calm',p,c,
         fText:font(s.fText,DEF.fText),fNum:font(s.fNum,DEF.fNum),
         bw:num('bw',KNOBS[0][2]),off:num('off',KNOBS[1][2]),rad:num('rad',KNOBS[2][2]),
-        tilt:s.tilt===undefined?true:!!s.tilt,/* v144: stickers only; boxes stay straight */pat:pick(s.pat,PATTERNS,p.pat)};
+        tilt:!!s.tilt,/* v144: stickers only; boxes stay straight. v146: straight unless chosen */pat:pick(s.pat,PATTERNS,p.pat),ownAccent:!!hex(own.accent)};
     }
     const loaded=new Set(['heebo']);
     function loadFonts(list){
@@ -70,41 +74,61 @@
       const r=resolve(s);
       root.classList.toggle('ui-brutal',r.on);
       root.classList.toggle('b-tilt',r.on&&r.tilt);
-      const names=['--b-bg','--b-card','--b-line','--b-ink','--b-hero','--b-hero-ink','--b-pop','--b-pop-ink','--b-accent','--b-on-accent','--b-shc','--b-bw','--b-off','--b-r','--b-font','--b-num-font','--b-on-bg'];
+      const names=['--b-bg','--b-card','--b-line','--b-ink','--b-hero','--b-hero-ink','--b-pop','--b-pop-ink','--b-accent','--b-on-accent','--b-shc','--b-bw','--b-off','--b-r','--b-font','--b-num-font','--b-on-bg','--b-row','--b-muted-own','--b-area-own','--b-on-area-own'];
       if(!r.on){names.concat([1,2,3,4].flatMap(i=>['--b-t'+i,'--b-t'+i+'-ink'])).forEach(n=>root.style.removeProperty(n));delete root.dataset.bPattern;return r;}
       const v={'--b-bg':r.c.bg,'--b-on-bg':onColor(r.c.bg),'--b-card':r.p.card,'--b-line':r.p.line,'--b-ink':r.p.line,'--b-hero':r.c.hero,'--b-hero-ink':onColor(r.c.hero),
         '--b-pop':r.c.pop,'--b-pop-ink':onColor(r.c.pop),'--b-accent':r.c.accent,'--b-on-accent':onColor(r.c.accent),'--b-shc':r.c.shadow,
         '--b-bw':r.bw+'px','--b-off':r.off+'px','--b-r':r.rad+'px','--b-font':stack(r.fText),'--b-num-font':stack(r.fNum)};
       r.p.tiles.forEach((t,i)=>{v['--b-t'+(i+1)]=t;v['--b-t'+(i+1)+'-ink']=onColor(t);});
+      // v146: rows of tables, secondary text, and the primary button (the area's colour, unless the person chose one)
+      if(r.p.row)v['--b-row']=r.p.row;
+      if(r.p.muted)v['--b-muted-own']=r.p.muted;
+      if(r.ownAccent){v['--b-area-own']=r.c.accent;v['--b-on-area-own']=onColor(r.c.accent);}
+      for(const n of ['--b-row','--b-muted-own','--b-area-own','--b-on-area-own'])if(!(n in v))root.style.removeProperty(n);
       for(const [k,val] of Object.entries(v))root.style.setProperty(k,val);
       root.dataset.bPattern=r.pat;
       loadFonts([r.fText,r.fNum]);
       return r;
     }
 
-    // The "סגנון" section of the settings dialog. Every control is a <button> (or a colour <input>) with data-look-*.
-    function controls(s,esc){
+    // The style parts of the settings dialog. Every control is a <button> (or a colour <input>) with data-look-*.
+    // v146: the dialog is split into topics (98-settings.js); `part` is one of them: 'mode' (bold or calm), 'palette'
+    // (the palette and one's own colours), 'type' (fonts) and 'shape' (frame, shadow, corners, stickers, texture).
+    // Without a part, all of them in one (as until v145).
+    function controls(s,esc,part){
       const r=resolve(s);
       const choice=(attrs,on,label)=>'<button type="button" class="set-choice'+(on?' is-on':'')+'" '+attrs+' aria-pressed="'+on+'">'+label+'</button>';
-      const row=(label,inner,cls)=>'<div class="set-row'+(cls?' '+cls:'')+'"><div class="set-label">'+label+'</div>'+inner+'</div>';
-      let h='<section class="set-sec look-sec"><h3>סגנון</h3><p class="set-note">מראה מודגש עם מסגרות, צללים וצבעים, או המראה הרגוע שהיה עד גרסה 142.</p>'
-        +row('מראה','<div class="set-choices">'+choice('data-look-mode="bold"',r.on,'מודגש')+choice('data-look-mode="calm"',!r.on,'רגוע (הקודם)')+'</div>','set-inline');
-      if(!r.on)return h+'</section>';
-      loadFonts(FONTS);   // the font buttons show each family in itself
-      h+='<div class="set-row"><div class="set-label">ערכת צבעים</div><div class="look-pals" role="group" aria-label="ערכת צבעים">'
+      const row=(label,inner,cls,note)=>'<div class="set-row'+(cls?' '+cls:'')+'"><div class="set-label">'+label+(note?'<small>'+note+'</small>':'')+'</div>'+inner+'</div>';
+      if(!part)return ['mode','palette','type','shape'].map(p=>controls(s,esc,p)).join('');
+      if(part==='mode'){
+        const card=(mode,on,title,text)=>'<button type="button" class="look-mode look-mode-'+mode+(on?' is-on':'')+'" data-look-mode="'+mode+'" aria-pressed="'+on+'">'
+          +'<span class="look-mode-art" aria-hidden="true"><i></i><i></i><i></i></span><b>'+title+'</b><span>'+text+'</span></button>';
+        return '<section class="set-sec look-sec"><h3>מראה</h3><p class="set-note">אפשר לחזור בכל רגע למראה הרגוע, כמו שהיה עד גרסה 142. הנתונים לא משתנים.</p>'
+          +'<div class="look-modes">'+card('bold',r.on,'מודגש','מסגרות חומות, צללים קשים וצבע לכל אזור')+card('calm',!r.on,'רגוע (הקודם)','משטחים שקטים, קווים דקים ובלי צללים')+'</div></section>';
+      }
+      if(!r.on)return '<section class="set-sec look-sec"><p class="set-note look-only">'+({palette:'ערכות הצבעים',type:'הגופנים',shape:'הצורה'}[part]||'')+' שייכים למראה המודגש.</p>'
+        +'<button type="button" class="set-reset" data-look-mode="bold">מעבר למראה המודגש</button></section>';
+      let h='<section class="set-sec look-sec">';
+      if(part==='type'){
+        loadFonts(FONTS);   // the font buttons show each family in itself
+        const fontRow=(label,key,cur,list)=>'<div class="set-row"><div class="set-label">'+label+'</div><div class="look-fonts" role="group" aria-label="'+label+'">'
+          +list.map(f=>'<button type="button" class="look-font'+(f.id===cur.id?' is-on':'')+'" data-look-font="'+key+'" data-v="'+f.id+'" aria-pressed="'+(f.id===cur.id)+'" style="font-family:'+esc(stack(f))+'"><b>אבג 123</b><span>'+esc(f.name)+'</span></button>').join('')+'</div></div>';
+        return h+'<h3>גופנים</h3>'+fontRow('גופן לטקסט','fText',r.fText,FONTS.filter(f=>f.text))+fontRow('גופן למספרים ולכותרות','fNum',r.fNum,FONTS)+'</section>';
+      }
+      if(part==='shape'){
+        h+='<h3>צורה</h3>';
+        for(const [k,label,opts] of KNOBS)h+=row(label,'<div class="set-choices">'+opts.map(([v,t])=>choice('data-look-k="'+k+'" data-v="'+v+'"',r[k]===v,t)).join('')+'</div>','set-inline');
+        h+=row('מדבקות','<div class="set-choices">'+choice('data-look-tilt="0"',!r.tilt,'ישרות')+choice('data-look-tilt="1"',r.tilt,'מוטות')+'</div>','set-inline',null);
+        h+=row('מרקם הרקע','<div class="set-choices">'+PATTERNS.map(([v,t])=>choice('data-look-pat="'+v+'"',r.pat===v,t)).join('')+'</div>','set-inline');
+        return h+'</section>';
+      }
+      h+='<h3>ערכת צבעים</h3><div class="set-row"><div class="look-pals" role="group" aria-label="ערכת צבעים">'
         +PALETTES.map(p=>{const on=p.id===r.p.id;
           return '<button type="button" class="look-pal'+(on?' is-on':'')+'" data-look-pal="'+p.id+'" aria-pressed="'+on+'" style="--lp-bg:'+p.bg+';--lp-card:'+p.card+';--lp-line:'+p.line+';--lp-hero:'+p.hero+';--lp-pop:'+p.pop+';--lp-accent:'+p.accent+';--lp-shadow:'+(p.shadow||p.line)+'">'
             +'<span class="look-pal-art" aria-hidden="true"><i class="lp-hero"></i><i class="lp-tile"></i><i class="lp-tile lp-pop"></i><i class="lp-btn"></i></span><span class="look-pal-name">'+esc(p.name)+'</span></button>';}).join('')+'</div></div>';
-      h+='<div class="set-row"><div class="set-label">צבעים משלך</div><div class="look-colors">'
+      h+='<div class="set-row"><div class="set-label">צבעים משלך<small>הכפתור הראשי בצבע משלך מחליף את צבע האזור</small></div><div class="look-colors">'
         +COLOR_KEYS.map(([k,l])=>'<label class="look-color"><input type="color" data-look-color="'+k+'" value="'+r.c[k]+'"><span>'+l+'</span></label>').join('')
         +'<button type="button" class="set-reset look-colors-reset" data-look-colors-reset'+(s.colors&&Object.keys(s.colors).length?'':' disabled')+'>חזרה לצבעי הערכה</button></div></div>';
-      const fontRow=(label,key,cur,list)=>'<div class="set-row"><div class="set-label">'+label+'</div><div class="look-fonts" role="group" aria-label="'+label+'">'
-        +list.map(f=>'<button type="button" class="look-font'+(f.id===cur.id?' is-on':'')+'" data-look-font="'+key+'" data-v="'+f.id+'" aria-pressed="'+(f.id===cur.id)+'" style="font-family:'+esc(stack(f))+'"><b>אבג 123</b><span>'+esc(f.name)+'</span></button>').join('')+'</div></div>';
-      h+=fontRow('גופן לטקסט','fText',r.fText,FONTS.filter(f=>f.text));
-      h+=fontRow('גופן למספרים ולכותרות','fNum',r.fNum,FONTS);
-      for(const [k,label,opts] of KNOBS)h+=row(label,'<div class="set-choices">'+opts.map(([v,t])=>choice('data-look-k="'+k+'" data-v="'+v+'"',r[k]===v,t)).join('')+'</div>','set-inline');
-      h+=row('מדבקות','<div class="set-choices">'+choice('data-look-tilt="0"',!r.tilt,'ישרות')+choice('data-look-tilt="1"',r.tilt,'מוטות')+'</div>','set-inline');
-      h+=row('מרקם הרקע','<div class="set-choices">'+PATTERNS.map(([v,t])=>choice('data-look-pat="'+v+'"',r.pat===v,t)).join('')+'</div>','set-inline');
       return h+'</section>';
     }
     // A press in the section: changes s and says what kind of change it was ('look' for the switch of looks), or null.

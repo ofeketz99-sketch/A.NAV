@@ -22,18 +22,20 @@ test('v143: text on a colour is black or white, whichever reads better',()=>{
 
 test('v143: the bold look is the default; look:"calm" is the look of v142',()=>{
  const r=Look.resolve({});
- assert.equal(r.on,true);assert.equal(r.p.id,'classic');assert.equal(r.bw,3);assert.equal(r.off,5);assert.equal(r.rad,10);
- assert.equal(r.fText.id,'rubik');assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'none');assert.equal(r.tilt,true);
+ // v146: the kraft palette (the design spec's colours) is the default, and stickers stand straight unless chosen
+ assert.equal(r.on,true);assert.equal(r.p.id,'kraft');assert.equal(r.bw,3);assert.equal(r.off,5);assert.equal(r.rad,10);
+ assert.equal(r.fText.id,'rubik');assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'diag');assert.equal(r.tilt,false);
+ assert.equal(Look.PALETTES[0].id,'kraft');assert.equal(r.p.card,'#fff6e2');assert.equal(r.p.row,'#fffdf8');assert.equal(r.p.muted,'#6b5a43');
  assert.equal(Look.resolve({look:'calm'}).on,false);
 });
 
 test('v143: stored values are checked, so an old or hand-edited file cannot break the page',()=>{
  const r=Look.resolve({pal:'nope',bw:99,off:'x',rad:-3,fText:'secular',fNum:'nope',pat:'stripes',colors:{bg:'red',hero:'#ABCDEF',pop:'#12345'}});
- assert.equal(r.p.id,'classic');assert.equal(r.bw,3);assert.equal(r.off,5);assert.equal(r.rad,10);
+ assert.equal(r.p.id,'kraft');assert.equal(r.bw,3);assert.equal(r.off,5);assert.equal(r.rad,10);
  assert.equal(r.fText.id,'secular');   // a known font is kept; the text list in the dialog offers only the text faces
- assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'none');
- assert.equal(r.c.bg,'#ffe14d');assert.equal(r.c.hero,'#abcdef');assert.equal(r.c.pop,'#ffe14d');
- assert.equal(Look.resolve({pal:'grid'}).tilt,true);assert.equal(Look.resolve({pal:'grid',tilt:false}).tilt,false);
+ assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'diag');
+ assert.equal(r.c.bg,'#c9a46b');assert.equal(r.c.hero,'#abcdef');assert.equal(r.c.pop,'#f3d28b');
+ assert.equal(Look.resolve({pal:'grid'}).tilt,false);assert.equal(Look.resolve({pal:'grid',tilt:true}).tilt,true);
  assert.ok(!Look.PALETTES.some(p=>'tilt' in p));
  assert.equal(Look.resolve({pal:'night'}).c.shadow,'#c6ff3d');
 });
@@ -88,7 +90,7 @@ test('v143: every rule of the bold sheet waits for html.ui-brutal, so the calm l
 test('v143: wired into the settings, loaded before them, and the sheet before the phone layer',()=>{
  const set=read('scripts/src/98-settings.js'),m=JSON.parse(read('tools/manifest.json'));
  assert.match(set,/Look\.apply\(root,s\);/);
- assert.match(set,/body\.innerHTML=Look\.controls\(s,esc\)/);
+ assert.match(set,/look:Look\.controls\(s,esc,'mode'\)/);   // v146: the dialog is split into topics; the look comes first
  assert.match(set,/const kind=Look\.handle\(b,s\);/);
  assert.ok(m.javascript.indexOf('98-look')>-1&&m.javascript.indexOf('98-look')<m.javascript.indexOf('98-settings'));
  assert.ok(m.javascript.indexOf('75-motion-helpers')<m.javascript.indexOf('98-look'));

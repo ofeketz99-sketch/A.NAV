@@ -14,7 +14,7 @@
       if(on)measure();app.classList.toggle('is-compact',on);calmUntil=performance.now()+380;
     }
     function onScroll(e){
-      const el=e.target;if(!phone.matches||!el.matches||!el.matches('.invest-stage,.home-stage'))return;
+      const el=e.target;if(!phone.matches||!el.matches||!el.matches('.invest-stage,.home-stage,.content-stage'))return;
       const y=el.scrollTop,was=last.get(el)??0;last.set(el,y);
       if(performance.now()<calmUntil)return;
       if(y<24){set(false);return;}

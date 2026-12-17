@@ -8,7 +8,7 @@
     const w=Math.max(360,Math.round(plot.width)||600);
     const compact=window.matchMedia('(max-width:1050px)').matches;
     const h=compact?Math.max(225,Math.min(320,Math.round(w*.6))):
-      Math.max(130,Math.min(345,Math.round(plot.height)||240));
+      Math.max(130,Math.min(document.documentElement.classList.contains('ui-brutal')?560:345,Math.round(plot.height)||240));   // v146: the bold look uses the free height
     const x0=34,x1=w-36,y0=h-38,y1=26;
     const risk=active==='index'&&riskSettings.enabled?riskEnvelope(states.index,events,riskSettings.volatility):null;
     riskLast=risk;
@@ -22,7 +22,10 @@
     const axisColor='#c4b6a6';
     const baseline=`<line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" stroke="${axisColor}" stroke-width="1.35"/>`;
     const milestoneCount=Math.min(6,Math.max(4,Math.round(years/5)+3));
-    const milestoneIndexes=[...new Set(Array.from({length:milestoneCount},(_,step)=>Math.round((values.length-1)*step/Math.max(1,milestoneCount-1))))].filter(i=>i>=0&&i<coord.length);
+    // v146: in years, the marks fall on whole years (2, 4, 6 … rather than 1.7, 3.3); the loan keeps its months.
+    const wholeStep=active!=='loan'&&years>=2?Math.max(1,Math.ceil(years/Math.max(1,milestoneCount-1))):0;
+    const milestoneYears=wholeStep?[...Array.from({length:Math.floor(years/wholeStep)+1},(_,k)=>k*wholeStep),...(years%wholeStep>wholeStep*.5?[years]:[])]:null;
+    const milestoneIndexes=(milestoneYears?[...new Set(milestoneYears.map(y=>Math.round((values.length-1)*y/years)))]:[...new Set(Array.from({length:milestoneCount},(_,step)=>Math.round((values.length-1)*step/Math.max(1,milestoneCount-1))))]).filter(i=>i>=0&&i<coord.length);
     const fmtYear=y=>Number(y.toFixed(1)).toLocaleString('en-US',{maximumFractionDigits:1});
     const axisMarkers=milestoneIndexes.map((i,idx)=>{
       const p=coord[i],v=values[i],x=p[0],actualYear=years*i/Math.max(1,values.length-1);
@@ -35,7 +38,7 @@
       const labelY=Math.max(14,p[1]-(22+(idx%2)*4));
       const connector=`M ${labelX} ${labelY+4} Q ${x-10} ${Math.max(10,labelY+1)} ${x} ${Math.max(10,p[1]-4)}`;
       const tooltip=`${active==='loan'?'חודש '+Math.round(actualYear*12):'שנה '+yearText} · ${active==='loan'?'יתרה':'שווי'} ${money(v)}`+(principalSeries?.[i]!==undefined?` · הפקדות ${money(principalSeries[i])} · רווח ${money(v-principalSeries[i])}`:'');
-      return `<path d="${shape}" fill="${axisColor}"/><line x1="${x}" y1="${y0-4}" x2="${x}" y2="${Math.min(y0-6,p[1]+6)}" stroke="#d8cec0" stroke-width="1" stroke-dasharray="2.4 4.2" opacity=".95"/><path d="${connector}" fill="none" stroke="#bda68b" stroke-width="1.15" stroke-linecap="round" opacity=".9"/><text x="${labelX}" y="${labelY}" direction="ltr" text-anchor="end" fill="#7e7264" font-size="10.5" font-family="Calibri, Carlito, Arial, sans-serif">${compactMoney(v)}</text><text x="${x}" y="${y0+19}" text-anchor="middle" fill="#968677" font-size="10.5" font-family="Calibri, Carlito, Arial, sans-serif">${active==='loan'?Math.round(actualYear*12):yearText}</text><circle cx="${x}" cy="${p[1]}" r="11" opacity="0" fill="#fff" tabindex="0" role="img" aria-label="${tooltip}" data-tip="${tooltip}"/>`;
+      return `<path d="${shape}" fill="${axisColor}"/><line x1="${x}" y1="${y0-4}" x2="${x}" y2="${Math.min(y0-6,p[1]+6)}" stroke="#d8cec0" stroke-width="1" stroke-dasharray="2.4 4.2" opacity=".95"/><path d="${connector}" fill="none" stroke="#bda68b" stroke-width="1.15" stroke-linecap="round" opacity=".9"/><text x="${labelX}" y="${labelY}" direction="ltr" text-anchor="end" fill="#7e7264" style="fill:var(--chart-ax-2,#7e7264)" font-size="10.5" font-family="Calibri, Carlito, Arial, sans-serif">${compactMoney(v)}</text><text x="${x}" y="${y0+19}" text-anchor="middle" fill="#968677" style="fill:var(--chart-ax,#968677)" font-size="10.5" font-family="Calibri, Carlito, Arial, sans-serif">${active==='loan'?Math.round(actualYear*12):yearText}</text><circle cx="${x}" cy="${p[1]}" r="11" opacity="0" fill="#fff" tabindex="0" role="img" aria-label="${tooltip}" data-tip="${tooltip}"/>`;
     }).join('');
     const eventDots=events.filter(e=>e.month<=years*12).map(e=>{
       const p=coord[e.month];if(!p)return '';
@@ -45,7 +48,7 @@
       return `<circle cx="${p[0]}" cy="${p[1]}" r="5.3" fill="#fffdf9" stroke="var(--accent)" stroke-width="2"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent" tabindex="0" role="img" aria-label="${tooltip}" data-tip="${tooltip}"/>`;
     }).join('');
     const principalPath=chartModes[active]&&principalSeries?.length===values.length
-      ?`<path d="${linePath(coords(principalSeries,years))}" fill="none" stroke="#af8d68" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" opacity=".95"/>`:'';
+      ?`<path d="${linePath(coords(principalSeries,years))}" fill="none" stroke="#af8d68" style="stroke:var(--s-dep,#af8d68)" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" opacity=".95"/>`:'';
     const riskArea=risk?(()=>{
       const upper=risk.months.map((month,i)=>[x0+(x1-x0)*month/12/horizon,y0-Math.max(0,risk.high[i])/max*(y0-y1)]);
       const lower=risk.months.map((month,i)=>[x0+(x1-x0)*month/12/horizon,y0-Math.max(0,risk.low[i])/max*(y0-y1)]);

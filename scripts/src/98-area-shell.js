@@ -13,11 +13,14 @@
       invest:{root:q('investApp'),tabs:q('investTabs'),attr:'[data-invest-view]',data:'investView',saved:'view',color:'#3c7d52',views:['log','holdings','performance','cash','analysis','boards']},
       budget:{root:q('budgetApp'),tabs:q('budgetTabs'),attr:'[data-budget-view]',data:'budgetView',saved:'budgetView',color:'#3a64a0',views:['month','charges','fixed','months','cards','insights','labels']},
       // Opened from the logo; it has no views of its own and nothing to remember.
-      home:{root:q('homeApp'),tabs:null,color:'#8a5a2b',views:[]}
+      home:{root:q('homeApp'),tabs:null,btn:'homeBtn',color:'#8a5a2b',views:[]},
+      // v146: the content hub (98-content.js), opened from its button in the header; no tabs either.
+      content:{root:q('contentApp'),tabs:null,btn:'contentBtn',color:'#6b4a2b',views:[]}
     };
-    for(const k of Object.keys(AREAS))if(!AREAS[k].root||(!AREAS[k].tabs&&k!=='home'))delete AREAS[k];
+    for(const k of Object.keys(AREAS))if(!AREAS[k].root||(!AREAS[k].tabs&&!q(AREAS[k].btn)))delete AREAS[k];
     if(!AREAS.invest)return;
-    const areas=['calc',...Object.keys(AREAS)],homeBtn=AREAS.home?q('homeBtn'):null;
+    const areas=['calc',...Object.keys(AREAS)];
+    const soloBtn=k=>AREAS[k]&&!AREAS[k].tabs?q(AREAS[k].btn):null;   // the button of an area without tabs (home, content)
     const tabbed=()=>Object.entries(AREAS).filter(([,a])=>a.tabs);
     let area='calc';
     const open={};
@@ -40,10 +43,8 @@
       // Hidden calculator controls leave the keyboard order too.
       for(const id of ['contentLayout','screenViews'])q(id).inert=area!=='calc';
       selectTabs(areaButtons,'areaTarget',area);
-      if(homeBtn){
-        homeBtn.setAttribute('aria-current',area==='home'?'page':'false');
-        if(area==='home')areaButtons[0].tabIndex=0;   // the switch stays reachable when none of its areas is open
-      }
+      for(const k of Object.keys(AREAS))soloBtn(k)?.setAttribute('aria-current',area===k?'page':'false');
+      if(soloBtn(area))areaButtons[0].tabIndex=0;   // the switch stays reachable when none of its areas is open
       for(const [k,a] of Object.entries(AREAS)){
         a.root.hidden=area!==k;
         if(!a.tabs)continue;
@@ -54,6 +55,7 @@
       if(typeof CustomEvent==='function'){
         window.dispatchEvent(new CustomEvent('anav:invest-view',{detail:{area,view:open.invest}}));
         if(AREAS.home)window.dispatchEvent(new CustomEvent('anav:home-view',{detail:{area}}));
+        if(AREAS.content)window.dispatchEvent(new CustomEvent('anav:content-view',{detail:{area}}));
         if(AREAS.budget)window.dispatchEvent(new CustomEvent('anav:budget-view',{detail:{area,view:open.budget}}));
       }
     }
@@ -74,7 +76,7 @@
     }
     function changeArea(next,show){
       if(next===area||!areas.includes(next))return;
-      const button=a=>a==='home'?homeBtn:switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
+      const button=a=>soloBtn(a)||switcher.querySelector('[data-area-target="'+a+'"]'),from=button(area),to=button(next);
       const dir=Math.sign(to.getBoundingClientRect().left-from.getBoundingClientRect().left);
       // v111: the colour on screen (a colour chosen in the settings, 98-settings.js), else the area's own.
       let shown='';try{shown=getComputedStyle(app).getPropertyValue('--ambient').trim();}catch(e){}
@@ -84,7 +86,7 @@
       if(area==='calc'){
         // Charts rendered while hidden have no geometry; redo layout now that the calculators are visible again.
         applyViewportLayout();renderResults();if(show)enter(q('contentLayout'));
-      }else if(show)enter(AREAS[area].root.querySelector(area==='home'?'.home-stage':'.invest-stage'));
+      }else if(show)enter(AREAS[area].root.querySelector(area==='home'?'.home-stage':area==='content'?'.content-stage':'.invest-stage'));
     }
     function setView(k,next,user){
       const a=AREAS[k];
@@ -113,7 +115,7 @@
     }
     switcher.addEventListener('click',e=>{const b=e.target.closest('[data-area-target]');if(b)setArea(b.dataset.areaTarget,true);});
     switcher.addEventListener('keydown',tabKeys(areaButtons,b=>setArea(b.dataset.areaTarget,true)));
-    if(homeBtn)homeBtn.addEventListener('click',()=>setArea('home',true));
+    for(const k of Object.keys(AREAS))soloBtn(k)?.addEventListener('click',()=>setArea(k,true));
     for(const [k,a] of tabbed()){
       a.tabs.addEventListener('click',e=>{const b=e.target.closest(a.attr);if(b)setView(k,b.dataset[a.data],true);});
       a.tabs.addEventListener('keydown',tabKeys(a.buttons,b=>setView(k,b.dataset[a.data],true)));

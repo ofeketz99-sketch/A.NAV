@@ -24,7 +24,7 @@
 <body>
 <div class="shell" id="financeApp" data-theme="mortgage">
   <header class="frame-chrome" aria-label="כותרת A.NAV">
-    <div class="frame-identity"><button type="button" class="frame-home" id="homeBtn" aria-label="A.NAV, דף הבית" title="דף הבית"><img class="frame-monogram" src="assets/anav-icon.png" width="40" height="40" alt=""><div class="frame-brand-copy"><strong aria-label="A.NAV">A<span class="brand-dot" aria-hidden="true"></span>NAV</strong><small>כלים פיננסיים</small></div></button><nav class="area-switch" id="areaSwitch" role="tablist" aria-label="אזור באתר"><button type="button" role="tab" id="areaCalcBtn" data-area-target="calc" aria-controls="contentLayout" aria-selected="true">מחשבונים</button><button type="button" role="tab" id="areaInvestBtn" data-area-target="invest" aria-controls="investApp" aria-selected="false" tabindex="-1">השקעות</button><button type="button" role="tab" id="areaBudgetBtn" data-area-target="budget" aria-controls="budgetApp" aria-selected="false" tabindex="-1">ניהול תקציב</button></nav></div>
+    <div class="frame-identity"><button type="button" class="frame-home" id="homeBtn" aria-label="A.NAV, דף הבית" title="דף הבית"><img class="frame-monogram" src="assets/anav-icon.png" width="40" height="40" alt=""><div class="frame-brand-copy"><strong aria-label="A.NAV">A<span class="brand-dot" aria-hidden="true"></span>NAV</strong><small>כלים פיננסיים</small></div></button><nav class="area-switch" id="areaSwitch" role="tablist" aria-label="אזור באתר"><button type="button" role="tab" id="areaCalcBtn" data-area-target="calc" aria-controls="contentLayout" aria-selected="true">מחשבונים</button><button type="button" role="tab" id="areaInvestBtn" data-area-target="invest" aria-controls="investApp" aria-selected="false" tabindex="-1">השקעות</button><button type="button" role="tab" id="areaBudgetBtn" data-area-target="budget" aria-controls="budgetApp" aria-selected="false" tabindex="-1">ניהול תקציב</button></nav><button type="button" class="content-btn" id="contentBtn" aria-controls="contentApp" aria-current="false" title="תוכן: שאלונים ומדריכים"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5c2.4-.9 4.8-.9 7 .8 2.2-1.7 4.6-1.7 7-.8v11c-2.4-.9-4.8-.9-7 .8-2.2-1.7-4.6-1.7-7-.8z M10 5.3v11"/></svg><span>תוכן</span></button></div>
     <div class="frame-chrome-center market-strip" id="marketStrip" role="group" aria-label="מדדי שוק">
       <div class="mk mk-px" id="mkSpx" title="S&amp;P 500"><b>S&amp;P 500</b><span class="mk-chg"></span><span class="mk-val">–</span><i class="mk-bar" aria-hidden="true"></i></div>
       <div class="mk mk-px" id="mkBtc" title="Bitcoin"><b>BITCOIN</b><span class="mk-chg"></span><span class="mk-val">–</span><i class="mk-bar" aria-hidden="true"></i></div>
@@ -52,9 +52,9 @@
         </nav>
         <div class="workspace-tools" role="group" aria-label="ניהול נתונים">
           <button type="button" class="mini-tool palette-trigger" id="paletteToggle" aria-label="בחירת צבע ללשונית" title="בחירת צבע ללשונית הנוכחית"><i id="paletteChip" aria-hidden="true"></i>צבע</button>
-          <button type="button" class="mini-tool" id="undoBtn" title="ביטול פעולה אחרונה (Ctrl+Z)" aria-label="בטל פעולה אחרונה" disabled>↶ <span>ביטול</span></button>
+          <button type="button" class="mini-tool" id="undoBtn" title="ביטול פעולה אחרונה (Ctrl+Z)" aria-label="בטל פעולה אחרונה" disabled><svg class="undo-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5L2.5 6.5l3 3M3 6.5h6.25a3.75 3.75 0 010 7.5H7.5"/></svg><span>ביטול</span></button>
           <div class="data-menu" id="dataMenu">
-            <button type="button" class="mini-tool" id="dataMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dataMenuList" title="ייצוא, גיבוי, שחזור והדפסה">ייצוא וגיבוי <i class="inv-tri" aria-hidden="true"></i></button>
+            <button type="button" class="mini-tool" id="dataMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dataMenuList" title="ייצוא, גיבוי, שחזור והדפסה">נתונים <i class="inv-tri" aria-hidden="true"></i></button>
             <div class="data-menu-list" id="dataMenuList" role="menu" hidden>
               <button type="button" role="menuitem" data-act="site-backup" title="כל האתר בקובץ אחד: המחשבונים, ההשקעות, התקציב, הלוחות וההעדפות. אפשר לפתוח אותו בטלפון או במחשב אחר">שמירת קובץ ANAV</button>
               <button type="button" role="menuitem" data-act="site-restore" title="פתיחת קובץ ANAV, או גיבוי ישן של כל האתר">פתיחת קובץ ANAV</button>
@@ -219,6 +219,9 @@
   </section>
   <section class="invest-app home-app" id="homeApp" aria-label="דף הבית" hidden>
     <div class="home-stage" id="homeBody"></div>
+  </section>
+  <section class="invest-app content-app" id="contentApp" aria-label="תוכן" hidden>
+    <div class="content-stage" id="contentBody" tabindex="-1"></div>
   </section>
   <section class="invest-app budget-app" id="budgetApp" aria-label="ניהול תקציב" hidden>
     <div class="invest-bar">

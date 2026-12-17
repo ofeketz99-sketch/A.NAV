@@ -57,7 +57,7 @@
     const overlay=document.createElement('div');
     overlay.className='tool-overlay settings-overlay';overlay.id='settingsOverlay';overlay.hidden=true;
     overlay.innerHTML='<section class="tool-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">'
-      +'<header class="tool-head"><div><h2 id="settingsTitle">הגדרות</h2><p>סגנון, צבעים, תצוגה ותנועה. נשמר בדפדפן הזה ובקובץ ANAV.</p></div>'
+      +'<header class="tool-head"><div><h2 id="settingsTitle">הגדרות</h2><p>מראה, צבעים, גופנים, צורה ותצוגה. נשמר בדפדפן הזה ובקובץ ANAV.</p></div>'
       +'<button type="button" class="tool-close" data-settings-close aria-label="סגירה">×</button></header>'
       +'<div class="tool-content settings-body" id="settingsBody"></div></section>';
     document.body.append(overlay);
@@ -75,17 +75,38 @@
       const sheetRows=order().map(tab=>'<div class="set-row"><div class="set-label">'+esc(tabLabels[tab]||tab)+'</div><div class="set-swatches" role="group" aria-label="צבע '+esc(tabLabels[tab]||tab)+'">'
         +accentBank.map(t=>swatch(t,tabColors[tab]===t.id,'data-sheet="'+tab+'" data-tone="'+t.id+'"')).join('')+'</div></div>').join('');
       const choice=(name,val,on,label)=>'<button type="button" class="set-choice'+(on?' is-on':'')+'" data-'+name+'="'+val+'" aria-pressed="'+on+'">'+label+'</button>';
-      body.innerHTML=Look.controls(s,esc)
-        +'<section class="set-sec"><h3>צבע לכל אזור</h3><p class="set-note">צבע המסגרת והסרגלים של הטלפון. בהשקעות ובתקציב גם צבע הכפתורים.</p>'+areaRows+'</section>'
-        +'<section class="set-sec"><h3>צבע לכל מחשבון</h3><p class="set-note">צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה.</p>'+sheetRows+'</section>'
-        +'<section class="set-sec"><h3>תצוגה</h3>'
-        +'<div class="set-row set-inline"><div class="set-label">מראה במחשב</div><div class="set-choices">'+choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי')+'</div></div>'
-        +'<div class="set-row set-inline"><div class="set-label">גרסת הטלפון</div><div class="set-choices">'+choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה')+'</div></div>'
-        +'<div class="set-row set-inline"><div class="set-label">תנועה ואנימציות</div><div class="set-choices">'+choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת')+'</div></div>'
-        +'<div class="set-row set-inline"><div class="set-label">פס המדדים בכותרת</div><div class="set-choices">'+choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר')+'</div></div>'
-        +'</section>'
-        +'<div class="set-foot"><button type="button" class="set-reset" data-settings-reset>החזרת כל ההגדרות לברירת המחדל</button></div>';
+      const inline=(label,note,inner)=>'<div class="set-row set-inline"><div class="set-label">'+label+(note?'<small>'+note+'</small>':'')+'</div><div class="set-choices">'+inner+'</div></div>';
+      // v146: one topic at a time, chosen in the list at the side (on a phone, a row at the top).
+      const panel={
+        look:Look.controls(s,esc,'mode'),
+        colors:Look.controls(s,esc,'palette')
+          +'<section class="set-sec"><h3>צבע לכל אזור</h3><p class="set-note">צבע המסגרת והסרגלים של הטלפון. בהשקעות ובתקציב גם צבע הכפתורים במראה הרגוע.</p>'+areaRows+'</section>'
+          +'<section class="set-sec"><h3>צבע לכל מחשבון</h3><p class="set-note">צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה.</p>'+sheetRows+'</section>',
+        type:Look.controls(s,esc,'type'),
+        shape:Look.controls(s,esc,'shape'),
+        display:'<section class="set-sec"><h3>תצוגה</h3>'
+          +inline('מראה במחשב','נקי: אותם כלים, פחות פרטים בבת אחת',choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי'))
+          +inline('גרסת הטלפון','רק במכשיר הזה',choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה'))
+          +inline('פס המדדים בכותרת','',choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר'))
+          +'</section><section class="set-sec"><h3>תנועה</h3>'
+          +inline('תנועה ואנימציות','מופחתת: בלי מעברים וקפיצות',choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת'))
+          +'</section><section class="set-sec"><h3>איפוס</h3><p class="set-note">מחזיר את המראה, הצבעים והתצוגה לברירת המחדל. הנתונים עצמם לא נמחקים.</p>'
+          +'<button type="button" class="set-reset" data-settings-reset>החזרת כל ההגדרות לברירת המחדל</button></section>'
+      };
+      body.innerHTML='<div class="set-layout"><nav class="set-nav" role="tablist" aria-label="נושאי ההגדרות" aria-orientation="vertical">'
+        +TOPICS.map(([id,label,note,icon])=>'<button type="button" role="tab" id="setTab-'+id+'" aria-controls="setPanel" data-set-topic="'+id+'" aria-selected="'+(id===topic)+'" tabindex="'+(id===topic?0:-1)+'">'
+          +'<svg viewBox="0 0 20 20" aria-hidden="true">'+icon+'</svg><span><b>'+label+'</b><small>'+note+'</small></span></button>').join('')
+        +'</nav><div class="set-panel" id="setPanel" role="tabpanel" aria-labelledby="setTab-'+topic+'">'+panel[topic]+'</div></div>';
     }
+    // v146 · The topics of the dialog: [id, name, what is in it, icon].
+    const TOPICS=[
+      ['look','מראה','מודגש או רגוע','<rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/>'],
+      ['colors','צבעים','ערכה, צבעים משלך, אזורים','<circle cx="10" cy="10" r="7"/><circle cx="7.5" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/><circle cx="8" cy="12.5" r="1.2"/>'],
+      ['type','גופנים','טקסט ומספרים','<path d="M4 16L9 4h2l5 12M6.5 11h7"/>'],
+      ['shape','צורה','מסגרת, צל, פינות ורקע','<rect x="3" y="3" width="11" height="11" rx="2"/><path d="M17 7v10H7"/>'],
+      ['display','תצוגה ותנועה','מחשב, טלפון, אנימציות, איפוס','<rect x="2.5" y="4" width="15" height="10" rx="1.5"/><path d="M7 17h6M10 14v3"/>']
+    ];
+    let topic='look';
     function open(from){opener=from||document.activeElement;render();overlay.hidden=false;document.body.classList.add('schedule-open');overlay.querySelector('[data-settings-close]').focus();}
     function close(){overlay.hidden=true;document.body.classList.remove('schedule-open');opener?.focus?.();}
 
@@ -99,6 +120,7 @@
     }
     body.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.setTopic){topic=b.dataset.setTopic;render();body.querySelector('#setTab-'+topic)?.focus();body.querySelector('.set-panel').scrollTop=0;return;}
       const s=read();
       const kind=Look.handle(b,s);
       if(kind){write(s);if(kind==='look')lookShift(apply);else apply();}
@@ -118,11 +140,17 @@
         Object.assign(tabColors,defaultTabColors);applyTabAccent();renderResults();saveState();
       }
       else return;
-      const y=body.scrollTop;render();body.scrollTop=y;
+      const pane=()=>body.querySelector('.set-panel'),y=pane()?.scrollTop||0;render();if(pane())pane().scrollTop=y;
+    });
+    // the list of topics: arrows move between them (up / down; on a phone's row, left / right)
+    body.addEventListener('keydown',e=>{
+      const t=e.target.closest('[data-set-topic]');if(!t)return;
+      const ids=TOPICS.map(x=>x[0]),i=ids.indexOf(t.dataset.setTopic),step={ArrowDown:1,ArrowUp:-1,ArrowLeft:1,ArrowRight:-1}[e.key];
+      if(!step)return;e.preventDefault();topic=ids[(i+step+ids.length)%ids.length];render();body.querySelector('#setTab-'+topic)?.focus();
     });
     // v143: a colour of one's own follows the picker live; the dialog is drawn again only when the picker closes.
     body.addEventListener('input',e=>{if(!e.target.matches('[data-look-color]'))return;const s=read();if(Look.input(e.target,s)){write(s);apply();}});
-    body.addEventListener('change',e=>{if(!e.target.matches('[data-look-color]'))return;const y=body.scrollTop;render();body.scrollTop=y;});
+    body.addEventListener('change',e=>{if(!e.target.matches('[data-look-color]'))return;const pane=()=>body.querySelector('.set-panel'),y=pane()?.scrollTop||0;render();if(pane())pane().scrollTop=y;});
     overlay.querySelector('[data-settings-close]').addEventListener('click',close);
     overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.preventDefault();close();}});
