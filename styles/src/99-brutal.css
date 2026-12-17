@@ -101,7 +101,8 @@ html.ui-brutal #financeApp.shell .invest-app .invest-kpi::before{display:none!im
 /* v144: boxes stay straight. A tilt is a graphic touch only (⚙ → סגנון → מדבקות): the sticker on the result and the
    counts on the tabs. */
 html.ui-brutal.b-tilt #financeApp.shell[data-area] .results .hero-result .hero-status{rotate:-3deg}
-html.ui-brutal.b-tilt #financeApp :is(.tab-badge,.calc-toggle-badge){rotate:-8deg;display:inline-block}
+/* the count on an area button sits inside the button, after its name, not on the switch's frame line */
+html.ui-brutal #financeApp .area-switch .tab-badge{position:static!important;inset:auto!important;translate:none!important;transform:none!important;display:inline-grid!important;place-items:center;vertical-align:middle;margin-inline-start:6px;border:var(--b-bw2) solid var(--b-line)!important;box-shadow:none!important;line-height:1!important}
 @media (hover:hover) and (pointer:fine){html.ui-brutal.b-tilt #financeApp.shell[data-area] .results .hero-result:hover .hero-status{rotate:2deg}}
 
 /* 5 · Buttons: framed, a short shadow; under the pointer they lift and take the highlight colour, a press pushes them in */
@@ -208,16 +209,37 @@ html.ui-brutal #financeApp :is(.field-help,.formula-help){
 }
 
 /* 9 · Sliders: a framed track (the fill stays the calculator's colour, 45-touch-sliders.js) and a block for a knob */
-html.ui-brutal #financeApp input[type=range]{height:10px!important;border:var(--b-bw2) solid var(--b-line)!important;border-radius:999px!important;box-sizing:border-box}
+html.ui-brutal #financeApp input[type=range]{height:8px!important;margin-block:3px!important;border:var(--b-bw2) solid var(--b-line)!important;border-radius:999px!important;box-sizing:border-box}
 html.ui-brutal #financeApp input[type=range]::-webkit-slider-thumb{
-  width:22px;height:22px;border-radius:var(--r-s);background:var(--b-pop);border:var(--b-bw2) solid var(--b-line);box-shadow:2px 2px 0 var(--b-shc);
+  width:14px;height:14px;border-radius:var(--r-s);background:var(--b-pop);border:var(--b-bw2) solid var(--b-line);box-shadow:2px 2px 0 var(--b-shc);
   transition:scale .18s var(--b-spring),rotate .18s var(--b-spring),box-shadow .12s ease;
 }
 html.ui-brutal #financeApp input[type=range]::-moz-range-thumb{
-  width:18px;height:18px;border-radius:var(--r-s);background:var(--b-pop);border:var(--b-bw2) solid var(--b-line);box-shadow:2px 2px 0 var(--b-shc);
+  width:12px;height:12px;border-radius:var(--r-s);background:var(--b-pop);border:var(--b-bw2) solid var(--b-line);box-shadow:2px 2px 0 var(--b-shc);
 }
-html.ui-brutal #financeApp input[type=range]:hover::-webkit-slider-thumb{scale:1.18;rotate:-8deg;box-shadow:3px 3px 0 var(--b-shc)}
-html.ui-brutal #financeApp input[type=range]:active::-webkit-slider-thumb{scale:.94;rotate:0deg;box-shadow:0 0 0 var(--b-shc)}
+html.ui-brutal #financeApp input[type=range]:hover::-webkit-slider-thumb{scale:1.12;box-shadow:3px 3px 0 var(--b-shc)}
+html.ui-brutal #financeApp input[type=range]:active::-webkit-slider-thumb{scale:.94;box-shadow:0 0 0 var(--b-shc)}
+
+/* 9b · v145 · Everything of a field stays inside its frame. The fields share a fixed height (the page does not scroll), so
+   the bold parts are sized to it: a slimmer value box, an 8px track with a 14px knob that overhangs it by 3px, and a
+   tighter line of limits. The knob never reaches the limits below it. */
+html.ui-brutal #financeApp.shell[data-area] #controlsBody>.field{padding:4px 10px 3px!important;gap:1px!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody>.field .value-box{min-height:0!important;height:24px!important;padding-block:0!important}
+/* a switch inside a field (position: % / ₪ / R) is no taller than the value box beside it */
+html.ui-brutal #financeApp.shell[data-area] #controlsBody>.field .field-top :is(.pos-target-switch,.set-choices){height:24px!important;padding:1px!important;box-shadow:var(--b-off2) var(--b-off2) 0 var(--b-shc)!important;box-sizing:border-box}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody>.field .field-top .pos-target-switch>button{min-height:0!important;height:100%!important;padding-block:0!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody>.field .limits{line-height:11px!important;height:11px!important;font-size:10px!important}
+
+/* tight column (98-look.js marks it when a field is under 60px): thinner parts, so a field of 50px still holds them all */
+html.ui-brutal #financeApp.shell[data-area] #controlsBody.b-tight{gap:calc(var(--b-off2) + 3px)!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody.b-tight>.field{padding:1px 8px 0!important;gap:0!important;box-shadow:var(--b-off2) var(--b-off2) 0 var(--b-shc)!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody.b-tight>.field .value-box{height:20px!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody.b-tight>.field .field-top :is(.pos-target-switch,.set-choices){height:20px!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody.b-tight>.field .field-heading{min-height:0!important;max-height:20px}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody.b-tight>.field .field-top :is(.field-help,.field-handle,.field-rename){height:20px!important;min-height:0!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody.b-tight>.field input[type=range]{height:6px!important;margin-block:2px!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody.b-tight>.field input[type=range]::-webkit-slider-thumb{width:10px;height:10px}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody.b-tight>.field .limits{line-height:10px!important;height:10px!important;font-size:9.5px!important}
 
 /* 10 · The indices in the header */
 html.ui-brutal #financeApp .market-strip .mk{
@@ -274,7 +296,11 @@ html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:active{translate:va
    and those columns keep the shadow's width free on the two sides it falls on. */
 html.ui-brutal #financeApp.shell[data-area] :is(.results,.stat-grid){gap:calc(var(--b-off) + 10px)!important}
 html.ui-brutal #financeApp.shell[data-area] .results{padding:0 calc(var(--b-off) + 1px) calc(var(--b-off) + 1px) 0!important}
-html.ui-brutal #financeApp.shell[data-area] #controlsBody{gap:calc(var(--b-off2) + 7px)!important;padding:2px calc(var(--b-off) + 4px) calc(var(--b-off) + 3px) 4px!important}
+html.ui-brutal #financeApp.shell[data-area] #controlsBody{gap:calc(var(--b-off2) + 4px)!important;padding:2px calc(var(--b-off) + 4px) calc(var(--b-off) + 3px) 4px!important}
+html.ui-brutal #financeApp.shell[data-area] #contentLayout{padding-bottom:calc(var(--b-off) + 1px)!important}
+html.ui-brutal #financeApp.shell[data-area] .workspace{padding:0 calc(var(--b-off) + 1px) 0 0!important}
+/* the side rail is narrow: its buttons keep a margin inside its frame, with a small shadow */
+html.ui-brutal #financeApp .side-rail :is(.notes-toggle,button){max-width:calc(100% - 10px);margin-inline:auto;box-shadow:var(--b-sh-s)!important}
 html.ui-brutal #financeApp.shell .invest-app :is(.invest-kpis,.inv-board){gap:calc(var(--b-off) + 10px)!important}
 
 /* 15 · Motion (98-look.js): a screen comes in, a figure jumps, a press throws sparks */
@@ -284,13 +310,6 @@ html.ui-brutal #financeApp.shell .invest-app :is(.invest-kpis,.inv-board){gap:ca
 @keyframes b-drop{from{opacity:0;translate:0 -22px;scale:.95}to{opacity:1;translate:0 0;scale:1}}
 @keyframes b-bump{0%{scale:1}35%{scale:1.07}70%{scale:.98}100%{scale:1}}
 @keyframes b-spark{from{translate:0 0;scale:1;opacity:1}to{translate:calc(cos(var(--a)) * var(--d)) calc(sin(var(--a)) * var(--d));scale:.2;opacity:0}}
-html.ui-brutal #financeApp.b-enter :is(.results .hero-result,.stat-grid>.stat,.chart-panel,.invest-kpi,.inv-widget,.bud-card,.home-card,.invest-head,#controlsBody>.field){animation:b-rise .48s var(--b-spring) both;animation-delay:calc(var(--b-i,0) * 45ms)}
-html.ui-brutal #financeApp.b-enter :is(.stat-grid>.stat,.invest-kpi,.inv-widget,.bud-card,.home-card,#controlsBody>.field):nth-child(2){--b-i:1}
-html.ui-brutal #financeApp.b-enter :is(.stat-grid>.stat,.invest-kpi,.inv-widget,.bud-card,.home-card,#controlsBody>.field):nth-child(3){--b-i:2}
-html.ui-brutal #financeApp.b-enter :is(.stat-grid>.stat,.invest-kpi,.inv-widget,.bud-card,.home-card,#controlsBody>.field):nth-child(4){--b-i:3}
-html.ui-brutal #financeApp.b-enter :is(.stat-grid>.stat,.invest-kpi,.inv-widget,.bud-card,.home-card,#controlsBody>.field):nth-child(5){--b-i:4}
-html.ui-brutal #financeApp.b-enter :is(.stat-grid>.stat,.invest-kpi,.inv-widget,.bud-card,.home-card,#controlsBody>.field):nth-child(n+6){--b-i:5}
-html.ui-brutal #financeApp.b-enter .chart-panel{--b-i:4}
 html.ui-brutal #financeApp .b-bump{animation:b-bump .42s var(--b-spring);display:inline-block}
 html.ui-brutal #financeApp :is(.hero-number,.stat-number).b-bump{display:block}
 .b-sparks{position:fixed;z-index:2147483000;width:0;height:0;pointer-events:none}

@@ -10913,29 +10913,33 @@
 
   // v143 · Motion of the bold look. Only with html.ui-brutal and when motion is allowed (motionAllowed: the system's
   // reduced motion and ⚙ → תנועה מופחתת turn all of it off).
-  //  · A screen that comes in (a tab, a calculator, an area): its cards rise one after another (#financeApp.b-enter).
+  //  · (v145: no entrance of its own on a screen switch: the page already slides between screens, and the two together made a switch feel stuck.)
   //  · A figure that changes jumps a little (.b-bump), so the eye finds what moved.
   //  · A press throws a few small squares from the pointer (.b-sparks).
   (function(){
     const root=document.documentElement,app=q('financeApp');
     if(!app)return;
     const live=()=>root.classList.contains('ui-brutal')&&typeof motionAllowed==='function'&&motionAllowed();
-    let enterTimer=0;
-    function enter(){
-      if(!live())return;
-      clearTimeout(enterTimer);app.classList.remove('b-enter');void app.offsetWidth;app.classList.add('b-enter');
-      enterTimer=setTimeout(()=>app.classList.remove('b-enter'),900);
+    // v145: the fields share the height of the column (the page does not scroll). When they get short (many fields, a
+    // low screen) the column is marked tight, and the bold sheet draws a thinner track, knob and value box (b-tight).
+    const body=q('controlsBody');
+    if(body&&typeof ResizeObserver==='function'){
+      // in at under 60px, out only above 66px: the tight look's smaller gap makes the fields a little taller, and the
+      // margin keeps the two from flipping each other
+      const tight=()=>{if(root.classList.contains('phone-lite')||innerWidth<1051){body.classList.remove('b-tight');return;}const f=[...body.children].find(x=>x.classList.contains('field')&&x.offsetHeight);const h=f?f.offsetHeight:99,on=body.classList.contains('b-tight');
+        if(!on&&h<60)body.classList.add('b-tight');else if(on&&h>66)body.classList.remove('b-tight');};
+      const ro=new ResizeObserver(tight);
+      const watch=()=>[...body.children].forEach(x=>ro.observe(x));
+      watch();ro.observe(body);
+      new MutationObserver(watch).observe(body,{childList:true});
     }
-    document.addEventListener('click',e=>{
-      if(e.target.closest('#financeApp :is([role="tab"],#investTabs>button,#budgetTabs>button,.area-switch>button,.screen-views>button)'))requestAnimationFrame(()=>requestAnimationFrame(enter));
-    },true);
 
     const FIG='.hero-number,.hero-secondary-number,.stat-number,.invest-kpi strong,.inv-ch-kpi strong';
     const seen=new Map(),last=new WeakMap();
     let queued=false;
     function bumpCheck(){
       queued=false;
-      const on=live()&&!app.classList.contains('b-enter');
+      const on=live()&&!root.classList.contains('nav-vt');
       const now=new Map();
       app.querySelectorAll(FIG).forEach((el,i)=>{
         if(!el.offsetParent)return;
@@ -10947,7 +10951,7 @@
       });
       seen.clear();now.forEach((v,k)=>seen.set(k,v));
     }
-    new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(bumpCheck);}}).observe(app,{subtree:true,childList:true,characterData:true});
+    new MutationObserver(list=>{if(queued)return;if(list.some(m=>(m.type==='characterData'?m.target.parentElement:m.target)?.closest?.(FIG))){queued=true;requestAnimationFrame(bumpCheck);}}).observe(app,{subtree:true,childList:true,characterData:true});
     app.addEventListener('animationend',e=>{if(e.animationName==='b-bump')e.target.classList.remove('b-bump');});
 
     const PRESS='button:not(:disabled),[role="tab"],a.invest-btn,.stat';

@@ -115,3 +115,26 @@ test('v143: motion only when it is allowed; fonts only from Google Fonts, which 
  assert.match(read('_headers'),/style-src[^;]*https:\/\/fonts\.googleapis\.com/);
  assert.match(read('_headers'),/font-src[^;]*https:\/\/fonts\.gstatic\.com/);
 });
+
+test('v145: everything of a field stays in its frame; the knob never covers the limits; a short column goes tight',()=>{
+ const rules=css.replace(/\/\*[\s\S]*?\*\//g,'');
+ const px=(re)=>Number((rules.match(re)||[])[1]);
+ const track=px(/#financeApp input\[type=range\]\{height:(\d+)px!important;margin-block:(?:\d+)px/),margin=px(/#financeApp input\[type=range\]\{height:\d+px!important;margin-block:(\d+)px/);
+ const knob=px(/input\[type=range\]::-webkit-slider-thumb\{\s*width:(\d+)px;height:\d+px/);
+ assert.ok(track&&knob&&margin>=0);
+ assert.ok((knob-track)/2<=margin,'the knob overhangs the track by no more than the space kept around it');
+ assert.match(rules,/#controlsBody\.b-tight>\.field input\[type=range\]::-webkit-slider-thumb\{width:10px;height:10px\}/);
+ assert.match(rules,/#controlsBody\.b-tight>\.field input\[type=range\]\{height:6px!important;margin-block:2px!important\}/);
+ assert.match(src,/if\(!on&&h<60\)body\.classList\.add\('b-tight'\);else if\(on&&h>66\)body\.classList\.remove\('b-tight'\);/);
+ assert.match(src,/root\.classList\.contains\('phone-lite'\)\|\|innerWidth<1051/);
+ assert.match(rules,/#contentLayout\{padding-bottom:calc\(var\(--b-off\) \+ 1px\)!important\}/);
+ assert.match(rules,/\.workspace\{padding:0 calc\(var\(--b-off\) \+ 1px\) 0 0!important\}/);
+ assert.match(rules,/\.area-switch \.tab-badge\{position:static!important/);
+});
+
+test('v145: a screen switch has no entrance of its own (the page already slides), so it never feels stuck',()=>{
+ assert.doesNotMatch(src,/b-enter/);
+ assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/b-enter/);
+ assert.match(src,/const on=live\(\)&&!root\.classList\.contains\('nav-vt'\);/);
+ assert.match(src,/list\.some\(m=>/);
+});
