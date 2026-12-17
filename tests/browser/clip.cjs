@@ -46,7 +46,7 @@ function cut(){
   const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   for(let n;n=walk.nextNode();){
     const e=n.parentElement;
-    if(!n.data.trim()||!e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})||e.closest('.inv-sr,[aria-hidden="true"]:not(.tab-badge),option,select,textarea'))continue;
+    if(!n.data.trim()||!e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})||e.closest('.inv-sr,.goal-lock-txt,.inv-act-txt,[aria-hidden="true"]:not(.tab-badge),option,select,textarea'))continue;
     const g=document.createRange();g.selectNodeContents(n);const r=g.getBoundingClientRect();
     if(r.width<2||r.height<2)continue;
     // A line box is taller than its letters, so a few pixels above and below are air.

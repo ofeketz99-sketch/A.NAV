@@ -382,15 +382,22 @@ html:not(.phone-lite) .phone-show-pick{display:none!important}
   html.phone-lite #financeApp #chart .pos-head{gap:6px}
   html.phone-lite #financeApp #chart .pos-head-state{padding-inline:6px;font-size:10.5px}
   html.phone-lite #financeApp #chart .pos-edit-chip{padding-inline:7px}
+  html.phone-lite #financeApp #controlsBody .field-top{gap:4px!important}
+  html.phone-lite #financeApp #controlsBody .field:has(.pos-target-switch) .field-heading{gap:3px!important}
+  html.phone-lite #financeApp #controlsBody .field:has(.pos-target-switch) .field-help{width:20px;min-width:20px;height:20px;min-height:20px}
+  html.phone-lite #financeApp #controlsBody .pos-target-switch{margin-inline-start:0}
+  html.phone-lite #financeApp #controlsBody .pos-target-switch button{min-width:20px;padding-inline:4px}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .value-box{width:104px!important;min-width:104px!important;max-width:104px!important;flex:0 0 104px!important;padding-inline:7px!important}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .field-top>.pos-echo{left:94px}
 }
 /* At 360px the row of a field with a switch (% | ₪) is fuller than the screen: its switch and the chevron ran under the box. In
    position every box is a little narrower there, so they stay in one column, and a row with a switch does without the chevron
    (a tap on its name opens the slider as before). */
 @media (max-width:380px){
-  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .value-box{width:108px!important;min-width:0!important;flex:none!important}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .value-box{width:96px!important;min-width:96px!important;max-width:96px!important;flex:0 0 96px!important}
   html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .number-input{min-width:0!important;width:auto!important;flex:1 1 0!important}
-  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .field-top>.pos-echo{left:98px}
-  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:not(.lite-open) .limits{inset-inline-end:118px}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .field-top>.pos-echo{left:86px}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:not(.lite-open) .limits{inset-inline-end:106px}
   html.phone-lite #financeApp #controlsBody>.field:has(.pos-target-switch) .field-heading::after{display:none}
 }
 

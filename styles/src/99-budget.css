@@ -296,7 +296,13 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .ins-hbar em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--inv-muted);white-space:nowrap}
 .bud-card h3.ins-sub{margin-top:10px}
 @media (max-width:1100px){.bud-kpis.ins-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ins-kpis .ins-total{grid-column:1/-1}.ins-kpis .bud-kpi:last-child{grid-column:auto}}
-@media (max-width:540px){.bud-kpis.ins-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ins-sel select{max-width:150px}.ins-hbar{grid-template-columns:64px minmax(0,1fr) auto}}
+@media (max-width:540px){
+ .bud-kpis.ins-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ins-sel select{max-width:150px}.ins-hbar{grid-template-columns:64px minmax(0,1fr) auto}
+ .ins-filters{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+ .ins-f{width:100%;max-width:100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:2px 2px 5px;scrollbar-width:thin}
+ .ins-f>.inv-chips{flex-wrap:nowrap;min-width:max-content}
+ .ins-kpis .ins-total small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25}
+}
 
 /* 11 · Undo button of the investments and budget bars (078). Disabled = nothing to undo. */
 .area-undo{display:inline-flex;align-items:center;gap:5px}
@@ -459,3 +465,13 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-have-t td.is-ok{color:var(--inv-pos)}
 .bud-have-t td.is-part{background:var(--bud-warn-bg);color:var(--bud-warn)}
 .bud-have-t td.is-miss{background:var(--bud-bad-bg);color:var(--inv-neg);font-weight:700}
+
+/* v147: seven horizontal bars cannot remain readable in the shallow chart left by a 600–680px desktop window.
+   Use the available width as two compact columns; all categories and values remain visible and editable. */
+@media(min-width:1051px) and (max-height:680px){
+  #financeApp[data-theme="budget"] .results .bar-chart{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));
+    align-items:stretch;column-gap:12px;height:100%;
+  }
+  #financeApp[data-theme="budget"] .results .bar-row[data-budget-field]{padding-block:0}
+}

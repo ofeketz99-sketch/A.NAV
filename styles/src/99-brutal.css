@@ -304,22 +304,13 @@ html.ui-brutal #financeApp.shell[data-area] .workspace{padding:0 calc(var(--b-of
 html.ui-brutal #financeApp .side-rail :is(.notes-toggle,button){max-width:calc(100% - 10px);margin-inline:auto;box-shadow:var(--b-sh-s)!important}
 html.ui-brutal #financeApp.shell .invest-app :is(.invest-kpis,.inv-board){gap:calc(var(--b-off) + 10px)!important}
 
-/* 15 · Motion (98-look.js): a screen comes in, a figure jumps, a press throws sparks */
+/* 15 · Motion. v147 keeps motion for finite state changes (a dialog or toast), never for continuously updating figures. */
 @keyframes b-stamp{0%{scale:.92}55%{scale:1.06}100%{scale:1}}
 @keyframes b-wiggle{0%,100%{rotate:0deg}25%{rotate:-12deg}55%{rotate:9deg}80%{rotate:-4deg}}
 @keyframes b-rise{from{opacity:0;translate:0 16px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
 @keyframes b-drop{from{opacity:0;translate:0 -22px;scale:.95}to{opacity:1;translate:0 0;scale:1}}
-@keyframes b-bump{0%{scale:1}35%{scale:1.07}70%{scale:.98}100%{scale:1}}
-@keyframes b-spark{from{translate:0 0;scale:1;opacity:1}to{translate:calc(cos(var(--a)) * var(--d)) calc(sin(var(--a)) * var(--d));scale:.2;opacity:0}}
-html.ui-brutal #financeApp .b-bump{animation:b-bump .42s var(--b-spring);display:inline-block}
-html.ui-brutal #financeApp :is(.hero-number,.stat-number).b-bump{display:block}
-.b-sparks{position:fixed;z-index:2147483000;width:0;height:0;pointer-events:none}
-.b-sparks i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border:2px solid var(--b-line,#111);background:var(--b-pop,#ffe14d);animation:b-spark .6s cubic-bezier(.2,.8,.3,1) forwards}
-.b-sparks i:nth-child(3n+2){background:var(--b-accent,#e8451e)}
-.b-sparks i:nth-child(3n){background:var(--b-t2,#b8f2d6);border-radius:50%}
-@media (prefers-reduced-motion:reduce){html.ui-brutal *,html.ui-brutal *::before,html.ui-brutal *::after{animation:none!important}.b-sparks{display:none}}
+@media (prefers-reduced-motion:reduce){html.ui-brutal *,html.ui-brutal *::before,html.ui-brutal *::after{animation:none!important}}
 html.ui-brutal.calm-motion *{animation:none!important}
-html.ui-brutal.calm-motion .b-sparks{display:none}
 
 /* 16 · The style section of the settings (both looks show it, so it is drawn with the calm layer's tokens) */
 .look-pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
@@ -342,4 +333,22 @@ html.ui-brutal.calm-motion .b-sparks{display:none}
 .look-font.is-on{border-color:var(--c-ink);box-shadow:3px 3px 0 var(--c-ink);background:var(--c-sunken)}
 @media (hover:hover) and (pointer:fine){.look-pal:not(.is-on):hover,.look-font:not(.is-on):hover{translate:-1px -2px;box-shadow:3px 3px 0 var(--c-line-2)}}
 html.ui-brutal :is(.look-pal,.look-font).is-on{background:var(--b-line);color:var(--b-card);border-color:var(--b-line);box-shadow:var(--b-sh-s)}
+
+/* 17 · v147 · Stable feedback. A hover never changes a card's geometry or grows its shadow beyond a clipping frame. It also
+   does not repaint a control with a different colour. The quiet inner line is visible without a layout or compositor jump. */
+html.ui-brutal #financeApp :is(.hero-result,.stat,.invest-kpi,.inv-widget,.home-card,.mk,#controlsBody>.field),
+html.ui-brutal :is(.tool-overlay,.inv-overlay,.schedule-overlay) :is(button,select,input){transition:border-color .12s ease,box-shadow .12s ease!important}
+html.ui-brutal #financeApp :is(.tabs-bar .tab,#investTabs>button,#budgetTabs>button,.area-switch>button,.screen-views>button,.notes-mode>button,.pos-target-switch>button,.lite-view-switch>button,.view-mode>button,.inv-chip){animation:none!important;translate:none!important}
+html.ui-brutal #financeApp :is(.field-help,.formula-help){animation:none!important;scale:1!important}
+html.ui-brutal #financeApp input[type=range]::-webkit-slider-thumb{scale:1!important}
+html.ui-brutal #financeApp :is(.hero-result,.stat-grid>.stat,.invest-kpi,.inv-widget:has(.inv-ch-kpi),.home-card,.market-strip .mk):hover{translate:none!important;box-shadow:var(--b-sh)!important}
+html.ui-brutal #financeApp #controlsBody>.field:hover{translate:none!important;background:var(--b-card)!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--b-line) 16%,transparent)!important}
+html.ui-brutal #financeApp #controlsBody>.field:focus-within{translate:none!important;box-shadow:inset 0 0 0 2px var(--b-line)!important}
+html.ui-brutal :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) :is(button,select,input,[role="tab"],a):focus-visible{box-shadow:none!important}
+@media (hover:hover) and (pointer:fine){
+  html.ui-brutal :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-add,.bud-quick,.inv-mini,.allocation-reset):not(:disabled):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-on):hover{translate:none!important;rotate:none!important;filter:none!important;background:var(--b-card)!important;box-shadow:var(--b-sh-s)!important}
+  html.ui-brutal :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done):not(:disabled):hover{translate:none!important;filter:none!important;background:var(--b-area)!important;box-shadow:var(--b-sh-s)!important}
+  html.ui-brutal #financeApp :is(.tabs-bar .tab,#investTabs>button,#budgetTabs>button,.area-switch>button,.screen-views>button,.notes-mode>button,.pos-target-switch>button,.lite-view-switch>button,.view-mode>button,.inv-chip):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-checked="true"]):hover{translate:none!important;background:transparent!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--b-line) 24%,transparent)!important}
+  html.ui-brutal #financeApp .frame-home:hover img{animation:none!important}
+}
 html.ui-brutal :is(.look-pal,.look-font).is-on span{color:var(--b-card)}

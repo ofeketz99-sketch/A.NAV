@@ -261,12 +261,11 @@ html.ui-brutal #financeApp #budgetApp .inv-table-wrap>table>thead th{position:st
 html.ui-brutal #financeApp #budgetApp .inv-table-wrap.bud-wrap :is(th,td){padding-inline:var(--b-g2)!important}
 /* (57) the scroll bar: 8px, a clear track and a brown handle (99-brutal.css, section 13) */
 html.ui-brutal *{scrollbar-width:thin;scrollbar-color:var(--b-line) transparent}
-/* (58) no hard cut above the footer: room at the bottom and a soft fade */
+/* (58) no hard cut above the footer: room at the bottom. v147 removes the mask: it faded real rows and looked clipped. */
 html.ui-brutal #financeApp :is(.invest-stage,.content-stage,.home-stage){padding-bottom:var(--b-g5)!important;
-  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
-/* (59) loading: each region keeps its size and comes into focus from a blur in 250ms, with no jump */
-@keyframes b-focus{from{filter:blur(8px);opacity:.3}to{filter:blur(0);opacity:1}}
-html.ui-brutal #financeApp :is(.invest-body,.home-stage,.content-stage)>*{animation:b-focus .25s ease-out both}
+  -webkit-mask-image:none!important;mask-image:none!important}
+/* (59) v147: regions render in place. These bodies are rebuilt often, so a child-level blur replayed on every update. */
+html.ui-brutal #financeApp :is(.invest-body,.home-stage,.content-stage)>*{animation:none!important;filter:none!important;opacity:1}
 /* (60) reduced motion is respected: 99-brutal.css stops every animation (system and ⚙ → תנועה מופחתת) */
 @media (prefers-reduced-motion:reduce){html.ui-brutal #financeApp *{transition-duration:.01ms!important}}
 
@@ -330,6 +329,13 @@ html.ui-brutal .settings-dialog .look-mode.is-on{outline:0;background:var(--b-se
 html.ui-brutal .settings-dialog .look-mode.is-on>span:last-child{color:var(--b-on-dark)}
 @media (hover:hover) and (pointer:fine){html.ui-brutal .settings-dialog .look-mode:not(.is-on):hover{translate:-1px -1px}}
 html.ui-brutal .settings-dialog .look-mode:active{translate:var(--b-off2) var(--b-off2);box-shadow:none}
+
+/* v147: settings and questionnaire controls use the same stationary feedback as the rest of the site. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-brutal #financeApp .content-btn:hover,
+  html.ui-brutal #financeApp .content-stage :is(.cq-opt,.cq-step):hover,
+  html.ui-brutal .settings-dialog :is(.set-nav button,.look-mode):hover{translate:none!important;filter:none!important}
+}
 
 /* the closed notebook's rail is narrow: its "פתח" fits whole (it was cut since v143) */
 html.ui-brutal #financeApp .content-layout.notes-collapsed .notes-toggle{width:100%!important;max-width:none!important;min-width:0!important;padding:4px 0!important;font-size:11px;text-align:center;white-space:nowrap;box-sizing:border-box;margin-inline:0!important}

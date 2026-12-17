@@ -3,7 +3,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8').replace(/\r\n/g,'\n');
-const src=read('scripts/src/98-look.js'),css=read('styles/src/99-brutal.css');
+const src=read('scripts/src/98-look.js'),css=read('styles/src/99-brutal.css'),spec=read('styles/src/99-brutal-spec.css');
 const ctx={q:()=>null,document:{head:{append(){}},createElement:()=>({})},performance:{now:()=>0}};
 const Look=vm.runInNewContext(src+';Look',ctx);
 function fakeRoot(){
@@ -105,12 +105,13 @@ test('v144: boxes stay straight; a tilt is only for stickers, and shadows have r
   if(/@keyframes|^\s*(from|to|\d+%)/.test(m[1]))continue;
   assert.match(m[1],/hero-status|tab-badge|calc-toggle-badge|settings-btn|tool-close|slider-thumb|svg/,m[1].trim().slice(0,120));
  }
- for(const k of ['b-stamp','b-drop','b-bump'])assert.doesNotMatch(rules.match(new RegExp('@keyframes '+k+'\\{.*'))[0],/rotate/,k);
+ for(const k of ['b-stamp','b-drop'])assert.doesNotMatch(rules.match(new RegExp('@keyframes '+k+'\\{.*'))[0],/rotate/,k);
  assert.match(css,/:is\(\.results,\.stat-grid\)\{gap:calc\(var\(--b-off\) \+ 10px\)!important\}/);
 });
 
-test('v143: motion only when it is allowed; fonts only from Google Fonts, which the CSP allows',()=>{
- assert.match(src,/const live=\(\)=>root\.classList\.contains\('ui-brutal'\)&&typeof motionAllowed==='function'&&motionAllowed\(\);/);
+test('v147: continuous values do no decorative work; finite motion respects the preference; fonts keep their policy',()=>{
+ assert.doesNotMatch(src,/characterData:true|b-sparks|b-bump|pointerdown/);
+ assert.doesNotMatch(css,/b-sparks|b-spark|b-bump/);
  assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{html\.ui-brutal \*/);
  assert.match(css,/html\.ui-brutal\.calm-motion \*\{animation:none!important\}/);
  assert.match(src,/l\.href='https:\/\/fonts\.googleapis\.com\/css2\?'/);
@@ -137,6 +138,12 @@ test('v145: everything of a field stays in its frame; the knob never covers the 
 test('v145: a screen switch has no entrance of its own (the page already slides), so it never feels stuck',()=>{
  assert.doesNotMatch(src,/b-enter/);
  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/b-enter/);
- assert.match(src,/const on=live\(\)&&!root\.classList\.contains\('nav-vt'\);/);
- assert.match(src,/list\.some\(m=>/);
+ assert.doesNotMatch(spec,/@keyframes b-focus|animation:b-focus/);
+});
+
+test('v147: hover feedback stays inside the existing frame and never moves a card',()=>{
+ assert.match(css,/\.stat-grid>\.stat,.invest-kpi,[^}]*:hover\{translate:none!important;box-shadow:var\(--b-sh\)!important\}/);
+ assert.match(css,/#controlsBody>\.field:hover\{translate:none!important;background:var\(--b-card\)!important;box-shadow:inset/);
+ assert.match(css,/input\[type=range\]::-webkit-slider-thumb\{scale:1!important\}/);
+ assert.match(spec,/-webkit-mask-image:none!important;mask-image:none!important/);
 });

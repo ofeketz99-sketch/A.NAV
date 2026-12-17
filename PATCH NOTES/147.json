@@ -1,0 +1,16 @@
+{
+  "version": 147,
+  "date": "2026-12-17",
+  "branch": "dev",
+  "title": "Stable rendering: no colour flashes, stationary hovers, and unclipped compact layouts",
+  "changes": [
+    "Removed the app-wide value MutationObserver, number-jump animation and seven-particle click effect from the bold look. Live calculator updates now change only their text instead of forcing animation restarts and extra DOM nodes.",
+    "Removed the blur-and-opacity entrance that replayed whenever investments, home or content rebuilt their children. The bottom mask was also removed because it faded real content and looked like a hard cut near the footer.",
+    "Hover feedback is stationary: cards no longer move outside their clipping frames or grow a shadow for which the layout has no room. Buttons, tabs, fields and questionnaire controls keep their base colour and use a quiet inner edge instead of flashing between palette colours.",
+    "Compact desktop position layouts now reduce the ratio panel and symbol identity progressively at low heights. The open-risk line can wrap, secondary dots and notes step aside, and at 650px or less the ratio card (already repeated in the hero) gives its space to the unique price ladder and portfolio-risk line.",
+    "On 360–400px phones, position mode switches and value boxes share the row without overlapping. Budget insights get a horizontally scrollable period strip and a wrapping total-card note.",
+    "On 600–680px-high desktops, the seven budget bars use two compact columns instead of collapsing seven labels into a clipped strip. Every category remains visible and editable.",
+    "The real-Chrome clipping scan ignores two deliberate screen-reader-only labels and now reports actual visible geometry. The same 162-screen scan improved from 92 reports before the fix to 0 after it."
+  ],
+  "backup": "backups/2026-12-17T13-47-41Z-147"
+}
