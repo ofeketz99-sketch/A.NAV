@@ -5,6 +5,8 @@
   //    another calculator has is swapped with it;
   //  · the phone version (light or full, the key of 98-phone-lite.js), motion (normal or reduced) and the strip of
   //    indices in the header (desktop).
+  // v143: the style (bold or calm), its palette, fonts, frame, shadow, corners, tilt and background: 98-look.js (Look), shown
+  // first in this dialog. s.look==='calm' is the look of v142.
   // v129: the look, full or clean (html.ui-clean, 99-liquid-switch.css): the same tools, fewer things on show at once.
   // Chosen with the switch at the left end of the header or here; s.view==='clean'.
   // Stored in localStorage anav.settings.v1 ({areas:{calc,invest,budget}: tone id, motion:'calm', market:'hide', view:'clean'}); the
@@ -30,6 +32,7 @@
       root.classList.toggle('calm-motion',s.motion==='calm');
       root.classList.toggle('hide-market',s.market==='hide');
       root.classList.toggle('ui-clean',s.view==='clean');
+      Look.apply(root,s);   // v143: the bold look and its palette, fonts and shape (98-look.js)
       for(const b of document.querySelectorAll('#viewMode [data-view]')){const on=(b.dataset.view==='clean')===(s.view==='clean');b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;}
       // The phone's bars follow the frame (98-mobile.js watches the app's attributes): a change of style tells it.
       const app=q('financeApp');if(app)app.style.setProperty('--settings-rev',String((Number(app.style.getPropertyValue('--settings-rev'))||0)+1));
@@ -54,7 +57,7 @@
     const overlay=document.createElement('div');
     overlay.className='tool-overlay settings-overlay';overlay.id='settingsOverlay';overlay.hidden=true;
     overlay.innerHTML='<section class="tool-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">'
-      +'<header class="tool-head"><div><h2 id="settingsTitle">הגדרות</h2><p>צבעים, תצוגה ותנועה. נשמר בדפדפן הזה ובקובץ ANAV.</p></div>'
+      +'<header class="tool-head"><div><h2 id="settingsTitle">הגדרות</h2><p>סגנון, צבעים, תצוגה ותנועה. נשמר בדפדפן הזה ובקובץ ANAV.</p></div>'
       +'<button type="button" class="tool-close" data-settings-close aria-label="סגירה">×</button></header>'
       +'<div class="tool-content settings-body" id="settingsBody"></div></section>';
     document.body.append(overlay);
@@ -72,8 +75,8 @@
       const sheetRows=order().map(tab=>'<div class="set-row"><div class="set-label">'+esc(tabLabels[tab]||tab)+'</div><div class="set-swatches" role="group" aria-label="צבע '+esc(tabLabels[tab]||tab)+'">'
         +accentBank.map(t=>swatch(t,tabColors[tab]===t.id,'data-sheet="'+tab+'" data-tone="'+t.id+'"')).join('')+'</div></div>').join('');
       const choice=(name,val,on,label)=>'<button type="button" class="set-choice'+(on?' is-on':'')+'" data-'+name+'="'+val+'" aria-pressed="'+on+'">'+label+'</button>';
-      body.innerHTML=
-        '<section class="set-sec"><h3>צבע לכל אזור</h3><p class="set-note">צבע המסגרת והסרגלים של הטלפון. בהשקעות ובתקציב גם צבע הכפתורים.</p>'+areaRows+'</section>'
+      body.innerHTML=Look.controls(s,esc)
+        +'<section class="set-sec"><h3>צבע לכל אזור</h3><p class="set-note">צבע המסגרת והסרגלים של הטלפון. בהשקעות ובתקציב גם צבע הכפתורים.</p>'+areaRows+'</section>'
         +'<section class="set-sec"><h3>צבע לכל מחשבון</h3><p class="set-note">צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה.</p>'+sheetRows+'</section>'
         +'<section class="set-sec"><h3>תצוגה</h3>'
         +'<div class="set-row set-inline"><div class="set-label">מראה במחשב</div><div class="set-choices">'+choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי')+'</div></div>'
@@ -97,7 +100,9 @@
     body.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       const s=read();
-      if(b.dataset.area){s.areas={...(s.areas||{})};if(b.dataset.tone)s.areas[b.dataset.area]=b.dataset.tone;else delete s.areas[b.dataset.area];write(s);apply();}
+      const kind=Look.handle(b,s);
+      if(kind){write(s);if(kind==='look')lookShift(apply);else apply();}
+      else if(b.dataset.area){s.areas={...(s.areas||{})};if(b.dataset.tone)s.areas[b.dataset.area]=b.dataset.tone;else delete s.areas[b.dataset.area];write(s);apply();}
       else if(b.dataset.sheet)setSheet(b.dataset.sheet,b.dataset.tone);
       else if(b.dataset.motion){s.motion=b.dataset.motion==='calm'?'calm':undefined;write(s);apply();}
       else if(b.dataset.market){s.market=b.dataset.market==='hide'?'hide':undefined;write(s);apply();}
@@ -115,6 +120,9 @@
       else return;
       const y=body.scrollTop;render();body.scrollTop=y;
     });
+    // v143: a colour of one's own follows the picker live; the dialog is drawn again only when the picker closes.
+    body.addEventListener('input',e=>{if(!e.target.matches('[data-look-color]'))return;const s=read();if(Look.input(e.target,s)){write(s);apply();}});
+    body.addEventListener('change',e=>{if(!e.target.matches('[data-look-color]'))return;const y=body.scrollTop;render();body.scrollTop=y;});
     overlay.querySelector('[data-settings-close]').addEventListener('click',close);
     overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.preventDefault();close();}});
@@ -140,7 +148,7 @@
     if(row&&!q('settingsBtn')){
       const gear=document.createElement('button');
       gear.type='button';gear.id='settingsBtn';gear.className='settings-btn';
-      gear.setAttribute('aria-label','הגדרות');gear.title='הגדרות: צבעים, תצוגה ותנועה';gear.setAttribute('aria-haspopup','dialog');
+      gear.setAttribute('aria-label','הגדרות');gear.title='הגדרות: סגנון, צבעים, תצוגה ותנועה';gear.setAttribute('aria-haspopup','dialog');
       gear.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M18.93 9.39L22 9.97L22 14.03L18.93 14.61L18.74 15.05L20.5 17.64L17.64 20.5L15.05 18.74L14.61 18.93L14.03 22L9.97 22L9.39 18.93L8.95 18.74L6.36 20.5L3.5 17.64L5.26 15.05L5.07 14.61L2 14.03L2 9.97L5.07 9.39L5.26 8.95L3.5 6.36L6.36 3.5L8.95 5.26L9.39 5.07L9.97 2L14.03 2L14.61 5.07L15.05 5.26L17.64 3.5L20.5 6.36L18.74 8.95Z M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg>';
       gear.addEventListener('click',()=>open(gear));
       row.append(gear);

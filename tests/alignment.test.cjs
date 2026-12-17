@@ -18,5 +18,6 @@ test('v142: tiles centre their figure, actions sit at the end of the row, and th
  assert.match(css,/\.results \.stat :is\(\.stat-number,\.stat-mini\)\{text-align:center\}/);
  assert.match(css,/\.invest-kpi\{align-items:center;text-align:center\}/);
  assert.match(css,/\.transfer-actions\{justify-content:flex-end\}/);
- assert.deepEqual(m.css.slice(-3),['99-alignment','99-phone-lite','99-liquid-switch']);
+ assert.ok(m.css.indexOf('99-alignment')>-1&&m.css.indexOf('99-alignment')<m.css.indexOf('99-phone-lite'));
+ assert.deepEqual(m.css.slice(-2),['99-phone-lite','99-liquid-switch']);
 });
