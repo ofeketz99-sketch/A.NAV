@@ -21,7 +21,7 @@ body{padding:8px}
 .stat-detail-value{font-size:clamp(29px,5vw,46px);font-weight:800;color:var(--accent);direction:ltr;text-align:right;margin:9px 0 15px}
 .stat-detail-info{color:#494035;font-size:14px;line-height:1.8}
 .stat-detail-footer{border-top:1px solid #e3d9c8;margin-top:16px;padding-top:11px;color:#86796b;font-size:11px}
-.bar-row[data-budget-field]{cursor:pointer;box-sizing:border-box;border-radius:10px;padding:3px 5px;margin-inline:-5px;transition:background .18s}
+.bar-row[data-budget-field]{cursor:pointer;border-radius:10px;padding:3px 5px;margin-inline:-5px;transition:background .18s}
 .bar-row[data-budget-field]:hover,.bar-row[data-budget-field]:focus-visible{background:#f0e8dc;outline:2px solid var(--accent-soft);outline-offset:1px}
 .field.field-attention{animation:field-attention .55s ease 2}
 @keyframes field-attention{50%{background:#ece2d0;box-shadow:inset 0 0 0 2px #bba18b}}

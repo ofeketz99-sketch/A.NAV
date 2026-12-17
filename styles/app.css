@@ -2323,7 +2323,7 @@ body{padding:8px}
 .stat-detail-value{font-size:clamp(29px,5vw,46px);font-weight:800;color:var(--accent);direction:ltr;text-align:right;margin:9px 0 15px}
 .stat-detail-info{color:#494035;font-size:14px;line-height:1.8}
 .stat-detail-footer{border-top:1px solid #e3d9c8;margin-top:16px;padding-top:11px;color:#86796b;font-size:11px}
-.bar-row[data-budget-field]{cursor:pointer;box-sizing:border-box;border-radius:10px;padding:3px 5px;margin-inline:-5px;transition:background .18s}
+.bar-row[data-budget-field]{cursor:pointer;border-radius:10px;padding:3px 5px;margin-inline:-5px;transition:background .18s}
 .bar-row[data-budget-field]:hover,.bar-row[data-budget-field]:focus-visible{background:#f0e8dc;outline:2px solid var(--accent-soft);outline-offset:1px}
 .field.field-attention{animation:field-attention .55s ease 2}
 @keyframes field-attention{50%{background:#ece2d0;box-shadow:inset 0 0 0 2px #bba18b}}
@@ -2863,11 +2863,7 @@ body{padding:0!important}
 /* Short desktop charts (a 768px-high screen leaves ~135px): tighter labels and cells, so all three prices fit. */
 @media(min-width:1051px) and (max-height:820px){
  .pos-mark>bdi,.pos-amt>bdi{font-size:12.5px}.pos-mark-entry>bdi{font-size:13px}.pos-mark small,.pos-amt small{font-size:9.5px}
- .pos-rr{gap:4px;padding:7px 10px}.pos-rr-num{font-size:22px}.pos-rr-wins{gap:2px}.pos-rr-wins small{font-size:10.5px;line-height:1.2}
- .pos-rr-lead{font-size:11.5px;line-height:1.3}.pos-rr-scale{margin-top:17px;padding-bottom:12px}.pos-rr-note{display:none}
- /* The ratio is already stated in the hero. Its long explanatory sentence made the whole chart row taller than
-    the clipped chart viewport on ordinary laptop heights. */
- #chart .pos-rr-wins,#chart .pos-open small{display:none}
+ .pos-rr{gap:6px;padding:8px 12px}.pos-rr-num{font-size:22px}.pos-rr-wins small{font-size:11px}
 }
 /* Phones: the ladder takes the height, risk : reward below it. */
 @media(max-width:640px){
@@ -3073,31 +3069,11 @@ body{padding:0!important}
    and its line ran under the bottom edge (since v134). */
 @media(min-width:1051px) and (max-height:730px){
  #chart .pos-chart{grid-template-rows:minmax(0,1fr)}
- #chart .pos-chart>.pos-rr{align-self:stretch;min-height:0}
+ #chart .pos-chart>.pos-rr{align-self:start}   /* taller than the row: it keeps its top, as before */
  #chart .pos-main{gap:4px}
  #chart .pos-main>.pos-ladder{min-height:84px}
- #chart .pos-open{flex-wrap:wrap;white-space:normal;font-size:9.5px;line-height:1.15}
- #chart .pos-open-name,#chart .pos-open small{display:none}
+ #chart .pos-open{flex-wrap:nowrap;white-space:nowrap}
  #chart .pos-open small:not(.pos-open-none){display:none}
-}
-@media(min-width:1051px) and (max-height:760px){
- #chart .pos-chart{padding-block:1px;gap:9px}
- #chart .pos-rr-dots{display:none}
- #chart .pos-open{font-size:9.5px;line-height:1.15}
-}
-@media(min-width:1051px) and (max-height:650px){
- /* At this height the hero still carries the risk/reward ratio. Give the unique price ladder the full chart width
-    instead of cutting both the ladder and a duplicate ratio card. */
- #chart .pos-chart{grid-template-columns:minmax(0,1fr);gap:0}
- #chart .pos-chart>.pos-rr{display:none}
- #chart .pos-main>.pos-ladder{min-height:58px}
- #financeApp[data-theme="position"] .hero-id{gap:6px;margin-bottom:2px}
- #financeApp[data-theme="position"] .hero-id-logo{width:27px;height:27px;border-radius:var(--r-s)}
- #financeApp[data-theme="position"] .hero-id-text{gap:0}
- #financeApp[data-theme="position"] .hero-id-text b{font-size:12px;line-height:1.1}
- #financeApp[data-theme="position"] .hero-id-text small{display:none}
- #financeApp[data-theme="position"] .hero-id-day{padding:2px 6px;font-size:10px}
- #financeApp[data-theme="position"] .hero-number{font-size:clamp(26px,3.8vh,34px)!important;line-height:1!important;margin-block:1px!important}
 }
 
 /* v138 · One home for each figure, a head for the symbol, buttons on the left.
@@ -4782,13 +4758,7 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .ins-hbar em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--inv-muted);white-space:nowrap}
 .bud-card h3.ins-sub{margin-top:10px}
 @media (max-width:1100px){.bud-kpis.ins-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ins-kpis .ins-total{grid-column:1/-1}.ins-kpis .bud-kpi:last-child{grid-column:auto}}
-@media (max-width:540px){
- .bud-kpis.ins-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ins-sel select{max-width:150px}.ins-hbar{grid-template-columns:64px minmax(0,1fr) auto}
- .ins-filters{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
- .ins-f{width:100%;max-width:100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:2px 2px 5px;scrollbar-width:thin}
- .ins-f>.inv-chips{flex-wrap:nowrap;min-width:max-content}
- .ins-kpis .ins-total small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25}
-}
+@media (max-width:540px){.bud-kpis.ins-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ins-sel select{max-width:150px}.ins-hbar{grid-template-columns:64px minmax(0,1fr) auto}}
 
 /* 11 · Undo button of the investments and budget bars (078). Disabled = nothing to undo. */
 .area-undo{display:inline-flex;align-items:center;gap:5px}
@@ -4951,16 +4921,6 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-have-t td.is-ok{color:var(--inv-pos)}
 .bud-have-t td.is-part{background:var(--bud-warn-bg);color:var(--bud-warn)}
 .bud-have-t td.is-miss{background:var(--bud-bad-bg);color:var(--inv-neg);font-weight:700}
-
-/* v147: seven horizontal bars cannot remain readable in the shallow chart left by a 600–680px desktop window.
-   Use the available width as two compact columns; all categories and values remain visible and editable. */
-@media(min-width:1051px) and (max-height:680px){
-  #financeApp[data-theme="budget"] .results .bar-chart{
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));
-    align-items:stretch;column-gap:12px;height:100%;
-  }
-  #financeApp[data-theme="budget"] .results .bar-row[data-budget-field]{padding-block:0}
-}
 
 /* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
 
@@ -5608,8 +5568,8 @@ html.ui-brutal #financeApp .stat-grid>.stat:nth-child(4n+4),html.ui-brutal #fina
 html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat :is(.stat-number,.stat-label,.stat-label-text,.stat-mini),
 html.ui-brutal #financeApp.shell .invest-app .invest-kpi :is(strong,span,small){color:var(--b-tile-ink,var(--b-t1-ink))!important}
 html.ui-brutal #financeApp.shell .invest-app .invest-kpi::before{display:none!important}
-/* v144/v148: boxes rest straight. The sticker may keep the chosen tilt; v148 adds only a tiny temporary tilt to
-   interactive figure tiles while the pointer is on them. */
+/* v144: boxes stay straight. A tilt is a graphic touch only (⚙ → סגנון → מדבקות): the sticker on the result and the
+   counts on the tabs. */
 html.ui-brutal.b-tilt #financeApp.shell[data-area] .results .hero-result .hero-status{rotate:-3deg}
 /* the count on an area button sits inside the button, after its name, not on the switch's frame line */
 html.ui-brutal #financeApp .area-switch .tab-badge{position:static!important;inset:auto!important;translate:none!important;transform:none!important;display:inline-grid!important;place-items:center;vertical-align:middle;margin-inline-start:6px;border:var(--b-bw2) solid var(--b-line)!important;box-shadow:none!important;line-height:1!important}
@@ -5814,13 +5774,22 @@ html.ui-brutal #financeApp.shell[data-area] .workspace{padding:0 calc(var(--b-of
 html.ui-brutal #financeApp .side-rail :is(.notes-toggle,button){max-width:calc(100% - 10px);margin-inline:auto;box-shadow:var(--b-sh-s)!important}
 html.ui-brutal #financeApp.shell .invest-app :is(.invest-kpis,.inv-board){gap:calc(var(--b-off) + 10px)!important}
 
-/* 15 · Motion. v147 keeps motion for finite state changes (a dialog or toast), never for continuously updating figures. */
+/* 15 · Motion (98-look.js): a screen comes in, a figure jumps, a press throws sparks */
 @keyframes b-stamp{0%{scale:.92}55%{scale:1.06}100%{scale:1}}
 @keyframes b-wiggle{0%,100%{rotate:0deg}25%{rotate:-12deg}55%{rotate:9deg}80%{rotate:-4deg}}
 @keyframes b-rise{from{opacity:0;translate:0 16px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
 @keyframes b-drop{from{opacity:0;translate:0 -22px;scale:.95}to{opacity:1;translate:0 0;scale:1}}
-@media (prefers-reduced-motion:reduce){html.ui-brutal *,html.ui-brutal *::before,html.ui-brutal *::after{animation:none!important}}
+@keyframes b-bump{0%{scale:1}35%{scale:1.07}70%{scale:.98}100%{scale:1}}
+@keyframes b-spark{from{translate:0 0;scale:1;opacity:1}to{translate:calc(cos(var(--a)) * var(--d)) calc(sin(var(--a)) * var(--d));scale:.2;opacity:0}}
+html.ui-brutal #financeApp .b-bump{animation:b-bump .42s var(--b-spring);display:inline-block}
+html.ui-brutal #financeApp :is(.hero-number,.stat-number).b-bump{display:block}
+.b-sparks{position:fixed;z-index:2147483000;width:0;height:0;pointer-events:none}
+.b-sparks i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border:2px solid var(--b-line,#111);background:var(--b-pop,#ffe14d);animation:b-spark .6s cubic-bezier(.2,.8,.3,1) forwards}
+.b-sparks i:nth-child(3n+2){background:var(--b-accent,#e8451e)}
+.b-sparks i:nth-child(3n){background:var(--b-t2,#b8f2d6);border-radius:50%}
+@media (prefers-reduced-motion:reduce){html.ui-brutal *,html.ui-brutal *::before,html.ui-brutal *::after{animation:none!important}.b-sparks{display:none}}
 html.ui-brutal.calm-motion *{animation:none!important}
+html.ui-brutal.calm-motion .b-sparks{display:none}
 
 /* 16 · The style section of the settings (both looks show it, so it is drawn with the calm layer's tokens) */
 .look-pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
@@ -5843,48 +5812,7 @@ html.ui-brutal.calm-motion *{animation:none!important}
 .look-font.is-on{border-color:var(--c-ink);box-shadow:3px 3px 0 var(--c-ink);background:var(--c-sunken)}
 @media (hover:hover) and (pointer:fine){.look-pal:not(.is-on):hover,.look-font:not(.is-on):hover{translate:-1px -2px;box-shadow:3px 3px 0 var(--c-line-2)}}
 html.ui-brutal :is(.look-pal,.look-font).is-on{background:var(--b-line);color:var(--b-card);border-color:var(--b-line);box-shadow:var(--b-sh-s)}
-
-/* 17 · v147 · Stable feedback. A hover never shifts a card or grows its shadow beyond a clipping frame. It also does not
-   repaint a control with a different colour. The quiet inner line is visible without a layout or compositor jump. */
-html.ui-brutal #financeApp :is(.hero-result,.stat,.invest-kpi,.inv-widget,.home-card,.mk,#controlsBody>.field),
-html.ui-brutal :is(.tool-overlay,.inv-overlay,.schedule-overlay) :is(button,select,input){transition:border-color .12s ease,box-shadow .12s ease!important}
-html.ui-brutal #financeApp :is(.tabs-bar .tab,#investTabs>button,#budgetTabs>button,.area-switch>button,.screen-views>button,.notes-mode>button,.pos-target-switch>button,.lite-view-switch>button,.view-mode>button,.inv-chip){animation:none!important;translate:none!important}
-html.ui-brutal #financeApp :is(.field-help,.formula-help){animation:none!important;scale:1!important}
-html.ui-brutal #financeApp input[type=range]::-webkit-slider-thumb{scale:1!important}
-html.ui-brutal #financeApp :is(.hero-result,.stat-grid>.stat,.invest-kpi,.inv-widget:has(.inv-ch-kpi),.home-card,.market-strip .mk):hover{translate:none!important;box-shadow:var(--b-sh)!important}
-html.ui-brutal #financeApp #controlsBody>.field:hover{translate:none!important;background:var(--b-card)!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--b-line) 16%,transparent)!important}
-html.ui-brutal #financeApp #controlsBody>.field:focus-within{translate:none!important;box-shadow:inset 0 0 0 2px var(--b-line)!important}
-html.ui-brutal :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) :is(button,select,input,[role="tab"],a):focus-visible{box-shadow:none!important}
-@media (hover:hover) and (pointer:fine){
-  html.ui-brutal :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-add,.bud-quick,.inv-mini,.allocation-reset):not(:disabled):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-on):hover{translate:none!important;rotate:none!important;filter:none!important;background:var(--b-card)!important;box-shadow:var(--b-sh-s)!important}
-  html.ui-brutal :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done):not(:disabled):hover{translate:none!important;filter:none!important;background:var(--b-area)!important;box-shadow:var(--b-sh-s)!important}
-  html.ui-brutal #financeApp :is(.tabs-bar .tab,#investTabs>button,#budgetTabs>button,.area-switch>button,.screen-views>button,.notes-mode>button,.pos-target-switch>button,.lite-view-switch>button,.view-mode>button,.inv-chip):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-checked="true"]):hover{translate:none!important;background:transparent!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--b-line) 24%,transparent)!important}
-  html.ui-brutal #financeApp .frame-home:hover img{animation:none!important}
-}
 html.ui-brutal :is(.look-pal,.look-font).is-on span{color:var(--b-card)}
-
-/* 18 · v148 · A small amount of fun, without the old flashing.
-   Figure tiles stay in place and keep the same shadow, but lean by less than one degree under a fine pointer. Adjacent tiles
-   lean in opposite directions. The angle is small enough to remain inside the shadow room added in v144. */
-html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat{--b-hover-tilt:-.65deg;transform-origin:50% 52%}
-html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:nth-child(even){--b-hover-tilt:.65deg}
-html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:nth-child(4n+3){--b-hover-tilt:-.45deg}
-html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:nth-child(4n+4){--b-hover-tilt:.45deg}
-@media (hover:hover) and (pointer:fine){
-  html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:hover{rotate:var(--b-hover-tilt)!important;translate:none!important;z-index:2;box-shadow:var(--b-sh)!important}
-  /* The recording showed the pencil and drag grip jumping over each tab label. Desktop gets the already-existing action
-     menu, permanently on the selected tab; selecting another tab moves one quiet menu instead of flashing four icons. */
-  html.ui-brutal #financeApp .tab-slot :is(.tab-grip,.tab-rename){display:none!important}
-  html.ui-brutal #financeApp .tab-slot>.tab{padding-inline:10px!important}
-  html.ui-brutal #financeApp .tab-slot>.tab[aria-selected="true"]{padding-inline-end:30px!important}
-  html.ui-brutal #financeApp .tab-slot>.tab[aria-selected="true"]~.tab-mobile-menu{
-    display:grid!important;place-items:center;position:absolute;z-index:3;inset-inline-end:3px;top:50%;transform:translateY(-50%);
-    width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:6px;background:transparent;color:currentColor;font-size:17px;line-height:1;opacity:.62
-  }
-  html.ui-brutal #financeApp .tab-slot>.tab[aria-selected="true"]~.tab-mobile-menu:is(:hover,:focus-visible){opacity:1;background:color-mix(in srgb,var(--b-line) 8%,transparent)}
-}
-@media (prefers-reduced-motion:reduce){html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:hover{rotate:none!important}}
-html.ui-brutal.calm-motion #financeApp.shell[data-area] .stat-grid>.stat:hover{rotate:none!important}
 /* v146 · The bold look, by the design spec ("מפרט תיקוני עיצוב: ANAV"). Its anchor: every button and every switch looks
    like the main switch. Every value is a variable, set once here (section 1); the rules below use only those variables.
    Every rule starts with html.ui-brutal (tests/brutal.test.cjs checks it), so the calm look (⚙ → סגנון → רגוע) is untouched.
@@ -6148,11 +6076,12 @@ html.ui-brutal #financeApp #budgetApp .inv-table-wrap>table>thead th{position:st
 html.ui-brutal #financeApp #budgetApp .inv-table-wrap.bud-wrap :is(th,td){padding-inline:var(--b-g2)!important}
 /* (57) the scroll bar: 8px, a clear track and a brown handle (99-brutal.css, section 13) */
 html.ui-brutal *{scrollbar-width:thin;scrollbar-color:var(--b-line) transparent}
-/* (58) no hard cut above the footer: room at the bottom. v147 removes the mask: it faded real rows and looked clipped. */
+/* (58) no hard cut above the footer: room at the bottom and a soft fade */
 html.ui-brutal #financeApp :is(.invest-stage,.content-stage,.home-stage){padding-bottom:var(--b-g5)!important;
-  -webkit-mask-image:none!important;mask-image:none!important}
-/* (59) v147: regions render in place. These bodies are rebuilt often, so a child-level blur replayed on every update. */
-html.ui-brutal #financeApp :is(.invest-body,.home-stage,.content-stage)>*{animation:none!important;filter:none!important;opacity:1}
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
+/* (59) loading: each region keeps its size and comes into focus from a blur in 250ms, with no jump */
+@keyframes b-focus{from{filter:blur(8px);opacity:.3}to{filter:blur(0);opacity:1}}
+html.ui-brutal #financeApp :is(.invest-body,.home-stage,.content-stage)>*{animation:b-focus .25s ease-out both}
 /* (60) reduced motion is respected: 99-brutal.css stops every animation (system and ⚙ → תנועה מופחתת) */
 @media (prefers-reduced-motion:reduce){html.ui-brutal #financeApp *{transition-duration:.01ms!important}}
 
@@ -6216,13 +6145,6 @@ html.ui-brutal .settings-dialog .look-mode.is-on{outline:0;background:var(--b-se
 html.ui-brutal .settings-dialog .look-mode.is-on>span:last-child{color:var(--b-on-dark)}
 @media (hover:hover) and (pointer:fine){html.ui-brutal .settings-dialog .look-mode:not(.is-on):hover{translate:-1px -1px}}
 html.ui-brutal .settings-dialog .look-mode:active{translate:var(--b-off2) var(--b-off2);box-shadow:none}
-
-/* v147: settings and questionnaire controls use the same stationary feedback as the rest of the site. */
-@media (hover:hover) and (pointer:fine){
-  html.ui-brutal #financeApp .content-btn:hover,
-  html.ui-brutal #financeApp .content-stage :is(.cq-opt,.cq-step):hover,
-  html.ui-brutal .settings-dialog :is(.set-nav button,.look-mode):hover{translate:none!important;filter:none!important}
-}
 
 /* the closed notebook's rail is narrow: its "פתח" fits whole (it was cut since v143) */
 html.ui-brutal #financeApp .content-layout.notes-collapsed .notes-toggle{width:100%!important;max-width:none!important;min-width:0!important;padding:4px 0!important;font-size:11px;text-align:center;white-space:nowrap;box-sizing:border-box;margin-inline:0!important}
@@ -6624,22 +6546,15 @@ html:not(.phone-lite) .phone-show-pick{display:none!important}
   html.phone-lite #financeApp #chart .pos-head{gap:6px}
   html.phone-lite #financeApp #chart .pos-head-state{padding-inline:6px;font-size:10.5px}
   html.phone-lite #financeApp #chart .pos-edit-chip{padding-inline:7px}
-  html.phone-lite #financeApp #controlsBody .field-top{gap:4px!important}
-  html.phone-lite #financeApp #controlsBody .field:has(.pos-target-switch) .field-heading{gap:3px!important}
-  html.phone-lite #financeApp #controlsBody .field:has(.pos-target-switch) .field-help{width:20px;min-width:20px;height:20px;min-height:20px}
-  html.phone-lite #financeApp #controlsBody .pos-target-switch{margin-inline-start:0}
-  html.phone-lite #financeApp #controlsBody .pos-target-switch button{min-width:20px;padding-inline:4px}
-  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .value-box{width:104px!important;min-width:104px!important;max-width:104px!important;flex:0 0 104px!important;padding-inline:7px!important}
-  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .field-top>.pos-echo{left:94px}
 }
 /* At 360px the row of a field with a switch (% | ₪) is fuller than the screen: its switch and the chevron ran under the box. In
    position every box is a little narrower there, so they stay in one column, and a row with a switch does without the chevron
    (a tap on its name opens the slider as before). */
 @media (max-width:380px){
-  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .value-box{width:96px!important;min-width:96px!important;max-width:96px!important;flex:0 0 96px!important}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .value-box{width:108px!important;min-width:0!important;flex:none!important}
   html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .number-input{min-width:0!important;width:auto!important;flex:1 1 0!important}
-  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .field-top>.pos-echo{left:86px}
-  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:not(.lite-open) .limits{inset-inline-end:106px}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field .field-top>.pos-echo{left:98px}
+  html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:not(.lite-open) .limits{inset-inline-end:118px}
   html.phone-lite #financeApp #controlsBody>.field:has(.pos-target-switch) .field-heading::after{display:none}
 }
 
