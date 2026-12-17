@@ -5608,8 +5608,8 @@ html.ui-brutal #financeApp .stat-grid>.stat:nth-child(4n+4),html.ui-brutal #fina
 html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat :is(.stat-number,.stat-label,.stat-label-text,.stat-mini),
 html.ui-brutal #financeApp.shell .invest-app .invest-kpi :is(strong,span,small){color:var(--b-tile-ink,var(--b-t1-ink))!important}
 html.ui-brutal #financeApp.shell .invest-app .invest-kpi::before{display:none!important}
-/* v144: boxes stay straight. A tilt is a graphic touch only (⚙ → סגנון → מדבקות): the sticker on the result and the
-   counts on the tabs. */
+/* v144/v148: boxes rest straight. The sticker may keep the chosen tilt; v148 adds only a tiny temporary tilt to
+   interactive figure tiles while the pointer is on them. */
 html.ui-brutal.b-tilt #financeApp.shell[data-area] .results .hero-result .hero-status{rotate:-3deg}
 /* the count on an area button sits inside the button, after its name, not on the switch's frame line */
 html.ui-brutal #financeApp .area-switch .tab-badge{position:static!important;inset:auto!important;translate:none!important;transform:none!important;display:inline-grid!important;place-items:center;vertical-align:middle;margin-inline-start:6px;border:var(--b-bw2) solid var(--b-line)!important;box-shadow:none!important;line-height:1!important}
@@ -5844,8 +5844,8 @@ html.ui-brutal.calm-motion *{animation:none!important}
 @media (hover:hover) and (pointer:fine){.look-pal:not(.is-on):hover,.look-font:not(.is-on):hover{translate:-1px -2px;box-shadow:3px 3px 0 var(--c-line-2)}}
 html.ui-brutal :is(.look-pal,.look-font).is-on{background:var(--b-line);color:var(--b-card);border-color:var(--b-line);box-shadow:var(--b-sh-s)}
 
-/* 17 · v147 · Stable feedback. A hover never changes a card's geometry or grows its shadow beyond a clipping frame. It also
-   does not repaint a control with a different colour. The quiet inner line is visible without a layout or compositor jump. */
+/* 17 · v147 · Stable feedback. A hover never shifts a card or grows its shadow beyond a clipping frame. It also does not
+   repaint a control with a different colour. The quiet inner line is visible without a layout or compositor jump. */
 html.ui-brutal #financeApp :is(.hero-result,.stat,.invest-kpi,.inv-widget,.home-card,.mk,#controlsBody>.field),
 html.ui-brutal :is(.tool-overlay,.inv-overlay,.schedule-overlay) :is(button,select,input){transition:border-color .12s ease,box-shadow .12s ease!important}
 html.ui-brutal #financeApp :is(.tabs-bar .tab,#investTabs>button,#budgetTabs>button,.area-switch>button,.screen-views>button,.notes-mode>button,.pos-target-switch>button,.lite-view-switch>button,.view-mode>button,.inv-chip){animation:none!important;translate:none!important}
@@ -5862,6 +5862,29 @@ html.ui-brutal :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) :is
   html.ui-brutal #financeApp .frame-home:hover img{animation:none!important}
 }
 html.ui-brutal :is(.look-pal,.look-font).is-on span{color:var(--b-card)}
+
+/* 18 · v148 · A small amount of fun, without the old flashing.
+   Figure tiles stay in place and keep the same shadow, but lean by less than one degree under a fine pointer. Adjacent tiles
+   lean in opposite directions. The angle is small enough to remain inside the shadow room added in v144. */
+html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat{--b-hover-tilt:-.65deg;transform-origin:50% 52%}
+html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:nth-child(even){--b-hover-tilt:.65deg}
+html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:nth-child(4n+3){--b-hover-tilt:-.45deg}
+html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:nth-child(4n+4){--b-hover-tilt:.45deg}
+@media (hover:hover) and (pointer:fine){
+  html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:hover{rotate:var(--b-hover-tilt)!important;translate:none!important;z-index:2;box-shadow:var(--b-sh)!important}
+  /* The recording showed the pencil and drag grip jumping over each tab label. Desktop gets the already-existing action
+     menu, permanently on the selected tab; selecting another tab moves one quiet menu instead of flashing four icons. */
+  html.ui-brutal #financeApp .tab-slot :is(.tab-grip,.tab-rename){display:none!important}
+  html.ui-brutal #financeApp .tab-slot>.tab{padding-inline:10px!important}
+  html.ui-brutal #financeApp .tab-slot>.tab[aria-selected="true"]{padding-inline-end:30px!important}
+  html.ui-brutal #financeApp .tab-slot>.tab[aria-selected="true"]~.tab-mobile-menu{
+    display:grid!important;place-items:center;position:absolute;z-index:3;inset-inline-end:3px;top:50%;transform:translateY(-50%);
+    width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:6px;background:transparent;color:currentColor;font-size:17px;line-height:1;opacity:.62
+  }
+  html.ui-brutal #financeApp .tab-slot>.tab[aria-selected="true"]~.tab-mobile-menu:is(:hover,:focus-visible){opacity:1;background:color-mix(in srgb,var(--b-line) 8%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){html.ui-brutal #financeApp.shell[data-area] .stat-grid>.stat:hover{rotate:none!important}}
+html.ui-brutal.calm-motion #financeApp.shell[data-area] .stat-grid>.stat:hover{rotate:none!important}
 /* v146 · The bold look, by the design spec ("מפרט תיקוני עיצוב: ANAV"). Its anchor: every button and every switch looks
    like the main switch. Every value is a variable, set once here (section 1); the rules below use only those variables.
    Every rule starts with html.ui-brutal (tests/brutal.test.cjs checks it), so the calm look (⚙ → סגנון → רגוע) is untouched.

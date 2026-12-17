@@ -98,7 +98,7 @@ test('v143: wired into the settings, loaded before them, and the sheet before th
  assert.doesNotMatch(src,/mirvach\.finance\.calculators\.v1/);
 });
 
-test('v144: boxes stay straight; a tilt is only for stickers, and shadows have room',()=>{
+test('v144/v148: boxes rest straight; the tiny figure-tile tilt is hover-only, and shadows have room',()=>{
  const rules=css.replace(/\/\*[\s\S]*?\*\//g,'');
  assert.doesNotMatch(rules,/--b-rot/);
  for(const m of rules.matchAll(/([^{}]+)\{[^{}]*\brotate:-?[0-9.]+deg[^{}]*\}/g)){
@@ -141,9 +141,18 @@ test('v145: a screen switch has no entrance of its own (the page already slides)
  assert.doesNotMatch(spec,/@keyframes b-focus|animation:b-focus/);
 });
 
-test('v147: hover feedback stays inside the existing frame and never moves a card',()=>{
+test('v147: hover feedback stays inside the existing frame and never translates a card',()=>{
  assert.match(css,/\.stat-grid>\.stat,.invest-kpi,[^}]*:hover\{translate:none!important;box-shadow:var\(--b-sh\)!important\}/);
  assert.match(css,/#controlsBody>\.field:hover\{translate:none!important;background:var\(--b-card\)!important;box-shadow:inset/);
  assert.match(css,/input\[type=range\]::-webkit-slider-thumb\{scale:1!important\}/);
  assert.match(spec,/-webkit-mask-image:none!important;mask-image:none!important/);
+});
+
+test('v148: selected-tab tools stay quiet and figure tiles get only a subtle alternating hover tilt',()=>{
+ assert.match(css,/\.tab-slot :is\(\.tab-grip,\.tab-rename\)\{display:none!important\}/);
+ assert.match(css,/\.tab\[aria-selected="true"\]~\.tab-mobile-menu\{[\s\S]*display:grid!important/);
+ assert.match(css,/\.stat-grid>\.stat\{--b-hover-tilt:-\.65deg/);
+ assert.match(css,/\.stat-grid>\.stat:nth-child\(even\)\{--b-hover-tilt:\.65deg/);
+ assert.match(css,/\.stat-grid>\.stat:hover\{rotate:var\(--b-hover-tilt\)!important;translate:none!important/);
+ assert.match(css,/calm-motion #financeApp[^}]*\.stat:hover\{rotate:none!important\}/);
 });

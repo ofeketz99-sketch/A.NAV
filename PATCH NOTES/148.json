@@ -1,0 +1,14 @@
+{
+  "version": 148,
+  "date": "2026-12-17",
+  "branch": "dev",
+  "title": "Playful figure-tile hover and quiet calculator-tab tools",
+  "changes": [
+    "Interactive result tiles in the bold look now lean by only 0.45–0.65 degrees on hover, alternating direction between neighbours. Their position, colour and shadow stay fixed, so the effect feels playful without bringing clipping or colour flashes back.",
+    "Reduced-motion users get no tile tilt, both from the operating-system preference and A.NAV's own calm-motion setting.",
+    "The pencil and drag-grip controls no longer appear over every calculator name as the pointer crosses the tab strip. The existing three-dot action menu stays visible only on the selected calculator and still provides rename and left/right move actions.",
+    "The change is limited to the bold look; touch navigation and the calm look keep their existing behaviour.",
+    "Real-Chrome verification confirmed one selected-tab menu, no visible pencil or drag grips, a -0.65 degree hovered tile with unchanged translation and shadow, and 0 clipping reports across the 162-screen scan."
+  ],
+  "backup": "backups/2026-12-17T14-58-33Z-148"
+}
