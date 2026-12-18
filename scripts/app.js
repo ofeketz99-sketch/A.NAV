@@ -6,7 +6,23 @@
   const num=new Intl.NumberFormat('he-IL',{maximumFractionDigits:0});
   // Text shown inside number inputs: at most two decimals, so values like 30.4166666 stay readable.
   const inputText=v=>{const n=Number(v);return Number.isFinite(n)?String(Number(n.toFixed(2))):String(v);};
-  const money=n=>(n<0?'−':'')+'₪'+num.format(Math.round(Math.abs(Number.isFinite(n)?n:0)));
+  const moneyIls=n=>(n<0?'−':'')+'₪'+num.format(Math.round(Math.abs(Number.isFinite(n)?n:0)));
+  // Display preference only. All saved values, inputs and financial calculations remain in their original units.
+  const CurrencyView={
+    mode(){try{return JSON.parse(localStorage.getItem('anav.settings.v1')||'{}').currency==='USD'?'USD':'ILS';}catch(_){return 'ILS';}},
+    rate(){const n=Number(states?.position?.fx);return Number.isFinite(n)&&n>0?n:null;},
+    money(ils,decimals=null){
+      if(this.mode()!=='USD')return decimals===2?(ils<0?'−':'')+'₪'+new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(ils)):moneyIls(ils);
+      const rate=this.rate();if(!rate)return moneyIls(ils);
+      const v=(Number.isFinite(ils)?ils:0)/rate,abs=Math.abs(v);
+      const d=decimals===2?2:abs>0&&abs<100?2:0;
+      return (v<0?'−':'')+'$'+new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).format(abs);
+    },
+    other(ils){const rate=this.rate();if(!rate)return '';
+      return '≈ '+(this.mode()==='USD'?moneyIls(ils):(ils<0?'−':'')+'$'+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Math.round(Math.abs(ils/rate))));
+    }
+  };
+  const money=n=>CurrencyView.money(n);
   const compactMoney=n=>{
     const val=Math.abs(Number.isFinite(n)?n:0),sign=n<0?'−':'';
     if(val>=1e9)return sign+(val/1e9).toFixed(val>=10e9?0:1).replace(/\.0$/,'')+'B';
@@ -877,7 +893,7 @@
   function formatField(v,unit) {
     if(unit==='$'||unit==='₪.')return positionPrice(v,unit==='$'?'$':'₪');
     if(unit==='R')return positionR(v);
-    return unit==='₪'?money(v):unit==='%'?pct(v):count(v)+' '+unit;
+    return unit==='₪'?moneyIls(v):unit==='%'?pct(v):count(v)+' '+unit;
   }
   // v104: price fields of the position calculator follow the chosen market ('$' or shekels with agorot).
   function fieldUnit(tab,id,unit){return tab==='position'&&unit==='$'&&positionMarkets[states.position.market]?.cur==='ILS'?'₪.':unit;}
@@ -1530,9 +1546,11 @@
   }
 
   let currentStats=[];
-  function show(mainLabel,mainValue,tag,description,stats,chartTitle,chartCaption,chartContent,chartBottom,insight,tone='info',status='מידע'){
+  function show(mainLabel,mainValue,tag,description,stats,chartTitle,chartCaption,chartContent,chartBottom,insight,tone='info',status='מידע',mainAmount=null){
     q('heroLabel').textContent=mainLabel;q('heroNumber').textContent=mainValue;q('mobileLabel').textContent=mainLabel;q('mobileNumber').textContent=mainValue;q('heroTag').textContent=tag;q('heroDesc').textContent=description;
-    q('stats').innerHTML=stats.map(([label,value,mini],i)=>`<button type="button" class="stat" data-stat-index="${i}" aria-label="פרטים על ${escapeHtml(label)}"><div class="stat-label"><span class="stat-label-text">${label}</span><span class="formula-help" role="button" tabindex="0" data-formula="stat:${i}" aria-label="איך מחושב: ${escapeHtml(label)}" aria-expanded="false">?</span></div><div class="stat-number">${value}</div>${mini?`<div class="stat-mini">${mini}</div>`:''}</button>`).join('');currentStats=stats.map(x=>[...x]);
+    let alt=q('heroCurrencyAlt');if(!alt){alt=document.createElement('small');alt.id='heroCurrencyAlt';alt.className='currency-alt hero-currency-alt';q('heroNumber').after(alt);}
+    alt.textContent=Number.isFinite(mainAmount)?CurrencyView.other(mainAmount):'';alt.hidden=!alt.textContent;
+    q('stats').innerHTML=stats.map(([label,value,mini,amount],i)=>`<button type="button" class="stat" data-stat-index="${i}" aria-label="פרטים על ${escapeHtml(label)}"><div class="stat-label"><span class="stat-label-text">${label}</span><span class="formula-help" role="button" tabindex="0" data-formula="stat:${i}" aria-label="איך מחושב: ${escapeHtml(label)}" aria-expanded="false">?</span></div><div class="stat-number">${value}</div>${Number.isFinite(amount)?`<div class="currency-alt">${escapeHtml(CurrencyView.other(amount))}</div>`:''}${mini?`<div class="stat-mini">${mini}</div>`:''}</button>`).join('');currentStats=stats.map(x=>[...x]);
     q('chartTitle').textContent=chartTitle;q('chartCaption').textContent=chartCaption;const glide=chartSnapshot();q('chart').innerHTML=chartContent;chartGlide(glide); hideChartTip();   // v118: the parts glide (65-calculator-results.js)
     q('chartBottom').textContent=chartBottom+(goalIsActive()&&goalFeedback[active]&&!goalFeedback[active].reached?' · '+goalFeedback[active].message:'')+comparisonText();renderComposition();updateMeter();
     const heroStatus=q('heroStatus');
@@ -1690,16 +1708,16 @@
       const yearsActual=res.months/12,yearsSaved=Math.max(0,(base.months-res.months)/12);
       const message=shortage>0?`שימו לב: שיעור המימון הוא ${pct(ltv)}. בהנחת תקרת מימון של ${pct(cap*100)}, חסרים עוד ${money(shortage)} בהון העצמי (לפני הוצאות רכישה).`:`שיעור המימון הוא ${pct(ltv)} — בתוך תקרת המימון של ${pct(cap*100)} שנבחרה. עדיין נדרש אישור בנק ובדיקת כושר החזר.`;
       show('החזר חודשי צפוי',money(res.payment+insurance),'משכנתא',`תשלום בסיסי ${money(res.base)} ${s.extra>0?`+ תוספת ${money(s.extra)}`:''}${insurance?` + ביטוח ${money(insurance)}`:''} בכל חודש.`,[
-        ['סכום המשכנתא',money(p),'מחיר הנכס פחות ההון העצמי'],['סך הריבית',money(res.interest),'בהנחת ריבית קבועה'],['שיעור מימון',pct(ltv),'מסך מחיר הדירה'],['משך החזר בפועל',`${Number(yearsActual.toFixed(1))} שנים`,yearsSaved?`קיצור של ${Number(yearsSaved.toFixed(1))} שנים`:'ללא פירעון מוקדם']
-      ],'יתרת המשכנתא לאורך זמן','סימולציית יתרת קרן',lineChart(res.monthlySeries,yearsActual),`סך ההחזרים הכולל: ${money(p+res.interest+insurance*res.months)}. ${oneTime?`הוצאות רכישה נוספות: ${money(oneTime)}. `:''}${insurance?`ביטוח חודשי: ${money(insurance)}. `:''}${advanced.mortgage.stressRise?`אם הריבית הייתה עולה ב־${pct(advanced.mortgage.stressRise)} נקודות אחוז, ההחזר הבסיסי היה ${money(annuity(p,s.rate+advanced.mortgage.stressRise,s.years*12))}. `:''}${s.extra>0?`חיסכון ריבית לעומת ללא תוספת: ${money(base.interest-res.interest)}.`:''}`,message,shortage>0||advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.4?'warn':advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.3?'info':'good',shortage>0?'חסר הון עצמי':advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.4?'יחס החזר גבוה':advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.3?'בדקו כושר החזר':'בטווח המימון');
+        ['סכום המשכנתא',money(p),'מחיר הנכס פחות ההון העצמי',p],['סך הריבית',money(res.interest),'בהנחת ריבית קבועה',res.interest],['שיעור מימון',pct(ltv),'מסך מחיר הדירה'],['משך החזר בפועל',`${Number(yearsActual.toFixed(1))} שנים`,yearsSaved?`קיצור של ${Number(yearsSaved.toFixed(1))} שנים`:'ללא פירעון מוקדם']
+      ],'יתרת המשכנתא לאורך זמן','סימולציית יתרת קרן',lineChart(res.monthlySeries,yearsActual),`סך ההחזרים הכולל: ${money(p+res.interest+insurance*res.months)}. ${oneTime?`הוצאות רכישה נוספות: ${money(oneTime)}. `:''}${insurance?`ביטוח חודשי: ${money(insurance)}. `:''}${advanced.mortgage.stressRise?`אם הריבית הייתה עולה ב־${pct(advanced.mortgage.stressRise)} נקודות אחוז, ההחזר הבסיסי היה ${money(annuity(p,s.rate+advanced.mortgage.stressRise,s.years*12))}. `:''}${s.extra>0?`חיסכון ריבית לעומת ללא תוספת: ${money(base.interest-res.interest)}.`:''}`,message,shortage>0||advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.4?'warn':advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.3?'info':'good',shortage>0?'חסר הון עצמי':advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.4?'יחס החזר גבוה':advanced.mortgage.income>0&&(res.payment+insurance)/advanced.mortgage.income>.3?'בדקו כושר החזר':'בטווח המימון',res.payment+insurance);
     }else if(active==='savings'){
       const events=contributions.savings;
       const r=futureValue(s,s.rate,0,events,s.goal),gain=r.value-r.contributed;
       const reached=r.reachedMonth;
       const activeCount=events.filter(e=>e.month<=s.years*12).length;
       show('סכום החיסכון בסוף התקופה',money(r.value),'חיסכון',`תחזית אחרי ${s.years} שנות חיסכון בריבית שנתית של ${pct(s.rate)}.`,[
-        ['כסף שהפקדתם',money(r.contributed),'כולל סכום התחלתי'],['רווחים מריבית',money(gain),'ריבית דריבית'],['שיעור הרווח מסך הצבירה',pct(r.value?gain/r.value*100:0),'ללא מס ועמלות'],['פער מיעד החיסכון',money(Math.abs(s.goal-r.value)),s.goal<=r.value?'מעל היעד':'חסרים ליעד']
-      ],'איך החיסכון גדל','צבירה שנתית',lineChart(r.monthlySeries,s.years,events,r.contributionSeries),`הפקדה חודשית התחלתית: ${money(s.monthly)}${activeCount?` · ${activeCount} שינויים עתידיים`:''}. סך הרווח המחושב: ${money(gain)}.`,reached===null?`בסימולציה הנוכחית לא מגיעים ליעד של ${money(s.goal)} בתוך ${s.years} שנים. הגדלת ההפקדה או משך החיסכון יכולה לשנות זאת.`:reached===0?'הסכום ההתחלתי כבר מכסה את יעד החיסכון שהגדרתם.':`את יעד החיסכון של ${money(s.goal)} צפויים להגיע אחרי כ־${(reached/12).toFixed(1)} שנים, בהנחה שהתשואה נשמרת.`,goalIsActive()&&!goalFeedback.savings?.reached?'warn':reached===null?'warn':'good',goalIsActive()?goalFeedback.savings?.reached?'יעד נעול והושג':'יעד מחוץ לטווח':reached===null?'מתחת ליעד':'יעד מושג');
+        ['כסף שהפקדתם',money(r.contributed),'כולל סכום התחלתי',r.contributed],['רווחים מריבית',money(gain),'ריבית דריבית',gain],['שיעור הרווח מסך הצבירה',pct(r.value?gain/r.value*100:0),'ללא מס ועמלות'],['פער מיעד החיסכון',money(Math.abs(s.goal-r.value)),s.goal<=r.value?'מעל היעד':'חסרים ליעד',Math.abs(s.goal-r.value)]
+      ],'איך החיסכון גדל','צבירה שנתית',lineChart(r.monthlySeries,s.years,events,r.contributionSeries),`הפקדה חודשית התחלתית: ${money(s.monthly)}${activeCount?` · ${activeCount} שינויים עתידיים`:''}. סך הרווח המחושב: ${money(gain)}.`,reached===null?`בסימולציה הנוכחית לא מגיעים ליעד של ${money(s.goal)} בתוך ${s.years} שנים. הגדלת ההפקדה או משך החיסכון יכולה לשנות זאת.`:reached===0?'הסכום ההתחלתי כבר מכסה את יעד החיסכון שהגדרתם.':`את יעד החיסכון של ${money(s.goal)} צפויים להגיע אחרי כ־${(reached/12).toFixed(1)} שנים, בהנחה שהתשואה נשמרת.`,goalIsActive()&&!goalFeedback.savings?.reached?'warn':reached===null?'warn':'good',goalIsActive()?goalFeedback.savings?.reached?'יעד נעול והושג':'יעד מחוץ לטווח':reached===null?'מתחת ליעד':'יעד מושג',r.value);
     }else if(active==='index'){
       const events=contributions.index;
       const r=futureValue(s,s.rate,s.fees,events),real=r.value/Math.pow(1+s.inflation/100,s.years),gain=r.value-r.contributed;
@@ -1707,13 +1725,13 @@
       const low=futureValue(s,s.rate-3,s.fees,events).value,high=futureValue(s,s.rate+3,s.fees,events).value;
       const activeCount=events.filter(e=>e.month<=s.years*12).length;
       show('שווי תיק',money(r.value),'S&P 500',`סימולציה לפי תשואה שנתית של ${pct(s.rate)} לפני דמי ניהול${goalIsActive()?' · יעד נעול '+money(s.goal):''}.`,[
-        ['סך ההפקדות',money(r.contributed),'הפקדות'],['רווח / הפסד נומינלי',money(gain),'לפני מס'],['שווי בכסף של היום',money(real),`בהנחת אינפלציה של ${pct(s.inflation)}`],[advanced.index.taxEnabled?'נטו לאחר מס משוער':'עלות השפעת דמי ניהול',money(advanced.index.taxEnabled?r.value-estimatedTax:futureValue(s,s.rate,0,events).value-r.value),advanced.index.taxEnabled?'מס משוער: '+money(estimatedTax):'עלות דמי הניהול']
-      ],'צמיחת התיק','תשואה קבועה',lineChart(r.monthlySeries,s.years,events,r.contributionSeries),`${advanced.index.taxEnabled?`מס משוער: ${money(estimatedTax)} · `:''}${activeCount?`${activeCount} שינויים בהפקדות · `:''}תרחיש של תשואה נמוכה ב־3 נקודות אחוז: ${money(low)} · גבוהה ב־3 נקודות: ${money(high)}.`,`התשואה אינה קבועה. קיימים סיכוני ירידות ומטבע; זו סימולציה, לא תחזית.`,goalIsActive()&&!goalFeedback.index?.reached?'warn':gain<0?'warn':'info',goalIsActive()?goalFeedback.index?.reached?'יעד נעול והושג':'יעד מחוץ לטווח':gain<0?'תרחיש הפסד':'השקעה');
+        ['סך ההפקדות',money(r.contributed),'הפקדות',r.contributed],['רווח / הפסד נומינלי',money(gain),'לפני מס',gain],['שווי בכסף של היום',money(real),`בהנחת אינפלציה של ${pct(s.inflation)}`,real],[advanced.index.taxEnabled?'נטו לאחר מס משוער':'עלות השפעת דמי ניהול',money(advanced.index.taxEnabled?r.value-estimatedTax:futureValue(s,s.rate,0,events).value-r.value),advanced.index.taxEnabled?'מס משוער: '+money(estimatedTax):'עלות דמי הניהול']
+      ],'צמיחת התיק','תשואה קבועה',lineChart(r.monthlySeries,s.years,events,r.contributionSeries),`${advanced.index.taxEnabled?`מס משוער: ${money(estimatedTax)} · `:''}${activeCount?`${activeCount} שינויים בהפקדות · `:''}תרחיש של תשואה נמוכה ב־3 נקודות אחוז: ${money(low)} · גבוהה ב־3 נקודות: ${money(high)}.`,`התשואה אינה קבועה. קיימים סיכוני ירידות ומטבע; זו סימולציה, לא תחזית.`,goalIsActive()&&!goalFeedback.index?.reached?'warn':gain<0?'warn':'info',goalIsActive()?goalFeedback.index?.reached?'יעד נעול והושג':'יעד מחוץ לטווח':gain<0?'תרחיש הפסד':'השקעה',r.value);
     }else if(active==='loan'){
       const r=schedule(s.principal,s.rate,loanTermYears(s),s.extra),base=schedule(s.principal,s.rate,loanTermYears(s),0),saved=base.interest-r.interest;
       show('החזר חודשי כולל',money(r.payment),'הלוואה',`החזר בסיסי ${money(r.base)} ${s.extra>0?`+ ${money(s.extra)} להקדמת פירעון`:''}.`,[
-        ['סך הריבית',money(r.interest),'עלות המימון'],['סה״כ החזרים',money(s.principal+r.interest),'קרן וריבית'],['זמן לסיום',`${count(r.months)} חודשים`,'בכפוף לתשלומים שהוגדרו'],['חיסכון בריבית',money(saved),'ללא עמלות פירעון מוקדם']
-      ],'יתרת ההלוואה','לוח סילוקין',lineChart(r.monthlySeries,r.months/12),`עלות ההלוואה ביחס לקרן: ${pct(s.principal?r.interest/s.principal*100:0)}.`,`תשלום נוסף מקצר תקופה; ייתכנו עמלות.`,saved>1?'good':'info',saved>1?'קיצור תקופת ההחזר':'החזר מתוכנן');
+        ['סך הריבית',money(r.interest),'עלות המימון',r.interest],['סה״כ החזרים',money(s.principal+r.interest),'קרן וריבית',s.principal+r.interest],['זמן לסיום',`${count(r.months)} חודשים`,'בכפוף לתשלומים שהוגדרו'],['חיסכון בריבית',money(saved),'ללא עמלות פירעון מוקדם',saved]
+      ],'יתרת ההלוואה','לוח סילוקין',lineChart(r.monthlySeries,r.months/12),`עלות ההלוואה ביחס לקרן: ${pct(s.principal?r.interest/s.principal*100:0)}.`,`תשלום נוסף מקצר תקופה; ייתכנו עמלות.`,saved>1?'good':'info',saved>1?'קיצור תקופת ההחזר':'החזר מתוכנן',r.payment);
     }else if(active==='position'){
       const p=positionPlan(s),usd=p.cur==='USD',none=!(p.qty>0);
       // v116: signed numbers and prices are isolated left-to-right, so −5% and +10% keep their sign in place in Hebrew text,
@@ -1731,10 +1749,10 @@
       // chart says only what is not on screen: the part of the planned risk the rounding left unused.
       const be=p.entry>0?100*(p.breakeven/p.entry-1):0,gainPct=p.account>0?100*p.gain/p.account:0;
       show('יחידות לקנייה',positionUnits(p.qty,''),'פוזיציה','',[
-        ['שווי הפוזיציה',money(p.valueIls),none?'אין כמות לקנייה':`${L(positionPct(p.share))} מהתיק${usd?' · '+P(p.value):''}`],
-        ['הפסד בסטופ',money(p.loss),none?'אין כמות לקנייה':`כולל עמלות ${M(p.fees)}`],
+        ['שווי הפוזיציה',money(p.valueIls),none?'אין כמות לקנייה':`${L(positionPct(p.share))} מהתיק${usd?' · '+P(p.value):''}`,p.valueIls],
+        ['הפסד בסטופ',money(p.loss),none?'אין כמות לקנייה':`כולל עמלות ${M(p.fees)}`,p.loss],
         ['נקודת איזון',positionPrice(p.breakeven,p.sign),none?'אין כמות לקנייה':`${L('+'+positionPct(be))} מהכניסה · אחרי עמלות`],
-        ['רווח ביעד',money(p.gain),none?'אין כמות לקנייה':`${L((gainPct<0?'−':'+')+positionPct(Math.abs(gainPct)))} לתיק · ${L(positionR(p.rr))}`]   // v127: R in sight however the target is set
+        ['רווח ביעד',money(p.gain),none?'אין כמות לקנייה':`${L((gainPct<0?'−':'+')+positionPct(Math.abs(gainPct)))} לתיק · ${L(positionR(p.rr))}`,p.gain]   // v127: R in sight however the target is set
       ],...(positionGuidesOn()?['מדדים ונוסחאות','כללי אצבע',positionGuidesHtml(p)]:['סטופ, כניסה ויעד','',positionLadder(p)]),
       !none&&p.unused>=1?`מהסיכון המתוכנן (${M(p.budget)}) נשארו ${M(p.unused)} לא מנוצלים${p.limit==='cap'?', בגלל התקרה':', בגלל עיגול הכמות'}`:'',
       reason,none?'warn':p.limit==='cap'?'info':'good',none?(p.limit==='fees'?'עמלות גבוהות':'אין כמות'):p.limit==='cap'?'מוגבל בתקרה':'לפי הסיכון שהגדרת');
@@ -1743,8 +1761,8 @@
       const expenses=s.housing+s.bills+s.living+s.spending+annualMonthly,left=s.income-expenses-s.savings;
       const housingShare=s.income?s.housing/s.income*100:0,saveShare=s.income?s.savings/s.income*100:0;
       show(left>=0?'יתרה פנויה בסוף החודש':'גירעון חודשי',money(left),'תקציב',left>=0?'הכנסה פחות הוצאות וחיסכון.':'הוצאות וחיסכון מעל ההכנסה.',[
-        ['הוצאות',money(expenses),'ללא חיסכון'],['חיסכון שנתי',money(s.savings*12),'בקצב קבוע'],['דיור מסך ההכנסה',pct(housingShare),'דיור'],['שיעור החיסכון',pct(saveShare),'מהנטו']
-      ],'חלוקת הכנסה','חלוקת תקציב',(budgetFlowMode?budgetFlowChart([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]),s.income):budgetBars([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]))),`סה״כ הוצאות והפקדות מתוכננות: ${money(expenses+s.savings)} מתוך הכנסה של ${money(s.income)}.`,left<0?`גירעון של ${money(-left)} בחודש. כדאי לצמצם הוצאות או להתאים את החיסכון.`:`אם התקציב יישמר, עודף שנתי: ${money(left*12)}.`,left<0?'warn':left/s.income<.05?'info':'good',left<0?'גירעון חודשי':left/s.income<.05?'מרווח תקציבי נמוך':'עודף תקציבי');
+        ['הוצאות',money(expenses),'ללא חיסכון',expenses],['חיסכון שנתי',money(s.savings*12),'בקצב קבוע',s.savings*12],['דיור מסך ההכנסה',pct(housingShare),'דיור'],['שיעור החיסכון',pct(saveShare),'מהנטו']
+      ],'חלוקת הכנסה','חלוקת תקציב',(budgetFlowMode?budgetFlowChart([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]),s.income):budgetBars([['housing','דיור'],['living','מחיה ותחבורה'],['bills','חשבונות'],['spending','בזבוזים'],['savings','חיסכון']].map(([id,label])=>[compactFieldLabel(fieldLabels.budget[id]||label),s[id],id]).concat(annualMonthly?[['הוצאות שנתיות ÷ 12',annualMonthly]]:[]))),`סה״כ הוצאות והפקדות מתוכננות: ${money(expenses+s.savings)} מתוך הכנסה של ${money(s.income)}.`,left<0?`גירעון של ${money(-left)} בחודש. כדאי לצמצם הוצאות או להתאים את החיסכון.`:`אם התקציב יישמר, עודף שנתי: ${money(left*12)}.`,left<0?'warn':left/s.income<.05?'info':'good',left<0?'גירעון חודשי':left/s.income<.05?'מרווח תקציבי נמוך':'עודף תקציבי',left);
     }
     if(typeof positionHeroIdentity==='function')positionHeroIdentity();   // v138: the symbol's head (98-position-symbol.js)
     const budgetToggle=q('budgetChartToggle');budgetToggle.hidden=active!=='budget';
@@ -1913,11 +1931,11 @@
     const ticks=[[0,'0'],[1,'1'],[1.5,'1.5'],[2,'2'],[3,'3'],[4,'4+']].map(([v,t])=>`<small class="pos-rr-tick" style="inset-inline-start:${at(v)}">${t}</small>`).join('');
     const pinAt=has?Math.min(MAX,p.ratio)/MAX:0,side=pinAt>.86?' is-end':pinAt<.14?' is-start':'';
     const dots=Array.from({length:10},(_,i)=>`<i class="${i<wins?'is-win':'is-loss'}"></i>`).join('');
-    const M=v=>`<bdi dir="ltr">${escapeHtml(money(v))}</bdi>`;
+    const M=v=>`<bdi dir="ltr">${escapeHtml(money(v))}</bdi>`,unit=typeof CurrencyView!=='undefined'&&CurrencyView.mode()==='USD'?'$':'₪';
     const lead=!has?(p.qty>0?'אחרי עמלות אין רווח ביעד, ולכן אין יחס.':'אין כמות לקנייה בנתונים האלה.')
-      :`על כל <b>₪1</b> שמסכנים בעסקה, היעד מחזיר <b><bdi dir="ltr">₪${escapeHtml(r2.toFixed(2))}</bdi></b> אחרי עמלות (${M(p.gain)} מול ${M(p.loss)}).`;
+      :`על כל <b>${unit}1</b> שמסכנים בעסקה, היעד מחזיר <b><bdi dir="ltr">${unit}${escapeHtml(r2.toFixed(2))}</bdi></b> אחרי עמלות (${M(p.gain)} מול ${M(p.loss)}).`;
     const winsText=need===null?'':`מספיק ש־<b>${wins} מתוך 10</b> עסקאות כאלה יגיעו ליעד, והשאר ייעצרו בסטופ, כדי לא להפסיד.`;
-    const label=has?`יחס רווח לסיכון ${num}, ${band[3]}. על כל שקל בסיכון היעד מחזיר ${r2.toFixed(2)} שקלים. ${need===null?'':`מספיק ש־${wins} מתוך 10 עסקאות יגיעו ליעד כדי לא להפסיד.`}`:'יחס רווח לסיכון: אין';
+    const label=has?`יחס רווח לסיכון ${num}, ${band[3]}. על כל ${unit}1 בסיכון היעד מחזיר ${unit}${r2.toFixed(2)}. ${need===null?'':`מספיק ש־${wins} מתוך 10 עסקאות יגיעו ליעד כדי לא להפסיד.`}`:'יחס רווח לסיכון: אין';
     return `<div class="pos-whys pos-rr" data-tone="${tone}" role="group" aria-label="${escapeHtml(label)}">`+
       `<div class="pos-rr-top"><b class="pos-rr-name">יחס רווח לסיכון</b>${has?`<span class="pos-rr-tag">${band[3]}</span>`:''}</div>`+
       `<p class="pos-rr-lead">${lead}</p>`+
@@ -1928,10 +1946,11 @@
   // v106: the plan against common rules of thumb, each with its formula in the user's numbers.
   // Numbers sit in <bdi> so a right-to-left formula keeps them whole.
   function positionGuidesHtml(p){
-    const g=positionGuides(p),has=p.qty>0,usd=p.cur==='USD';
-    const N=v=>`<bdi>${escapeHtml(v)}</bdi>`,M=v=>N(money(v)),Pc=v=>N(positionPct(v)),Pr=v=>N(positionPrice(v,p.sign));
+    const g=positionGuides(p),has=p.qty>0,usd=p.cur==='USD',displayUsd=typeof CurrencyView!=='undefined'&&CurrencyView.mode()==='USD',fx=typeof CurrencyView!=='undefined'?CurrencyView.rate():null;
+    const N=v=>`<bdi>${escapeHtml(v)}</bdi>`,M=v=>N(money(v)),Pc=v=>N(positionPct(v));
+    const Pr=v=>N(positionPrice(displayUsd&&!usd&&fx?v/fx:v,displayUsd&&fx?'$':p.sign));
     const num=(v,d=2)=>Number(v.toFixed(d)).toLocaleString('en-US');
-    const rate=usd?` × ${N(positionPrice(p.fx,'₪'))}`:'',L=v=>`<bdi dir="ltr">${v}</bdi>`; // a formula's numbers read left to right
+    const rate=usd&&(!displayUsd||!fx)?` × ${N(positionPrice(p.fx,'₪'))}`:'',L=v=>`<bdi dir="ltr">${v}</bdi>`; // a formula's numbers read left to right
     const quantity=`<div class="pos-calc">`+
       `<p><b>איך חושבה הכמות · </b>לפי הסיכון = ${L(`(${M(p.account)} × ${Pc(p.riskPct)} − ${M(p.fees)}) ÷ (${Pr(p.perUnit)}${rate}) = ${N(num(p.byRisk))}`)} <small>(העמלות: קנייה ומכירה)</small></p>`+
       `<p>לפי התקרה = ${L(`${M(p.account)} × ${Pc(p.capPct)} ÷ (${Pr(p.entry)}${rate}) = ${N(num(p.byCap))}`)}</p>`+
@@ -6746,6 +6765,12 @@
       const sign=c<0?'−':signed&&c>0?'+':'';
       return '<bdi class="inv-num'+(signed?tone(c):'')+'">'+sign+txt+'</bdi>';
     }
+    const viewIls=(c,signed=false)=>c===null||!Number.isFinite(c)?DASH:'<bdi class="inv-num'+(signed?tone(c):'')+'">'+(signed&&c>0?'+':'')+CurrencyView.money(c/100,2)+'</bdi><small class="currency-alt">'+CurrencyView.other(c/100)+'</small>';
+    const viewHolding=(c,cur,signed=false)=>{
+      const fx=CurrencyView.rate();
+      if(c===null||!Number.isFinite(c)||!fx)return money(c,cur,{signed});
+      return viewIls(cur==='USD'?c*fx:c,signed);
+    };
     const compact=(c,cur)=>{const v=Math.abs(c)/100,s=(c<0?'−':'')+(cur==='USD'?'$':'₪');return s+(v>=1e6?(v/1e6).toFixed(2).replace(/.?0+$/,'')+'M':v>=1e5?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1).replace(/.0$/,'')+'K':Math.round(v));};
     const num=(v,d=8)=>v===null||v===undefined?DASH:'<bdi class="inv-num">'+Number(v).toLocaleString('en-US',{maximumFractionDigits:d})+'</bdi>';
     const pct=(v,opt)=>v===null||v===undefined||!Number.isFinite(v)?DASH:'<bdi class="inv-num'+(opt?.signed?tone(v):'')+'">'+(v<0?'−':opt?.signed&&v>0?'+':'')+Math.abs(v).toFixed(opt?.d??2)+'%</bdi>';
@@ -6814,6 +6839,7 @@
       placeNotice();
       const list=q('invSymbols');if(list)list.innerHTML=Object.keys(pf.instruments).sort().map(s=>'<option value="'+esc(s)+'">').join('');
     }
+    window.addEventListener('anav:currency-display',refresh);
     // Two currencies in one card: the first at full size, the second smaller beside it (no separator that could hang at a line end).
     function curStack(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join('')||money(0,'USD');}
     function curTotals(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join(' · ')||money(0,'USD');}
@@ -6974,7 +7000,7 @@
       const unreal={USD:0,ILS:0};let unrealKnown=true;
       for(const h of c.holdings){if(h.unrealized===null)unrealKnown=false;else unreal[h.currency]+=h.unrealized;}
       let h='<div class="invest-kpis">'+
-        kpi(past?'שווי תיק בסוף התקופה (₪)':'שווי תיק (₪)',c.totalIls===null?DASH:money(c.totalIls,'ILS'),c.totalIls===null?(c.missingPrices.length?'חסר מחיר: '+c.missingPrices.map(esc).join(', '):'חסר שער דולר'):past?'כולל מזומן · '+date(per.to):'כולל מזומן','','total')+
+        kpi(past?'שווי תיק בסוף התקופה':'שווי תיק',viewIls(c.totalIls),c.totalIls===null?(c.missingPrices.length?'חסר מחיר: '+c.missingPrices.map(esc).join(', '):'חסר שער דולר'):past?'כולל מזומן · '+date(per.to):'כולל מזומן','','total')+
         kpi('מזומן',money(c.cash.ILS,'ILS')+money(c.cash.USD,'USD'),c.cash.USD<0?'<span class="inv-neg">מזומן דולרי שלילי: חסרה המרת מט״ח?</span>':'נגזר מכל הפעולות')+
         kpi('רווח שטרם מומש',unrealKnown?curStack(unreal):DASH,unrealKnown?past?'לפי מחירי הסגירה ב־'+date(per.to):'לפי המחירים האחרונים':'חסרים מחירים','','unrealized')+
         (past?kpi('שער דולר (USDILS)',rate?num(rate.rate,4):DASH,rate?'ECB · '+date(rate.asOf):'לא נטען שער לתאריך הזה'):'<div class="invest-kpi"><span>שער דולר (USDILS)</span><strong><input class="inv-inline" type="text" inputmode="decimal" data-act="fx" value="'+(rate?rate.rate:'')+'" placeholder="הזן שער" aria-label="שער דולר"></strong><small>'+(rate?srcLabel(rate,'fx'):'נדרש לשווי בשקלים')+'</small></div>')+
@@ -6988,9 +7014,9 @@
       h+='<div class="inv-split">'+donut(c)+'<div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>נייר</th><th>כמות</th><th>עלות ממוצעת</th><th>עלות</th><th>'+(past?'מחיר סגירה':'מחיר נוכחי')+'</th><th>שווי</th><th>רווח / הפסד</th><th>משקל</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>';
       for(const x of c.holdings){
         const ins=E.instrumentOf(pf,x.symbol);
-        h+='<tr><td><button type="button" class="inv-link" data-act="instrument" data-symbol="'+esc(x.symbol)+'" title="פרטי הנייר: שם, סקטור, סוג">'+sym(x.symbol)+'</button> <small class="inv-tag">'+E.MARKETS[x.market].label+(ins.sector?' · '+esc(ins.sector):'')+'</small></td><td>'+num(x.qty)+'</td><td>'+money(x.avgCost===null?null:E.cents(x.avgCost),x.currency)+'</td><td>'+money(x.cost,x.currency)+'</td>'+
+        h+='<tr><td><button type="button" class="inv-link" data-act="instrument" data-symbol="'+esc(x.symbol)+'" title="פרטי הנייר: שם, סקטור, סוג">'+sym(x.symbol)+'</button> <small class="inv-tag">'+E.MARKETS[x.market].label+(ins.sector?' · '+esc(ins.sector):'')+'</small></td><td>'+num(x.qty)+'</td><td>'+money(x.avgCost===null?null:E.cents(x.avgCost),x.currency)+'</td><td>'+viewHolding(x.cost,x.currency)+'</td>'+
           (past?'<td>'+(x.price===null?DASH:money(E.cents(x.price),x.currency)+'<small class="inv-muted inv-src">'+date(x.priceAsOf)+'</small>')+'</td>':'<td><input class="inv-inline" type="text" inputmode="decimal" data-act="price" data-symbol="'+esc(x.symbol)+'" value="'+(x.price??'')+'" placeholder="מחיר" aria-label="מחיר נוכחי של '+esc(x.symbol)+'"><small class="inv-muted inv-src">'+(x.price===null?'חסר':srcLabel(mk.quotes[x.symbol],MarketData.kindOf(x.symbol,x.market)))+'</small></td>')+
-          '<td>'+money(x.value,x.currency)+'</td><td>'+money(x.unrealized,x.currency,{signed:true})+' <small>'+pct(x.unrealizedPct,{signed:true})+'</small></td><td>'+pct(x.weight,{d:1})+'</td>'+
+          '<td>'+viewHolding(x.value,x.currency)+'</td><td>'+viewHolding(x.unrealized,x.currency,true)+' <small>'+pct(x.unrealizedPct,{signed:true})+'</small></td><td>'+pct(x.weight,{d:1})+'</td>'+
           '<td class="inv-row-tools">'+(past?'':'<button type="button" class="inv-close-btn" data-act="close-pos" data-symbol="'+esc(x.symbol)+'">סגירה</button>')+'</td></tr>';
       }
       h+='</tbody></table></div></div><p class="inv-foot">משקל = שווי הנייר בשקלים מתוך כלל התיק <b>כולל מזומן</b>. עלות כוללת עמלות קנייה (שיטת עלות ממוצעת). ליד כל מחיר מוצגים המקור וזמן המחיר. מחיר שהוקלד ידנית משמש עד שמתקבל מחיר מספק. קריפטו: מחיר ספוט חי מ־Coinbase. דולר: שער הייחוס היומי של הבנק המרכזי האירופי (ECB), שאינו השער היציג של בנק ישראל.</p>';
@@ -7001,14 +7027,14 @@
     function openRiskHtml(c){
       const r=OpenRisk.compute(c,pf.settings.fees);
       if(!r.count&&!r.noStop.length&&!r.unknown.length)return '';
-      const M=v=>money(Math.round(v*100),'ILS');
+      const M=v=>'<bdi class="inv-num">'+CurrencyView.money(v)+'</bdi>';
       const item=(x,inner,why)=>'<button type="button" class="inv-risk-item" data-act="analyze" data-id="'+esc(x.tradeId||'')+'" title="'+esc(why)+'">'+sym(x.symbol)+inner+'</button>';
       const rows=r.rows.map(x=>item(x,'<span>'+(x.below?'מתחת לסטופ':M(x.lossIls))+'</span><small>סטופ '+money(E.cents(x.stop),x.currency)+(x.basis==='cost'?' · לפי עלות':'')+'</small>',
         x.below?'המחיר כבר מתחת לסטופ, ולכן אין הפסד נוסף עד הסטופ. לחיצה פותחת את העסקה.':(x.basis==='cost'?'אין מחיר נוכחי, ולכן ההפסד מחושב ממחיר העלות. ':'')+'מ־'+x.qty+' יחידות עד הסטופ, כולל עמלת מכירה. לחיצה פותחת את העסקה.')).join('');
       const none=r.noStop.map(x=>item(x,x.valueIls!==null?'<small>'+M(x.valueIls)+'</small>':'','אין סטופ בתוכנית העסקה. לחיצה פותחת את העסקה, ושם אפשר להוסיף סטופ.')).join('');
       const unknown=r.unknown.map(x=>item(x,'<small>'+(x.why==='fx'?'חסר שער דולר':'חסר מחיר')+'</small>','יש סטופ, אבל אי אפשר לחשב את ההפסד.')).join('');
       return '<section class="inv-risk" aria-label="סיכון פתוח בסטופ">'+
-        '<div class="inv-risk-head"><span>סיכון פתוח בסטופ</span><strong>'+M(r.totalIls)+'</strong><span class="inv-risk-pct">'+(r.pct===null?'אין שווי לתיק':pct(r.pct)+' מהתיק')+'</span>'+
+        '<div class="inv-risk-head"><span>סיכון פתוח בסטופ</span><strong>'+M(r.totalIls)+'</strong><span class="inv-risk-pct">'+(r.pct===null?'אין שווי לתיק':pct(r.pct)+' מהתיק')+'</span><small class="currency-alt">'+CurrencyView.other(r.totalIls)+'</small>'+
         '<small>'+(r.count?(r.count===1?'פוזיציה אחת':r.count+' פוזיציות')+' עם סטופ ·מהמחיר הנוכחי עד הסטופ, כולל עמלת מכירה':'אף פוזיציה פתוחה אינה עם סטופ')+'</small></div>'+
         (rows?'<div class="inv-risk-list">'+rows+'</div>':'')+
         (none?'<div class="inv-risk-list inv-risk-none"><span>בלי סטופ · לא נספרות</span>'+none+'</div>':'')+
@@ -7063,9 +7089,9 @@
       const last=B.last,twr=per.all?calc.performance.twr:B.twr;
       const form='<form class="inv-snap" data-form="snapshot"><label>שווי החשבון לפי הברוקר<input name="value" type="text" inputmode="decimal" placeholder="₪" required></label><label>תאריך<input name="date" type="date" value="'+E.todayIso()+'" max="'+E.todayIso()+'" required></label><button type="submit" class="invest-btn invest-primary">רישום שווי</button><span class="inv-form-msg" aria-live="polite"></span></form>';
       let h=toggle+'<div class="invest-kpis">'+
-        kpi('שווי אחרון',last?money(last.value,'ILS'):DASH,last?'לפי הברוקר · '+date(last.date):per.all?'עדיין לא נרשם':'אין רישום בתקופה')+
-        kpi(per.all?'הפקדות נטו':'הפקדות נטו בתקופה',money(per.all?calc.netDeposits.ILS:depositsIn(per,'ILS'),'ILS'),'הפקדות פחות משיכות (₪)','','deposits')+
-        kpi(per.all?'רווח / הפסד כספי':'רווח / הפסד בתקופה',last?money(B.profit,'ILS',{signed:true}):DASH,per.all?'שווי פחות הפקדות נטו':B.base?'מול הרישום מ־'+date(B.base.date)+', בניכוי הפקדות':'שווי פחות הפקדות נטו','','profit')+
+        kpi('שווי אחרון',last?viewIls(last.value):DASH,last?'לפי הברוקר · '+date(last.date):per.all?'עדיין לא נרשם':'אין רישום בתקופה')+
+        kpi(per.all?'הפקדות נטו':'הפקדות נטו בתקופה',viewIls(per.all?calc.netDeposits.ILS:depositsIn(per,'ILS')),'הפקדות פחות משיכות','','deposits')+
+        kpi(per.all?'רווח / הפסד כספי':'רווח / הפסד בתקופה',last?viewIls(B.profit,true):DASH,per.all?'שווי פחות הפקדות נטו':B.base?'מול הרישום מ־'+date(B.base.date)+', בניכוי הפקדות':'שווי פחות הפקדות נטו','','profit')+
         kpi(per.all?'תשואה מצטברת':'תשואה בתקופה',pct(twr,{signed:true}),last&&last.daily!==null?'מהרישום הקודם: '+pct(last.daily,{signed:true}):'שרשור התשואות בין הרישומים, בלי הפקדות','','twr')+
         '</div>'+form;
       if(rows.length<2){box.innerHTML=h+empty(ICON.line,'אין עדיין מספיק נקודות לגרף','רשום את שווי החשבון מהברוקר (כמו בגיליון סה״כ באקסל). מספיקות שתי נקודות כדי לראות קו. ימים שלא נרשמו לא ממולאים ולא מוצגים כאפס.');return;}
@@ -7132,7 +7158,7 @@
       let h='<div class="invest-kpis">'+
         kpi('מזומן בשקלים',money(c.cash.ILS,'ILS'),past?'בסוף התקופה · '+date(per.to):'אחרי כל הפעולות')+
         kpi('מזומן בדולרים',money(c.cash.USD,'USD'),c.cash.USD<0?'<span class="inv-neg">שלילי: נרשמו קניות בלי המרת מט״ח</span>':past?'בסוף התקופה · '+date(per.to):'אחרי קניות, מכירות והמרות')+
-        kpi(per.all?'הפקדות נטו':'הפקדות נטו בתקופה',money(per.all?c.netDeposits.ILS:depositsIn(per,'ILS'),'ILS'),'הפקדות פחות משיכות')+
+        kpi(per.all?'הפקדות נטו':'הפקדות נטו בתקופה',viewIls(per.all?c.netDeposits.ILS:depositsIn(per,'ILS')),'הפקדות פחות משיכות')+
         (c.openingCapital.ILS||c.openingCapital.USD?kpi('הון פתיחה',['USD','ILS'].filter(k=>c.openingCapital[k]).map(k=>money(c.openingCapital[k],k)).join(' · '),'עלות אחזקות מלפני תחילת התיעוד'+(c.openingIlsMissing?' · <span class="inv-neg">חסר שער דולר בחלק מהן</span>':'')):'')+
         '</div>'+(past?'':cashFix())+'<div class="inv-quick">'+
         '<button type="button" class="invest-btn" data-act="add" data-type="deposit">+ הפקדה</button><button type="button" class="invest-btn" data-act="add" data-type="withdrawal">+ משיכה</button><button type="button" class="invest-btn" data-act="add" data-type="fx">+ המרת מט״ח</button></div>';
@@ -7682,7 +7708,7 @@
       let twr=null;for(const x of per.all?view.slice(1):view)if(x.daily!==null)twr=((twr===null?1:1+twr/100)*(1+x.daily/100)-1)*100;
       const prevOf=d=>{const i=r.rows.findIndex(x=>x.date===d);for(let j=i-1;j>=0;j--)if(r.rows[j].value!==null)return r.rows[j].date;return null;};
       h+='<div class="invest-kpis">'+
-        kpi('שווי מחושב',last?money(last.value,'ILS'):DASH,last?'לסגירת '+date(last.date):'אין עדיין נתונים')+
+        kpi('שווי מחושב',last?viewIls(last.value):DASH,last?'לסגירת '+date(last.date):'אין עדיין נתונים')+
         kpi('שינוי יומי אחרון',lastD?pct(lastD.daily,{signed:true}):DASH,lastD?date(lastD.date)+' מול '+date(prevOf(lastD.date)):'')+
         kpi('תשואה לתקופה',pct(twr,{signed:true}),view.length>full.length?'<span class="inv-stale">רק מימים מלאים: '+full.length+' מתוך '+view.length+'</span>':'שרשור השינויים היומיים, בלי הפקדות')+
         kpi('ימים חסרים',num(view.length-full.length),'לא מחושבים ולא מוצגים כאפס')+'</div>';
@@ -7709,7 +7735,7 @@
         ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="inv-grid"/><text x="'+(L-6)+'" y="'+(Y(v)+3).toFixed(1)+'" class="inv-tick" text-anchor="end">'+compact(v,'ILS')+'</text>').join('')+
         dates.map((r,i)=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(H-6)+'" class="inv-tick" text-anchor="'+['start','middle','end'][i]+'">'+r.date.slice(8,10)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
         '<path d="'+path+'" class="inv-line-value"/>'+dots+'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+bmid+'" y2="'+bmid+'" class="inv-axis"/>'+bars+
-        dayHits(rows,X,Y,L,W-R,H+B,r=>[['שווי מחושב',money(r.value,'ILS')],broker[r.date]===undefined?null:['רישום ברוקר',money(broker[r.date],'ILS')],r.daily===null?null:['שינוי יומי',pct(r.daily,{signed:true})]])+'</svg></figure>';
+        dayHits(rows,X,Y,L,W-R,H+B,r=>[['שווי מחושב',viewIls(r.value)],broker[r.date]===undefined?null:['רישום ברוקר',viewIls(broker[r.date])],r.daily===null?null:['שינוי יומי',pct(r.daily,{signed:true})]])+'</svg></figure>';
     }
     // Dollar rate on each trade date (ECB), for shekel profit with the split between stock and dollar.
     async function ecbRates(dates){
@@ -9215,7 +9241,7 @@
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const NF0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),NF2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     const ltr=s=>'<span class="inv-num">'+s+'</span>';
-    const ils=c=>ltr((c<0?'−':'')+'₪'+NF0.format(Math.abs(c)/100)),ils2=c=>ltr((c<0?'−':'')+'₪'+NF2.format(Math.abs(c)/100)),pct=v=>ltr(Math.round(v)+'%');
+    const ils=c=>ltr(CurrencyView.money(c/100)),ils2=c=>ltr(CurrencyView.money(c/100,2)),pct=v=>ltr(Math.round(v)+'%');
     const DASH='<span class="inv-na">—</span>';
     const dm=d=>d?ltr(d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4)):'';
     const NOCAT='ללא קטגוריה';
@@ -9411,7 +9437,7 @@
     }
     function kpi(label,value,sub,o={}){
       const tag=o.f?'button':'div';
-      return '<'+tag+(o.f?' type="button" data-f="'+o.f+'" aria-pressed="'+(ui.filter===o.f)+'"':'')+' class="invest-kpi bud-kpi '+(o.c||'')+'"'+(o.t?' title="'+o.t+'"':'')+'><span>'+label+'</span><strong>'+value+'</strong><small>'+sub+'</small></'+tag+'>';
+      return '<'+tag+(o.f?' type="button" data-f="'+o.f+'" aria-pressed="'+(ui.filter===o.f)+'"':'')+' class="invest-kpi bud-kpi '+(o.c||'')+'"'+(o.t?' title="'+o.t+'"':'')+'><span>'+label+'</span><strong>'+value+'</strong>'+(Number.isFinite(o.raw)?'<small class="currency-alt">'+CurrencyView.other(o.raw/100)+'</small>':'')+'<small>'+sub+'</small></'+tag+'>';
     }
     const sumOf=(list,has)=>list.reduce((t,r)=>r.share!==0&&has(r)?t+B.mine(r):t,0);
     // v075: monthly targets. Always all the cards together (a target is for the month), so a card filter does not change it.
@@ -9475,9 +9501,9 @@
       const cards=Object.entries(bg.months[ui.month].cards).filter(([c])=>!ui.card||c===ui.card).map(([c,m])=>(m.issuer?esc(m.issuer)+' ':'')+ltr(esc(c))+(bg.cardNames[c]?' ('+esc(bg.cardNames[c])+')':'')+(m.chargeDate?', חיוב '+dm(m.chargeDate):'')+(m.final?'':' <span class="bud-how rev">לא סופי'+(m.asOf?', נכון ל־'+dm(m.asOf):'')+'</span>')).join(' · ');
       // One card: its share of the month instead of the month's thresholds, which are for all the cards together.
       const whole=ui.card?B.summary(rows(),S).total:0,fc=forecast();
-      const tiles=(ui.card?kpi('סה״כ בכרטיס',ils(s.total),s.n+' חיובים · '+pct(whole>0?s.total/whole*100:0)+' מהחודש',{c:'bud-total bud-total-card',t:'כל הכרטיסים יחד בחודש: '+NF0.format(whole/100)+' ₪'})
-        :kpi('סה״כ חיובים',ils(s.total),s.n+' חיובים · '+level,{c:'bud-total is-'+s.level}))+
-        (fc?kpi('צפי לסוף החודש',ils(fc.forecast),'לפי '+(fc.n===1?'חודש אחד':fc.n+' חודשים'),{c:'bud-fc'+(!ui.card&&fc.forecast>S.high*100?' is-over':''),t:'הממוצע לחודש מלא ב־'+fc.n+' החודשים המלאים האחרונים, כפול היחס בין מה שחויב עד היום לממוצע עד אותו יום'+(ui.card?'':'. התקרה: '+NF0.format(S.high)+' ₪')}):'')+
+      const tiles=(ui.card?kpi('סה״כ בכרטיס',ils(s.total),s.n+' חיובים · '+pct(whole>0?s.total/whole*100:0)+' מהחודש',{c:'bud-total bud-total-card',raw:s.total,t:'כל הכרטיסים יחד בחודש: '+NF0.format(whole/100)+' ₪'})
+        :kpi('סה״כ חיובים',ils(s.total),s.n+' חיובים · '+level,{c:'bud-total is-'+s.level,raw:s.total}))+
+        (fc?kpi('צפי לסוף החודש',ils(fc.forecast),'לפי '+(fc.n===1?'חודש אחד':fc.n+' חודשים'),{c:'bud-fc'+(!ui.card&&fc.forecast>S.high*100?' is-over':''),raw:fc.forecast,t:'הממוצע לחודש מלא ב־'+fc.n+' החודשים המלאים האחרונים, כפול היחס בין מה שחויב עד היום לממוצע עד אותו יום'+(ui.card?'':'. התקרה: '+NF0.format(S.high)+' ₪')}):'')+
         kpi('מותרות',ils(s.need['מותרות']||0),part(s.need['מותרות']),{f:'need1'})+Object.keys(TILES).map(k=>{const x=tile(k);if(!x)return '';const v=sumOf(all,x.has);return kpi(esc(x.name),ils(v),part(v),{f:k});}).join('')+
         kpi('חד״פ',ils(s.type['חדפ']||0),part(s.type['חדפ']),{f:'type1'})+kpi('שוטף',ils(s.type['שוטף']||0),part(s.type['שוטף']),{f:'type0'})+
         kpi('הוצאות קטנות',ils(s.small),s.smallN+(s.smallPct===null?'':' ('+pct(s.smallPct)+')')+' · '+part(s.small),{f:'small',t:'חיובים קטנים מ־'+NF0.format(S.small)+' ₪. האחוז בסוגריים הוא מתוך מספר החיובים'});
@@ -10111,6 +10137,7 @@
       else if(!q('budMenu').hidden){closeMenu();q('budMenuBtn').focus();}
     });
     window.addEventListener('anav:budget-view',e=>{ui.view=e.detail.view;render();});
+    window.addEventListener('anav:currency-display',render);
     window.addEventListener('storage',e=>{
       if(e.key!==KEY&&e.key!==null)return;
       const next=store.sync(bg);if(!next)return;
@@ -11249,10 +11276,10 @@
     const KNOBS=[
       ['bw','מסגרת',[[2,'דקה'],[3,'רגילה'],[4,'עבה'],[5,'עבה מאוד']]],
       ['off','צל',[[0,'בלי'],[3,'קצר'],[5,'רגיל'],[8,'ארוך']]],
-      ['rad','פינות',[[0,'ישרות'],[6,'קטנות'],[10,'רגילות'],[20,'עגולות']]]
+      ['rad','פינות',[[0,'ישרות'],[6,'קטנות'],[10,'בינוניות'],[20,'עגולות']]]
     ];
     const COLOR_KEYS=[['bg','רקע'],['hero','תוצאה ראשית'],['pop','הדגשה'],['accent','כפתור ראשי'],['shadow','צל']];
-    const DEF={pal:'kraft',fText:'rubik',fNum:'rubik',bw:3,off:5,rad:10};
+    const DEF={pal:'kraft',fText:'rubik',fNum:'rubik',bw:3,off:5,rad:20};
     const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null;
     const pick=(v,list,d)=>list.some(x=>x[0]===v)?v:d;
     const pal=s=>PALETTES.find(p=>p.id===s.pal)||PALETTES[0];
@@ -11360,15 +11387,10 @@
     return {PALETTES,FONTS,resolve,apply,controls,handle,input,onColor};
   })();
 
-  // v143 · Motion of the bold look. Only with html.ui-brutal and when motion is allowed (motionAllowed: the system's
-  // reduced motion and ⚙ → תנועה מופחתת turn all of it off).
-  //  · (v145: no entrance of its own on a screen switch: the page already slides between screens, and the two together made a switch feel stuck.)
-  //  · A figure that changes jumps a little (.b-bump), so the eye finds what moved.
-  //  · A press throws a few small squares from the pointer (.b-sparks).
+  // Keep the compact field layout responsive to height. Visual feedback stays on the control being used.
   (function(){
     const root=document.documentElement,app=q('financeApp');
     if(!app)return;
-    const live=()=>root.classList.contains('ui-brutal')&&typeof motionAllowed==='function'&&motionAllowed();
     // v145: the fields share the height of the column (the page does not scroll). When they get short (many fields, a
     // low screen) the column is marked tight, and the bold sheet draws a thinner track, knob and value box (b-tight).
     const body=q('controlsBody');
@@ -11383,38 +11405,6 @@
       new MutationObserver(watch).observe(body,{childList:true});
     }
 
-    const FIG='.hero-number,.hero-secondary-number,.stat-number,.invest-kpi strong,.inv-ch-kpi strong';
-    const seen=new Map(),last=new WeakMap();
-    let queued=false;
-    function bumpCheck(){
-      queued=false;
-      const on=live()&&!root.classList.contains('nav-vt');
-      const now=new Map();
-      app.querySelectorAll(FIG).forEach((el,i)=>{
-        if(!el.offsetParent)return;
-        const key=(el.closest('[id]')?.id||'')+'|'+el.className+'|'+i,text=el.textContent.trim();
-        now.set(key,text);
-        if(on&&seen.has(key)&&seen.get(key)!==text&&performance.now()-(last.get(el)||0)>80){
-          last.set(el,performance.now());el.classList.remove('b-bump');void el.offsetWidth;el.classList.add('b-bump');
-        }
-      });
-      seen.clear();now.forEach((v,k)=>seen.set(k,v));
-    }
-    new MutationObserver(list=>{if(queued)return;if(list.some(m=>(m.type==='characterData'?m.target.parentElement:m.target)?.closest?.(FIG))){queued=true;requestAnimationFrame(bumpCheck);}}).observe(app,{subtree:true,childList:true,characterData:true});
-    app.addEventListener('animationend',e=>{if(e.animationName==='b-bump')e.target.classList.remove('b-bump');});
-
-    const PRESS='button:not(:disabled),[role="tab"],a.invest-btn,.stat';
-    document.addEventListener('pointerdown',e=>{
-      if(e.button!==0||!live())return;
-      const t=e.target.closest(PRESS);
-      if(!t||!(t.closest('#financeApp')||t.closest('.tool-overlay,.inv-overlay,.schedule-overlay'))||t.closest('.range-control,.pos-ladder,svg'))return;
-      const box=document.createElement('span');
-      box.className='b-sparks';box.setAttribute('aria-hidden','true');
-      box.style.left=e.clientX+'px';box.style.top=e.clientY+'px';
-      for(let i=0;i<7;i++){const p=document.createElement('i');p.style.setProperty('--a',(i*51+Math.random()*24)+'deg');p.style.setProperty('--d',(22+Math.random()*16)+'px');box.append(p);}
-      document.body.append(box);
-      setTimeout(()=>box.remove(),650);
-    },true);
   })();
   // v111 · Settings for the whole app (⚙ in the header, on every screen and size). In one place:
   //  · the colour of each area (calculators, investments, budget): the frame and, in investments and the budget, the
@@ -11450,6 +11440,7 @@
       root.classList.toggle('calm-motion',s.motion==='calm');
       root.classList.toggle('hide-market',s.market==='hide');
       root.classList.toggle('ui-clean',s.view==='clean');
+      root.dataset.currency=s.currency==='USD'?'USD':'ILS';
       Look.apply(root,s);   // v143: the bold look and its palette, fonts and shape (98-look.js)
       for(const b of document.querySelectorAll('#viewMode [data-view]')){const on=(b.dataset.view==='clean')===(s.view==='clean');b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;}
       // The phone's bars follow the frame (98-mobile.js watches the app's attributes): a change of style tells it.
@@ -11503,6 +11494,8 @@
         type:Look.controls(s,esc,'type'),
         shape:Look.controls(s,esc,'shape'),
         display:'<section class="set-sec"><h3>תצוגה</h3>'
+          +inline('מטבע תצוגה','הסכומים המחושבים מוצגים במטבע הנבחר. שדות הזנה ועסקאות נשארים במטבע המקורי.',choice('currency','ILS',s.currency!=='USD','₪ שקלים')+choice('currency','USD',s.currency==='USD','$ דולרים'))
+          +'<p class="set-note">שער התצוגה: דולר אחד = '+(CurrencyView.rate()?.toFixed(4)||'—')+' ₪, לפי שדה ״שער דולר״ במחשבון הפוזיציה. זו המרה לתצוגה בלבד.</p>'
           +inline('מראה במחשב','נקי: אותם כלים, פחות פרטים בבת אחת',choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי'))
           +inline('גרסת הטלפון','רק במכשיר הזה',choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה'))
           +inline('פס המדדים בכותרת','',choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר'))
@@ -11546,13 +11539,14 @@
       else if(b.dataset.sheet)setSheet(b.dataset.sheet,b.dataset.tone);
       else if(b.dataset.motion){s.motion=b.dataset.motion==='calm'?'calm':undefined;write(s);apply();}
       else if(b.dataset.market){s.market=b.dataset.market==='hide'?'hide':undefined;write(s);apply();}
+      else if(b.dataset.currency){s.currency=b.dataset.currency==='USD'?'USD':undefined;write(s);apply();renderResults();window.dispatchEvent(new Event('anav:currency-display'));}
       else if(b.dataset.view){setView(b.dataset.view);}
       else if(b.dataset.phone){
         try{localStorage.setItem(PHONE_KEY,b.dataset.phone==='full'?'1':'0');}catch(err){}
         window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));   // 98-phone-lite.js applies it
       }
       else if('settingsReset' in b.dataset){
-        write({});apply();
+        write({});apply();window.dispatchEvent(new Event('anav:currency-display'));
         try{localStorage.removeItem(PHONE_KEY);}catch(err){}
         window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));
         Object.assign(tabColors,defaultTabColors);applyTabAccent();renderResults();saveState();
@@ -11572,7 +11566,9 @@
     overlay.querySelector('[data-settings-close]').addEventListener('click',close);
     overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.preventDefault();close();}});
-    window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
+    window.addEventListener('storage',e=>{if(e.key===KEY){apply();renderResults();window.dispatchEvent(new Event('anav:currency-display'));}});
+    let shownRate=CurrencyView.rate();
+    window.addEventListener('anav:finance-state-changed',()=>{const rate=CurrencyView.rate();if(rate!==shownRate){shownRate=rate;window.dispatchEvent(new Event('anav:currency-display'));}});
 
     // v129 · The look: full or clean. One choice, two places (this dialog and the switch in the header).
     function setView(v){const s=read();s.view=v==='clean'?'clean':undefined;write(s);lookShift(apply);}

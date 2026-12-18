@@ -377,7 +377,7 @@ test('v127: the ways are saved, restored, kept in scenarios and the baseline, an
  assert.match(ctl,/\[L\(positionR\(p\.rr\)\)\+'',m==='pct'\?P\(p\.target\)/);   // v139: R first, in a chip of its own numbers
  assert.match(ctl,/class="pos-echo" data-echo="\$\{group\}"/);
  assert.match(move,/updatePositionEcho\(\);/);
- assert.match(res,/\$\{L\(positionR\(p\.rr\)\)\}`\]/);
+ assert.match(res,/\$\{L\(positionR\(p\.rr\)\)\}`,p\.gain\]/);
 });
 
 // v138: one home for each figure; the symbol's head in the hero; the ladder back to its best fit; buttons on the left.

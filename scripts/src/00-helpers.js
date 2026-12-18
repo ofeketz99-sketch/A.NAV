@@ -6,7 +6,23 @@
   const num=new Intl.NumberFormat('he-IL',{maximumFractionDigits:0});
   // Text shown inside number inputs: at most two decimals, so values like 30.4166666 stay readable.
   const inputText=v=>{const n=Number(v);return Number.isFinite(n)?String(Number(n.toFixed(2))):String(v);};
-  const money=n=>(n<0?'−':'')+'₪'+num.format(Math.round(Math.abs(Number.isFinite(n)?n:0)));
+  const moneyIls=n=>(n<0?'−':'')+'₪'+num.format(Math.round(Math.abs(Number.isFinite(n)?n:0)));
+  // Display preference only. All saved values, inputs and financial calculations remain in their original units.
+  const CurrencyView={
+    mode(){try{return JSON.parse(localStorage.getItem('anav.settings.v1')||'{}').currency==='USD'?'USD':'ILS';}catch(_){return 'ILS';}},
+    rate(){const n=Number(states?.position?.fx);return Number.isFinite(n)&&n>0?n:null;},
+    money(ils,decimals=null){
+      if(this.mode()!=='USD')return decimals===2?(ils<0?'−':'')+'₪'+new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(ils)):moneyIls(ils);
+      const rate=this.rate();if(!rate)return moneyIls(ils);
+      const v=(Number.isFinite(ils)?ils:0)/rate,abs=Math.abs(v);
+      const d=decimals===2?2:abs>0&&abs<100?2:0;
+      return (v<0?'−':'')+'$'+new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).format(abs);
+    },
+    other(ils){const rate=this.rate();if(!rate)return '';
+      return '≈ '+(this.mode()==='USD'?moneyIls(ils):(ils<0?'−':'')+'$'+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Math.round(Math.abs(ils/rate))));
+    }
+  };
+  const money=n=>CurrencyView.money(n);
   const compactMoney=n=>{
     const val=Math.abs(Number.isFinite(n)?n:0),sign=n<0?'−':'';
     if(val>=1e9)return sign+(val/1e9).toFixed(val>=10e9?0:1).replace(/\.0$/,'')+'B';

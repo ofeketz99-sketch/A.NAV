@@ -27,7 +27,7 @@
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const NF0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),NF2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     const ltr=s=>'<span class="inv-num">'+s+'</span>';
-    const ils=c=>ltr((c<0?'−':'')+'₪'+NF0.format(Math.abs(c)/100)),ils2=c=>ltr((c<0?'−':'')+'₪'+NF2.format(Math.abs(c)/100)),pct=v=>ltr(Math.round(v)+'%');
+    const ils=c=>ltr(CurrencyView.money(c/100)),ils2=c=>ltr(CurrencyView.money(c/100,2)),pct=v=>ltr(Math.round(v)+'%');
     const DASH='<span class="inv-na">—</span>';
     const dm=d=>d?ltr(d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4)):'';
     const NOCAT='ללא קטגוריה';
@@ -223,7 +223,7 @@
     }
     function kpi(label,value,sub,o={}){
       const tag=o.f?'button':'div';
-      return '<'+tag+(o.f?' type="button" data-f="'+o.f+'" aria-pressed="'+(ui.filter===o.f)+'"':'')+' class="invest-kpi bud-kpi '+(o.c||'')+'"'+(o.t?' title="'+o.t+'"':'')+'><span>'+label+'</span><strong>'+value+'</strong><small>'+sub+'</small></'+tag+'>';
+      return '<'+tag+(o.f?' type="button" data-f="'+o.f+'" aria-pressed="'+(ui.filter===o.f)+'"':'')+' class="invest-kpi bud-kpi '+(o.c||'')+'"'+(o.t?' title="'+o.t+'"':'')+'><span>'+label+'</span><strong>'+value+'</strong>'+(Number.isFinite(o.raw)?'<small class="currency-alt">'+CurrencyView.other(o.raw/100)+'</small>':'')+'<small>'+sub+'</small></'+tag+'>';
     }
     const sumOf=(list,has)=>list.reduce((t,r)=>r.share!==0&&has(r)?t+B.mine(r):t,0);
     // v075: monthly targets. Always all the cards together (a target is for the month), so a card filter does not change it.
@@ -287,9 +287,9 @@
       const cards=Object.entries(bg.months[ui.month].cards).filter(([c])=>!ui.card||c===ui.card).map(([c,m])=>(m.issuer?esc(m.issuer)+' ':'')+ltr(esc(c))+(bg.cardNames[c]?' ('+esc(bg.cardNames[c])+')':'')+(m.chargeDate?', חיוב '+dm(m.chargeDate):'')+(m.final?'':' <span class="bud-how rev">לא סופי'+(m.asOf?', נכון ל־'+dm(m.asOf):'')+'</span>')).join(' · ');
       // One card: its share of the month instead of the month's thresholds, which are for all the cards together.
       const whole=ui.card?B.summary(rows(),S).total:0,fc=forecast();
-      const tiles=(ui.card?kpi('סה״כ בכרטיס',ils(s.total),s.n+' חיובים · '+pct(whole>0?s.total/whole*100:0)+' מהחודש',{c:'bud-total bud-total-card',t:'כל הכרטיסים יחד בחודש: '+NF0.format(whole/100)+' ₪'})
-        :kpi('סה״כ חיובים',ils(s.total),s.n+' חיובים · '+level,{c:'bud-total is-'+s.level}))+
-        (fc?kpi('צפי לסוף החודש',ils(fc.forecast),'לפי '+(fc.n===1?'חודש אחד':fc.n+' חודשים'),{c:'bud-fc'+(!ui.card&&fc.forecast>S.high*100?' is-over':''),t:'הממוצע לחודש מלא ב־'+fc.n+' החודשים המלאים האחרונים, כפול היחס בין מה שחויב עד היום לממוצע עד אותו יום'+(ui.card?'':'. התקרה: '+NF0.format(S.high)+' ₪')}):'')+
+      const tiles=(ui.card?kpi('סה״כ בכרטיס',ils(s.total),s.n+' חיובים · '+pct(whole>0?s.total/whole*100:0)+' מהחודש',{c:'bud-total bud-total-card',raw:s.total,t:'כל הכרטיסים יחד בחודש: '+NF0.format(whole/100)+' ₪'})
+        :kpi('סה״כ חיובים',ils(s.total),s.n+' חיובים · '+level,{c:'bud-total is-'+s.level,raw:s.total}))+
+        (fc?kpi('צפי לסוף החודש',ils(fc.forecast),'לפי '+(fc.n===1?'חודש אחד':fc.n+' חודשים'),{c:'bud-fc'+(!ui.card&&fc.forecast>S.high*100?' is-over':''),raw:fc.forecast,t:'הממוצע לחודש מלא ב־'+fc.n+' החודשים המלאים האחרונים, כפול היחס בין מה שחויב עד היום לממוצע עד אותו יום'+(ui.card?'':'. התקרה: '+NF0.format(S.high)+' ₪')}):'')+
         kpi('מותרות',ils(s.need['מותרות']||0),part(s.need['מותרות']),{f:'need1'})+Object.keys(TILES).map(k=>{const x=tile(k);if(!x)return '';const v=sumOf(all,x.has);return kpi(esc(x.name),ils(v),part(v),{f:k});}).join('')+
         kpi('חד״פ',ils(s.type['חדפ']||0),part(s.type['חדפ']),{f:'type1'})+kpi('שוטף',ils(s.type['שוטף']||0),part(s.type['שוטף']),{f:'type0'})+
         kpi('הוצאות קטנות',ils(s.small),s.smallN+(s.smallPct===null?'':' ('+pct(s.smallPct)+')')+' · '+part(s.small),{f:'small',t:'חיובים קטנים מ־'+NF0.format(S.small)+' ₪. האחוז בסוגריים הוא מתוך מספר החיובים'});
@@ -923,6 +923,7 @@
       else if(!q('budMenu').hidden){closeMenu();q('budMenuBtn').focus();}
     });
     window.addEventListener('anav:budget-view',e=>{ui.view=e.detail.view;render();});
+    window.addEventListener('anav:currency-display',render);
     window.addEventListener('storage',e=>{
       if(e.key!==KEY&&e.key!==null)return;
       const next=store.sync(bg);if(!next)return;

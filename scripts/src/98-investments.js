@@ -78,6 +78,12 @@
       const sign=c<0?'−':signed&&c>0?'+':'';
       return '<bdi class="inv-num'+(signed?tone(c):'')+'">'+sign+txt+'</bdi>';
     }
+    const viewIls=(c,signed=false)=>c===null||!Number.isFinite(c)?DASH:'<bdi class="inv-num'+(signed?tone(c):'')+'">'+(signed&&c>0?'+':'')+CurrencyView.money(c/100,2)+'</bdi><small class="currency-alt">'+CurrencyView.other(c/100)+'</small>';
+    const viewHolding=(c,cur,signed=false)=>{
+      const fx=CurrencyView.rate();
+      if(c===null||!Number.isFinite(c)||!fx)return money(c,cur,{signed});
+      return viewIls(cur==='USD'?c*fx:c,signed);
+    };
     const compact=(c,cur)=>{const v=Math.abs(c)/100,s=(c<0?'−':'')+(cur==='USD'?'$':'₪');return s+(v>=1e6?(v/1e6).toFixed(2).replace(/.?0+$/,'')+'M':v>=1e5?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1).replace(/.0$/,'')+'K':Math.round(v));};
     const num=(v,d=8)=>v===null||v===undefined?DASH:'<bdi class="inv-num">'+Number(v).toLocaleString('en-US',{maximumFractionDigits:d})+'</bdi>';
     const pct=(v,opt)=>v===null||v===undefined||!Number.isFinite(v)?DASH:'<bdi class="inv-num'+(opt?.signed?tone(v):'')+'">'+(v<0?'−':opt?.signed&&v>0?'+':'')+Math.abs(v).toFixed(opt?.d??2)+'%</bdi>';
@@ -146,6 +152,7 @@
       placeNotice();
       const list=q('invSymbols');if(list)list.innerHTML=Object.keys(pf.instruments).sort().map(s=>'<option value="'+esc(s)+'">').join('');
     }
+    window.addEventListener('anav:currency-display',refresh);
     // Two currencies in one card: the first at full size, the second smaller beside it (no separator that could hang at a line end).
     function curStack(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join('')||money(0,'USD');}
     function curTotals(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join(' · ')||money(0,'USD');}
@@ -306,7 +313,7 @@
       const unreal={USD:0,ILS:0};let unrealKnown=true;
       for(const h of c.holdings){if(h.unrealized===null)unrealKnown=false;else unreal[h.currency]+=h.unrealized;}
       let h='<div class="invest-kpis">'+
-        kpi(past?'שווי תיק בסוף התקופה (₪)':'שווי תיק (₪)',c.totalIls===null?DASH:money(c.totalIls,'ILS'),c.totalIls===null?(c.missingPrices.length?'חסר מחיר: '+c.missingPrices.map(esc).join(', '):'חסר שער דולר'):past?'כולל מזומן · '+date(per.to):'כולל מזומן','','total')+
+        kpi(past?'שווי תיק בסוף התקופה':'שווי תיק',viewIls(c.totalIls),c.totalIls===null?(c.missingPrices.length?'חסר מחיר: '+c.missingPrices.map(esc).join(', '):'חסר שער דולר'):past?'כולל מזומן · '+date(per.to):'כולל מזומן','','total')+
         kpi('מזומן',money(c.cash.ILS,'ILS')+money(c.cash.USD,'USD'),c.cash.USD<0?'<span class="inv-neg">מזומן דולרי שלילי: חסרה המרת מט״ח?</span>':'נגזר מכל הפעולות')+
         kpi('רווח שטרם מומש',unrealKnown?curStack(unreal):DASH,unrealKnown?past?'לפי מחירי הסגירה ב־'+date(per.to):'לפי המחירים האחרונים':'חסרים מחירים','','unrealized')+
         (past?kpi('שער דולר (USDILS)',rate?num(rate.rate,4):DASH,rate?'ECB · '+date(rate.asOf):'לא נטען שער לתאריך הזה'):'<div class="invest-kpi"><span>שער דולר (USDILS)</span><strong><input class="inv-inline" type="text" inputmode="decimal" data-act="fx" value="'+(rate?rate.rate:'')+'" placeholder="הזן שער" aria-label="שער דולר"></strong><small>'+(rate?srcLabel(rate,'fx'):'נדרש לשווי בשקלים')+'</small></div>')+
@@ -320,9 +327,9 @@
       h+='<div class="inv-split">'+donut(c)+'<div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>נייר</th><th>כמות</th><th>עלות ממוצעת</th><th>עלות</th><th>'+(past?'מחיר סגירה':'מחיר נוכחי')+'</th><th>שווי</th><th>רווח / הפסד</th><th>משקל</th><th><span class="inv-sr">פעולות</span></th></tr></thead><tbody>';
       for(const x of c.holdings){
         const ins=E.instrumentOf(pf,x.symbol);
-        h+='<tr><td><button type="button" class="inv-link" data-act="instrument" data-symbol="'+esc(x.symbol)+'" title="פרטי הנייר: שם, סקטור, סוג">'+sym(x.symbol)+'</button> <small class="inv-tag">'+E.MARKETS[x.market].label+(ins.sector?' · '+esc(ins.sector):'')+'</small></td><td>'+num(x.qty)+'</td><td>'+money(x.avgCost===null?null:E.cents(x.avgCost),x.currency)+'</td><td>'+money(x.cost,x.currency)+'</td>'+
+        h+='<tr><td><button type="button" class="inv-link" data-act="instrument" data-symbol="'+esc(x.symbol)+'" title="פרטי הנייר: שם, סקטור, סוג">'+sym(x.symbol)+'</button> <small class="inv-tag">'+E.MARKETS[x.market].label+(ins.sector?' · '+esc(ins.sector):'')+'</small></td><td>'+num(x.qty)+'</td><td>'+money(x.avgCost===null?null:E.cents(x.avgCost),x.currency)+'</td><td>'+viewHolding(x.cost,x.currency)+'</td>'+
           (past?'<td>'+(x.price===null?DASH:money(E.cents(x.price),x.currency)+'<small class="inv-muted inv-src">'+date(x.priceAsOf)+'</small>')+'</td>':'<td><input class="inv-inline" type="text" inputmode="decimal" data-act="price" data-symbol="'+esc(x.symbol)+'" value="'+(x.price??'')+'" placeholder="מחיר" aria-label="מחיר נוכחי של '+esc(x.symbol)+'"><small class="inv-muted inv-src">'+(x.price===null?'חסר':srcLabel(mk.quotes[x.symbol],MarketData.kindOf(x.symbol,x.market)))+'</small></td>')+
-          '<td>'+money(x.value,x.currency)+'</td><td>'+money(x.unrealized,x.currency,{signed:true})+' <small>'+pct(x.unrealizedPct,{signed:true})+'</small></td><td>'+pct(x.weight,{d:1})+'</td>'+
+          '<td>'+viewHolding(x.value,x.currency)+'</td><td>'+viewHolding(x.unrealized,x.currency,true)+' <small>'+pct(x.unrealizedPct,{signed:true})+'</small></td><td>'+pct(x.weight,{d:1})+'</td>'+
           '<td class="inv-row-tools">'+(past?'':'<button type="button" class="inv-close-btn" data-act="close-pos" data-symbol="'+esc(x.symbol)+'">סגירה</button>')+'</td></tr>';
       }
       h+='</tbody></table></div></div><p class="inv-foot">משקל = שווי הנייר בשקלים מתוך כלל התיק <b>כולל מזומן</b>. עלות כוללת עמלות קנייה (שיטת עלות ממוצעת). ליד כל מחיר מוצגים המקור וזמן המחיר. מחיר שהוקלד ידנית משמש עד שמתקבל מחיר מספק. קריפטו: מחיר ספוט חי מ־Coinbase. דולר: שער הייחוס היומי של הבנק המרכזי האירופי (ECB), שאינו השער היציג של בנק ישראל.</p>';
@@ -333,14 +340,14 @@
     function openRiskHtml(c){
       const r=OpenRisk.compute(c,pf.settings.fees);
       if(!r.count&&!r.noStop.length&&!r.unknown.length)return '';
-      const M=v=>money(Math.round(v*100),'ILS');
+      const M=v=>'<bdi class="inv-num">'+CurrencyView.money(v)+'</bdi>';
       const item=(x,inner,why)=>'<button type="button" class="inv-risk-item" data-act="analyze" data-id="'+esc(x.tradeId||'')+'" title="'+esc(why)+'">'+sym(x.symbol)+inner+'</button>';
       const rows=r.rows.map(x=>item(x,'<span>'+(x.below?'מתחת לסטופ':M(x.lossIls))+'</span><small>סטופ '+money(E.cents(x.stop),x.currency)+(x.basis==='cost'?' · לפי עלות':'')+'</small>',
         x.below?'המחיר כבר מתחת לסטופ, ולכן אין הפסד נוסף עד הסטופ. לחיצה פותחת את העסקה.':(x.basis==='cost'?'אין מחיר נוכחי, ולכן ההפסד מחושב ממחיר העלות. ':'')+'מ־'+x.qty+' יחידות עד הסטופ, כולל עמלת מכירה. לחיצה פותחת את העסקה.')).join('');
       const none=r.noStop.map(x=>item(x,x.valueIls!==null?'<small>'+M(x.valueIls)+'</small>':'','אין סטופ בתוכנית העסקה. לחיצה פותחת את העסקה, ושם אפשר להוסיף סטופ.')).join('');
       const unknown=r.unknown.map(x=>item(x,'<small>'+(x.why==='fx'?'חסר שער דולר':'חסר מחיר')+'</small>','יש סטופ, אבל אי אפשר לחשב את ההפסד.')).join('');
       return '<section class="inv-risk" aria-label="סיכון פתוח בסטופ">'+
-        '<div class="inv-risk-head"><span>סיכון פתוח בסטופ</span><strong>'+M(r.totalIls)+'</strong><span class="inv-risk-pct">'+(r.pct===null?'אין שווי לתיק':pct(r.pct)+' מהתיק')+'</span>'+
+        '<div class="inv-risk-head"><span>סיכון פתוח בסטופ</span><strong>'+M(r.totalIls)+'</strong><span class="inv-risk-pct">'+(r.pct===null?'אין שווי לתיק':pct(r.pct)+' מהתיק')+'</span><small class="currency-alt">'+CurrencyView.other(r.totalIls)+'</small>'+
         '<small>'+(r.count?(r.count===1?'פוזיציה אחת':r.count+' פוזיציות')+' עם סטופ ·מהמחיר הנוכחי עד הסטופ, כולל עמלת מכירה':'אף פוזיציה פתוחה אינה עם סטופ')+'</small></div>'+
         (rows?'<div class="inv-risk-list">'+rows+'</div>':'')+
         (none?'<div class="inv-risk-list inv-risk-none"><span>בלי סטופ · לא נספרות</span>'+none+'</div>':'')+
@@ -395,9 +402,9 @@
       const last=B.last,twr=per.all?calc.performance.twr:B.twr;
       const form='<form class="inv-snap" data-form="snapshot"><label>שווי החשבון לפי הברוקר<input name="value" type="text" inputmode="decimal" placeholder="₪" required></label><label>תאריך<input name="date" type="date" value="'+E.todayIso()+'" max="'+E.todayIso()+'" required></label><button type="submit" class="invest-btn invest-primary">רישום שווי</button><span class="inv-form-msg" aria-live="polite"></span></form>';
       let h=toggle+'<div class="invest-kpis">'+
-        kpi('שווי אחרון',last?money(last.value,'ILS'):DASH,last?'לפי הברוקר · '+date(last.date):per.all?'עדיין לא נרשם':'אין רישום בתקופה')+
-        kpi(per.all?'הפקדות נטו':'הפקדות נטו בתקופה',money(per.all?calc.netDeposits.ILS:depositsIn(per,'ILS'),'ILS'),'הפקדות פחות משיכות (₪)','','deposits')+
-        kpi(per.all?'רווח / הפסד כספי':'רווח / הפסד בתקופה',last?money(B.profit,'ILS',{signed:true}):DASH,per.all?'שווי פחות הפקדות נטו':B.base?'מול הרישום מ־'+date(B.base.date)+', בניכוי הפקדות':'שווי פחות הפקדות נטו','','profit')+
+        kpi('שווי אחרון',last?viewIls(last.value):DASH,last?'לפי הברוקר · '+date(last.date):per.all?'עדיין לא נרשם':'אין רישום בתקופה')+
+        kpi(per.all?'הפקדות נטו':'הפקדות נטו בתקופה',viewIls(per.all?calc.netDeposits.ILS:depositsIn(per,'ILS')),'הפקדות פחות משיכות','','deposits')+
+        kpi(per.all?'רווח / הפסד כספי':'רווח / הפסד בתקופה',last?viewIls(B.profit,true):DASH,per.all?'שווי פחות הפקדות נטו':B.base?'מול הרישום מ־'+date(B.base.date)+', בניכוי הפקדות':'שווי פחות הפקדות נטו','','profit')+
         kpi(per.all?'תשואה מצטברת':'תשואה בתקופה',pct(twr,{signed:true}),last&&last.daily!==null?'מהרישום הקודם: '+pct(last.daily,{signed:true}):'שרשור התשואות בין הרישומים, בלי הפקדות','','twr')+
         '</div>'+form;
       if(rows.length<2){box.innerHTML=h+empty(ICON.line,'אין עדיין מספיק נקודות לגרף','רשום את שווי החשבון מהברוקר (כמו בגיליון סה״כ באקסל). מספיקות שתי נקודות כדי לראות קו. ימים שלא נרשמו לא ממולאים ולא מוצגים כאפס.');return;}
@@ -464,7 +471,7 @@
       let h='<div class="invest-kpis">'+
         kpi('מזומן בשקלים',money(c.cash.ILS,'ILS'),past?'בסוף התקופה · '+date(per.to):'אחרי כל הפעולות')+
         kpi('מזומן בדולרים',money(c.cash.USD,'USD'),c.cash.USD<0?'<span class="inv-neg">שלילי: נרשמו קניות בלי המרת מט״ח</span>':past?'בסוף התקופה · '+date(per.to):'אחרי קניות, מכירות והמרות')+
-        kpi(per.all?'הפקדות נטו':'הפקדות נטו בתקופה',money(per.all?c.netDeposits.ILS:depositsIn(per,'ILS'),'ILS'),'הפקדות פחות משיכות')+
+        kpi(per.all?'הפקדות נטו':'הפקדות נטו בתקופה',viewIls(per.all?c.netDeposits.ILS:depositsIn(per,'ILS')),'הפקדות פחות משיכות')+
         (c.openingCapital.ILS||c.openingCapital.USD?kpi('הון פתיחה',['USD','ILS'].filter(k=>c.openingCapital[k]).map(k=>money(c.openingCapital[k],k)).join(' · '),'עלות אחזקות מלפני תחילת התיעוד'+(c.openingIlsMissing?' · <span class="inv-neg">חסר שער דולר בחלק מהן</span>':'')):'')+
         '</div>'+(past?'':cashFix())+'<div class="inv-quick">'+
         '<button type="button" class="invest-btn" data-act="add" data-type="deposit">+ הפקדה</button><button type="button" class="invest-btn" data-act="add" data-type="withdrawal">+ משיכה</button><button type="button" class="invest-btn" data-act="add" data-type="fx">+ המרת מט״ח</button></div>';

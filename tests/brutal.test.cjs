@@ -23,7 +23,7 @@ test('v143: text on a colour is black or white, whichever reads better',()=>{
 test('v143: the bold look is the default; look:"calm" is the look of v142',()=>{
  const r=Look.resolve({});
  // v146: the kraft palette (the design spec's colours) is the default, and stickers stand straight unless chosen
- assert.equal(r.on,true);assert.equal(r.p.id,'kraft');assert.equal(r.bw,3);assert.equal(r.off,5);assert.equal(r.rad,10);
+ assert.equal(r.on,true);assert.equal(r.p.id,'kraft');assert.equal(r.bw,3);assert.equal(r.off,5);assert.equal(r.rad,20);
  assert.equal(r.fText.id,'rubik');assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'diag');assert.equal(r.tilt,false);
  assert.equal(Look.PALETTES[0].id,'kraft');assert.equal(r.p.card,'#fff6e2');assert.equal(r.p.row,'#fffdf8');assert.equal(r.p.muted,'#6b5a43');
  assert.equal(Look.resolve({look:'calm'}).on,false);
@@ -31,7 +31,7 @@ test('v143: the bold look is the default; look:"calm" is the look of v142',()=>{
 
 test('v143: stored values are checked, so an old or hand-edited file cannot break the page',()=>{
  const r=Look.resolve({pal:'nope',bw:99,off:'x',rad:-3,fText:'secular',fNum:'nope',pat:'stripes',colors:{bg:'red',hero:'#ABCDEF',pop:'#12345'}});
- assert.equal(r.p.id,'kraft');assert.equal(r.bw,3);assert.equal(r.off,5);assert.equal(r.rad,10);
+ assert.equal(r.p.id,'kraft');assert.equal(r.bw,3);assert.equal(r.off,5);assert.equal(r.rad,20);
  assert.equal(r.fText.id,'secular');   // a known font is kept; the text list in the dialog offers only the text faces
  assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'diag');
  assert.equal(r.c.bg,'#c9a46b');assert.equal(r.c.hero,'#abcdef');assert.equal(r.c.pop,'#f3d28b');
@@ -109,8 +109,8 @@ test('v144: boxes stay straight; a tilt is only for stickers, and shadows have r
  assert.match(css,/:is\(\.results,\.stat-grid\)\{gap:calc\(var\(--b-off\) \+ 10px\)!important\}/);
 });
 
-test('v143: motion only when it is allowed; fonts only from Google Fonts, which the CSP allows',()=>{
- assert.match(src,/const live=\(\)=>root\.classList\.contains\('ui-brutal'\)&&typeof motionAllowed==='function'&&motionAllowed\(\);/);
+test('v147: no pointer sparks or figure bounce; fonts only from Google Fonts, which the CSP allows',()=>{
+ assert.doesNotMatch(src,/b-sparks|b-bump|pointerdown/);
  assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{html\.ui-brutal \*/);
  assert.match(css,/html\.ui-brutal\.calm-motion \*\{animation:none!important\}/);
  assert.match(src,/l\.href='https:\/\/fonts\.googleapis\.com\/css2\?'/);
@@ -134,9 +134,8 @@ test('v145: everything of a field stays in its frame; the knob never covers the 
  assert.match(rules,/\.area-switch \.tab-badge\{position:static!important/);
 });
 
-test('v145: a screen switch has no entrance of its own (the page already slides), so it never feels stuck',()=>{
+test('v147: a screen switch has no extra entrance or number bounce',()=>{
  assert.doesNotMatch(src,/b-enter/);
  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/b-enter/);
- assert.match(src,/const on=live\(\)&&!root\.classList\.contains\('nav-vt'\);/);
- assert.match(src,/list\.some\(m=>/);
+ assert.doesNotMatch(src,/MutationObserver\(list=>/);
 });

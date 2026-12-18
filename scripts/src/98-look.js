@@ -40,10 +40,10 @@
     const KNOBS=[
       ['bw','מסגרת',[[2,'דקה'],[3,'רגילה'],[4,'עבה'],[5,'עבה מאוד']]],
       ['off','צל',[[0,'בלי'],[3,'קצר'],[5,'רגיל'],[8,'ארוך']]],
-      ['rad','פינות',[[0,'ישרות'],[6,'קטנות'],[10,'רגילות'],[20,'עגולות']]]
+      ['rad','פינות',[[0,'ישרות'],[6,'קטנות'],[10,'בינוניות'],[20,'עגולות']]]
     ];
     const COLOR_KEYS=[['bg','רקע'],['hero','תוצאה ראשית'],['pop','הדגשה'],['accent','כפתור ראשי'],['shadow','צל']];
-    const DEF={pal:'kraft',fText:'rubik',fNum:'rubik',bw:3,off:5,rad:10};
+    const DEF={pal:'kraft',fText:'rubik',fNum:'rubik',bw:3,off:5,rad:20};
     const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null;
     const pick=(v,list,d)=>list.some(x=>x[0]===v)?v:d;
     const pal=s=>PALETTES.find(p=>p.id===s.pal)||PALETTES[0];
@@ -151,15 +151,10 @@
     return {PALETTES,FONTS,resolve,apply,controls,handle,input,onColor};
   })();
 
-  // v143 · Motion of the bold look. Only with html.ui-brutal and when motion is allowed (motionAllowed: the system's
-  // reduced motion and ⚙ → תנועה מופחתת turn all of it off).
-  //  · (v145: no entrance of its own on a screen switch: the page already slides between screens, and the two together made a switch feel stuck.)
-  //  · A figure that changes jumps a little (.b-bump), so the eye finds what moved.
-  //  · A press throws a few small squares from the pointer (.b-sparks).
+  // Keep the compact field layout responsive to height. Visual feedback stays on the control being used.
   (function(){
     const root=document.documentElement,app=q('financeApp');
     if(!app)return;
-    const live=()=>root.classList.contains('ui-brutal')&&typeof motionAllowed==='function'&&motionAllowed();
     // v145: the fields share the height of the column (the page does not scroll). When they get short (many fields, a
     // low screen) the column is marked tight, and the bold sheet draws a thinner track, knob and value box (b-tight).
     const body=q('controlsBody');
@@ -174,36 +169,4 @@
       new MutationObserver(watch).observe(body,{childList:true});
     }
 
-    const FIG='.hero-number,.hero-secondary-number,.stat-number,.invest-kpi strong,.inv-ch-kpi strong';
-    const seen=new Map(),last=new WeakMap();
-    let queued=false;
-    function bumpCheck(){
-      queued=false;
-      const on=live()&&!root.classList.contains('nav-vt');
-      const now=new Map();
-      app.querySelectorAll(FIG).forEach((el,i)=>{
-        if(!el.offsetParent)return;
-        const key=(el.closest('[id]')?.id||'')+'|'+el.className+'|'+i,text=el.textContent.trim();
-        now.set(key,text);
-        if(on&&seen.has(key)&&seen.get(key)!==text&&performance.now()-(last.get(el)||0)>80){
-          last.set(el,performance.now());el.classList.remove('b-bump');void el.offsetWidth;el.classList.add('b-bump');
-        }
-      });
-      seen.clear();now.forEach((v,k)=>seen.set(k,v));
-    }
-    new MutationObserver(list=>{if(queued)return;if(list.some(m=>(m.type==='characterData'?m.target.parentElement:m.target)?.closest?.(FIG))){queued=true;requestAnimationFrame(bumpCheck);}}).observe(app,{subtree:true,childList:true,characterData:true});
-    app.addEventListener('animationend',e=>{if(e.animationName==='b-bump')e.target.classList.remove('b-bump');});
-
-    const PRESS='button:not(:disabled),[role="tab"],a.invest-btn,.stat';
-    document.addEventListener('pointerdown',e=>{
-      if(e.button!==0||!live())return;
-      const t=e.target.closest(PRESS);
-      if(!t||!(t.closest('#financeApp')||t.closest('.tool-overlay,.inv-overlay,.schedule-overlay'))||t.closest('.range-control,.pos-ladder,svg'))return;
-      const box=document.createElement('span');
-      box.className='b-sparks';box.setAttribute('aria-hidden','true');
-      box.style.left=e.clientX+'px';box.style.top=e.clientY+'px';
-      for(let i=0;i<7;i++){const p=document.createElement('i');p.style.setProperty('--a',(i*51+Math.random()*24)+'deg');p.style.setProperty('--d',(22+Math.random()*16)+'px');box.append(p);}
-      document.body.append(box);
-      setTimeout(()=>box.remove(),650);
-    },true);
   })();

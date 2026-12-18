@@ -1,0 +1,14 @@
+{
+  "version": 147,
+  "date": "2026-12-18",
+  "branch": "dev",
+  "title": "Quiet hover and press feedback, rounder cards, and a shekel/dollar display choice",
+  "changes": [
+    "The bold look keeps the central result cards and panels still on hover. Buttons press by one pixel, selected tabs no longer scale, and figure bounce and pointer sparks were removed.",
+    "The notebook's shared/per-tab control is a lighter, even segmented switch. The bold look's default corner size is 20px; the saved corner choice still takes priority.",
+    "Settings > Display has a shekel/dollar display choice. Conversions use the dollar rate in the position calculator, shown in the settings. Saved values, input fields and recorded transactions retain their original currency and calculations.",
+    "Calculator results, budget amounts, investment summaries and holding values follow the display choice. Important cards show an approximate amount in the other currency. Editable prices, cash balances and transaction records keep their native currencies.",
+    "Verification: 308 Node tests; Edge checks in both display currencies at desktop and phone sizes. The browser text sweep still reports cuts already present at the same sizes in v146."
+  ],
+  "backup": "backups/2026-12-18T10-17-39Z-147"
+}

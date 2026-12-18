@@ -32,6 +32,7 @@
       root.classList.toggle('calm-motion',s.motion==='calm');
       root.classList.toggle('hide-market',s.market==='hide');
       root.classList.toggle('ui-clean',s.view==='clean');
+      root.dataset.currency=s.currency==='USD'?'USD':'ILS';
       Look.apply(root,s);   // v143: the bold look and its palette, fonts and shape (98-look.js)
       for(const b of document.querySelectorAll('#viewMode [data-view]')){const on=(b.dataset.view==='clean')===(s.view==='clean');b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;}
       // The phone's bars follow the frame (98-mobile.js watches the app's attributes): a change of style tells it.
@@ -85,6 +86,8 @@
         type:Look.controls(s,esc,'type'),
         shape:Look.controls(s,esc,'shape'),
         display:'<section class="set-sec"><h3>תצוגה</h3>'
+          +inline('מטבע תצוגה','הסכומים המחושבים מוצגים במטבע הנבחר. שדות הזנה ועסקאות נשארים במטבע המקורי.',choice('currency','ILS',s.currency!=='USD','₪ שקלים')+choice('currency','USD',s.currency==='USD','$ דולרים'))
+          +'<p class="set-note">שער התצוגה: דולר אחד = '+(CurrencyView.rate()?.toFixed(4)||'—')+' ₪, לפי שדה ״שער דולר״ במחשבון הפוזיציה. זו המרה לתצוגה בלבד.</p>'
           +inline('מראה במחשב','נקי: אותם כלים, פחות פרטים בבת אחת',choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי'))
           +inline('גרסת הטלפון','רק במכשיר הזה',choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה'))
           +inline('פס המדדים בכותרת','',choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר'))
@@ -128,13 +131,14 @@
       else if(b.dataset.sheet)setSheet(b.dataset.sheet,b.dataset.tone);
       else if(b.dataset.motion){s.motion=b.dataset.motion==='calm'?'calm':undefined;write(s);apply();}
       else if(b.dataset.market){s.market=b.dataset.market==='hide'?'hide':undefined;write(s);apply();}
+      else if(b.dataset.currency){s.currency=b.dataset.currency==='USD'?'USD':undefined;write(s);apply();renderResults();window.dispatchEvent(new Event('anav:currency-display'));}
       else if(b.dataset.view){setView(b.dataset.view);}
       else if(b.dataset.phone){
         try{localStorage.setItem(PHONE_KEY,b.dataset.phone==='full'?'1':'0');}catch(err){}
         window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));   // 98-phone-lite.js applies it
       }
       else if('settingsReset' in b.dataset){
-        write({});apply();
+        write({});apply();window.dispatchEvent(new Event('anav:currency-display'));
         try{localStorage.removeItem(PHONE_KEY);}catch(err){}
         window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));
         Object.assign(tabColors,defaultTabColors);applyTabAccent();renderResults();saveState();
@@ -154,7 +158,9 @@
     overlay.querySelector('[data-settings-close]').addEventListener('click',close);
     overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)close();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden){e.preventDefault();close();}});
-    window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
+    window.addEventListener('storage',e=>{if(e.key===KEY){apply();renderResults();window.dispatchEvent(new Event('anav:currency-display'));}});
+    let shownRate=CurrencyView.rate();
+    window.addEventListener('anav:finance-state-changed',()=>{const rate=CurrencyView.rate();if(rate!==shownRate){shownRate=rate;window.dispatchEvent(new Event('anav:currency-display'));}});
 
     // v129 · The look: full or clean. One choice, two places (this dialog and the switch in the header).
     function setView(v){const s=read();s.view=v==='clean'?'clean':undefined;write(s);lookShift(apply);}
