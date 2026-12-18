@@ -12,10 +12,8 @@ html.hide-market #financeApp .market-strip{display:none!important}
 .currency-alt{display:block;font-size:11px;line-height:1.2;color:var(--c-muted);font-weight:600;direction:ltr;white-space:nowrap}
 .hero-currency-alt{color:inherit;opacity:.8;margin-top:2px}
 .currency-alt[hidden]{display:none!important;margin:0}
-#financeApp .stat:has(.currency-alt){position:relative}
-#financeApp .stat .currency-alt{position:absolute;inset-inline:0;bottom:1px;text-align:center;font-size:9px;line-height:1}
-#financeApp[data-theme="position"] .stat:has(.currency-alt){position:relative;padding-bottom:14px!important}
-#financeApp[data-theme="position"] .stat .currency-alt{position:absolute;inset-inline:0;bottom:3px;text-align:center}
+#financeApp .stat-number:has(.currency-alt){display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 6px}
+#financeApp .stat-number .currency-alt{position:static;display:inline-block;font-size:10px;line-height:1.1;white-space:nowrap}
 
 /* ⚙ in the header. */
 .settings-btn{flex:none;display:inline-grid;place-items:center;width:38px;height:38px;padding:0;margin:0;border:1px solid #ffffff8c;border-radius:14px;background:#ffffff59;color:#5f5244;cursor:pointer}

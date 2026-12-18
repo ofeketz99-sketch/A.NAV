@@ -1,0 +1,14 @@
+{
+  "version": 148,
+  "date": "2026-12-18",
+  "branch": "dev",
+  "title": "Individual card hover, clear notebook selection, and complete home currency display",
+  "changes": [
+    "Result and investment cards lift gently on their own; surrounding panels remain still. A short, smaller pointer effect restores click feedback and respects reduced motion.",
+    "The notebook switch uses the area color, a contrasting label and a checkmark for the selected choice.",
+    "Home portfolio and budget amounts, chart labels and tooltips now follow the selected currency. Key values retain a small approximate amount in the other currency.",
+    "Portfolio unrealized profit and historical chart tooltips follow the display choice. Calculator cards place the inverse amount beside the primary amount without covering the explanation. Inputs and stored records remain in their original currency.",
+    "Verification: 308 Node tests; 162 Edge screens with no new clipped text compared with the previous browser baseline; live hover, click and USD home checks."
+  ],
+  "backup": "backups/2026-12-18T10-53-25Z-148"
+}

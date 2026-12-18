@@ -9,10 +9,13 @@
     try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&H.PERIODS[s.period])ui.period=s.period;if(Array.isArray(s?.spy?.bars))ui.spy=s.spy;}catch(_){}
     const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ui));}catch(_){}};
     const esc=F.esc,DASH=F.DASH,NF=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
-    const ltr=s=>'<span class="inv-num">'+s+'</span>',ils=c=>ltr((c<0?'−':'')+'₪'+NF.format(Math.abs(c)/100)),pct=v=>ltr(Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%');
-    const short=c=>{const v=Math.abs(c)/100;return (c<0?'−':'')+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v));};
+    const ltr=s=>'<span class="inv-num">'+s+'</span>',shown=c=>CurrencyView.mode()==='USD'&&CurrencyView.rate()?c/CurrencyView.rate():c;
+    const ils=c=>ltr(CurrencyView.money(c/100)),other=c=>'<small class="currency-alt">'+CurrencyView.other(c/100)+'</small>';
+    const pct=v=>ltr(Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%');
+    const short=c=>{const v=Math.abs(shown(c))/100,sign=(c<0?'−':'')+(CurrencyView.mode()==='USD'&&CurrencyView.rate()?'$':'₪');return sign+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'K':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v));};
+    const chartNumber=c=>NF.format(Math.round(shown(c)/100));
     const localDay=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-    const dm=d=>F.date(d),mon=k=>['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'][+k.slice(5)-1],signed=c=>ltr((c<0?'−':'+')+'₪'+NF.format(Math.abs(c)/100));
+    const dm=d=>F.date(d),mon=k=>['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'][+k.slice(5)-1],signed=c=>ltr((c<0?'−':'+')+CurrencyView.money(Math.abs(c)/100));
     const UP='<i class="inv-tri is-up" aria-hidden="true"></i>',DOWN='<i class="inv-tri" aria-hidden="true"></i>';
     const card=(cls,title,go,side,body)=>'<section class="home-card '+cls+'"><h3>'+(go?'<button type="button" class="home-go" data-go="'+go+'">'+title+'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg></button>':'<span>'+title+'</span>')+(side||'')+'</h3>'+body+'</section>';
     const none=(text,go,label)=>'<div class="home-none"><p>'+text+'</p>'+(go?'<button type="button" class="invest-btn" data-go="'+go+'">'+label+'</button>':'')+'</div>';
@@ -51,7 +54,7 @@
       const body=i.twr===null
         ?'<div class="home-big"><b>—</b></div><p class="home-mut">'+(i.value===null?'אין עדיין שווי לחישוב. רושמים שווי חשבון או טוענים מחירים במסך הביצועים.':ui.period==='all'?'צריך לפחות שני ערכים כדי לחשב תשואה.':'אין בתקופה הזו מספיק ערכים לחישוב.')+'</p>'
         :'<div class="home-big"><b class="'+(i.twr<0?'is-neg':'')+'">'+ltr((i.twr<0?'−':'+')+Math.abs(i.twr).toFixed(1)+'%')+'</b>'+(i.profit===null?'':'<span class="home-pill'+(i.profit<0?' is-bad':'')+'">'+(i.profit<0?DOWN:UP)+ils(Math.abs(i.profit))+'</span>')+'</div>';
-      return card('home-inv','תשואת ההשקעות','invest/performance',chips,body+'<div class="home-row">'+(i.value===null?'':'<span>שווי <b>'+ils(i.value)+'</b></span>')+(i.deposits===null?'':'<span>הופקד <b>'+ils(i.deposits)+'</b></span>')+
+      return card('home-inv','תשואת ההשקעות','invest/performance',chips,body+'<div class="home-row">'+(i.value===null?'':'<span>שווי <b>'+ils(i.value)+'</b>'+other(i.value)+'</span>')+(i.deposits===null?'':'<span>הופקד <b>'+ils(i.deposits)+'</b></span>')+
         (idx?'<span title="שינוי במחיר SPY בין אותם תאריכים, בלי דיבידנד'+(idx.cur==='ILS'?', בשקלים':', בדולרים')+'">S&amp;P 500'+(idx.cur==='ILS'?' בש״ח':' ב־$')+' <b>'+ltr((idx.pct<0?'−':'+')+Math.abs(idx.pct).toFixed(1)+'%')+'</b></span>':'')+'</div>'+
         (i.asOf?'<p class="home-mut">'+(i.source==='broker'?'לפי רישומי הברוקר':'מחושב ממחירים')+', נכון ל־'+dm(i.asOf)+'</p>':''));
     }
@@ -63,7 +66,7 @@
       if(b.next)facts.push('<span>החיוב הבא '+dm(b.next.date)+' <b>'+ils(b.next.sum)+'</b>'+(b.next.final?'':' (לא סופי)')+'</span>');
       if(b.streak>1)facts.push('<span><b>'+b.streak+'</b> חודשים ברצף מתחת לתקרה</span>');
       return card('home-bud','חיובים, '+esc(B.monthName(b.key)),'budget/month/'+b.key,b.whole?'':'<small>חלקי, נכון ל־'+dm(b.asOf)+'</small>',
-        '<div class="home-big"><b>'+ils(b.total)+'</b>'+(b.change===null?'':'<span class="home-pill'+(good?'':' is-bad')+'">'+(good?DOWN:UP)+pct(b.change)+(good?' פחות':' יותר')+' מהממוצע</span>')+'</div>'+
+        '<div class="home-big"><b>'+ils(b.total)+'</b>'+other(b.total)+(b.change===null?'':'<span class="home-pill'+(good?'':' is-bad')+'">'+(good?DOWN:UP)+pct(b.change)+(good?' פחות':' יותר')+' מהממוצע</span>')+'</div>'+
         '<div class="home-row">'+(b.base===null?'<span>אין עדיין חודש מלא להשוואה</span>':'<span>'+(b.whole?'ממוצע':'ממוצע עד אותו יום')+' ('+(b.n===1?'חודש אחד':b.n+' חודשים')+') <b>'+ils(b.base)+'</b></span>')+(b.forecast?'<span title="הממוצע לחודש מלא, כפול היחס עד היום">צפי לסוף החודש <b>'+ils(b.forecast)+'</b></span>':'')+(b.luxPct===null?'':'<span>מותרות <b>'+pct(b.luxPct)+'</b></span>')+'</div>'+
         '<div class="home-row home-facts">'+facts.join('')+'</div>');
     }
@@ -79,7 +82,8 @@
     }
     function valueCard(d){
       const s=d.inv?.series||[],dep=s.some(r=>r.dep!==null);
-      return card('home-inv home-wide','שווי התיק'+(dep?' מול מה שהופקד':''),'invest/performance',s.length>1?key([[C.value,'שווי'],...(dep?[[C.dep,'הופקד']]:[])]):'',s.length>1?'<div class="home-chart" data-chart="value"></div>':none(d.inv?'אין מספיק ערכים בתקופה "'+H.PERIODS[ui.period]+'".':'הגרף יופיע אחרי שיהיו שני ערכים של התיק.'));
+      const last=s.at(-1);
+      return card('home-inv home-wide','שווי התיק'+(dep?' מול מה שהופקד':''),'invest/performance',s.length>1?key([[C.value,'שווי'],...(dep?[[C.dep,'הופקד']]:[])]):'',s.length>1?'<div class="home-chart-value">'+ils(last.value)+other(last.value)+'</div><div class="home-chart" data-chart="value"></div>':none(d.inv?'אין מספיק ערכים בתקופה "'+H.PERIODS[ui.period]+'".':'הגרף יופיע אחרי שיהיו שני ערכים של התיק.'));
     }
     // v098: what changed in the charges, as a table: each category this month against its average, and the total.
     // A row opens its charges over the months of the comparison.
@@ -124,12 +128,12 @@
       el.innerHTML=svg(W,HH,'חיובים לפי חודש',b.months.map((m,i)=>{
         const x=step*i+(step-bw)/2,parts=[[C.need,m.need],[C.lux,m.lux],[C.other,m.other]].filter(p=>p[1]>0);let at=0;
         const bars=parts.map(([c,v],k)=>{const top=y(at+v),h=Math.max(1,y(at)-top-(k?2:0));at+=v;return k===parts.length-1?'<path d="'+roof(x,top,bw,h,4)+'" fill="'+c+'"/>':'<rect x="'+x+'" y="'+top.toFixed(1)+'" width="'+bw+'" height="'+h.toFixed(1)+'" fill="'+c+'"/>';}).join('');
-        return '<g class="inv-tip-target home-hit" data-go="budget/month/'+m.key+'"'+ChartTip.attr(ChartTip.card(esc(B.monthName(m.key)),[['סה״כ',ils(m.total)],['צורך',ils(m.need)],['מותרות',ils(m.lux)],m.other?['אחר',ils(m.other)]:null],m.whole?'':'חודש חלקי'))+'><rect x="'+step*i+'" y="0" width="'+step+'" height="'+base+'" fill="transparent"/><g data-tip-mark'+(m.whole?'':' opacity=".55"')+'>'+bars+'</g><text x="'+(x+bw/2)+'" y="'+(y(Math.max(0,at))-6).toFixed(1)+'" text-anchor="middle" class="home-val">'+NF.format(m.total/100)+'</text><text x="'+(x+bw/2)+'" y="'+(HH-5)+'" text-anchor="middle">'+mon(m.key)+'</text></g>';}).join('')+
-        '<line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="#cfc2b2"/><line x1="0" x2="'+W+'" y1="'+roofY.toFixed(1)+'" y2="'+roofY.toFixed(1)+'" class="home-roof"/><text x="'+(W-2)+'" y="'+(roofY-5).toFixed(1)+'" text-anchor="end">'+'התקרה '+NF.format(b.high/100)+'</text>');
+        return '<g class="inv-tip-target home-hit" data-go="budget/month/'+m.key+'"'+ChartTip.attr(ChartTip.card(esc(B.monthName(m.key)),[['סה״כ',ils(m.total)],['צורך',ils(m.need)],['מותרות',ils(m.lux)],m.other?['אחר',ils(m.other)]:null],m.whole?'':'חודש חלקי'))+'><rect x="'+step*i+'" y="0" width="'+step+'" height="'+base+'" fill="transparent"/><g data-tip-mark'+(m.whole?'':' opacity=".55"')+'>'+bars+'</g><text x="'+(x+bw/2)+'" y="'+(y(Math.max(0,at))-6).toFixed(1)+'" text-anchor="middle" class="home-val">'+chartNumber(m.total)+'</text><text x="'+(x+bw/2)+'" y="'+(HH-5)+'" text-anchor="middle">'+mon(m.key)+'</text></g>';}).join('')+
+        '<line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="#cfc2b2"/><line x1="0" x2="'+W+'" y1="'+roofY.toFixed(1)+'" y2="'+roofY.toFixed(1)+'" class="home-roof"/><text x="'+(W-2)+'" y="'+(roofY-5).toFixed(1)+'" text-anchor="end">'+'התקרה '+chartNumber(b.high)+'</text>');
     }
     function drawDue(el,due){
       const [W,HH]=size(el),T=20,Bt=20,base=HH-Bt,n=Math.max(4,due.months.length),step=W/n,bw=Math.min(34,step*.58),max=Math.max(...due.months.map(m=>m.sum))||1;
-      el.innerHTML=svg(W,HH,'תשלומים לפי חודש',due.months.map((m,i)=>{const x=step*i+(step-bw)/2,h=Math.max(1,m.sum/max*(base-T));return '<g class="inv-tip-target"'+ChartTip.attr(ChartTip.card(esc(B.monthName(m.key)),[['תשלומים',ils(m.sum)]]))+'><rect x="'+step*i+'" y="0" width="'+step+'" height="'+base+'" fill="transparent"/><path data-tip-mark d="'+roof(x,base-h,bw,h,4)+'" fill="'+C.need+'"/><text x="'+(x+bw/2)+'" y="'+(base-h-6).toFixed(1)+'" text-anchor="middle" class="home-val">'+NF.format(m.sum/100)+'</text><text x="'+(x+bw/2)+'" y="'+(HH-5)+'" text-anchor="middle">'+mon(m.key)+'</text></g>';}).join('')+'<line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="#cfc2b2"/>');
+      el.innerHTML=svg(W,HH,'תשלומים לפי חודש',due.months.map((m,i)=>{const x=step*i+(step-bw)/2,h=Math.max(1,m.sum/max*(base-T));return '<g class="inv-tip-target"'+ChartTip.attr(ChartTip.card(esc(B.monthName(m.key)),[['תשלומים',ils(m.sum)]]))+'><rect x="'+step*i+'" y="0" width="'+step+'" height="'+base+'" fill="transparent"/><path data-tip-mark d="'+roof(x,base-h,bw,h,4)+'" fill="'+C.need+'"/><text x="'+(x+bw/2)+'" y="'+(base-h-6).toFixed(1)+'" text-anchor="middle" class="home-val">'+chartNumber(m.sum)+'</text><text x="'+(x+bw/2)+'" y="'+(HH-5)+'" text-anchor="middle">'+mon(m.key)+'</text></g>';}).join('')+'<line x1="0" x2="'+W+'" y1="'+base+'" y2="'+base+'" stroke="#cfc2b2"/>');
     }
 
     // ---------- drawing and going ----------
@@ -163,6 +167,7 @@
     });
     root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-charges]')){e.preventDefault();e.target.click();}});
     window.addEventListener('anav:home-view',e=>{if(e.detail.area==='home')draw();});
+    window.addEventListener('anav:currency-display',draw);
     A.onRefresh(()=>draw());BudgetAPI.onChange(()=>draw());
     window.addEventListener('anav:backup-saved',()=>draw());
     let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!root.hidden&&data)charts();},150);});

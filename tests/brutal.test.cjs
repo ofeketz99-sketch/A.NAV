@@ -109,8 +109,11 @@ test('v144: boxes stay straight; a tilt is only for stickers, and shadows have r
  assert.match(css,/:is\(\.results,\.stat-grid\)\{gap:calc\(var\(--b-off\) \+ 10px\)!important\}/);
 });
 
-test('v147: no pointer sparks or figure bounce; fonts only from Google Fonts, which the CSP allows',()=>{
- assert.doesNotMatch(src,/b-sparks|b-bump|pointerdown/);
+test('v148: a short press effect respects motion settings and figures do not bounce',()=>{
+ assert.match(src,/pointerdown/);
+ assert.match(src,/i<4/);
+ assert.match(src,/motionAllowed\(\)/);
+ assert.doesNotMatch(src,/b-bump/);
  assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{html\.ui-brutal \*/);
  assert.match(css,/html\.ui-brutal\.calm-motion \*\{animation:none!important\}/);
  assert.match(src,/l\.href='https:\/\/fonts\.googleapis\.com\/css2\?'/);

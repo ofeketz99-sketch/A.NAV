@@ -151,10 +151,11 @@
     return {PALETTES,FONTS,resolve,apply,controls,handle,input,onColor};
   })();
 
-  // Keep the compact field layout responsive to height. Visual feedback stays on the control being used.
+  // Keep fields compact, and give each press a short effect at its pointer position.
   (function(){
     const root=document.documentElement,app=q('financeApp');
     if(!app)return;
+    const live=()=>root.classList.contains('ui-brutal')&&typeof motionAllowed==='function'&&motionAllowed();
     // v145: the fields share the height of the column (the page does not scroll). When they get short (many fields, a
     // low screen) the column is marked tight, and the bold sheet draws a thinner track, knob and value box (b-tight).
     const body=q('controlsBody');
@@ -168,5 +169,16 @@
       watch();ro.observe(body);
       new MutationObserver(watch).observe(body,{childList:true});
     }
+
+    const PRESS='button:not(:disabled),[role="tab"],a.invest-btn,.stat';
+    document.addEventListener('pointerdown',e=>{
+      if(e.button!==0||!live())return;
+      const t=e.target.closest(PRESS);
+      if(!t||!(t.closest('#financeApp')||t.closest('.tool-overlay,.inv-overlay,.schedule-overlay'))||t.closest('.range-control,.pos-ladder,svg'))return;
+      const box=document.createElement('span');box.className='b-sparks';box.setAttribute('aria-hidden','true');
+      box.style.left=e.clientX+'px';box.style.top=e.clientY+'px';
+      for(let i=0;i<4;i++){const p=document.createElement('i');p.style.setProperty('--a',(i*90+12)+'deg');p.style.setProperty('--d','15px');box.append(p);}
+      document.body.append(box);setTimeout(()=>box.remove(),380);
+    },true);
 
   })();
