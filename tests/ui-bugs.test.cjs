@@ -102,3 +102,14 @@ test('B8: the dates under a time axis are first, last and the middle of the time
  assert.equal(axisDates([],x).length,0);
  for(const f of ['98-investments','98-investments-history','98-home'])assert.match(read('scripts/src/'+f+'.js'),/axisDates\((dates|marks),r=>X\(r\.date\)\)\.map\(\(\{r,a\}\)=>/,f);
 });
+
+test('B7 on low wide screens (young): the position chart and fields scroll, and the hero\'s second column fits',()=>{
+ const css=young(),order=read('tools/manifest.json');
+ // 99-no-scroll.css hides #chart with !important, so the rule that lets it scroll needs one too
+ assert.match(strip(read('styles/src/99-no-scroll.css')),/\.results \.chart-panel #chart\{[^}]*overflow:hidden!important/);
+ assert.match(css,/#chart:has\(>\.pos-chart\)\{overflow-y:auto!important/);
+ assert.match(css,/\[data-theme=position\] #controlsBody\{grid-template-rows:none!important;grid-auto-rows:max-content!important;[^}]*overflow-y:auto!important/);
+ assert.match(css,/\.hero-result \.hero-secondary :is\(\.hero-secondary-main,\.hero-baseline,\.hero-baseline \*\)\{line-height:1\.25\}/);
+ // both !important: the young rule comes later and has two ids (#financeApp #chart) against one
+ assert.ok(order.indexOf('"99-no-scroll"')<order.indexOf('"99-brutal-spec"'));
+});

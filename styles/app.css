@@ -6215,7 +6215,7 @@ html.ui-young #financeApp .content-layout.notes-collapsed .notes-panel{padding-i
 }
 /* v152 (B7, a pattern): a box that cannot grow scrolls instead of cutting. On a low screen (1366×650) the position
    calculator's chart and its risk-reward card need ~190px and get 130; like the guides (99-position.css), they scroll. */
-html.ui-young #financeApp #chart:has(>.pos-chart){overflow-y:auto;overscroll-behavior:contain}
+html.ui-young #financeApp #chart:has(>.pos-chart){overflow-y:auto!important;overscroll-behavior:contain}   /* v155: !important, as 99-no-scroll.css hides #chart with one */
 /* v153 (B12): the area's primary action darkens on hover by its colour (it was a brightness filter, which blurs its words) */
 @media (hover:hover) and (pointer:fine){
   html.ui-young #financeApp :is(.workspace-tools,.invest-tools) .invest-primary:not(:disabled):hover{background:color-mix(in srgb,var(--b-area) 88%,#000)!important}
@@ -6250,6 +6250,18 @@ html.ui-young .field-sort-ghost{border:var(--b-bw2) solid var(--b-line);border-r
 /* v154 (B9): a shop's name cut short in the dense list keeps its beginning: the cell takes its direction from the name
    (Latin names run left to right, so the "…" falls at the end of the name, not over its first letters) */
 html.ui-young #financeApp .bud-dense .inv-table td.bud-shop{unicode-bidi:plaintext}
+/* v155 (B7): on a low wide screen (1280×800) the hero's height comes from the results' grid (123px); inside the young
+   frame its second column, five lines at 1.52, needed 112px of 97 and lost its last line's foot. The lines are set closer. */
+@media (min-width:1051px) and (max-height:820px){
+  html.ui-young #financeApp .hero-result .hero-secondary :is(.hero-secondary-main,.hero-baseline,.hero-baseline *){line-height:1.25}
+  html.ui-young #financeApp .hero-result .hero-baseline{margin-top:2px;padding-top:2px}
+}
+/* v155 (B7): the position calculator has nine fields; on a low wide screen they share 532px, 52.8px each, and inside the
+   young frame a field needs 62, so its scale (₪1,000 … ₪1,000,000) fell 5–10px below it. The fields keep their height
+   and the column scrolls, like the chart beside it. */
+@media (min-width:1051px) and (max-height:820px){
+  html.ui-young #financeApp[data-theme=position] #controlsBody{grid-template-rows:none!important;grid-auto-rows:max-content!important;align-content:start;overflow-y:auto!important;overscroll-behavior:contain}
+}
 /* v149 · "צמיחת תיק" (98-growth.js): the stage beside the workspace of the calculators. Every value comes from the tokens
    at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-young) points
    them at its frames, shadows and selected fill (99-brutal-spec.css). Spacing on a 4px scale; controls 32 / 40px high. */
