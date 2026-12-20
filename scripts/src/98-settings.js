@@ -103,7 +103,7 @@
     }
     // v146 · The topics of the dialog: [id, name, what is in it, icon].
     const TOPICS=[
-      ['look','מראה','מודגש או רגוע','<rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/>'],
+      ['look','מראה','צעיר או רגוע','<rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/>'],
       ['colors','צבעים','ערכה, צבעים משלך, אזורים','<circle cx="10" cy="10" r="7"/><circle cx="7.5" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/><circle cx="8" cy="12.5" r="1.2"/>'],
       ['type','גופנים','טקסט ומספרים','<path d="M4 16L9 4h2l5 12M6.5 11h7"/>'],
       ['shape','צורה','מסגרת, צל, פינות ורקע','<rect x="3" y="3" width="11" height="11" rx="2"/><path d="M17 7v10H7"/>'],

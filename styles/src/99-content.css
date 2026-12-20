@@ -157,10 +157,10 @@
 html.phone-lite #financeApp #undoBtn .undo-ico{display:none}
 /* v146 · the calm look makes room for the "תוכן" button too: the fear index's title is set tighter, and on a narrow
    wide screen (1051–1439px) the index gives up its dial and a tile with no price steps aside, so every price shows whole */
-html:not(.ui-brutal) #financeApp .market-strip .mk-fng b{letter-spacing:.03em}
+html:not(.ui-young) #financeApp .market-strip .mk-fng b{letter-spacing:.03em}
 @media (min-width:1051px) and (max-width:1439px){
-  html:not(.ui-brutal) #financeApp .market-strip .mk-fng .mk-dial{display:none}
-  html:not(.ui-brutal) #financeApp .market-strip .mk-fng{flex:0 0 auto}
-  html:not(.ui-brutal) #financeApp .market-strip .mk-px.mk-offline{display:none}
-  html:not(.ui-brutal) #financeApp .market-strip .mk-px{flex:1 0 max-content;min-width:max-content}
+  html:not(.ui-young) #financeApp .market-strip .mk-fng .mk-dial{display:none}
+  html:not(.ui-young) #financeApp .market-strip .mk-fng{flex:0 0 auto}
+  html:not(.ui-young) #financeApp .market-strip .mk-px.mk-offline{display:none}
+  html:not(.ui-young) #financeApp .market-strip .mk-px{flex:1 0 max-content;min-width:max-content}
 }

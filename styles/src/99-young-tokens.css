@@ -1,0 +1,26 @@
+/* v150 · The tokens of the young look (formerly "bold", v143–v149). One place for every value the young sheets use:
+   99-brutal.css, 99-brutal-spec.css and 99-growth.css read these; nothing here applies without html.ui-young, so the
+   calm look and its density switch (full / clean) are untouched.
+   The person's own choices (⚙ → סגנון) arrive from 98-look.js as --b-bw (frame), --b-off (shadow) and --b-r (corners):
+   the scales below are built from them, so a choice changes the whole scale and never a single box.
+   Corners (decision 5 of docs/ui-audit.md): one closed scale, 8 / 12 / 24 / pill at the default ("עגולות", --b-r 20px).
+   "בינוניות" and "קטנות" shrink the same scale, and "ישרות" makes every corner square, pills included. */
+html.ui-young{
+  /* spacing: a 4px base, a closed scale */
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--space-16:64px;
+  /* heights of controls, multiples of 8 */
+  --control-sm:32px;--control-md:40px;--control-lg:48px;
+  /* corners: sm for fields and small chips, md for inner cards, lg for main cards, pill for buttons, switches and tabs */
+  --radius-sm:calc(var(--b-r) * .4);
+  --radius-md:calc(var(--b-r) * .6);
+  --radius-lg:calc(var(--b-r) * 1.2);
+  --radius-pill:calc(var(--b-r) * 999);
+  /* frames and the one hard shadow: at rest, and lifted (hover / chosen) */
+  --border-w:var(--b-bw);
+  --shadow-hard:var(--b-off) var(--b-off) 0 var(--b-shc);
+  --shadow-hard-lift:calc(var(--b-off) + 2px) calc(var(--b-off) + 2px) 0 var(--b-shc);
+  /* motion */
+  --motion-fast:120ms;--motion-base:180ms;--ease-spring:cubic-bezier(.34,1.56,.64,1);
+  /* meaning: red and green only for gain, loss and errors */
+  --color-gain:var(--b-pos);--color-loss:var(--b-neg);--color-warning:var(--b-warn);--color-info:var(--b-line);
+}

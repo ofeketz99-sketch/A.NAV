@@ -73,5 +73,5 @@ test('v146: every rule of the design-spec sheet belongs to the bold look',()=>{
  }
  assert.ok(sels.length>50);
  const split=s=>{const out=[];let d=0,cur='';for(const c of s){if(c==='(')d++;if(c===')')d--;if(c===','&&!d){out.push(cur);cur='';}else cur+=c;}out.push(cur);return out;};
- for(const s of sels)for(const part of split(s))assert.match(part.trim(),/^html\.ui-brutal/,part.trim().slice(0,80));
+ for(const s of sels)for(const part of split(s))assert.match(part.trim(),/^html\.ui-young/,part.trim().slice(0,80));
 });

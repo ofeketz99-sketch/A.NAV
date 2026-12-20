@@ -8,7 +8,7 @@
     const w=Math.max(360,Math.round(plot.width)||600);
     const compact=window.matchMedia('(max-width:1050px)').matches;
     const h=compact?Math.max(225,Math.min(320,Math.round(w*.6))):
-      Math.max(130,Math.min(document.documentElement.classList.contains('ui-brutal')?560:345,Math.round(plot.height)||240));   // v146: the bold look uses the free height
+      Math.max(130,Math.min(document.documentElement.classList.contains('ui-young')?560:345,Math.round(plot.height)||240));   // v146: the bold look uses the free height
     const x0=34,x1=w-36,y0=h-38,y1=26;
     const risk=active==='index'&&riskSettings.enabled?riskEnvelope(states.index,events,riskSettings.volatility):null;
     riskLast=risk;

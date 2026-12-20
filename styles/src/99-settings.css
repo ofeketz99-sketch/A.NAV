@@ -83,9 +83,9 @@ html.hide-market #financeApp .market-strip{display:none!important}
 .look-mode.is-on{outline:3px solid var(--c-ink);outline-offset:-1px}
 .look-mode-art{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:28px 22px;gap:6px;width:100%;padding:10px;box-sizing:border-box;border-radius:var(--r-m)}
 .look-mode-art i:first-child{grid-column:1 / -1}
-.look-mode-bold .look-mode-art{background:#c9a46b}
-.look-mode-bold .look-mode-art i{background:#fff6e2;border:2px solid #2b1d0e;border-radius:6px;box-shadow:3px 3px 0 #2b1d0e}
-.look-mode-bold .look-mode-art i:first-child{background:#2b1d0e}
+.look-mode-young .look-mode-art{background:#c9a46b}
+.look-mode-young .look-mode-art i{background:#fff6e2;border:2px solid #2b1d0e;border-radius:6px;box-shadow:3px 3px 0 #2b1d0e}
+.look-mode-young .look-mode-art i:first-child{background:#2b1d0e}
 .look-mode-calm .look-mode-art{background:#eeeae4}
 .look-mode-calm .look-mode-art i{background:#fdfcfa;border:1px solid #e2dbd1;border-radius:6px}
 .look-mode-calm .look-mode-art i:first-child{background:#5d6b78;border-color:transparent}

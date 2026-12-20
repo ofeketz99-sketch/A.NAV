@@ -1,5 +1,5 @@
 /* v149 · "צמיחת תיק" (98-growth.js): the stage beside the workspace of the calculators. Every value comes from the tokens
-   at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-brutal) points
+   at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-young) points
    them at its frames, shadows and selected fill (99-brutal-spec.css). Spacing on a 4px scale; controls 32 / 40px high. */
 #financeApp.growth-open .main-column>.workspace{display:none!important}
 #financeApp.growth-open :is(#paletteToggle,#undoBtn){visibility:hidden}
@@ -23,7 +23,7 @@
   flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(300px,348px) minmax(0,1fr);gap:var(--sp4);
   color:var(--gr-ink);font-size:13px;
 }
-html.ui-brutal .gr{
+html.ui-young .gr{
   --gr-ink:var(--b-ink);--gr-muted:var(--b-muted);--gr-line:var(--b-line);--gr-surface:var(--b-card);--gr-sunken:var(--b-sunken);--gr-page:var(--b-bg);
   --gr-frame:var(--b-card-frame);--gr-ctl-frame:var(--b-ctl-frame);--gr-sh:var(--b-card-sh);--gr-sh-up:calc(var(--b-off) + 2px) calc(var(--b-off) + 2px) 0 var(--b-shc);
   --gr-sel-bg:var(--b-sel-bg);--gr-sel-ink:var(--b-sel-ink);
@@ -113,7 +113,7 @@ html.ui-brutal .gr{
 
 /* the results: their own scroll, room on the side the shadow falls */
 .gr-results{min-height:0;min-width:0;overflow:auto;display:flex;flex-direction:column;gap:var(--sp4);padding-inline-end:var(--sp2);padding-block-end:var(--sp3);scrollbar-width:thin}
-html.ui-brutal .gr-results{padding-inline-start:calc(var(--b-off) + 3px);padding-block-end:calc(var(--b-off) + 6px)}
+html.ui-young .gr-results{padding-inline-start:calc(var(--b-off) + 3px);padding-block-end:calc(var(--b-off) + 6px)}
 #grOut{display:flex;flex-direction:column;gap:var(--sp4)}
 .gr-actions{display:flex;align-items:center;gap:var(--sp2);flex-wrap:wrap}
 .gr-status{color:var(--gr-muted);font-size:12px;margin-inline-start:var(--sp2)}
@@ -162,7 +162,7 @@ html.ui-brutal .gr-results{padding-inline-start:calc(var(--b-off) + 3px);padding
 .gr-svg .gr-goal{stroke:var(--gr-ink);stroke-width:1.5;stroke-dasharray:6 5}
 .gr-svg .gr-goal-label{fill:var(--gr-ink);font-size:11.5px;font-weight:700}
 .gr-svg .gr-line{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
-html.ui-brutal .gr-svg .gr-line{stroke-width:3}
+html.ui-young .gr-svg .gr-line{stroke-width:3}
 .gr-svg .gr-area{fill:var(--gr-s1);opacity:.1}
 .gr-svg .gr-end{stroke:var(--gr-surface);stroke-width:2}
 .gr-svg .gr-hit{fill:var(--gr-surface);stroke-width:2.5}
@@ -176,7 +176,7 @@ html.ui-brutal .gr-svg .gr-line{stroke-width:3}
 .gr-svg .gr-cross{stroke:var(--gr-muted);stroke-width:1;stroke-dasharray:2 3}
 .gr-tip{position:absolute;top:var(--sp2);z-index:2;display:flex;flex-direction:column;gap:var(--sp1);min-inline-size:180px;padding:var(--sp2) var(--sp3);pointer-events:none;
   background:var(--gr-surface);color:var(--gr-ink);border:var(--gr-ctl-frame);border-radius:var(--gr-r-sm);box-shadow:var(--gr-sh-up);font-size:12px}
-html.ui-brutal .gr-tip{box-shadow:var(--b-ctl-sh)}
+html.ui-young .gr-tip{box-shadow:var(--b-ctl-sh)}
 .gr-tip-head{display:flex;justify-content:space-between;gap:var(--sp3);font-size:12.5px}
 .gr-tip-head span{font-weight:500;color:var(--gr-muted)}
 .gr-tip-row{display:flex;align-items:center;gap:var(--sp2)}
@@ -224,14 +224,14 @@ html.ui-brutal .gr-tip{box-shadow:var(--b-ctl-sh)}
 
 /* the bold look: the important boxes lift on hover and press in; nothing else moves */
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  html.ui-brutal:not(.calm-motion) .gr :is(.gr-kpi,.gr-btn.gr-primary):hover{translate:-2px -2px;box-shadow:var(--gr-sh-up)}
-  html.ui-brutal:not(.calm-motion) .gr .gr-btn.gr-primary:active{translate:2px 2px;box-shadow:none}
+  html.ui-young:not(.calm-motion) .gr :is(.gr-kpi,.gr-btn.gr-primary):hover{translate:-2px -2px;box-shadow:var(--gr-sh-up)}
+  html.ui-young:not(.calm-motion) .gr .gr-btn.gr-primary:active{translate:2px 2px;box-shadow:none}
 }
-html.ui-brutal .gr .gr-btn.gr-primary{box-shadow:var(--b-ctl-sh)}
-html.ui-brutal .gr .gr-btn.gr-secondary{box-shadow:var(--b-ctl-sh)}
-html.ui-brutal .gr .gr-btn.gr-quiet{box-shadow:none}
-html.ui-brutal .gr .gr-kpi.is-muted{box-shadow:none}
-html.ui-brutal .gr .gr-table-wrap{border:var(--gr-ctl-frame)}
+html.ui-young .gr .gr-btn.gr-primary{box-shadow:var(--b-ctl-sh)}
+html.ui-young .gr .gr-btn.gr-secondary{box-shadow:var(--b-ctl-sh)}
+html.ui-young .gr .gr-btn.gr-quiet{box-shadow:none}
+html.ui-young .gr .gr-kpi.is-muted{box-shadow:none}
+html.ui-young .gr .gr-table-wrap{border:var(--gr-ctl-frame)}
 
 /* the tab: the same row, the same shape as the six */
 .growth-slot{display:flex;align-items:stretch;flex:0 0 auto;min-width:0;position:relative}

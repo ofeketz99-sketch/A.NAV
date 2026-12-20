@@ -1,0 +1,16 @@
+{
+  "version": 150,
+  "date": "2026-12-20",
+  "branch": "dev",
+  "title": "Design stage 1: the bold look is now \"צעיר\", with one token file and a closed scale of corners, frames and shadows",
+  "changes": [
+    "From the user (the answers to stage 0 of docs/ui-audit.md): the look that was called \"מודגש\" is now \"צעיר\". In the code it is html.ui-young (was html.ui-brutal); data-theme was not used, since #financeApp[data-theme] already names the open calculator.",
+    "No setting is lost: the young look is still the one with no 'look' in anav.settings.v1, and a 'bold' or 'young' value there means it too. 'calm' is the calm look as before.",
+    "The calm look and its full / clean switch are not changed: a computed-style fingerprint of 23 screens (calculators, investments, budget, home, content, settings), taken before and after, is the same at 1440 px in both full and clean, apart from the renamed class of the mode card in the settings.",
+    "New: styles/src/99-young-tokens.css, the one place for the young look's values: spacing 4–64 px, control heights 32 / 40 / 48, corners, frame, one hard shadow and its lifted state, motion (120 / 180 ms and a spring), and the meaning colours (gain, loss, warning, info). All of it is inside html.ui-young.",
+    "Corners (decision 5): one closed scale, 8 px for fields and chips, 12 for inner cards, 24 for main cards, and a pill for buttons, switches and tabs. The \"פינות\" choice in ⚙ → סגנון stays, and now shrinks the whole scale together (\"ישרות\" makes every corner square, pills included) instead of one box at a time.",
+    "Frame and shadow: the default frame is 2 px (was 3) and the shadow one hard 4 px offset (was 5), lifted to 6 px on hover; the small third shadow is gone. The shadow choice is \"בלי\" or \"רגיל\" (the short and long options are gone; a saved one falls back to the standard).",
+    "Texts changed (the approved rename): the mode card \"מודגש\" → \"צעיר\"; the settings topic line \"מודגש או רגוע\" → \"צעיר או רגוע\"; \"… שייכים למראה המודגש\" → \"… שייכים למראה הצעיר\"; \"מעבר למראה המודגש\" → \"מעבר למראה הצעיר\".",
+    "Tests: the rename, the old settings, the token file (only html.ui-young, the scale at the default corner is 8 / 12 / 24), and its place right before 99-brutal.css."
+  ]
+}

@@ -1605,7 +1605,7 @@
     const w=Math.max(360,Math.round(plot.width)||600);
     const compact=window.matchMedia('(max-width:1050px)').matches;
     const h=compact?Math.max(225,Math.min(320,Math.round(w*.6))):
-      Math.max(130,Math.min(document.documentElement.classList.contains('ui-brutal')?560:345,Math.round(plot.height)||240));   // v146: the bold look uses the free height
+      Math.max(130,Math.min(document.documentElement.classList.contains('ui-young')?560:345,Math.round(plot.height)||240));   // v146: the bold look uses the free height
     const x0=34,x1=w-36,y0=h-38,y1=26;
     const risk=active==='index'&&riskSettings.enabled?riskEnvelope(states.index,events,riskSettings.volatility):null;
     riskLast=risk;
@@ -11929,11 +11929,11 @@
   })();
   // v143 · The bold look (neo-brutalism): thick frames, hard offset shadows, colour blocks, a spring in every press.
   // It is the default from v143. The calm look of v128–v142 stays one choice away (⚙ → סגנון → רגוע) and is what
-  // s.look==='calm' gives: html.ui-brutal is simply not set, so 99-brutal.css does nothing and the page is exactly v142.
+  // s.look==='calm' gives: html.ui-young is simply not set, so 99-brutal.css does nothing and the page is exactly v142.
   // Everything the person picks is in anav.settings.v1 with the other preferences (and so in the whole-site backup):
   //   look:'calm' | absent (bold) · pal: palette id · fText / fNum: font ids · bw: frame px · off: shadow px · rad: corner px
   //   tilt: false | absent (v144: the sticker of the result and the counts on tabs lean; boxes are always straight) · pat: 'none'|'dots'|'grid'|'lines'|'diag' | absent (the palette's own) · colors: {bg,hero,pop,accent,shadow}
-  // Applied on <html> as --b-* variables, .ui-brutal, .b-tilt and data-b-pattern (99-brutal.css reads them).
+  // Applied on <html> as --b-* variables, .ui-young, .b-tilt and data-b-pattern (99-brutal.css reads them).
   // A colour the person picks gets its text colour worked out here (black or white, whichever reads better), so a light
   // hero gets dark words and a dark button white ones.
   const Look=(()=>{
@@ -11968,11 +11968,11 @@
     const PATTERNS=[['none','חלק'],['dots','נקודות'],['grid','משבצות'],['lines','שורות'],['diag','פסים']];
     const KNOBS=[
       ['bw','מסגרת',[[2,'דקה'],[3,'רגילה'],[4,'עבה'],[5,'עבה מאוד']]],
-      ['off','צל',[[0,'בלי'],[3,'קצר'],[5,'רגיל'],[8,'ארוך']]],
+      ['off','צל',[[0,'בלי'],[4,'רגיל']]],   // v150: one hard shadow (99-young-tokens.css)
       ['rad','פינות',[[0,'ישרות'],[6,'קטנות'],[10,'בינוניות'],[20,'עגולות']]]
     ];
     const COLOR_KEYS=[['bg','רקע'],['hero','תוצאה ראשית'],['pop','הדגשה'],['accent','כפתור ראשי'],['shadow','צל']];
-    const DEF={pal:'kraft',fText:'rubik',fNum:'rubik',bw:3,off:5,rad:20};
+    const DEF={pal:'kraft',fText:'rubik',fNum:'rubik',bw:2,off:4,rad:20};   // v150: a 2px frame and a 4px shadow
     const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null;
     const pick=(v,list,d)=>list.some(x=>x[0]===v)?v:d;
     const pal=s=>PALETTES.find(p=>p.id===s.pal)||PALETTES[0];
@@ -11986,7 +11986,8 @@
       const p=pal(s),own=s.colors&&typeof s.colors==='object'?s.colors:{};
       const c={bg:hex(own.bg)||p.bg,hero:hex(own.hero)||p.hero,pop:hex(own.pop)||p.pop,accent:hex(own.accent)||p.accent,shadow:hex(own.shadow)||p.shadow||p.line};
       const num=(k,list)=>{const v=Number(s[k]);return list.some(x=>x[0]===v)?v:DEF[k];};
-      return {on:s.look!=='calm',p,c,
+      return {on:s.look!=='calm',p,c,   // v150: anything but 'calm' is the young look ('bold' of v143–v149 included)
+
         fText:font(s.fText,DEF.fText),fNum:font(s.fNum,DEF.fNum),
         bw:num('bw',KNOBS[0][2]),off:num('off',KNOBS[1][2]),rad:num('rad',KNOBS[2][2]),
         tilt:!!s.tilt,/* v144: stickers only; boxes stay straight. v146: straight unless chosen */pat:pick(s.pat,PATTERNS,p.pat),ownAccent:!!hex(own.accent)};
@@ -12001,7 +12002,7 @@
     }
     function apply(root,s){
       const r=resolve(s);
-      root.classList.toggle('ui-brutal',r.on);
+      root.classList.toggle('ui-young',r.on);
       root.classList.toggle('b-tilt',r.on&&r.tilt);
       const names=['--b-bg','--b-card','--b-line','--b-ink','--b-hero','--b-hero-ink','--b-pop','--b-pop-ink','--b-accent','--b-on-accent','--b-shc','--b-bw','--b-off','--b-r','--b-font','--b-num-font','--b-on-bg','--b-row','--b-muted-own','--b-area-own','--b-on-area-own'];
       if(!r.on){names.concat([1,2,3,4].flatMap(i=>['--b-t'+i,'--b-t'+i+'-ink'])).forEach(n=>root.style.removeProperty(n));delete root.dataset.bPattern;return r;}
@@ -12033,10 +12034,10 @@
         const card=(mode,on,title,text)=>'<button type="button" class="look-mode look-mode-'+mode+(on?' is-on':'')+'" data-look-mode="'+mode+'" aria-pressed="'+on+'">'
           +'<span class="look-mode-art" aria-hidden="true"><i></i><i></i><i></i></span><b>'+title+'</b><span>'+text+'</span></button>';
         return '<section class="set-sec look-sec"><h3>מראה</h3><p class="set-note">אפשר לחזור בכל רגע למראה הרגוע, כמו שהיה עד גרסה 142. הנתונים לא משתנים.</p>'
-          +'<div class="look-modes">'+card('bold',r.on,'מודגש','מסגרות חומות, צללים קשים וצבע לכל אזור')+card('calm',!r.on,'רגוע (הקודם)','משטחים שקטים, קווים דקים ובלי צללים')+'</div></section>';
+          +'<div class="look-modes">'+card('young',r.on,'צעיר','מסגרות חומות, צללים קשים וצבע לכל אזור')+card('calm',!r.on,'רגוע (הקודם)','משטחים שקטים, קווים דקים ובלי צללים')+'</div></section>';
       }
-      if(!r.on)return '<section class="set-sec look-sec"><p class="set-note look-only">'+({palette:'ערכות הצבעים',type:'הגופנים',shape:'הצורה'}[part]||'')+' שייכים למראה המודגש.</p>'
-        +'<button type="button" class="set-reset" data-look-mode="bold">מעבר למראה המודגש</button></section>';
+      if(!r.on)return '<section class="set-sec look-sec"><p class="set-note look-only">'+({palette:'ערכות הצבעים',type:'הגופנים',shape:'הצורה'}[part]||'')+' שייכים למראה הצעיר.</p>'
+        +'<button type="button" class="set-reset" data-look-mode="young">מעבר למראה הצעיר</button></section>';
       let h='<section class="set-sec look-sec">';
       if(part==='type'){
         loadFonts(FONTS);   // the font buttons show each family in itself
@@ -12063,7 +12064,7 @@
     // A press in the section: changes s and says what kind of change it was ('look' for the switch of looks), or null.
     function handle(b,s){
       const d=b.dataset;
-      if(d.lookMode){if(d.lookMode==='calm')s.look='calm';else delete s.look;return 'look';}
+      if(d.lookMode){if(d.lookMode==='calm')s.look='calm';else delete s.look;return 'look';}   // 'young' (or the 'bold' of v143–v149): no key
       if(d.lookPal){s.pal=d.lookPal;delete s.colors;delete s.tilt;delete s.pat;return 'style';}
       if(d.lookFont&&FONTS.some(f=>f.id===d.v)){s[d.lookFont==='fNum'?'fNum':'fText']=d.v;return 'style';}
       if(d.lookK&&KNOBS.some(k=>k[0]===d.lookK)){s[d.lookK]=Number(d.v);return 'style';}
@@ -12084,7 +12085,7 @@
   (function(){
     const root=document.documentElement,app=q('financeApp');
     if(!app)return;
-    const live=()=>root.classList.contains('ui-brutal')&&typeof motionAllowed==='function'&&motionAllowed();
+    const live=()=>root.classList.contains('ui-young')&&typeof motionAllowed==='function'&&motionAllowed();
     // v145: the fields share the height of the column (the page does not scroll). When they get short (many fields, a
     // low screen) the column is marked tight, and the bold sheet draws a thinner track, knob and value box (b-tight).
     const body=q('controlsBody');
@@ -12216,7 +12217,7 @@
     }
     // v146 · The topics of the dialog: [id, name, what is in it, icon].
     const TOPICS=[
-      ['look','מראה','מודגש או רגוע','<rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/>'],
+      ['look','מראה','צעיר או רגוע','<rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 8h14"/>'],
       ['colors','צבעים','ערכה, צבעים משלך, אזורים','<circle cx="10" cy="10" r="7"/><circle cx="7.5" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/><circle cx="8" cy="12.5" r="1.2"/>'],
       ['type','גופנים','טקסט ומספרים','<path d="M4 16L9 4h2l5 12M6.5 11h7"/>'],
       ['shape','צורה','מסגרת, צל, פינות ורקע','<rect x="3" y="3" width="11" height="11" rx="2"/><path d="M17 7v10H7"/>'],
