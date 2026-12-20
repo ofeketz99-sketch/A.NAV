@@ -1,0 +1,19 @@
+{
+  "version": 149,
+  "date": "2026-12-20",
+  "branch": "dev",
+  "title": "A new calculator: the growth of a trading account — how many trades to the goal, and how the position, the stop and the risk change the way there",
+  "changes": [
+    "From the user: a spec for a calculator of a trading account's growth (doubling and risk management) in the calculators' sheet. It is the seventh tab, \"צמיחת תיק\", after פוזיציה.",
+    "The base: a starting account, a goal (with ×2, ×3, ×5), the gain of a winning trade, the size of the position in % of the account and the distance to the stop. It answers both ways: the trades needed to reach the goal, or where a set number of trades leads. The size can also come from a maximum risk (1%, 2%...): the position allowed is risk ÷ stop, at most the whole account. The risk at the stop shows in % and in $.",
+    "Compounding (a share of the account as it is) and a fixed position (the same share of the starting account) are compared live: the trades each one needs, and how many compounding saves.",
+    "Comparisons on one chart: compounding against fixed, three returns per trade (3/5/8%, editable), three sizes (10/25/50%, editable), or a conservative and an aggressive profile against your own numbers. Each line stops where it reaches the goal and is named at its end; the goal is a dashed line; a tooltip shows every line at that trade.",
+    "Layers that open on request, closed by default, with a line saying what is set inside: win rate; fees (a fixed $ or a % of the position, each side) and slippage; capital gains tax at each trade (losses carried forward) or once at the end; a monthly deposit or withdrawal, trades per month and a passive line (8% a year) beside the account.",
+    "Risk: the risk-reward ratio, the expectancy in % and in R, the win rate that breaks even, the account after 3, 5 and 8 losses in a row and the trades back, and what a fall needs to recover (−20% needs +25%, −50% needs +100%).",
+    "Monte Carlo: 100, 300 or 500 random paths with the same win rate and ratio, drawn from a seed (the same draw until \"הגרלה חדשה\", and in a shared link). The band of the 10th–90th percentile and the median on the chart; the chance to reach the goal, the median trades, the percentiles at the end and the median drawdown.",
+    "A table of every trade (opening, position, expected profit, fees, tax, deposit, closing, cumulative), hidden until opened, with a CSV download; a short summary to copy; a link with the numbers in the address; saved scenarios in this browser. The axis can show trades or months and years.",
+    "Storage: anav.growth.v1, part of the ANAV file. The six calculators, their order and their storage are untouched. Both looks (bold and calm); a phone shows the essentials (the cards, the chart and the inputs).",
+    "Tests: tests/growth.test.cjs (15): doubling counts against the formula, fixed mode, sizing from risk, expectancy, both tax modes, costs, deposits, a plan that cannot reach the goal, comparisons, recovery and losing streaks, a seeded Monte Carlo, links and stored values cleaned, CSV, wiring. Browser (built-in, 1440, 1280 and 375px, both looks): the tab, every layer, a comparison, the Monte Carlo, the table, a shared link, saving, reset and returning to the six calculators; no console errors and no sideways scroll on a phone."
+  ],
+  "backup": "backups/2026-12-20T21-24-47Z-149"
+}

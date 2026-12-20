@@ -55,6 +55,7 @@
     "97-home-data",
     "97-budget-insights",
     "97-quiz-data",
+    "97-growth-math",
     "97-backup-reminder",
     "98-area-shell",
     "98-chart-tip",
@@ -71,6 +72,7 @@
     "98-budget",
     "98-home",
     "98-content",
+    "98-growth",
     "98-site-backup",
     "98-formula-help",
     "98-tab-badges",
@@ -144,6 +146,7 @@
     "99-alignment",
     "99-brutal",
     "99-brutal-spec",
+    "99-growth",
     "99-phone-lite",
     "99-liquid-switch"
   ]
