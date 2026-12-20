@@ -433,12 +433,12 @@
     // Account value vs net deposits (the Excel line chart), with daily % bars underneath.
     function equityChart(rows){
       const W=Math.max(320,(q('investBody-performance').clientWidth||800)-2),H=230,B=64,L=56,R=10,T=12;
-      const vals=rows.flatMap(r=>[r.value,r.netDeposits]),min=Math.min(...vals),max=Math.max(...vals),span=max-min||1;
+      const vals=rows.flatMap(r=>[r.value,r.netDeposits]),nt=niceTicks(Math.min(...vals),Math.max(...vals),3,{k:moneyScale('ILS'),min:1}),min=nt.lo,max=nt.hi,span=max-min||1;   // v156 (C3): round steps
       const t0=Date.parse(rows[0].date),t1=Date.parse(rows[rows.length-1].date),ts=t1-t0||1;
       // Time runs left → right, the usual convention for financial charts (also on Hebrew sites).
       const X=d=>L+(Date.parse(d)-t0)/ts*(W-L-R),Y=v=>T+(1-(v-min)/span)*(H-T-22);
       const path=k=>rows.map((r,i)=>(i?'L':'M')+X(r.date).toFixed(1)+' '+Y(r[k]).toFixed(1)).join(' ');
-      const ticks=[0,1,2,3].map(i=>min+span*i/3);
+      const ticks=nt.ticks;
       const dates=rows;   // v154 (B8): axisDates (00-helpers.js) picks the labels
       const dmax=Math.max(.5,...rows.map(r=>Math.abs(r.daily||0)));
       const bw=Math.max(1,Math.min(10,(W-L-R)/rows.length*.7)),bmid=H+B/2;

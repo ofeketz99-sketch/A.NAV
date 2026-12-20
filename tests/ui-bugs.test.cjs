@@ -113,3 +113,49 @@ test('B7 on low wide screens (young): the position chart and fields scroll, and 
  // both !important: the young rule comes later and has two ids (#financeApp #chart) against one
  assert.ok(order.indexOf('"99-no-scroll"')<order.indexOf('"99-brutal-spec"'));
 });
+
+// ---- v156: the charts (stage 4.5) ----
+const helperFn=(name,next)=>{const h=read('scripts/src/00-helpers.js'),i=h.indexOf('  const '+name+'='),j=h.indexOf('  const '+next+'=');return vm.runInNewContext(h.slice(i,j)+';'+name,{Math,Number});};
+test('C3: axis values are round, at equal steps, round in the currency on the screen',()=>{
+ const nt=helperFn('niceTicks','moneyScale');
+ assert.equal(nt(0,12347,4).ticks.join(),'0,5000,10000,15000');
+ assert.equal(nt(-830,2400,4).ticks.join(),'-1000,0,1000,2000,3000');
+ for(const [a,b] of [[93,107],[1.2e6,1.9e6],[-5,-1],[0.003,0.04]]){const t=nt(a,b,4).ticks,d=t[1]-t[0];
+  assert.ok(t[0]<=a&&t.at(-1)>=b,a+'..'+b);for(let k=1;k<t.length;k++)assert.ok(Math.abs(t[k]-t[k-1]-d)<Math.abs(d)*1e-6);
+  const m=d/10**Math.floor(Math.log10(d)+1e-9);assert.ok([1,2,2.5,5].some(x=>Math.abs(m-x)<1e-6),String(d));}
+ // agorot shown as dollars at 3.3: round dollars, never ₪-round ($6.06K)
+ const k=.01/3.3,t=nt(0,2e6,4,{k,min:1}).ticks.map(v=>Math.round(v*k*1e6)/1e6);
+ assert.equal(t.join(),'0,2000,4000,6000,8000');
+ // a whole ₪ or $ at least
+ assert.equal(nt(0,150,4,{k:.01,min:1}).ticks.map(v=>v*.01).join(),'0,1,2');
+});
+
+test('C1, C5, C6: one unit, many categories as a sorted list, a scatter with titles',()=>{
+ const d=read('scripts/src/98-dashboards.js');
+ assert.match(d,/const unitNote=r=>r\.units\.length<2&&r\.units\.every\(u=>SELF_UNIT\.has\(u\)\)\?'':/);
+ assert.match(d,/niceTicks\(\.\.\.range\(0\),4,opt\(r\.units\[0\]\)\)/);
+ assert.match(d,/class="ch-axis-title">'\+F\.esc\(r\.yMetric\.f\.label\)/);
+ assert.match(d,/if\(manyCats\(r,t\)\)return hbars\(r,cfg,w\);/);
+ const src=d.replace(/\r\n/g,'\n'),seg=src.slice(src.indexOf('    const manyCats='),src.indexOf('    function donut(r,cfg){'));
+ const ctx={Math,String,Number,F:{esc:s=>String(s)},COLORS:['#111'],AXIS:'#222',NEG:'#333',INK:'#444',ids:()=>'',tipOf:()=>'',tipG:(p,t,h,m)=>h+m,short:v=>String(v),plain:v=>String(v)};
+ vm.runInNewContext(seg+';this.hbars=hbars;this.manyCats=manyCats;',ctx);
+ const mk=n=>({kind:'cat',xs:[...Array(n)].map((_,i)=>'c'+i),series:[{name:'n',unit:'count',points:[...Array(n)].map((_,i)=>({x:i%2?'קטגוריה '+i:'AAPL-'+i,y:i+1}))}]});
+ assert.equal(ctx.manyCats(mk(13),'bar'),true);assert.equal(ctx.manyCats(mk(12),'bar'),false);assert.equal(ctx.manyCats(mk(9),'donut'),true);
+ const svg=ctx.hbars(mk(30),{type:'bar'},500),bars=svg.match(/data-tip-mark/g).length;
+ assert.equal(bars,20);assert.match(svg,/>⋯</);assert.match(svg,/direction="ltr" class="ch-hbars"/);
+ assert.match(svg,/direction="rtl" text-anchor="start"[^>]*>קטגוריה 29</);assert.match(svg,/direction="ltr" text-anchor="end"[^>]*>AAPL-28</);
+ assert.ok(svg.indexOf('>30<')<svg.indexOf('>1<'));   // largest first
+});
+
+test('C7, C8 and the young chart layer',()=>{
+ const b=read('scripts/src/98-budget.js'),css=young();
+ assert.match(b,/\(s\.total>bg\.settings\.high\*100\?' is-over':''\)\+'" style="--f:'/);
+ assert.match(b,/הקו האנכי הוא הסף <bdi>'\+NF0\.format\(bg\.settings\.high\)\+'<\/bdi>/);
+ assert.match(css,/\.bud-bar\.is-over i::after\{background:var\(--color-loss\)\}/);
+ assert.match(css,/\.bud-bar b\{position:absolute;[^}]*var\(--f\)/);
+ assert.match(css,/\.inv-widget>header::after\{content:"⋯"/);
+ assert.match(css,/\.inv-widget:is\(:hover,:focus-within\) \.inv-w-tools\{opacity:1!important;pointer-events:auto\}/);
+ assert.match(css,/@media \(prefers-reduced-motion:no-preference\)\{\s*html\.ui-young:not\(\.calm-motion\) #financeApp \.inv-w-body svg/);
+ assert.match(css,/:is\(\.ch-grid,\.inv-grid,\.home-grid\)\{[^}]*stroke-dasharray:3 4/);
+ for(const f of ['98-investments','98-investments-history','98-home'])assert.match(read('scripts/src/'+f+'.js'),/niceTicks\(.*,3,\{k:moneyScale\('ILS'\),min:1\}\)/,f);
+});

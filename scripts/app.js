@@ -54,6 +54,20 @@
   // v154 (B8): the dates under a time axis: the first, the last, and the one nearest the middle of the time between
   // them, each with its anchor. The middle one was the middle row, which sits beside an end when the rows bunch up (many
   // trades in one month), and its label ran into the end's. A label that would come within gap px of another is left out.
+  // v156 (C3): round values for a value axis, at equal steps of 1, 2, 2.5 or 5 × 10ⁿ, about `count` of them. Returns the
+  // widened range (lo, hi on a step) and the ticks inside it. The charts' values were thirds of the range (₪12,347).
+  // k: what one stored unit is on the screen (agorot shown as dollars: 1/(100·rate)); the steps are round there, and at
+  // least `min` of it (a whole ₪ or $), and come back in stored units.
+  const niceTicks=(lo,hi,count=4,{k=1,min=0}={})=>{
+    if(!Number.isFinite(lo)||!Number.isFinite(hi))return {lo:0,hi:1,step:1,ticks:[0,1]};
+    if(hi<lo)[lo,hi]=[hi,lo];lo*=k;hi*=k;if(hi===lo){const d=Math.abs(hi)*.1||Math.max(1,min);lo-=d;hi+=d;}
+    const raw=(hi-lo)/Math.max(1,count),mag=10**Math.floor(Math.log10(raw)),f=raw/mag;
+    const step=Math.max(min,(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*mag),a=Math.floor(lo/step+1e-9)*step,b=Math.ceil(hi/step-1e-9)*step,ticks=[];
+    for(let v=a,i=0;v<=b+step*1e-6&&i<50;v=a+step*++i)ticks.push(Math.abs(v)<step*1e-9?0:+(v/k).toPrecision(12));
+    return {lo:a/k,hi:b/k,step:step/k,ticks};
+  };
+  // the k of niceTicks for money stored in agorot or cents, as the place on the screen shows it
+  const moneyScale=unit=>unit==='USD'?.01:unit==='ILS'?(CurrencyView.mode()==='USD'&&CurrencyView.rate()?.01/CurrencyView.rate():.01):1;
   const axisDates=(rows,x,gap=64)=>{
     if(!rows.length)return [];
     const a=rows[0],z=rows[rows.length-1],xa=x(a),xz=x(z);
@@ -7379,12 +7393,12 @@
     // Account value vs net deposits (the Excel line chart), with daily % bars underneath.
     function equityChart(rows){
       const W=Math.max(320,(q('investBody-performance').clientWidth||800)-2),H=230,B=64,L=56,R=10,T=12;
-      const vals=rows.flatMap(r=>[r.value,r.netDeposits]),min=Math.min(...vals),max=Math.max(...vals),span=max-min||1;
+      const vals=rows.flatMap(r=>[r.value,r.netDeposits]),nt=niceTicks(Math.min(...vals),Math.max(...vals),3,{k:moneyScale('ILS'),min:1}),min=nt.lo,max=nt.hi,span=max-min||1;   // v156 (C3): round steps
       const t0=Date.parse(rows[0].date),t1=Date.parse(rows[rows.length-1].date),ts=t1-t0||1;
       // Time runs left → right, the usual convention for financial charts (also on Hebrew sites).
       const X=d=>L+(Date.parse(d)-t0)/ts*(W-L-R),Y=v=>T+(1-(v-min)/span)*(H-T-22);
       const path=k=>rows.map((r,i)=>(i?'L':'M')+X(r.date).toFixed(1)+' '+Y(r[k]).toFixed(1)).join(' ');
-      const ticks=[0,1,2,3].map(i=>min+span*i/3);
+      const ticks=nt.ticks;
       const dates=rows;   // v154 (B8): axisDates (00-helpers.js) picks the labels
       const dmax=Math.max(.5,...rows.map(r=>Math.abs(r.daily||0)));
       const bw=Math.max(1,Math.min(10,(W-L-R)/rows.length*.7)),bmid=H+B/2;
@@ -7998,11 +8012,11 @@
     function computedChart(rows,snaps){
       const W=Math.max(320,(q('investBody-performance').clientWidth||800)-2),H=230,B=64,L=56,R=10,T=12;
       const full=rows.filter(r=>r.value!==null);
-      const vals=[...full.map(r=>r.value),...snaps.map(s=>s.value)],min=Math.min(...vals),max=Math.max(...vals),span=max-min||1;
+      const vals=[...full.map(r=>r.value),...snaps.map(s=>s.value)],nt=niceTicks(Math.min(...vals),Math.max(...vals),3,{k:moneyScale('ILS'),min:1}),min=nt.lo,max=nt.hi,span=max-min||1;   // v156 (C3): round steps
       const t0=Date.parse(rows[0].date),t1=Date.parse(rows[rows.length-1].date),ts=t1-t0||1;
       const X=d=>L+(Date.parse(d)-t0)/ts*(W-L-R),Y=v=>T+(1-(v-min)/span)*(H-T-22);
       let path='',pen=false;for(const r of rows){if(r.value===null){pen=false;continue;}path+=(pen?'L':'M')+X(r.date).toFixed(1)+' '+Y(r.value).toFixed(1)+' ';pen=true;}
-      const ticks=[0,1,2,3].map(i=>min+span*i/3);
+      const ticks=nt.ticks;
       const dates=rows;   // v154 (B8): axisDates (00-helpers.js) picks the labels
       const dmax=Math.max(.5,...rows.map(r=>Math.abs(r.daily||0)));
       const bw=Math.max(1,Math.min(8,(W-L-R)/rows.length*.7)),bmid=H+B/2;
@@ -8997,7 +9011,7 @@
     // ---------- formatting by unit ----------
     const fmt=(v,unit)=>v===null||v===undefined||!Number.isFinite(v)?F.DASH:unit==='ILS'||unit==='USD'?F.money(Math.round(v),unit,{signed:false}):unit==='pct'?F.pct(v):unit==='days'?F.num(Math.round(v*10)/10):F.num(Math.round(v*100)/100);
     const plain=(v,unit)=>!Number.isFinite(v)?'—':unit==='ILS'||unit==='USD'?(v<0?'−':'')+(unit==='USD'?'$':'₪')+Math.abs(v/100).toLocaleString('en-US',{maximumFractionDigits:0}):unit==='pct'?v.toFixed(1)+'%':(Math.round(v*10)/10).toLocaleString('en-US');
-    const short=(v,unit)=>unit==='ILS'||unit==='USD'?F.compact(v,unit):unit==='pct'?(v>=0?'':'−')+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%':Math.abs(v)>=1e4?(v/1e3).toFixed(0)+'K':String(Math.round(v*10)/10);
+    const short=(v,unit)=>unit==='ILS'||unit==='USD'?F.compact(v,unit):unit==='pct'?(v>=0?'':'−')+(Math.abs(v)%1<1e-9?Math.abs(v).toFixed(0):Math.abs(v).toFixed(Math.abs(v)<10?1:0))+'%':Math.abs(v)>=1e4?(v/1e3).toFixed(0)+'K':String(Math.round(v*10)/10);
     const xLabel=(x,grain)=>{if(!x)return '';if(grain==='month'&&/^\d{4}-\d{2}/.test(x))return x.slice(5,7)+'/'+x.slice(2,4);if(grain==='year'||grain==='quarter')return x;if(/^\d{4}-\d{2}-\d{2}$/.test(x))return x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(2,4);return x;};
     const ids=p=>p.ids&&p.ids.length?' data-ids="'+F.esc(p.ids.join(','))+'"':'';
     // Details card of a mark (ChartTip). The mark keeps its size; a transparent shape around it takes the pointer.
@@ -9010,6 +9024,8 @@
       const t=cfg.type;
       if(t==='kpi'){const s=r.series[0],v=s.points[0].y;return '<div class="inv-ch-kpi" data-ids="'+F.esc(s.points[0].ids.join(','))+'"><strong>'+fmt(v,s.unit)+'</strong><small>'+F.esc(s.name)+' · '+r.count+' רשומות</small></div>';}
       if(t==='table')return table(r);
+      // v156 (C5): many categories are read as a sorted list of bars with their names, not as thin slices or crowded columns
+      if(manyCats(r,t))return hbars(r,cfg,w);
       if(t==='donut')return donut(r,cfg);
       if(t==='scatter')return scatter(r,w);
       if(t==='heatmap')return heat(r);
@@ -9025,13 +9041,15 @@
         else for(const s of r.series)if(s.axis===ax)for(const p of s.points)if(Number.isFinite(p.y)){hi=Math.max(hi,p.y);lo=Math.min(lo,p.y);}
         if(!bar&&r.series.some(s=>s.axis===ax&&s.points.some(p=>Number.isFinite(p.y)))){const ys=r.series.filter(s=>s.axis===ax).flatMap(s=>s.points.map(p=>p.y)).filter(Number.isFinite);lo=Math.min(...ys);hi=Math.max(...ys);const pad=(hi-lo)*0.06||Math.abs(hi)*0.05||1;lo-=pad;hi+=pad;}
         if(hi===lo)hi=lo+1;return [lo,hi];};
-      const rg=[range(0),r.units.length>1?range(1):null];
+      // v156 (C3): each axis widened to round steps; the right one has as many steps as the left, so they share the grid
+      const opt=u=>u==='ILS'||u==='USD'?{k:moneyScale(u),min:1}:WHOLE.has(u)?{min:1}:{},nt0=niceTicks(...range(0),4,opt(r.units[0])),nt1=r.units.length>1?(()=>{const [a,b]=range(1),n=nt0.ticks.length-1,t=niceTicks(a,b,n,opt(r.units[1])),lo=t.lo;return {lo,hi:lo+t.step*n,ticks:nt0.ticks.map((_,k)=>+(lo+t.step*k).toPrecision(12))};})():null;
+      const rg=[[nt0.lo,nt0.hi],nt1?[nt1.lo,nt1.hi]:null];
       const Y=(v,ax)=>{const [lo,hi]=rg[ax||0];return T+(1-(v-lo)/(hi-lo))*(H-T-B);};
       const slot=(Wd-L-R)/n,X=i=>L+slot*(i+.5);
       let g='';
-      for(let k=0;k<=3;k++){const v=rg[0][0]+(rg[0][1]-rg[0][0])*k/3,y=Y(v,0);g+='<line x1="'+L+'" x2="'+(Wd-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="'+GRID+'"/><text x="'+(L-6)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" font-size="10" fill="#8b7f71">'+short(v,r.units[0])+'</text>';
-        if(rg[1]){const v2=rg[1][0]+(rg[1][1]-rg[1][0])*k/3;g+='<text x="'+(Wd-R+6)+'" y="'+(y+3).toFixed(1)+'" font-size="10" fill="#8b7f71">'+short(v2,r.units[1])+'</text>';}}
-      if(bar&&rg[0][0]<0&&rg[0][1]>0)g+='<line x1="'+L+'" x2="'+(Wd-R)+'" y1="'+Y(0,0).toFixed(1)+'" y2="'+Y(0,0).toFixed(1)+'" stroke="'+AXIS+'"/>';
+      nt0.ticks.forEach((v,k)=>{const y=Y(v,0);g+='<line x1="'+L+'" x2="'+(Wd-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="'+GRID+'"'+(v===0?' class="ch-zero"':' class="ch-grid"')+'/><text x="'+(L-6)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" font-size="10" fill="#8b7f71">'+short(v,r.units[0])+'</text>';
+        if(nt1){const v2=nt1.ticks[k];g+='<text x="'+(Wd-R+6)+'" y="'+(y+3).toFixed(1)+'" font-size="10" fill="#8b7f71">'+short(v2,r.units[1])+'</text>';}});
+      if(bar&&rg[0][0]<0&&rg[0][1]>0)g+='<line class="ch-zero" x1="'+L+'" x2="'+(Wd-R)+'" y1="'+Y(0,0).toFixed(1)+'" y2="'+Y(0,0).toFixed(1)+'" stroke="'+AXIS+'"/>';
       const every=Math.max(1,Math.ceil(n/Math.floor((Wd-L-R)/56)));
       xs.forEach((x,i)=>{const last=i===n-1,tail=n-1-i<every*.8;if(last||(i%every===0&&!tail))g+='<text x="'+(X(i)+26>Wd?Wd-1:X(i)).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(X(i)+26>Wd?'end':'middle')+'" font-size="10" fill="#8b7f71">'+F.esc(xLabel(x,r.grain))+'</text>';});
       const single=r.series.length===1&&!r.series[0].group;
@@ -9055,7 +9073,29 @@
       if(cfg.labels&&n<=24)r.series.forEach((s,j)=>s.points.forEach((pt,i)=>{if(Number.isFinite(pt.y))g+='<text x="'+X(i).toFixed(1)+'" y="'+(Y(pt.y,s.axis)-5).toFixed(1)+'" text-anchor="middle" font-size="9.5" fill="'+INK+'">'+short(pt.y,s.unit)+'</text>';}));
       return '<svg viewBox="0 0 '+Wd+' '+H+'" xmlns="http://www.w3.org/2000/svg" font-family="Heebo, Arial, sans-serif" role="img" dir="ltr">'+g+'</svg>'+legend(r,cfg)+unitNote(r);
     }
-    const unitNote=r=>'<small class="inv-ch-units">יחידות: '+r.units.map(u=>C.UNIT[u]?.label||u).join(' · ')+(r.units.length>1?' (ימין: '+(C.UNIT[r.units[1]]?.label||'')+')':'')+'</small>';
+    // v156 (C1): the unit is said once. Money and percent carry it on every tick (₪12K, 5%), so the note is left out; it
+    // stays for units the ticks do not show (a count, days) and for two axes, where it says which is on the right.
+    const SELF_UNIT=new Set(['ILS','USD','pct']),WHOLE=new Set(['days','count']);   // WHOLE: an axis of these steps by whole units
+    const unitNote=r=>r.units.length<2&&r.units.every(u=>SELF_UNIT.has(u))?'':'<small class="inv-ch-units">יחידות: '+r.units.map(u=>C.UNIT[u]?.label||u).join(' · ')+(r.units.length>1?' (ימין: '+(C.UNIT[r.units[1]]?.label||'')+')':'')+'</small>';
+    const manyCats=(r,t)=>r.kind==='cat'&&r.series.length===1&&(t==='donut'&&r.series[0].points.filter(p=>p.y>0).length>8||t==='bar'&&r.xs.length>12);
+    function hbars(r,cfg,w){
+      const s=r.series[0],all=s.points.map((p,i)=>({p,x:p.x??r.xs[i],y:p.y})).filter(o=>Number.isFinite(o.y)&&(cfg.type!=='donut'||o.y>0)).sort((a,b)=>b.y-a.y);
+      if(!all.length)return '<p class="inv-none">אין נתונים בטווח.</p>';
+      const cut=all.length>20,rows=cut?[...all.slice(0,10),null,...all.slice(-10)]:all;
+      const Wd=Math.max(280,w||520),RH=22,H=rows.length*RH+6,labW=Math.min(170,Math.round(Wd*.34)),neg=all.some(o=>o.y<0);
+      const lo=Math.min(0,...all.map(o=>o.y)),hi=Math.max(0,...all.map(o=>o.y))||1,right=Wd-labW-(neg?52:10),left=54,P=v=>right-(v-lo)/(hi-lo)*(right-left);
+      const tot=cfg.type==='donut'?all.reduce((a,o)=>a+o.y,0):0,col=COLORS[(cfg.color||0)%COLORS.length];
+      let g='<line x1="'+P(0).toFixed(1)+'" x2="'+P(0).toFixed(1)+'" y1="2" y2="'+(H-2)+'" stroke="'+AXIS+'" class="ch-zero"/>';
+      rows.forEach((o,i)=>{const y=3+i*RH;
+        if(!o){g+='<text x="'+((left+right)/2).toFixed(1)+'" y="'+(y+15)+'" text-anchor="middle" font-size="12" fill="#8b7f71" aria-hidden="true">⋯</text>';return;}
+        const x0=P(0),x1=P(o.y),val=tot?(o.y/tot*100).toFixed(1)+'%':short(o.y,s.unit);
+        g+=tipG(o.p,tipOf(String(o.x),[[s.name,plain(o.y,s.unit)]].concat(tot?[['חלק',val]]:[])),'<rect class="inv-hit" fill="none" x="0" y="'+y+'" width="'+Wd+'" height="'+RH+'"/>',
+          '<rect data-tip-mark="" x="'+Math.min(x0,x1).toFixed(1)+'" y="'+(y+3)+'" width="'+Math.max(1,Math.abs(x1-x0)).toFixed(1)+'" height="'+(RH-8)+'" rx="2" fill="'+(cfg.type==='bar'&&o.y<0?NEG:col)+'"/>'+
+          '<text x="'+(o.y<0?x1+4:x1-4).toFixed(1)+'" y="'+(y+14)+'" text-anchor="'+(o.y<0?'start':'end')+'" font-size="10" fill="'+INK+'">'+val+'</text>'+
+          // a name reads in the direction of its first letter (B9): Hebrew right to left, a ticker left to right; both end at the edge
+          (()=>{const nm=String(o.x),he=/^[^A-Za-z\u0590-\u05FF]*[\u0590-\u05FF]/.test(nm);return '<text x="'+(Wd-2)+'" y="'+(y+14)+'" direction="'+(he?'rtl':'ltr')+'" text-anchor="'+(he?'start':'end')+'" font-size="11" fill="'+INK+'">'+F.esc(nm.length>26?nm.slice(0,25)+'…':nm)+'</text>';})());});
+      return '<svg viewBox="0 0 '+Wd+' '+H+'" xmlns="http://www.w3.org/2000/svg" font-family="Heebo, Arial, sans-serif" role="img" dir="ltr" direction="ltr" class="ch-hbars">'+g+'</svg>';
+    }
     function donut(r,cfg){
       const s=r.series[0],pts=s.points.filter(p=>p.y>0),tot=pts.reduce((a,p)=>a+p.y,0);
       if(!tot)return '<p class="inv-none">אין ערכים חיוביים לחלוקה.</p>';
@@ -9066,14 +9106,19 @@
       return '<div class="inv-donut-row"><svg viewBox="0 0 144 144" xmlns="http://www.w3.org/2000/svg" role="img" style="width:136px;flex:none">'+g+'</svg><ul class="inv-legend">'+items.map(x=>'<li class="inv-ch-hit"'+ids(x.p)+'><i style="background:'+x.col+'"></i><bdi>'+F.esc(x.p.x)+'</bdi><b>'+(x.fr*100).toFixed(1)+'%</b></li>').join('')+'</ul></div>'+unitNote({units:[s.unit]});
     }
     function scatter(r,w){
-      const Wd=Math.max(280,w||520),H=230,L=56,R=12,T=10,B=30,P=r.points;if(!P.length)return '<p class="inv-none">אין נקודות.</p>';
-      const xr=[Math.min(...P.map(p=>p.x)),Math.max(...P.map(p=>p.x))],yr=[Math.min(0,...P.map(p=>p.y)),Math.max(0,...P.map(p=>p.y))];
-      if(xr[0]===xr[1])xr[1]++;if(yr[0]===yr[1])yr[1]++;
-      const X=v=>L+(v-xr[0])/(xr[1]-xr[0])*(Wd-L-R),Y=v=>T+(1-(v-yr[0])/(yr[1]-yr[0]))*(H-T-B);
-      let g='<line x1="'+L+'" x2="'+(Wd-R)+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="'+AXIS+'"/>';
-      for(let k=0;k<=3;k++){const v=yr[0]+(yr[1]-yr[0])*k/3;g+='<text x="'+(L-6)+'" y="'+(Y(v)+3).toFixed(1)+'" text-anchor="end" font-size="10" fill="#8b7f71">'+short(v,r.yMetric.f.unit)+'</text>';const xv=xr[0]+(xr[1]-xr[0])*k/3;g+='<text x="'+X(xv).toFixed(1)+'" y="'+(H-12)+'" text-anchor="middle" font-size="10" fill="#8b7f71">'+short(xv,r.xMetric.f.unit)+'</text>';}
+      // v156 (C6): round values on both axes, each widened by a step's share so no point sits on an edge, and the title of
+      // each axis in the chart (the vertical one turned), so the picture says what it shows also when exported.
+      const Wd=Math.max(280,w||520),H=236,L=70,R=14,T=12,B=40,P=r.points;if(!P.length)return '<p class="inv-none">אין נקודות.</p>';
+      const pad=([a,b])=>{const d=(b-a)*.04||Math.abs(a)*.04||1;return [a-d,b+d];};
+      const mo=u=>u==='ILS'||u==='USD'?{k:moneyScale(u),min:1}:WHOLE.has(u)?{min:1}:{},tx=niceTicks(...pad([Math.min(...P.map(p=>p.x)),Math.max(...P.map(p=>p.x))]),4,mo(r.xMetric.f.unit)),ty=niceTicks(...pad([Math.min(0,...P.map(p=>p.y)),Math.max(0,...P.map(p=>p.y))]),4,mo(r.yMetric.f.unit));
+      const X=v=>L+(v-tx.lo)/(tx.hi-tx.lo)*(Wd-L-R),Y=v=>T+(1-(v-ty.lo)/(ty.hi-ty.lo))*(H-T-B);
+      let g='';
+      for(const v of ty.ticks){const y=Y(v).toFixed(1);g+='<line x1="'+L+'" x2="'+(Wd-R)+'" y1="'+y+'" y2="'+y+'" stroke="'+(v===0?AXIS:GRID)+'" class="'+(v===0?'ch-zero':'ch-grid')+'"/><text x="'+(L-6)+'" y="'+(+y+3).toFixed(1)+'" text-anchor="end" font-size="10" fill="#8b7f71">'+short(v,r.yMetric.f.unit)+'</text>';}
+      for(const v of tx.ticks)g+='<text x="'+X(v).toFixed(1)+'" y="'+(H-B+15)+'" text-anchor="middle" font-size="10" fill="#8b7f71">'+short(v,r.xMetric.f.unit)+'</text>';
       for(const p of P){const at='cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'"';g+=tipG(p,tipOf(p.label,[[r.xMetric.f.label,plain(p.x,r.xMetric.f.unit)],[r.yMetric.f.label,plain(p.y,r.yMetric.f.unit)]]),'<circle class="inv-hit" fill="none" '+at+' r="9"/>','<circle data-tip-mark="" '+at+' r="4" fill="'+(p.y>=0?POS:NEG)+'" fill-opacity=".75"/>');}
-      return '<svg viewBox="0 0 '+Wd+' '+H+'" xmlns="http://www.w3.org/2000/svg" font-family="Heebo, Arial, sans-serif" role="img" dir="ltr">'+g+'<text x="'+(Wd-R)+'" y="'+(H-1)+'" text-anchor="end" font-size="10" fill="'+INK+'">'+F.esc(r.xMetric.f.label)+'</text></svg><small class="inv-ch-units">ציר אופקי: '+F.esc(r.xMetric.f.label)+' · ציר אנכי: '+F.esc(r.yMetric.f.label)+'</small>';
+      g+='<text x="'+((L+Wd-R)/2).toFixed(1)+'" y="'+(H-4)+'" text-anchor="middle" font-size="10.5" font-weight="600" fill="'+INK+'" class="ch-axis-title">'+F.esc(r.xMetric.f.label)+'</text>'+
+        '<text transform="translate(13 '+((T+H-B)/2).toFixed(1)+') rotate(-90)" text-anchor="middle" font-size="10.5" font-weight="600" fill="'+INK+'" class="ch-axis-title">'+F.esc(r.yMetric.f.label)+'</text>';
+      return '<svg viewBox="0 0 '+Wd+' '+H+'" xmlns="http://www.w3.org/2000/svg" font-family="Heebo, Arial, sans-serif" role="img" dir="ltr">'+g+'</svg>';
     }
     function heat(r){
       const s=r.series,vals=s.flatMap(x=>x.points.map(p=>p.y)).filter(Number.isFinite),mx=Math.max(1e-9,...vals.map(Math.abs));
@@ -9852,8 +9897,8 @@
       const S=keys.map(k=>[k,B.summary(ms[k].rows,bg.settings)]),max=Math.max(1,bg.settings.high*100,...S.map(x=>x[1].total))*1.04,gap=B.gaps(ms);
       const sum=n=>S.reduce((t,x)=>t+(x[1].cat[n]||0),0),names=[...new Set(S.flatMap(x=>Object.keys(x[1].cat)))].sort((a,b)=>sum(b)-sum(a));
       const notFinal=k=>Object.values(ms[k].cards).some(c=>!c.final);
-      body.innerHTML='<section class="bud-card bud-bars">'+S.map(([k,s])=>'<button type="button" class="bud-bar inv-tip-target'+(k===ui.month?' is-now':'')+'" data-open="'+k+'"'+ChartTip.attr(ChartTip.card(esc(B.monthName(k)),[['סה״כ',ils2(s.total)],['חיובים',ltr(s.n)],['מותרות',ils(s.need['מותרות']||0)],['שוטף',ils(s.type['שוטף']||0)]],'לחיצה פותחת את החודש'))+'><span>'+esc(B.monthName(k))+(notFinal(k)?'<small>לא סופי</small>':'')+'</span><i data-tip-mark style="--w:'+Math.max(0,s.total/max*100).toFixed(1)+'%"><u style="inset-inline-start:'+(bg.settings.high*100/max*100).toFixed(1)+'%"></u></i><b>'+ils(s.total)+'</b></button>').join('')+
-        '<p class="inv-foot">הקו האנכי הוא הסף '+NF0.format(bg.settings.high)+'.'+(gap.length?' חסרים: '+esc(gap.map(B.monthName).join(', '))+'.':'')+'</p></section>'+
+      body.innerHTML='<section class="bud-card bud-bars">'+S.map(([k,s])=>'<button type="button" class="bud-bar inv-tip-target'+(k===ui.month?' is-now':'')+(s.total>bg.settings.high*100?' is-over':'')+'" style="--f:'+Math.max(0,s.total/max).toFixed(4)+'" data-open="'+k+'"'+ChartTip.attr(ChartTip.card(esc(B.monthName(k)),[['סה״כ',ils2(s.total)],['חיובים',ltr(s.n)],['מותרות',ils(s.need['מותרות']||0)],['שוטף',ils(s.type['שוטף']||0)]],'לחיצה פותחת את החודש'))+'><span>'+esc(B.monthName(k))+(notFinal(k)?'<small>לא סופי</small>':'')+'</span><i data-tip-mark style="--w:'+Math.max(0,s.total/max*100).toFixed(1)+'%"><u style="inset-inline-start:'+(bg.settings.high*100/max*100).toFixed(1)+'%"></u></i><b>'+ils(s.total)+'</b></button>').join('')+
+        '<p class="inv-foot">הקו האנכי הוא הסף <bdi>'+NF0.format(bg.settings.high)+'</bdi>.'+(gap.length?' חסרים: '+esc(gap.map(B.monthName).join(', '))+'.':'')+'</p></section>'+
         '<div class="inv-table-wrap"><table class="inv-table bud-months-table"><thead><tr><th>קטגוריה</th>'+S.map(x=>'<th'+(x[0]===ui.month?' class="is-now"':'')+'>'+esc(B.monthName(x[0]))+'</th>').join('')+'</tr></thead><tbody>'+names.map(n=>'<tr><td>'+toCharges({cat:catIdOf(n),from:keys[0],to:keys[keys.length-1]},'<b>'+esc(catName(n))+'</b>','כל החיובים בקטגוריה')+'</td>'+S.map(x=>'<td>'+(x[1].cat[n]?toCharges({cat:catIdOf(n),from:x[0]},ils(x[1].cat[n])):DASH)+'</td>').join('')+'</tr>').join('')+
         '<tr class="bud-sum"><td><b>סה״כ</b></td>'+S.map(x=>'<td>'+toCharges({from:x[0]},'<b>'+ils(x[1].total)+'</b>')+'</td>').join('')+'</tr></tbody></table></div>'+
         compareMonths(keys);
@@ -10649,7 +10694,7 @@
       const [W,HH]=size(el),L=8,R=46,T=10,Bt=22,vals=s.flatMap(r=>r.dep===null?[r.value]:[r.value,r.dep]),lo0=Math.min(...vals),hi0=Math.max(...vals),pad=(hi0-lo0||Math.abs(hi0)||1)*.07,lo=lo0-pad,hi=hi0+pad;
       const t0=Date.parse(s[0].date),span=Date.parse(s[s.length-1].date)-t0||1,X=d=>L+(Date.parse(d)-t0)/span*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(HH-T-Bt);
       const path=k=>{let on=false;return s.map(r=>{if(r[k]===null){on=false;return '';}const p=(on?'L':'M')+X(r.date).toFixed(1)+' '+Y(r[k]).toFixed(1);on=true;return p;}).join('');};
-      const ticks=[.12,.5,.88].map(f=>lo+(hi-lo)*f),last=s[s.length-1],step=Math.max(1,Math.ceil(s.length/90)),cols=s.filter((r,i)=>i%step===0||i===s.length-1);
+      const ticks=niceTicks(lo0,hi0,3,{k:moneyScale('ILS'),min:1}).ticks.filter(v=>v>=lo&&v<=hi),last=s[s.length-1],step=Math.max(1,Math.ceil(s.length/90)),cols=s.filter((r,i)=>i%step===0||i===s.length-1);
       const marks=s;   // v154 (B8): axisDates (00-helpers.js) picks the labels
       el.innerHTML=svg(W,HH,'שווי התיק לאורך זמן',ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="home-grid"/><text x="'+(W-R+6)+'" y="'+(Y(v)+4).toFixed(1)+'">'+short(v)+'</text>').join('')+
         '<path d="'+path('value')+'L'+X(last.date).toFixed(1)+' '+(HH-Bt)+'L'+X(s[0].date).toFixed(1)+' '+(HH-Bt)+'Z" fill="'+C.value+'" opacity=".09"/><path d="'+path('dep')+'" class="home-line" stroke="'+C.dep+'"/><path d="'+path('value')+'" class="home-line" stroke="'+C.value+'"/>'+

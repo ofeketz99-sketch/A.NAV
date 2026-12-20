@@ -54,6 +54,20 @@
   // v154 (B8): the dates under a time axis: the first, the last, and the one nearest the middle of the time between
   // them, each with its anchor. The middle one was the middle row, which sits beside an end when the rows bunch up (many
   // trades in one month), and its label ran into the end's. A label that would come within gap px of another is left out.
+  // v156 (C3): round values for a value axis, at equal steps of 1, 2, 2.5 or 5 × 10ⁿ, about `count` of them. Returns the
+  // widened range (lo, hi on a step) and the ticks inside it. The charts' values were thirds of the range (₪12,347).
+  // k: what one stored unit is on the screen (agorot shown as dollars: 1/(100·rate)); the steps are round there, and at
+  // least `min` of it (a whole ₪ or $), and come back in stored units.
+  const niceTicks=(lo,hi,count=4,{k=1,min=0}={})=>{
+    if(!Number.isFinite(lo)||!Number.isFinite(hi))return {lo:0,hi:1,step:1,ticks:[0,1]};
+    if(hi<lo)[lo,hi]=[hi,lo];lo*=k;hi*=k;if(hi===lo){const d=Math.abs(hi)*.1||Math.max(1,min);lo-=d;hi+=d;}
+    const raw=(hi-lo)/Math.max(1,count),mag=10**Math.floor(Math.log10(raw)),f=raw/mag;
+    const step=Math.max(min,(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*mag),a=Math.floor(lo/step+1e-9)*step,b=Math.ceil(hi/step-1e-9)*step,ticks=[];
+    for(let v=a,i=0;v<=b+step*1e-6&&i<50;v=a+step*++i)ticks.push(Math.abs(v)<step*1e-9?0:+(v/k).toPrecision(12));
+    return {lo:a/k,hi:b/k,step:step/k,ticks};
+  };
+  // the k of niceTicks for money stored in agorot or cents, as the place on the screen shows it
+  const moneyScale=unit=>unit==='USD'?.01:unit==='ILS'?(CurrencyView.mode()==='USD'&&CurrencyView.rate()?.01/CurrencyView.rate():.01):1;
   const axisDates=(rows,x,gap=64)=>{
     if(!rows.length)return [];
     const a=rows[0],z=rows[rows.length-1],xa=x(a),xz=x(z);
