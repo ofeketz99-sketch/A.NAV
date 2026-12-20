@@ -354,3 +354,6 @@ html.ui-young #financeApp .content-layout.notes-collapsed .notes-panel{padding-i
 @media (min-width:1051px){
   html.ui-young #financeApp .hero-result .hero-meter{max-width:calc(18.4vh - 44px)!important}
 }
+/* v152 (B7, a pattern): a box that cannot grow scrolls instead of cutting. On a low screen (1366×650) the position
+   calculator's chart and its risk-reward card need ~190px and get 130; like the guides (99-position.css), they scroll. */
+html.ui-young #financeApp #chart:has(>.pos-chart){overflow-y:auto;overscroll-behavior:contain}

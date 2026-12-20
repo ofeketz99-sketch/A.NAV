@@ -1,0 +1,16 @@
+{
+  "version": 152,
+  "date": "2026-12-20",
+  "branch": "dev",
+  "title": "The functional bugs of the UI brief, in every look: the pocket calculator's keys, the cash card, the age of prices, cut boxes, foreign charges in the budget",
+  "changes": [
+    "From the user (decision 4 of docs/ui-audit.md): these are fixed in every look, not only in \"צעיר\".",
+    "B1 · the keys of the pocket calculator were 2–12 px wide in the young look: a rule for the side rail's buttons (`.side-rail :is(.notes-toggle,button)`) gave every key an auto margin, which stops a grid item from filling its column. The rule now names only the rail's two toggles, and the keys are four equal columns, 40 px high, the digit in the middle. No other rule of the young sheets gives auto margins to buttons (checked).",
+    "B5 · the cash: its sum was checked by hand against the actions (deposits, buys and sells with their fees) and is right. The card now shows one sum, in the investments' currency like the cards beside it, signed the same way; with cash in both currencies, a row for each (\"בשקלים …\", \"בדולרים …\") under it. Underneath, a real error was found and fixed: the investments made their shekel sums at the market rate and turned them back to dollars at the \"שער דולר\" field of the position calculator. They now convert at their own rate (CurrencyView._rates.invest).",
+    "B6 · the investments' price bar keeps apart when the prices were asked for (\"רענון אחרון …\") and how old the oldest price from a provider is (\"המחירים מ־…\"), and says \"שוק ארה״ב סגור\" / \"בורסת ת״א סגורה\" for a market out of its hours (US 09:30–16:00 New York; TASE Monday–Thursday 09:59–17:25 and Friday to 13:50 Israel; holidays are not known, so it never promises \"open\").",
+    "B7 · a box that cannot grow scrolls instead of cutting: on a low screen (1366×650, young look) the position calculator's chart and its risk-reward card needed ~190 px and got 130. The tables (.inv-table-wrap) already scroll sideways in every look (checked).",
+    "B10 · a charge in another currency is in shekels in the amount column, with the sum as charged on a small line under it (e.g. ₪74.20 / $20.00), in both tables of charges; the details line no longer repeats it, and an instalment in another currency no longer shows its foreign sum as shekels. The budget is drawn in shekels whatever the calculators or the investments show (v151).",
+    "New texts: \"בשקלים …\", \"בדולרים …\", \"המחירים מ־…\", \"שוק ארה״ב סגור\", \"בורסת ת״א סגורה\".",
+    "Checked in the browser: the keys (52×40 each), a dollar deposit beside shekel cash ($15,981.57 ≈ ₪53,016 at 3.3173), the price bar on a Sunday, a $20 charge, and the cut-text check of tests/browser/clip.cjs run in the page at 1440, 1366×650 and 390 (what is left are two labels hidden on purpose for screen readers). The calm look's fingerprint differs only where these functional changes are. Tests: tests/ui-bugs.test.cjs."
+  ]
+}

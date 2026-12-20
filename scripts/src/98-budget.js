@@ -210,10 +210,14 @@
     const pairs=(list,v)=>list.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===v?' selected':'')+'>'+esc(x.name)+'</option>').join('');
     const catOpts=(v,empty,edit)=>(empty!==null?'<option value="">'+empty+'</option>':'')+pairs(cats().list,v)+(edit?'<option value="'+EDIT+'">עריכת הרשימה…</option>':'');
     const subOpts=(c,v,edit)=>'<option value="">—</option>'+pairs(cats().get(c)?.subs||[],v)+(edit?'<option value="'+EDIT+'">עריכת הרשימה…</option>':'');
-    function detail(r){
+    // v152 (B10): a charge in another currency is in shekels in the amount column, with the sum as charged on a small
+    // second line under it (foreign); the line of details then leaves it out (inTable).
+    const isForeign=r=>!!(r.origCur&&r.origCur!=='₪'&&r.orig!==null);
+    const foreign=r=>isForeign(r)?'<small class="bud-orig">'+ltr(esc(r.origCur)+(r.origCur.length>1?' ':'')+NF2.format(r.orig))+'</small>':'';
+    function detail(r,inTable){
       const a=[];
-      if(r.inst)a.push('תשלום '+r.inst.n+' מתוך '+r.inst.of+(r.orig!==null?' · עסקה '+ils(B.cents(r.orig)):''));
-      if(r.origCur&&r.origCur!=='₪'&&r.orig!==null)a.push(ltr(esc(r.origCur)+' '+NF2.format(r.orig)));
+      if(r.inst)a.push('תשלום '+r.inst.n+' מתוך '+r.inst.of+(r.orig!==null&&!isForeign(r)?' · עסקה '+ils(B.cents(r.orig)):''));
+      if(isForeign(r)&&!inTable)a.push(ltr(esc(r.origCur)+' '+NF2.format(r.orig)));
       if(r.standing)a.push('הוראת קבע');if(r.abroad)a.push('בחו״ל');if(r.credit)a.push('קרדיט');if(r.discount)a.push('הנחה '+ltr('₪'+esc(r.discount)));if(r.sec==='pending')a.push('טרם נקלט');
       return a.join(' · ');
     }
@@ -297,10 +301,10 @@
         kpi('הוצאות קטנות',ils(s.small),s.smallN+(s.smallPct===null?'':' ('+pct(s.smallPct)+')')+' · '+part(s.small),{f:'small',t:'חיובים קטנים מ־'+NF0.format(S.small)+' ₪. האחוז בסוגריים הוא מתוך מספר החיובים'});
       const th=(k,t)=>'<th aria-sort="'+(ui.sort[0]===k?(ui.sort[1]>0?'ascending':'descending'):'none')+'"><button type="button" data-sort="'+k+'">'+t+(ui.sort[0]===k?' <i class="inv-tri'+(ui.sort[1]>0?' is-up':'')+'" aria-hidden="true"></i>':'')+'</button></th>';
       const line=r=>{
-        const c=B.mine(r),d=detail(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[];
+        const c=B.mine(r),d=detail(r,true),off=r.share===0,subs=cats().get(r.cat)?.subs||[];
         return '<tr data-id="'+esc(r.id)+'" class="'+(s.top.has(r.id)?'is-top ':'')+(off?'is-off':'')+'"><td><input type="checkbox" data-k="sel" aria-label="בחירת '+esc(r.name)+'"'+(ui.sel.has(r.id)?' checked':'')+'></td><td>'+dm(r.date)+'</td>'+
           '<td class="bud-shop"'+(d&&ui.dense?ChartTip.attr(ChartTip.card('<bdi>'+esc(r.name)+'</bdi>',[],d)):'')+'>'+shopBtn(r)+(tags?cardTag(r.card):'')+(d&&!ui.dense?'<small>'+d+'</small>':d?'<i class="bud-more" aria-hidden="true"></i>':'')+'</td>'+
-          '<td class="bud-amt" style="'+(off?'':'background:'+col(c))+'">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+'</td>'+
+          '<td class="bud-amt" style="'+(off?'':'background:'+col(c))+'">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+foreign(r)+'</td>'+
           '<td><select data-k="type" aria-label="שוטף או חד״פ">'+opts(B.TYPES,r.type,null)+'</select></td>'+
           '<td><select data-k="need" class="'+(r.need==='מותרות'?'is-lux':r.need?'':'is-empty')+'" aria-label="מותרות או צורך">'+opts(B.NEEDS,r.need,'בחירה')+'</select></td>'+
           '<td><select data-k="cat" class="'+(r.cat?'':'is-empty')+'" aria-label="קטגוריה">'+catOpts(r.cat,'בחירה',true)+'</select></td>'+
@@ -503,11 +507,11 @@
       const scope=inScope(),n=k=>scope.filter(STATUS[k][1]).length,list=allShown(),page=list.slice(0,ui.allLimit),tags=cardsAll().length>1&&!ui.card;
       const monthOf=new Map();for(const k of keys)for(const r of bg.months[k].rows)monthOf.set(r.id,k);
       const line=r=>{
-        const c=B.mine(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[],d=detail(r);
+        const c=B.mine(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[],d=detail(r,true);
         return '<tr data-id="'+esc(r.id)+'" class="'+(off?'is-off':'')+'"><td><input type="checkbox" data-k="sel" aria-label="בחירת '+esc(r.name)+'"'+(ui.sel.has(r.id)?' checked':'')+'></td>'+
           '<td>'+dm(r.date)+'<small class="bud-all-month">'+esc(B.monthName(monthOf.get(r.id)||''))+'</small></td>'+
           '<td class="bud-shop">'+shopBtn(r)+(tags?cardTag(r.card):'')+(d?'<small>'+d+'</small>':'')+'</td>'+
-          '<td class="bud-amt">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+'</td>'+
+          '<td class="bud-amt">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+foreign(r)+'</td>'+
           '<td><select data-k="type" aria-label="שוטף או חד״פ">'+opts(B.TYPES,r.type,null)+'</select></td>'+
           '<td><select data-k="need" class="'+(r.need==='מותרות'?'is-lux':r.need?'':'is-empty')+'" aria-label="מותרות או צורך">'+opts(B.NEEDS,r.need,'בחירה')+'</select></td>'+
           '<td><select data-k="cat" class="'+(r.cat?'':'is-empty')+'" aria-label="קטגוריה">'+catOpts(r.cat,'בחירה',true)+'</select></td>'+

@@ -385,3 +385,6 @@
 @media (hover:hover) and (pointer:fine){.inv-risk-item:hover{border-color:#cabbab;background:#f9f4ed}}
 /* v146 · the actions of a row: words in the calm look, icons in the bold look (99-brutal-spec.css) */
 .inv-row-tools .inv-act-ico{display:none}
+
+/* v152 (B5): the cash card's two balances, each on its own labelled row */
+.invest-kpi small .inv-cash-row{display:block}

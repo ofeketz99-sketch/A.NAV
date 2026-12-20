@@ -4450,6 +4450,9 @@ html.hide-market #financeApp .market-strip{display:none!important}
 /* v146 · the actions of a row: words in the calm look, icons in the bold look (99-brutal-spec.css) */
 .inv-row-tools .inv-act-ico{display:none}
 
+/* v152 (B5): the cash card's two balances, each on its own labelled row */
+.invest-kpi small .inv-cash-row{display:block}
+
 /* A.NAV 055 — calculators on narrow screens (pre-existing bug on dev): the main column was laid out as a row,
    so the tab bar took the width and the workspace collapsed to zero. Stack them vertically. */
 @media (max-width:1050px){
@@ -5804,8 +5807,13 @@ html.ui-young #financeApp.shell[data-area] .results{padding:0 calc(var(--b-off) 
 html.ui-young #financeApp.shell[data-area] #controlsBody{gap:calc(var(--b-off2) + 4px)!important;padding:2px calc(var(--b-off) + 4px) calc(var(--b-off) + 3px) 4px!important}
 html.ui-young #financeApp.shell[data-area] #contentLayout{padding-bottom:calc(var(--b-off) + 1px)!important}
 html.ui-young #financeApp.shell[data-area] .workspace{padding:0 calc(var(--b-off) + 1px) 0 0!important}
-/* the side rail is narrow: its buttons keep a margin inside its frame, with a small shadow */
-html.ui-young #financeApp .side-rail :is(.notes-toggle,button){max-width:calc(100% - 10px);margin-inline:auto;box-shadow:var(--b-sh-s)!important}
+/* the side rail is narrow: its two toggles keep a margin inside its frame, with a small shadow. v152 (B1): only those two;
+   as "button" it also caught the keys of the pocket calculator, and an auto margin stops a grid item from filling its
+   column, so every key shrank to the width of its digit. */
+html.ui-young #financeApp .side-rail :is(.notes-toggle,.quick-calc-trigger){max-width:calc(100% - 10px);margin-inline:auto;box-shadow:var(--b-sh-s)!important}
+/* the keys: four equal columns, one height, the digit in the middle */
+html.ui-young #financeApp #calcKeys{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2)}
+html.ui-young #financeApp #calcKeys>button{min-width:0;height:var(--control-md);min-height:0;display:grid;place-items:center;padding:0;font-variant-numeric:tabular-nums}
 html.ui-young #financeApp.shell .invest-app :is(.invest-kpis,.inv-board){gap:calc(var(--b-off) + 10px)!important}
 
 /* 15 · Motion: short press particles, without moving the screen or the numbers. */
@@ -6203,6 +6211,9 @@ html.ui-young #financeApp .content-layout.notes-collapsed .notes-panel{padding-i
 @media (min-width:1051px){
   html.ui-young #financeApp .hero-result .hero-meter{max-width:calc(18.4vh - 44px)!important}
 }
+/* v152 (B7, a pattern): a box that cannot grow scrolls instead of cutting. On a low screen (1366×650) the position
+   calculator's chart and its risk-reward card need ~190px and get 130; like the guides (99-position.css), they scroll. */
+html.ui-young #financeApp #chart:has(>.pos-chart){overflow-y:auto;overscroll-behavior:contain}
 /* v149 · "צמיחת תיק" (98-growth.js): the stage beside the workspace of the calculators. Every value comes from the tokens
    at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-young) points
    them at its frames, shadows and selected fill (99-brutal-spec.css). Spacing on a 4px scale; controls 32 / 40px high. */

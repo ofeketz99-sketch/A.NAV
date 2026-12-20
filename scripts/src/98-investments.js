@@ -147,6 +147,7 @@
     // v150: the investments' own currency (dollars unless chosen otherwise), also when they are drawn off screen
     function refresh(){return CurrencyView.within('invest',refreshBody);}
     function refreshBody(){
+      CurrencyView._rates.invest=mk.fx.USDILS?.rate||null;   // v152 (B5): the same rate as the sums (00-helpers.js)
       calc=E.compute(pf,mk);pastCache={};
       renderPeriods();
       renderLog();renderHoldings();renderPerformance();renderCash();renderAnalysis();
@@ -156,6 +157,15 @@
     }
     window.addEventListener('anav:currency-display',refresh);
     // Two currencies in one card: the first at full size, the second smaller beside it (no separator that could hang at a line end).
+    // v152 (B5): the cash is one sum in the investments' currency, like the other cards, signed the same way. When there
+    // is cash in both currencies, each one is a labelled row under it. Without a dollar rate there is no one sum: the
+    // rows stand alone.
+    const cashValue=c=>c.cashIls!==null?viewIls(c.cashIls):curStack(c.cash);
+    function cashNote(c){
+      const both=c.cash.ILS&&c.cash.USD,warn=c.cash.USD<0?'<span class="inv-cash-row inv-neg">מזומן דולרי שלילי: חסרה המרת מט״ח?</span>':'';
+      if(!both)return warn||'נגזר מכל הפעולות';
+      return '<span class="inv-cash-row">בשקלים '+money(c.cash.ILS,'ILS')+'</span><span class="inv-cash-row">בדולרים '+money(c.cash.USD,'USD')+'</span>'+warn;
+    }
     function curStack(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join('')||money(0,'USD');}
     function curTotals(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join(' · ')||money(0,'USD');}
 
@@ -316,7 +326,7 @@
       for(const h of c.holdings){if(h.unrealized===null)unrealKnown=false;else unreal[h.currency]+=h.unrealized;}
       let h='<div class="invest-kpis">'+
         kpi(past?'שווי תיק בסוף התקופה':'שווי תיק',viewIls(c.totalIls),c.totalIls===null?(c.missingPrices.length?'חסר מחיר: '+c.missingPrices.map(esc).join(', '):'חסר שער דולר'):past?'כולל מזומן · '+date(per.to):'כולל מזומן','','total')+
-        kpi('מזומן',money(c.cash.ILS,'ILS')+money(c.cash.USD,'USD'),c.cash.USD<0?'<span class="inv-neg">מזומן דולרי שלילי: חסרה המרת מט״ח?</span>':'נגזר מכל הפעולות')+
+        kpi('מזומן',cashValue(c),cashNote(c))+
         kpi('רווח שטרם מומש',unrealKnown?(CurrencyView.rate()?viewIls(unreal.ILS+unreal.USD*CurrencyView.rate(),true):curStack(unreal)):DASH,unrealKnown?past?'לפי מחירי הסגירה ב־'+date(per.to):'לפי המחירים האחרונים':'חסרים מחירים','','unrealized')+
         (past?kpi('שער דולר (USDILS)',rate?num(rate.rate,4):DASH,rate?'ECB · '+date(rate.asOf):'לא נטען שער לתאריך הזה'):'<div class="invest-kpi"><span>שער דולר (USDILS)</span><strong><input class="inv-inline" type="text" inputmode="decimal" data-act="fx" value="'+(rate?rate.rate:'')+'" placeholder="הזן שער" aria-label="שער דולר"></strong><small>'+(rate?srcLabel(rate,'fx'):'נדרש לשווי בשקלים')+'</small></div>')+
         '</div>';

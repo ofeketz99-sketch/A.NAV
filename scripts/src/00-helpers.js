@@ -27,11 +27,18 @@
       try{const c=JSON.parse(localStorage.getItem('anav.settings.v1')||'{}').cur,v=c&&typeof c==='object'?c[place]:null;return v==='USD'||v==='ILS'?v:own;}catch(_){return own;}
     },
     // 'USD' only where dollars were chosen and there is a rate to show them with
-    mode(place){return this.choice(place||this.place())==='USD'&&this.rate()?'USD':'ILS';},
+    mode(place){const p=place||this.place();return this.choice(p)==='USD'&&this.rate(p)?'USD':'ILS';},
     within(place,draw){const was=this._place;this._place=place;try{return draw();}finally{this._place=was;}},
     // the second currency beside a sum (≈ …) only where both belong: the position calculator and the investments
     dual(place){const p=place||this.place();return p==='position'||p==='invest';},
-    rate(){const n=Number(states?.position?.fx);return Number.isFinite(n)&&n>0?n:null;},
+    // v152 (B5): a place may have a rate of its own: the investments convert at the rate their sums were made with
+    // (98-investments.js sets it), so a dollar sum is never turned to shekels at one rate and back at another. Anywhere
+    // else, the "שער דולר" field of the position calculator.
+    _rates:{},
+    rate(place){
+      const own=Number(this._rates[place||this.place()]);if(Number.isFinite(own)&&own>0)return own;
+      const n=Number(states?.position?.fx);return Number.isFinite(n)&&n>0?n:null;
+    },
     money(ils,decimals=null){
       if(this.mode()!=='USD')return decimals===2?(ils<0?'−':'')+'₪'+new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(ils)):moneyIls(ils);
       const rate=this.rate();if(!rate)return moneyIls(ils);

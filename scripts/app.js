@@ -27,11 +27,18 @@
       try{const c=JSON.parse(localStorage.getItem('anav.settings.v1')||'{}').cur,v=c&&typeof c==='object'?c[place]:null;return v==='USD'||v==='ILS'?v:own;}catch(_){return own;}
     },
     // 'USD' only where dollars were chosen and there is a rate to show them with
-    mode(place){return this.choice(place||this.place())==='USD'&&this.rate()?'USD':'ILS';},
+    mode(place){const p=place||this.place();return this.choice(p)==='USD'&&this.rate(p)?'USD':'ILS';},
     within(place,draw){const was=this._place;this._place=place;try{return draw();}finally{this._place=was;}},
     // the second currency beside a sum (≈ …) only where both belong: the position calculator and the investments
     dual(place){const p=place||this.place();return p==='position'||p==='invest';},
-    rate(){const n=Number(states?.position?.fx);return Number.isFinite(n)&&n>0?n:null;},
+    // v152 (B5): a place may have a rate of its own: the investments convert at the rate their sums were made with
+    // (98-investments.js sets it), so a dollar sum is never turned to shekels at one rate and back at another. Anywhere
+    // else, the "שער דולר" field of the position calculator.
+    _rates:{},
+    rate(place){
+      const own=Number(this._rates[place||this.place()]);if(Number.isFinite(own)&&own>0)return own;
+      const n=Number(states?.position?.fx);return Number.isFinite(n)&&n>0?n:null;
+    },
     money(ils,decimals=null){
       if(this.mode()!=='USD')return decimals===2?(ils<0?'−':'')+'₪'+new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(ils)):moneyIls(ils);
       const rate=this.rate();if(!rate)return moneyIls(ils);
@@ -4391,6 +4398,16 @@
       const t=Date.parse(q.asOf);
       return !Number.isFinite(t)||now-t>MAX_AGE[kind];
     }
+    // v152 (B6): is a market in its regular session now? US: Monday–Friday 09:30–16:00 New York time. TASE (Monday–Friday
+    // since January 2026): Monday–Thursday 09:59–17:25 and Friday 09:59–13:50 Israel time. Crypto: always. Holidays and
+    // early closes are not known here, so this can only say "closed", never promise "open".
+    const HOURS={US:{tz:'America/New_York',days:[1,2,3,4,5],from:570,to:960},TASE:{tz:'Asia/Jerusalem',days:[1,2,3,4,5],from:599,to:1045,fri:830}};
+    function isOpen(market,now){
+      const h=HOURS[market];if(!h)return true;
+      const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:h.tz,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(now)).map(x=>[x.type,x.value]));
+      const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),min=Number(p.hour)*60+Number(p.minute);
+      return h.days.includes(day)&&min>=h.from&&min<(day===5&&h.fri?h.fri:h.to);
+    }
     // Same request twice at once → one network call.
     const inflight=new Map();
     function once(key,fn){if(inflight.has(key))return inflight.get(key);const p=Promise.resolve().then(fn).finally(()=>inflight.delete(key));inflight.set(key,p);return p;}
@@ -4500,7 +4517,7 @@
       if(to>=today&&now-Date.parse(entry.fetchedAt||0)>12*HOUR)return false;
       return true;
     }
-    return {refresh,isStale,needsRefresh,kindOf,SOURCES,MAX_AGE,REFRESH_AFTER,providers,CRYPTO,fetchHistory,mergeBars,covers};
+    return {refresh,isStale,needsRefresh,isOpen,kindOf,SOURCES,MAX_AGE,REFRESH_AFTER,providers,CRYPTO,fetchHistory,mergeBars,covers};
   })();
   // v136: the symbol of the position calculator. Pure (no DOM), tested in Node: which symbols to suggest, the market of a
   // symbol, whether a number the site filled may be replaced, how a quote is described next to its field, and whether the
@@ -7066,6 +7083,7 @@
     // v150: the investments' own currency (dollars unless chosen otherwise), also when they are drawn off screen
     function refresh(){return CurrencyView.within('invest',refreshBody);}
     function refreshBody(){
+      CurrencyView._rates.invest=mk.fx.USDILS?.rate||null;   // v152 (B5): the same rate as the sums (00-helpers.js)
       calc=E.compute(pf,mk);pastCache={};
       renderPeriods();
       renderLog();renderHoldings();renderPerformance();renderCash();renderAnalysis();
@@ -7075,6 +7093,15 @@
     }
     window.addEventListener('anav:currency-display',refresh);
     // Two currencies in one card: the first at full size, the second smaller beside it (no separator that could hang at a line end).
+    // v152 (B5): the cash is one sum in the investments' currency, like the other cards, signed the same way. When there
+    // is cash in both currencies, each one is a labelled row under it. Without a dollar rate there is no one sum: the
+    // rows stand alone.
+    const cashValue=c=>c.cashIls!==null?viewIls(c.cashIls):curStack(c.cash);
+    function cashNote(c){
+      const both=c.cash.ILS&&c.cash.USD,warn=c.cash.USD<0?'<span class="inv-cash-row inv-neg">מזומן דולרי שלילי: חסרה המרת מט״ח?</span>':'';
+      if(!both)return warn||'נגזר מכל הפעולות';
+      return '<span class="inv-cash-row">בשקלים '+money(c.cash.ILS,'ILS')+'</span><span class="inv-cash-row">בדולרים '+money(c.cash.USD,'USD')+'</span>'+warn;
+    }
     function curStack(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join('')||money(0,'USD');}
     function curTotals(map,signed=true){return ['USD','ILS'].filter(c=>map[c]).map(c=>money(map[c],c,{signed})).join(' · ')||money(0,'USD');}
 
@@ -7235,7 +7262,7 @@
       for(const h of c.holdings){if(h.unrealized===null)unrealKnown=false;else unreal[h.currency]+=h.unrealized;}
       let h='<div class="invest-kpis">'+
         kpi(past?'שווי תיק בסוף התקופה':'שווי תיק',viewIls(c.totalIls),c.totalIls===null?(c.missingPrices.length?'חסר מחיר: '+c.missingPrices.map(esc).join(', '):'חסר שער דולר'):past?'כולל מזומן · '+date(per.to):'כולל מזומן','','total')+
-        kpi('מזומן',money(c.cash.ILS,'ILS')+money(c.cash.USD,'USD'),c.cash.USD<0?'<span class="inv-neg">מזומן דולרי שלילי: חסרה המרת מט״ח?</span>':'נגזר מכל הפעולות')+
+        kpi('מזומן',cashValue(c),cashNote(c))+
         kpi('רווח שטרם מומש',unrealKnown?(CurrencyView.rate()?viewIls(unreal.ILS+unreal.USD*CurrencyView.rate(),true):curStack(unreal)):DASH,unrealKnown?past?'לפי מחירי הסגירה ב־'+date(per.to):'לפי המחירים האחרונים':'חסרים מחירים','','unrealized')+
         (past?kpi('שער דולר (USDILS)',rate?num(rate.rate,4):DASH,rate?'ECB · '+date(rate.asOf):'לא נטען שער לתאריך הזה'):'<div class="invest-kpi"><span>שער דולר (USDILS)</span><strong><input class="inv-inline" type="text" inputmode="decimal" data-act="fx" value="'+(rate?rate.rate:'')+'" placeholder="הזן שער" aria-label="שער דולר"></strong><small>'+(rate?srcLabel(rate,'fx'):'נדרש לשווי בשקלים')+'</small></div>')+
         '</div>';
@@ -7863,7 +7890,15 @@
     function priceBar(){
       const sp=mk.stockProvider,hasStocks=calc.holdings.some(h=>MarketData.kindOf(h.symbol,h.market)==='stock');
       const stockLine=!hasStocks?'':sp?.available?'מניות: '+esc((MarketData.SOURCES[sp.provider]||{label:sp.provider}).label):'מניות: עדיין אין ספק מחירים מחובר, ולכן המחירים ידניים';
+      // v152 (B6): when the prices were asked for (רענון) is not how old they are (המחירים מ־): a refresh on a Sunday
+      // brings Friday's close. The age is of the oldest price from a provider; a market out of its hours says so.
+      const now=Date.now(),held=calc.holdings.filter(x=>mk.quotes[x.symbol]&&!['manual','excel'].includes(mk.quotes[x.symbol].source));
+      const oldest=held.map(x=>mk.quotes[x.symbol].asOf).filter(a=>Number.isFinite(Date.parse(a))).sort()[0];
+      const NAMES={US:'שוק ארה״ב',TASE:'בורסת ת״א'};
+      const shut=[...new Set(calc.holdings.map(x=>x.market))].filter(m=>NAMES[m]&&!MarketData.isOpen(m,now)).map(m=>NAMES[m]+(m==='TASE'?' סגורה':' סגור'));
       return '<div class="inv-pricebar" role="status"><span>'+(priceJob?'מעדכן מחירים…':mk.lastRefresh?'רענון אחרון '+ago(mk.lastRefresh):'המחירים עוד לא רועננו')+'</span>'+
+        (oldest&&!priceJob?'<span>המחירים מ־'+(/^\d{4}-\d{2}-\d{2}$/.test(oldest)?date(oldest):ago(oldest))+'</span>':'')+
+        (shut.length?'<span class="inv-muted">'+shut.join(' · ')+'</span>':'')+
         '<span class="inv-muted">קריפטו: Coinbase · דולר: ECB'+(stockLine?' · '+stockLine:'')+'</span>'+(priceMsg?'<span class="inv-neg">'+esc(priceMsg)+'</span>':'')+
         '<button type="button" class="invest-btn" data-act="prices"'+(priceJob?' disabled':'')+'>רענון מחירים</button></div>';
     }
@@ -9658,10 +9693,14 @@
     const pairs=(list,v)=>list.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===v?' selected':'')+'>'+esc(x.name)+'</option>').join('');
     const catOpts=(v,empty,edit)=>(empty!==null?'<option value="">'+empty+'</option>':'')+pairs(cats().list,v)+(edit?'<option value="'+EDIT+'">עריכת הרשימה…</option>':'');
     const subOpts=(c,v,edit)=>'<option value="">—</option>'+pairs(cats().get(c)?.subs||[],v)+(edit?'<option value="'+EDIT+'">עריכת הרשימה…</option>':'');
-    function detail(r){
+    // v152 (B10): a charge in another currency is in shekels in the amount column, with the sum as charged on a small
+    // second line under it (foreign); the line of details then leaves it out (inTable).
+    const isForeign=r=>!!(r.origCur&&r.origCur!=='₪'&&r.orig!==null);
+    const foreign=r=>isForeign(r)?'<small class="bud-orig">'+ltr(esc(r.origCur)+(r.origCur.length>1?' ':'')+NF2.format(r.orig))+'</small>':'';
+    function detail(r,inTable){
       const a=[];
-      if(r.inst)a.push('תשלום '+r.inst.n+' מתוך '+r.inst.of+(r.orig!==null?' · עסקה '+ils(B.cents(r.orig)):''));
-      if(r.origCur&&r.origCur!=='₪'&&r.orig!==null)a.push(ltr(esc(r.origCur)+' '+NF2.format(r.orig)));
+      if(r.inst)a.push('תשלום '+r.inst.n+' מתוך '+r.inst.of+(r.orig!==null&&!isForeign(r)?' · עסקה '+ils(B.cents(r.orig)):''));
+      if(isForeign(r)&&!inTable)a.push(ltr(esc(r.origCur)+' '+NF2.format(r.orig)));
       if(r.standing)a.push('הוראת קבע');if(r.abroad)a.push('בחו״ל');if(r.credit)a.push('קרדיט');if(r.discount)a.push('הנחה '+ltr('₪'+esc(r.discount)));if(r.sec==='pending')a.push('טרם נקלט');
       return a.join(' · ');
     }
@@ -9745,10 +9784,10 @@
         kpi('הוצאות קטנות',ils(s.small),s.smallN+(s.smallPct===null?'':' ('+pct(s.smallPct)+')')+' · '+part(s.small),{f:'small',t:'חיובים קטנים מ־'+NF0.format(S.small)+' ₪. האחוז בסוגריים הוא מתוך מספר החיובים'});
       const th=(k,t)=>'<th aria-sort="'+(ui.sort[0]===k?(ui.sort[1]>0?'ascending':'descending'):'none')+'"><button type="button" data-sort="'+k+'">'+t+(ui.sort[0]===k?' <i class="inv-tri'+(ui.sort[1]>0?' is-up':'')+'" aria-hidden="true"></i>':'')+'</button></th>';
       const line=r=>{
-        const c=B.mine(r),d=detail(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[];
+        const c=B.mine(r),d=detail(r,true),off=r.share===0,subs=cats().get(r.cat)?.subs||[];
         return '<tr data-id="'+esc(r.id)+'" class="'+(s.top.has(r.id)?'is-top ':'')+(off?'is-off':'')+'"><td><input type="checkbox" data-k="sel" aria-label="בחירת '+esc(r.name)+'"'+(ui.sel.has(r.id)?' checked':'')+'></td><td>'+dm(r.date)+'</td>'+
           '<td class="bud-shop"'+(d&&ui.dense?ChartTip.attr(ChartTip.card('<bdi>'+esc(r.name)+'</bdi>',[],d)):'')+'>'+shopBtn(r)+(tags?cardTag(r.card):'')+(d&&!ui.dense?'<small>'+d+'</small>':d?'<i class="bud-more" aria-hidden="true"></i>':'')+'</td>'+
-          '<td class="bud-amt" style="'+(off?'':'background:'+col(c))+'">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+'</td>'+
+          '<td class="bud-amt" style="'+(off?'':'background:'+col(c))+'">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+foreign(r)+'</td>'+
           '<td><select data-k="type" aria-label="שוטף או חד״פ">'+opts(B.TYPES,r.type,null)+'</select></td>'+
           '<td><select data-k="need" class="'+(r.need==='מותרות'?'is-lux':r.need?'':'is-empty')+'" aria-label="מותרות או צורך">'+opts(B.NEEDS,r.need,'בחירה')+'</select></td>'+
           '<td><select data-k="cat" class="'+(r.cat?'':'is-empty')+'" aria-label="קטגוריה">'+catOpts(r.cat,'בחירה',true)+'</select></td>'+
@@ -9951,11 +9990,11 @@
       const scope=inScope(),n=k=>scope.filter(STATUS[k][1]).length,list=allShown(),page=list.slice(0,ui.allLimit),tags=cardsAll().length>1&&!ui.card;
       const monthOf=new Map();for(const k of keys)for(const r of bg.months[k].rows)monthOf.set(r.id,k);
       const line=r=>{
-        const c=B.mine(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[],d=detail(r);
+        const c=B.mine(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[],d=detail(r,true);
         return '<tr data-id="'+esc(r.id)+'" class="'+(off?'is-off':'')+'"><td><input type="checkbox" data-k="sel" aria-label="בחירת '+esc(r.name)+'"'+(ui.sel.has(r.id)?' checked':'')+'></td>'+
           '<td>'+dm(r.date)+'<small class="bud-all-month">'+esc(B.monthName(monthOf.get(r.id)||''))+'</small></td>'+
           '<td class="bud-shop">'+shopBtn(r)+(tags?cardTag(r.card):'')+(d?'<small>'+d+'</small>':'')+'</td>'+
-          '<td class="bud-amt">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+'</td>'+
+          '<td class="bud-amt">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+foreign(r)+'</td>'+
           '<td><select data-k="type" aria-label="שוטף או חד״פ">'+opts(B.TYPES,r.type,null)+'</select></td>'+
           '<td><select data-k="need" class="'+(r.need==='מותרות'?'is-lux':r.need?'':'is-empty')+'" aria-label="מותרות או צורך">'+opts(B.NEEDS,r.need,'בחירה')+'</select></td>'+
           '<td><select data-k="cat" class="'+(r.cat?'':'is-empty')+'" aria-label="קטגוריה">'+catOpts(r.cat,'בחירה',true)+'</select></td>'+
@@ -12361,9 +12400,8 @@
     q('paletteToggle')?.before(calcSw);
     q('investTools')?.prepend(invSw);
     function paint(){
-      const rate=CurrencyView.rate();
       for(const [sw,place] of [[calcSw,active],[invSw,'invest']]){
-        const shown=CurrencyView.mode(place);
+        const rate=CurrencyView.rate(place),shown=CurrencyView.mode(place);
         for(const b of sw.querySelectorAll('[data-cur]')){
           const on=b.dataset.cur===shown;b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;
           if(b.dataset.cur==='USD'){b.disabled=!rate;b.title=rate?'דולרים, לפי שער '+rate.toFixed(4)+' ₪ לדולר':'אין שער דולר: אפשר להזין אותו במחשבון הפוזיציה';}

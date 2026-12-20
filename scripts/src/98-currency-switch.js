@@ -33,9 +33,8 @@
     q('paletteToggle')?.before(calcSw);
     q('investTools')?.prepend(invSw);
     function paint(){
-      const rate=CurrencyView.rate();
       for(const [sw,place] of [[calcSw,active],[invSw,'invest']]){
-        const shown=CurrencyView.mode(place);
+        const rate=CurrencyView.rate(place),shown=CurrencyView.mode(place);
         for(const b of sw.querySelectorAll('[data-cur]')){
           const on=b.dataset.cur===shown;b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;
           if(b.dataset.cur==='USD'){b.disabled=!rate;b.title=rate?'דולרים, לפי שער '+rate.toFixed(4)+' ₪ לדולר':'אין שער דולר: אפשר להזין אותו במחשבון הפוזיציה';}

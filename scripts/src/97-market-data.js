@@ -28,6 +28,16 @@
       const t=Date.parse(q.asOf);
       return !Number.isFinite(t)||now-t>MAX_AGE[kind];
     }
+    // v152 (B6): is a market in its regular session now? US: Monday–Friday 09:30–16:00 New York time. TASE (Monday–Friday
+    // since January 2026): Monday–Thursday 09:59–17:25 and Friday 09:59–13:50 Israel time. Crypto: always. Holidays and
+    // early closes are not known here, so this can only say "closed", never promise "open".
+    const HOURS={US:{tz:'America/New_York',days:[1,2,3,4,5],from:570,to:960},TASE:{tz:'Asia/Jerusalem',days:[1,2,3,4,5],from:599,to:1045,fri:830}};
+    function isOpen(market,now){
+      const h=HOURS[market];if(!h)return true;
+      const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:h.tz,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(now)).map(x=>[x.type,x.value]));
+      const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),min=Number(p.hour)*60+Number(p.minute);
+      return h.days.includes(day)&&min>=h.from&&min<(day===5&&h.fri?h.fri:h.to);
+    }
     // Same request twice at once → one network call.
     const inflight=new Map();
     function once(key,fn){if(inflight.has(key))return inflight.get(key);const p=Promise.resolve().then(fn).finally(()=>inflight.delete(key));inflight.set(key,p);return p;}
@@ -137,5 +147,5 @@
       if(to>=today&&now-Date.parse(entry.fetchedAt||0)>12*HOUR)return false;
       return true;
     }
-    return {refresh,isStale,needsRefresh,kindOf,SOURCES,MAX_AGE,REFRESH_AFTER,providers,CRYPTO,fetchHistory,mergeBars,covers};
+    return {refresh,isStale,needsRefresh,isOpen,kindOf,SOURCES,MAX_AGE,REFRESH_AFTER,providers,CRYPTO,fetchHistory,mergeBars,covers};
   })();
