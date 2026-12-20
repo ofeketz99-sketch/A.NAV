@@ -56,3 +56,33 @@ test('B10: a charge in another currency is in shekels, with its sum as charged o
  assert.equal((src.match(/detail\(r,true\)/g)||[]).length,2);
  assert.match(src,/function render\(\)\{return CurrencyView\.within\('ils',renderBody\);\}/);
 });
+
+// ---- v153: the young look only ----
+const young=()=>strip(read('styles/src/99-brutal.css')+read('styles/src/99-brutal-spec.css')+read('styles/src/99-young-tokens.css'));
+test('B12: no blur in the young look: no filter in a hover or an animation, no scale on text (a slider knob has none), whole-pixel moves',()=>{
+ const css=young();
+ for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+  if(/:hover|:active/.test(m[1])&&!/range-thumb|slider-thumb/.test(m[1]))assert.doesNotMatch(m[2],/filter:(?!none)|(^|;)\s*scale:/,m[1].trim().slice(0,90));
+ }
+ for(const m of css.matchAll(/@keyframes ([\w-]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g)){
+  assert.doesNotMatch(m[2],/filter:/,'keyframes '+m[1]);
+  if(m[1]!=='b-spark')assert.doesNotMatch(m[2],/scale:/,'keyframes '+m[1]);   // the sparks are dots, no text
+ }
+ assert.match(css,/--b-off2:round\(calc\(var\(--b-off\) \* \.6\),1px\)/);
+ assert.doesNotMatch(css,/will-change/);
+});
+
+test('B11: the halves of a pill switch, the rows of the home tables and the add forms have no square corner in a round box',()=>{
+ const css=young();
+ assert.match(css,/:is\(\.area-switch,\.screen-views,\.notes-mode,\.pos-target-switch,\.lite-view-switch,\.view-mode,\.set-choices\)>button\{border-radius:var\(--radius-pill\)!important\}/);
+ assert.match(css,/tr\.home-to>td:first-child\{border-start-start-radius:inherit;border-end-start-radius:inherit\}/);
+ assert.doesNotMatch(css,/\.bud-add/);   // a form, not a button
+});
+
+test('B2–B3: in the young look the tab handle has its own place, and the moved tab is the bar\'s tab, lifted, without its dot',()=>{
+ const css=young();
+ assert.match(css,/\.tabs-bar \.tab-slot \.tab\{padding-inline-start:calc\(var\(--b-g3\) \+ 16px\)!important\}/);
+ assert.match(css,/\.tab-sort-ghost \.tab::before,html\.ui-young \.tab-sort-ghost \.tab::after\{display:none!important\}/);
+ assert.match(css,/\.tab-sort-ghost \.tab\{[^}]*box-shadow:var\(--shadow-hard-lift\)!important/);
+ assert.match(css,/\.tab-slot\.is-placeholder \.tab\{border:var\(--b-bw2\) dashed var\(--b-line\)!important/);
+});

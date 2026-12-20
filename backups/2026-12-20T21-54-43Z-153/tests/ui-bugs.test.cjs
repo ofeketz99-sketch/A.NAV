@@ -1,0 +1,58 @@
+'use strict';
+// v152: the functional bugs of the UI brief (docs/ui-audit.md §7), fixed in every look.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8').replace(/\r\n/g,'\n');
+const strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,'');
+
+test('B1: the side rail rule of the young look reaches only its two toggles, never the keys of the pocket calculator',()=>{
+ const css=strip(read('styles/src/99-brutal.css'));
+ assert.doesNotMatch(css,/\.side-rail :is\([^)]*\bbutton\b[^)]*\)/);
+ assert.match(css,/\.side-rail :is\(\.notes-toggle,\.quick-calc-trigger\)\{[^}]*margin-inline:auto/);
+ assert.match(css,/#calcKeys\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ // no young rule gives the keys an auto margin, which would stop them filling their column
+ for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))if(/calc-keys|calcKeys/.test(m[1]))assert.doesNotMatch(m[2],/margin[^;]*auto/,m[1]);
+});
+
+test('B5: the cash card is one sum in the investments\' currency, with a labelled row per currency when there are two',()=>{
+ const src=read('scripts/src/98-investments.js');
+ assert.match(src,/kpi\('מזומן',cashValue\(c\),cashNote\(c\)\)/);
+ assert.match(src,/const cashValue=c=>c\.cashIls!==null\?viewIls\(c\.cashIls\):curStack\(c\.cash\);/);
+ assert.match(src,/בשקלים '\+money\(c\.cash\.ILS,'ILS'\)/);assert.match(src,/בדולרים '\+money\(c\.cash\.USD,'USD'\)/);
+ // the investments convert at their own rate, the one their shekel sums were made with
+ assert.match(src,/CurrencyView\._rates\.invest=mk\.fx\.USDILS\?\.rate\|\|null;/);
+ const h=read('scripts/src/00-helpers.js'),part=h.slice(h.indexOf('  const moneyIls='),h.indexOf('  const compactMoney='));
+ const V=vm.runInNewContext('const num=new Intl.NumberFormat("he-IL",{maximumFractionDigits:0});const states={position:{fx:3.6}};'+part+';CurrencyView',{localStorage:{getItem:()=>null},Intl,Number});
+ V._rates.invest=3.3173;
+ assert.equal(V.within('invest',()=>V.rate()),3.3173);
+ assert.equal(V.within('mortgage',()=>V.rate()),3.6);
+ assert.equal(V.within('invest',()=>V.money(53015.5,2)),'$15,981.52');
+});
+
+test('B6: a market out of its hours is "closed"; the price bar keeps the refresh and the age of the prices apart',()=>{
+ const src=read('scripts/src/97-market-data.js');
+ const M=vm.runInNewContext(src+';MarketData',{Intl,Date,Math,Number,String,Object,Array,Set,Map,JSON,Promise,fetch:()=>{throw 0;},setTimeout,clearTimeout,AbortController:class{abort(){}},console});
+ const at=s=>Date.parse(s);
+ assert.equal(M.isOpen('US',at('2026-12-15T15:00:00Z')),true);    // Tuesday 10:00 New York
+ assert.equal(M.isOpen('US',at('2026-12-15T22:00:00Z')),false);   // Tuesday 17:00 New York
+ assert.equal(M.isOpen('US',at('2026-12-19T16:00:00Z')),false);   // Saturday
+ assert.equal(M.isOpen('TASE',at('2026-12-14T10:00:00Z')),true);  // Monday 12:00 Israel
+ assert.equal(M.isOpen('TASE',at('2026-12-18T10:00:00Z')),true);  // Friday 12:00 Israel
+ assert.equal(M.isOpen('TASE',at('2026-12-18T12:30:00Z')),false); // Friday 14:30 Israel
+ assert.equal(M.isOpen('TASE',at('2026-12-20T10:00:00Z')),false); // Sunday, no longer a trading day
+ assert.equal(M.isOpen('CRYPTO',at('2026-12-19T16:00:00Z')),true);
+ const ev=read('scripts/src/98-investments-events.js');
+ assert.match(ev,/'רענון אחרון '\+ago\(mk\.lastRefresh\)/);assert.match(ev,/'<span>המחירים מ־'/);assert.match(ev,/MarketData\.isOpen\(m,now\)/);
+});
+
+test('B7: a box of the young look that cannot grow scrolls instead of cutting (the position chart)',()=>{
+ assert.match(strip(read('styles/src/99-brutal-spec.css')),/html\.ui-young #financeApp #chart:has\(>\.pos-chart\)\{overflow-y:auto/);
+});
+
+test('B10: a charge in another currency is in shekels, with its sum as charged on a small line under it',()=>{
+ const src=read('scripts/src/98-budget.js');
+ assert.match(src,/const foreign=r=>isForeign\(r\)\?'<small class="bud-orig">'/);
+ assert.equal((src.match(/'<\/small>':''\)\+foreign\(r\)\+'<\/td>'/g)||[]).length,2);
+ assert.equal((src.match(/detail\(r,true\)/g)||[]).length,2);
+ assert.match(src,/function render\(\)\{return CurrencyView\.within\('ils',renderBody\);\}/);
+});

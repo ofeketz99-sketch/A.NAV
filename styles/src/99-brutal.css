@@ -20,7 +20,7 @@ html.ui-young{
   --b-font:'Rubik','Heebo','Noto Sans Hebrew','Segoe UI',Arial,sans-serif;--b-num-font:var(--b-font);
   /* derived */
   --b-bw2:max(1.5px,calc(var(--b-bw) - 1px));
-  --b-off2:calc(var(--b-off) * .6);
+  --b-off2:round(calc(var(--b-off) * .6),1px);   /* v153 (B12): whole pixels, so a move never lands between them */
   --b-sh:var(--shadow-hard);
   --b-sh-s:var(--shadow-hard);   /* v150: one hard shadow, and one lifted (no third size) */
   --b-sh-l:var(--shadow-hard-lift);
@@ -106,7 +106,7 @@ html.ui-young #financeApp .area-switch .tab-badge{position:static!important;inse
 @media (hover:hover) and (pointer:fine){html.ui-young.b-tilt #financeApp.shell[data-area] .results .hero-result:hover .hero-status{rotate:2deg}}
 
 /* 5 · Buttons: framed, a short shadow; under the pointer they lift and take the highlight colour, a press pushes them in */
-html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-add,.bud-quick,.inv-mini,.allocation-reset){
+html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-quick,.inv-mini,.allocation-reset){
   border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--radius-pill)!important;background:var(--b-card)!important;color:var(--b-ink)!important;
   box-shadow:var(--b-sh-s)!important;font-weight:700;
   transition:translate .16s var(--b-spring),rotate .3s var(--b-spring),box-shadow .16s ease,background-color .12s ease,color .12s ease!important;
@@ -119,13 +119,14 @@ html.ui-young :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done){
 html.ui-young :is(.chart-mode,.subtle-tool,.mini-tool,.schedule-toggle,.set-choice,.inv-btn,.invest-btn,.schedule-type-btn)[aria-pressed="true"],
 html.ui-young :is(.set-choice,.schedule-type-btn).is-on{background:var(--b-line)!important;color:var(--b-card)!important}
 @media (hover:hover) and (pointer:fine){
-  html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-add,.bud-quick,.inv-mini,.allocation-reset):not(:disabled):not([aria-pressed="true"]):not(.is-on):hover{
+  html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-quick,.inv-mini,.allocation-reset):not(:disabled):not([aria-pressed="true"]):not(.is-on):hover{
     background:var(--b-sunken)!important;color:var(--b-ink)!important;translate:-1px -1px;box-shadow:calc(var(--b-off2) + 1px) calc(var(--b-off2) + 1px) 0 var(--b-shc)!important;
   }
-  html.ui-young :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done):not(:disabled):hover{translate:-1px -1px;filter:brightness(1.08);box-shadow:calc(var(--b-off2) + 1px) calc(var(--b-off2) + 1px) 0 var(--b-shc)!important}
+  /* v153 (B12): the primary action lifts 2px with the lifted shadow and darkens by colour, never by a filter (a filter blurs its text) */
+  html.ui-young :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done):not(:disabled):hover{translate:-2px -2px;background-color:color-mix(in srgb,var(--b-area,var(--b-accent)) 88%,#000)!important;box-shadow:var(--shadow-hard-lift)!important}
   html.ui-young .tool-close:hover{rotate:90deg}
 }
-html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn,.tool-close,.schedule-close,.inv-btn,.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-add,.bud-quick,.inv-mini,.allocation-reset,.invest-primary,.tool-primary,.inv-primary,.lite-show-done,.look-pal,.look-font):not(:disabled):active{
+html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn,.tool-close,.schedule-close,.inv-btn,.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-quick,.inv-mini,.allocation-reset,.invest-primary,.tool-primary,.inv-primary,.lite-show-done,.look-pal,.look-font):not(:disabled):active{
   translate:0 1px!important;box-shadow:0 1px 0 var(--b-shc)!important;transition-duration:.12s!important;
 }
 html.ui-young :is(button,.invest-btn):disabled{box-shadow:none!important;translate:none!important;opacity:1;color:color-mix(in srgb,var(--b-ink) 42%,var(--b-card))!important;filter:none!important;cursor:not-allowed}
@@ -203,10 +204,11 @@ html.ui-young #financeApp .field-name,html.ui-young #financeApp .field-heading l
 /* the "?" of a field or a result: a small framed circle that wiggles */
 html.ui-young #financeApp :is(.field-help,.formula-help){
   border:var(--b-bw2) solid var(--b-line)!important;border-radius:50%!important;background:var(--b-card)!important;color:var(--b-ink)!important;font-weight:800!important;
-  transition:background-color .12s ease,scale .2s var(--b-spring)!important;
+  transition:background-color var(--motion-fast) ease!important;
 }
+/* v153 (B12): a "?" is text: on hover only its colour changes (it grew 15% and wiggled, which blurs the glyph) */
 @media (hover:hover) and (pointer:fine){
-  html.ui-young #financeApp :is(.field-help,.formula-help):hover{background:var(--b-pop)!important;color:var(--b-pop-ink)!important;scale:1.15;animation:b-wiggle .45s var(--b-spring)}
+  html.ui-young #financeApp :is(.field-help,.formula-help):hover{background:var(--b-pop)!important;color:var(--b-pop-ink)!important}
 }
 
 /* 9 · Sliders: a framed track (the fill stays the calculator's colour, 45-touch-sliders.js) and a block for a knob */
@@ -312,8 +314,8 @@ html.ui-young #financeApp.shell .invest-app :is(.invest-kpis,.inv-board){gap:cal
 /* 15 · Motion: short press particles, without moving the screen or the numbers. */
 @keyframes b-stamp{from{opacity:.85}to{opacity:1}}
 @keyframes b-wiggle{0%,100%{rotate:0deg}25%{rotate:-12deg}55%{rotate:9deg}80%{rotate:-4deg}}
-@keyframes b-rise{from{opacity:0;translate:0 16px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
-@keyframes b-drop{from{opacity:0;translate:0 -22px;scale:.95}to{opacity:1;translate:0 0;scale:1}}
+@keyframes b-rise{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}   /* v153 (B12): no scale on text */
+@keyframes b-drop{from{opacity:0;translate:0 -22px}to{opacity:1;translate:0 0}}
 @keyframes b-bump{from{opacity:.8}to{opacity:1}}
 @keyframes b-spark{from{translate:0 0;scale:1;opacity:1}to{translate:calc(cos(var(--a)) * var(--d)) calc(sin(var(--a)) * var(--d));scale:.2;opacity:0}}
 html.ui-young #financeApp .b-bump{animation:b-bump .42s var(--b-spring);display:inline-block}

@@ -5527,7 +5527,7 @@ html.ui-young{
   --b-font:'Rubik','Heebo','Noto Sans Hebrew','Segoe UI',Arial,sans-serif;--b-num-font:var(--b-font);
   /* derived */
   --b-bw2:max(1.5px,calc(var(--b-bw) - 1px));
-  --b-off2:calc(var(--b-off) * .6);
+  --b-off2:round(calc(var(--b-off) * .6),1px);   /* v153 (B12): whole pixels, so a move never lands between them */
   --b-sh:var(--shadow-hard);
   --b-sh-s:var(--shadow-hard);   /* v150: one hard shadow, and one lifted (no third size) */
   --b-sh-l:var(--shadow-hard-lift);
@@ -5613,7 +5613,7 @@ html.ui-young #financeApp .area-switch .tab-badge{position:static!important;inse
 @media (hover:hover) and (pointer:fine){html.ui-young.b-tilt #financeApp.shell[data-area] .results .hero-result:hover .hero-status{rotate:2deg}}
 
 /* 5 · Buttons: framed, a short shadow; under the pointer they lift and take the highlight colour, a press pushes them in */
-html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-add,.bud-quick,.inv-mini,.allocation-reset){
+html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-quick,.inv-mini,.allocation-reset){
   border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--radius-pill)!important;background:var(--b-card)!important;color:var(--b-ink)!important;
   box-shadow:var(--b-sh-s)!important;font-weight:700;
   transition:translate .16s var(--b-spring),rotate .3s var(--b-spring),box-shadow .16s ease,background-color .12s ease,color .12s ease!important;
@@ -5626,13 +5626,14 @@ html.ui-young :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done){
 html.ui-young :is(.chart-mode,.subtle-tool,.mini-tool,.schedule-toggle,.set-choice,.inv-btn,.invest-btn,.schedule-type-btn)[aria-pressed="true"],
 html.ui-young :is(.set-choice,.schedule-type-btn).is-on{background:var(--b-line)!important;color:var(--b-card)!important}
 @media (hover:hover) and (pointer:fine){
-  html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-add,.bud-quick,.inv-mini,.allocation-reset):not(:disabled):not([aria-pressed="true"]):not(.is-on):hover{
+  html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-quick,.inv-mini,.allocation-reset):not(:disabled):not([aria-pressed="true"]):not(.is-on):hover{
     background:var(--b-sunken)!important;color:var(--b-ink)!important;translate:-1px -1px;box-shadow:calc(var(--b-off2) + 1px) calc(var(--b-off2) + 1px) 0 var(--b-shc)!important;
   }
-  html.ui-young :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done):not(:disabled):hover{translate:-1px -1px;filter:brightness(1.08);box-shadow:calc(var(--b-off2) + 1px) calc(var(--b-off2) + 1px) 0 var(--b-shc)!important}
+  /* v153 (B12): the primary action lifts 2px with the lifted shadow and darkens by colour, never by a filter (a filter blurs its text) */
+  html.ui-young :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done):not(:disabled):hover{translate:-2px -2px;background-color:color-mix(in srgb,var(--b-area,var(--b-accent)) 88%,#000)!important;box-shadow:var(--shadow-hard-lift)!important}
   html.ui-young .tool-close:hover{rotate:90deg}
 }
-html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn,.tool-close,.schedule-close,.inv-btn,.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-add,.bud-quick,.inv-mini,.allocation-reset,.invest-primary,.tool-primary,.inv-primary,.lite-show-done,.look-pal,.look-font):not(:disabled):active{
+html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn,.tool-close,.schedule-close,.inv-btn,.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-quick,.inv-mini,.allocation-reset,.invest-primary,.tool-primary,.inv-primary,.lite-show-done,.look-pal,.look-font):not(:disabled):active{
   translate:0 1px!important;box-shadow:0 1px 0 var(--b-shc)!important;transition-duration:.12s!important;
 }
 html.ui-young :is(button,.invest-btn):disabled{box-shadow:none!important;translate:none!important;opacity:1;color:color-mix(in srgb,var(--b-ink) 42%,var(--b-card))!important;filter:none!important;cursor:not-allowed}
@@ -5710,10 +5711,11 @@ html.ui-young #financeApp .field-name,html.ui-young #financeApp .field-heading l
 /* the "?" of a field or a result: a small framed circle that wiggles */
 html.ui-young #financeApp :is(.field-help,.formula-help){
   border:var(--b-bw2) solid var(--b-line)!important;border-radius:50%!important;background:var(--b-card)!important;color:var(--b-ink)!important;font-weight:800!important;
-  transition:background-color .12s ease,scale .2s var(--b-spring)!important;
+  transition:background-color var(--motion-fast) ease!important;
 }
+/* v153 (B12): a "?" is text: on hover only its colour changes (it grew 15% and wiggled, which blurs the glyph) */
 @media (hover:hover) and (pointer:fine){
-  html.ui-young #financeApp :is(.field-help,.formula-help):hover{background:var(--b-pop)!important;color:var(--b-pop-ink)!important;scale:1.15;animation:b-wiggle .45s var(--b-spring)}
+  html.ui-young #financeApp :is(.field-help,.formula-help):hover{background:var(--b-pop)!important;color:var(--b-pop-ink)!important}
 }
 
 /* 9 · Sliders: a framed track (the fill stays the calculator's colour, 45-touch-sliders.js) and a block for a knob */
@@ -5819,8 +5821,8 @@ html.ui-young #financeApp.shell .invest-app :is(.invest-kpis,.inv-board){gap:cal
 /* 15 · Motion: short press particles, without moving the screen or the numbers. */
 @keyframes b-stamp{from{opacity:.85}to{opacity:1}}
 @keyframes b-wiggle{0%,100%{rotate:0deg}25%{rotate:-12deg}55%{rotate:9deg}80%{rotate:-4deg}}
-@keyframes b-rise{from{opacity:0;translate:0 16px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
-@keyframes b-drop{from{opacity:0;translate:0 -22px;scale:.95}to{opacity:1;translate:0 0;scale:1}}
+@keyframes b-rise{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}   /* v153 (B12): no scale on text */
+@keyframes b-drop{from{opacity:0;translate:0 -22px}to{opacity:1;translate:0 0}}
 @keyframes b-bump{from{opacity:.8}to{opacity:1}}
 @keyframes b-spark{from{translate:0 0;scale:1;opacity:1}to{translate:calc(cos(var(--a)) * var(--d)) calc(sin(var(--a)) * var(--d));scale:.2;opacity:0}}
 html.ui-young #financeApp .b-bump{animation:b-bump .42s var(--b-spring);display:inline-block}
@@ -5902,7 +5904,7 @@ html.ui-young #financeApp .notes-mode::before{display:none!important}
 html.ui-young #financeApp .notes-mode>button{min-width:0;width:100%;height:32px;border:var(--b-ctl-frame)!important;border-color:transparent!important;border-radius:var(--radius-pill)!important;box-shadow:none!important;background:transparent!important;color:var(--b-ink)!important;translate:none!important;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease!important}
 html.ui-young #financeApp .notes-mode>button[aria-pressed="true"]{background:var(--b-area)!important;color:var(--b-on-area)!important;border-color:var(--b-line)!important;box-shadow:inset 0 0 0 1px var(--b-on-area)!important}
 html.ui-young #financeApp .notes-mode>button[aria-pressed="true"]::after{content:'✓';font-size:12px;margin-inline-start:5px}
-html.ui-young #financeApp .notes-mode>button:active{filter:brightness(.9)}
+html.ui-young #financeApp .notes-mode>button:active{background-color:color-mix(in srgb,currentColor 12%,transparent)}   /* v153 (B12): colour, not a filter */
 html.ui-young #financeApp :is(.controls,.panel,.chart-panel,.notes-panel,.calc-dock):is(:hover,:active){transform:none!important;filter:none!important}
 html.ui-young #financeApp :is(.stat-grid>.stat,.results .hero-result):is(:hover,:active){transform:none!important;filter:none!important}
 html.ui-young #financeApp.shell .invest-app .home-card{transition:translate .2s var(--b-spring),box-shadow .2s ease!important}
@@ -6129,7 +6131,7 @@ html.ui-young *{scrollbar-width:thin;scrollbar-color:var(--b-line) transparent}
 html.ui-young #financeApp :is(.invest-stage,.content-stage,.home-stage){padding-bottom:var(--b-g5)!important;
   -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
 /* (59) loading: each region keeps its size and comes into focus from a blur in 250ms, with no jump */
-@keyframes b-focus{from{filter:blur(8px);opacity:.3}to{filter:blur(0);opacity:1}}
+@keyframes b-focus{from{opacity:.3}to{opacity:1}}   /* v153 (B12): a view fades in; it no longer comes out of a blur */
 html.ui-young #financeApp :is(.invest-body,.home-stage,.content-stage)>*{animation:b-focus .25s ease-out both}
 /* (60) reduced motion is respected: 99-brutal.css stops every animation (system and ⚙ → תנועה מופחתת) */
 @media (prefers-reduced-motion:reduce){html.ui-young #financeApp *{transition-duration:.01ms!important}}
@@ -6214,6 +6216,37 @@ html.ui-young #financeApp .content-layout.notes-collapsed .notes-panel{padding-i
 /* v152 (B7, a pattern): a box that cannot grow scrolls instead of cutting. On a low screen (1366×650) the position
    calculator's chart and its risk-reward card need ~190px and get 130; like the guides (99-position.css), they scroll. */
 html.ui-young #financeApp #chart:has(>.pos-chart){overflow-y:auto;overscroll-behavior:contain}
+/* v153 (B12): the area's primary action darkens on hover by its colour (it was a brightness filter, which blurs its words) */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp :is(.workspace-tools,.invest-tools) .invest-primary:not(:disabled):hover{background:color-mix(in srgb,var(--b-area) 88%,#000)!important}
+}
+/* v153 (B11): no square corner inside a round box.
+   · the halves of a pill switch are pills too (the field's % | ₪ switch showed square ends inside its round track);
+   · a row of the home's tables is rounded, and its first and last cells carry those corners (a row's own radius is not drawn);
+   · .bud-add is a form (a field and its button), and was framed, shaped and pressed like a button: it is out of the buttons' lists. */
+html.ui-young #financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch,.view-mode,.set-choices)>button{border-radius:var(--radius-pill)!important}
+html.ui-young #financeApp tr.home-to>td:first-child{border-start-start-radius:inherit;border-end-start-radius:inherit}
+html.ui-young #financeApp tr.home-to>td:last-child{border-start-end-radius:inherit;border-end-end-radius:inherit}
+/* v153 (B2–B3) · Moving tabs and fields in the young look.
+   · The handle has its own place at the start of the tab (it lay over the first letters when it showed), faint at rest.
+   · The tab being moved (a copy on <body>, outside the bar, so no rule of the bar reached it) is the bar's tab, lifted:
+     same frame, shape and padding (the label was cut), the hard shadow, and no dot (the tab's ::before came back).
+   · The place it will land, and a field's, are dashed in the ink of the palette, not a tint of the tab's own colour. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .tabs-bar .tab-slot .tab{padding-inline-start:calc(var(--b-g3) + 16px)!important}
+  html.ui-young #financeApp .tabs-bar .tab-slot .tab-grip{width:18px;inset-inline-start:6px;opacity:.4;letter-spacing:-4px}
+  html.ui-young #financeApp .tabs-bar .tab-slot:is(:hover,:focus-within) .tab-grip{opacity:1}
+}
+html.ui-young #financeApp .tab-grip:is(:hover,:focus-visible){background:var(--b-sunken)!important;color:var(--b-ink)!important}
+html.ui-young .tab-sort-ghost{box-shadow:none!important;opacity:1;width:auto!important}
+html.ui-young .tab-sort-ghost .tab{height:var(--b-h)!important;padding:0 var(--b-g3)!important;display:inline-flex;align-items:center;white-space:nowrap;
+  border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--radius-pill)!important;background:var(--b-card)!important;color:var(--b-ink)!important;
+  box-shadow:var(--shadow-hard-lift)!important;font-weight:700;translate:-2px -2px}
+html.ui-young .tab-sort-ghost .tab::before,html.ui-young .tab-sort-ghost .tab::after{display:none!important}
+html.ui-young .tab-sort-ghost :is(.tab-grip,.tab-rename,.tab-mobile-menu){display:none!important}
+html.ui-young #financeApp .tab-slot.is-placeholder .tab{border:var(--b-bw2) dashed var(--b-line)!important;background:transparent!important;box-shadow:none!important;opacity:.5}
+html.ui-young #financeApp .field.is-placeholder{outline:var(--b-bw2) dashed var(--b-line);outline-offset:0;background:transparent!important;box-shadow:none!important;border-radius:var(--r-m)}
+html.ui-young .field-sort-ghost{border:var(--b-bw2) solid var(--b-line);border-radius:var(--r-m);background:var(--b-card);box-shadow:var(--shadow-hard-lift)}
 /* v149 · "צמיחת תיק" (98-growth.js): the stage beside the workspace of the calculators. Every value comes from the tokens
    at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-young) points
    them at its frames, shadows and selected fill (99-brutal-spec.css). Spacing on a 4px scale; controls 32 / 40px high. */
