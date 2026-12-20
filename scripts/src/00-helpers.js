@@ -51,6 +51,16 @@
     }
   };
   const money=n=>CurrencyView.money(n);
+  // v154 (B8): the dates under a time axis: the first, the last, and the one nearest the middle of the time between
+  // them, each with its anchor. The middle one was the middle row, which sits beside an end when the rows bunch up (many
+  // trades in one month), and its label ran into the end's. A label that would come within gap px of another is left out.
+  const axisDates=(rows,x,gap=64)=>{
+    if(!rows.length)return [];
+    const a=rows[0],z=rows[rows.length-1],xa=x(a),xz=x(z);
+    if(rows.length===1||Math.abs(xz-xa)<gap)return [{r:z,a:'end'}];
+    let m=null,best=Infinity;for(const r of rows){const d=Math.abs(x(r)-(xa+xz)/2);if(d<best){best=d;m=r;}}
+    return Math.abs(x(m)-xa)>=gap&&Math.abs(xz-x(m))>=gap?[{r:a,a:'start'},{r:m,a:'middle'},{r:z,a:'end'}]:[{r:a,a:'start'},{r:z,a:'end'}];
+  };
   const compactMoney=n=>{
     const val=Math.abs(Number.isFinite(n)?n:0),sign=n<0?'−':'';
     if(val>=1e9)return sign+(val/1e9).toFixed(val>=10e9?0:1).replace(/\.0$/,'')+'B';

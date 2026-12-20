@@ -51,6 +51,16 @@
     }
   };
   const money=n=>CurrencyView.money(n);
+  // v154 (B8): the dates under a time axis: the first, the last, and the one nearest the middle of the time between
+  // them, each with its anchor. The middle one was the middle row, which sits beside an end when the rows bunch up (many
+  // trades in one month), and its label ran into the end's. A label that would come within gap px of another is left out.
+  const axisDates=(rows,x,gap=64)=>{
+    if(!rows.length)return [];
+    const a=rows[0],z=rows[rows.length-1],xa=x(a),xz=x(z);
+    if(rows.length===1||Math.abs(xz-xa)<gap)return [{r:z,a:'end'}];
+    let m=null,best=Infinity;for(const r of rows){const d=Math.abs(x(r)-(xa+xz)/2);if(d<best){best=d;m=r;}}
+    return Math.abs(x(m)-xa)>=gap&&Math.abs(xz-x(m))>=gap?[{r:a,a:'start'},{r:m,a:'middle'},{r:z,a:'end'}]:[{r:a,a:'start'},{r:z,a:'end'}];
+  };
   const compactMoney=n=>{
     const val=Math.abs(Number.isFinite(n)?n:0),sign=n<0?'−':'';
     if(val>=1e9)return sign+(val/1e9).toFixed(val>=10e9?0:1).replace(/\.0$/,'')+'B';
@@ -7261,7 +7271,7 @@
       const unreal={USD:0,ILS:0};let unrealKnown=true;
       for(const h of c.holdings){if(h.unrealized===null)unrealKnown=false;else unreal[h.currency]+=h.unrealized;}
       let h='<div class="invest-kpis">'+
-        kpi(past?'שווי תיק בסוף התקופה':'שווי תיק',viewIls(c.totalIls),c.totalIls===null?(c.missingPrices.length?'חסר מחיר: '+c.missingPrices.map(esc).join(', '):'חסר שער דולר'):past?'כולל מזומן · '+date(per.to):'כולל מזומן','','total')+
+        kpi(past?'שווי תיק בסוף התקופה':'שווי תיק',viewIls(c.totalIls),c.totalIls===null?(c.missingPrices.length?'חסר מחיר: '+c.missingPrices.map(s=>'<bdi dir="ltr">'+esc(s)+'</bdi>').join(', '):'חסר שער דולר'):past?'כולל מזומן · '+date(per.to):'כולל מזומן','','total')+
         kpi('מזומן',cashValue(c),cashNote(c))+
         kpi('רווח שטרם מומש',unrealKnown?(CurrencyView.rate()?viewIls(unreal.ILS+unreal.USD*CurrencyView.rate(),true):curStack(unreal)):DASH,unrealKnown?past?'לפי מחירי הסגירה ב־'+date(per.to):'לפי המחירים האחרונים':'חסרים מחירים','','unrealized')+
         (past?kpi('שער דולר (USDILS)',rate?num(rate.rate,4):DASH,rate?'ECB · '+date(rate.asOf):'לא נטען שער לתאריך הזה'):'<div class="invest-kpi"><span>שער דולר (USDILS)</span><strong><input class="inv-inline" type="text" inputmode="decimal" data-act="fx" value="'+(rate?rate.rate:'')+'" placeholder="הזן שער" aria-label="שער דולר"></strong><small>'+(rate?srcLabel(rate,'fx'):'נדרש לשווי בשקלים')+'</small></div>')+
@@ -7375,14 +7385,14 @@
       const X=d=>L+(Date.parse(d)-t0)/ts*(W-L-R),Y=v=>T+(1-(v-min)/span)*(H-T-22);
       const path=k=>rows.map((r,i)=>(i?'L':'M')+X(r.date).toFixed(1)+' '+Y(r[k]).toFixed(1)).join(' ');
       const ticks=[0,1,2,3].map(i=>min+span*i/3);
-      const dates=[rows[0],rows[Math.floor(rows.length/2)],rows[rows.length-1]];
+      const dates=rows;   // v154 (B8): axisDates (00-helpers.js) picks the labels
       const dmax=Math.max(.5,...rows.map(r=>Math.abs(r.daily||0)));
       const bw=Math.max(1,Math.min(10,(W-L-R)/rows.length*.7)),bmid=H+B/2;
       const bars=rows.filter(r=>r.daily!==null).map(r=>{const hh=Math.abs(r.daily)/dmax*(B/2-6);return '<rect x="'+(X(r.date)-bw/2).toFixed(1)+'" y="'+(r.daily>=0?bmid-hh:bmid).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.8,hh).toFixed(1)+'" class="'+(r.daily>=0?'inv-bar-pos':'inv-bar-neg')+'"/>';}).join('');
       return '<figure class="inv-chart inv-equity"><figcaption><span><i class="inv-key inv-key-value"></i>שווי החשבון</span><span><i class="inv-key inv-key-dep"></i>הפקדות נטו</span><span><i class="inv-key inv-key-bar"></i>שינוי מהרישום הקודם %</span></figcaption>'+
         '<svg viewBox="0 0 '+W+' '+(H+B)+'" role="img" aria-label="שווי החשבון מול הפקדות נטו" dir="ltr">'+
         ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="inv-grid"/><text x="'+(L-6)+'" y="'+(Y(v)+3).toFixed(1)+'" class="inv-tick" text-anchor="end">'+compact(v,'ILS')+'</text>').join('')+
-        dates.map((r,i)=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(H-6)+'" class="inv-tick" text-anchor="'+['start','middle','end'][i]+'">'+r.date.slice(8,10)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
+        axisDates(dates,r=>X(r.date)).map(({r,a})=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(H-6)+'" class="inv-tick" text-anchor="'+a+'">'+r.date.slice(8,10)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
         '<path d="'+path('netDeposits')+'" class="inv-line-dep"/><path d="'+path('value')+'" class="inv-line-value"/>'+
         '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+bmid+'" y2="'+bmid+'" class="inv-axis"/>'+bars+
         dayHits(rows,X,Y,L,W-R,H+B,r=>[['שווי',viewIls(r.value)],['הפקדות נטו',viewIls(r.netDeposits)],r.daily===null?null:['שינוי מהרישום הקודם',pct(r.daily,{signed:true})]])+'</svg></figure>';
@@ -7912,7 +7922,7 @@
           const r=await MarketData.refresh(pf,mk,{symbols,force});
           mk=normalizeMarket(r.market);persist();
           const f=r.report.failed;
-          if(f.length)priceMsg='לא התקבל מחיר עבור: '+f.join(', ')+'. מוצג המחיר האחרון שנשמר.';
+          if(f.length)priceMsg='לא התקבל מחיר עבור: '+f.map(s=>'\u2066'+s+'\u2069').join(', ')+'. מוצג המחיר האחרון שנשמר.';   // v154 (B9): each symbol isolated left to right (plain text, so LRI…PDI)
         }catch(e){priceMsg='עדכון המחירים נכשל. מוצגים המחירים האחרונים שנשמרו.';}
         finally{priceJob=null;refresh();}
       })();
@@ -7993,7 +8003,7 @@
       const X=d=>L+(Date.parse(d)-t0)/ts*(W-L-R),Y=v=>T+(1-(v-min)/span)*(H-T-22);
       let path='',pen=false;for(const r of rows){if(r.value===null){pen=false;continue;}path+=(pen?'L':'M')+X(r.date).toFixed(1)+' '+Y(r.value).toFixed(1)+' ';pen=true;}
       const ticks=[0,1,2,3].map(i=>min+span*i/3);
-      const dates=[rows[0],rows[Math.floor(rows.length/2)],rows[rows.length-1]];
+      const dates=rows;   // v154 (B8): axisDates (00-helpers.js) picks the labels
       const dmax=Math.max(.5,...rows.map(r=>Math.abs(r.daily||0)));
       const bw=Math.max(1,Math.min(8,(W-L-R)/rows.length*.7)),bmid=H+B/2;
       const bars=rows.filter(r=>r.daily!==null).map(r=>{const hh=Math.abs(r.daily)/dmax*(B/2-6);return '<rect x="'+(X(r.date)-bw/2).toFixed(1)+'" y="'+(r.daily>=0?bmid-hh:bmid).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.8,hh).toFixed(1)+'" class="'+(r.daily>=0?'inv-bar-pos':'inv-bar-neg')+'"/>';}).join('');
@@ -8002,7 +8012,7 @@
       return '<figure class="inv-chart inv-equity"><figcaption><span><i class="inv-key inv-key-value"></i>שווי מחושב</span><span><i class="inv-key inv-key-broker"></i>רישום ברוקר</span><span><i class="inv-key inv-key-bar"></i>שינוי יומי %</span></figcaption>'+
         '<svg viewBox="0 0 '+W+' '+(H+B)+'" role="img" aria-label="שווי התיק המחושב לאורך זמן" dir="ltr">'+
         ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="inv-grid"/><text x="'+(L-6)+'" y="'+(Y(v)+3).toFixed(1)+'" class="inv-tick" text-anchor="end">'+compact(v,'ILS')+'</text>').join('')+
-        dates.map((r,i)=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(H-6)+'" class="inv-tick" text-anchor="'+['start','middle','end'][i]+'">'+r.date.slice(8,10)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
+        axisDates(dates,r=>X(r.date)).map(({r,a})=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(H-6)+'" class="inv-tick" text-anchor="'+a+'">'+r.date.slice(8,10)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
         '<path d="'+path+'" class="inv-line-value"/>'+dots+'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+bmid+'" y2="'+bmid+'" class="inv-axis"/>'+bars+
         dayHits(rows,X,Y,L,W-R,H+B,r=>[['שווי מחושב',viewIls(r.value)],broker[r.date]===undefined?null:['רישום ברוקר',viewIls(broker[r.date])],r.daily===null?null:['שינוי יומי',pct(r.daily,{signed:true})]])+'</svg></figure>';
     }
@@ -10640,11 +10650,11 @@
       const t0=Date.parse(s[0].date),span=Date.parse(s[s.length-1].date)-t0||1,X=d=>L+(Date.parse(d)-t0)/span*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(HH-T-Bt);
       const path=k=>{let on=false;return s.map(r=>{if(r[k]===null){on=false;return '';}const p=(on?'L':'M')+X(r.date).toFixed(1)+' '+Y(r[k]).toFixed(1);on=true;return p;}).join('');};
       const ticks=[.12,.5,.88].map(f=>lo+(hi-lo)*f),last=s[s.length-1],step=Math.max(1,Math.ceil(s.length/90)),cols=s.filter((r,i)=>i%step===0||i===s.length-1);
-      const marks=[0,.5,1].map(f=>s[Math.round(f*(s.length-1))]);
+      const marks=s;   // v154 (B8): axisDates (00-helpers.js) picks the labels
       el.innerHTML=svg(W,HH,'שווי התיק לאורך זמן',ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="home-grid"/><text x="'+(W-R+6)+'" y="'+(Y(v)+4).toFixed(1)+'">'+short(v)+'</text>').join('')+
         '<path d="'+path('value')+'L'+X(last.date).toFixed(1)+' '+(HH-Bt)+'L'+X(s[0].date).toFixed(1)+' '+(HH-Bt)+'Z" fill="'+C.value+'" opacity=".09"/><path d="'+path('dep')+'" class="home-line" stroke="'+C.dep+'"/><path d="'+path('value')+'" class="home-line" stroke="'+C.value+'"/>'+
         '<circle cx="'+X(last.date).toFixed(1)+'" cy="'+Y(last.value).toFixed(1)+'" r="4.5" fill="'+C.value+'" stroke="#fffdf9" stroke-width="2"/>'+
-        marks.map((r,i)=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(HH-5)+'" text-anchor="'+['start','middle','end'][i]+'">'+r.date.slice(8)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
+        axisDates(marks,r=>X(r.date)).map(({r,a})=>'<text x="'+X(r.date).toFixed(1)+'" y="'+(HH-5)+'" text-anchor="'+a+'">'+r.date.slice(8)+'/'+r.date.slice(5,7)+'/'+r.date.slice(2,4)+'</text>').join('')+
         cols.map((r,i)=>{const a=i?(X(cols[i-1].date)+X(r.date))/2:L,b=i<cols.length-1?(X(r.date)+X(cols[i+1].date))/2:W-R;return '<g class="inv-tip-target"'+ChartTip.attr(ChartTip.card(dm(r.date),[['שווי',ils(r.value)],r.dep===null?null:['הופקד',ils(r.dep)],r.dep===null?null:['רווח',signed(r.value-r.dep)]]))+'><rect x="'+a.toFixed(1)+'" y="0" width="'+Math.max(1,b-a).toFixed(1)+'" height="'+(HH-Bt)+'" fill="transparent"/><circle data-tip-mark class="home-dot" cx="'+X(r.date).toFixed(1)+'" cy="'+Y(r.value).toFixed(1)+'" r="4" fill="'+C.value+'"/></g>';}).join(''));
     }
     const roof=(x,y,w,h,r)=>{r=Math.min(r,h,w/2);return 'M'+x+' '+(y+h)+'V'+(y+r)+'q0 -'+r+' '+r+' -'+r+'h'+(w-2*r)+'q'+r+' 0 '+r+' '+r+'V'+(y+h)+'Z';};

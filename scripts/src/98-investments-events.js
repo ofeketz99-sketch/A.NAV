@@ -141,7 +141,7 @@
           const r=await MarketData.refresh(pf,mk,{symbols,force});
           mk=normalizeMarket(r.market);persist();
           const f=r.report.failed;
-          if(f.length)priceMsg='לא התקבל מחיר עבור: '+f.join(', ')+'. מוצג המחיר האחרון שנשמר.';
+          if(f.length)priceMsg='לא התקבל מחיר עבור: '+f.map(s=>'\u2066'+s+'\u2069').join(', ')+'. מוצג המחיר האחרון שנשמר.';   // v154 (B9): each symbol isolated left to right (plain text, so LRI…PDI)
         }catch(e){priceMsg='עדכון המחירים נכשל. מוצגים המחירים האחרונים שנשמרו.';}
         finally{priceJob=null;refresh();}
       })();

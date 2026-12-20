@@ -388,3 +388,6 @@ html.ui-young .tab-sort-ghost :is(.tab-grip,.tab-rename,.tab-mobile-menu){displa
 html.ui-young #financeApp .tab-slot.is-placeholder .tab{border:var(--b-bw2) dashed var(--b-line)!important;background:transparent!important;box-shadow:none!important;opacity:.5}
 html.ui-young #financeApp .field.is-placeholder{outline:var(--b-bw2) dashed var(--b-line);outline-offset:0;background:transparent!important;box-shadow:none!important;border-radius:var(--r-m)}
 html.ui-young .field-sort-ghost{border:var(--b-bw2) solid var(--b-line);border-radius:var(--r-m);background:var(--b-card);box-shadow:var(--shadow-hard-lift)}
+/* v154 (B9): a shop's name cut short in the dense list keeps its beginning: the cell takes its direction from the name
+   (Latin names run left to right, so the "…" falls at the end of the name, not over its first letters) */
+html.ui-young #financeApp .bud-dense .inv-table td.bud-shop{unicode-bidi:plaintext}

@@ -86,3 +86,19 @@ test('B2–B3: in the young look the tab handle has its own place, and the moved
  assert.match(css,/\.tab-sort-ghost \.tab\{[^}]*box-shadow:var\(--shadow-hard-lift\)!important/);
  assert.match(css,/\.tab-slot\.is-placeholder \.tab\{border:var\(--b-bw2\) dashed var\(--b-line\)!important/);
 });
+
+test('B8: the dates under a time axis are first, last and the middle of the time, never two that touch',()=>{
+ const h=read('scripts/src/00-helpers.js'),i=h.indexOf('  const axisDates='),j=h.indexOf('  const compactMoney=');
+ const axisDates=vm.runInNewContext(h.slice(i,j)+';axisDates',{Math});
+ const day=d=>Date.parse(d)/864e5,x0=day('2026-01-01'),x=r=>(day(r.date)-x0)*2;   // 2px a day
+ // most rows in January, one in December: the middle row is in January, beside the first date
+ const rows=[...Array(20)].map((_,k)=>({date:'2026-01-'+String(k+1).padStart(2,'0')})).concat([{date:'2026-12-31'}]);
+ const got=axisDates(rows,x).map(o=>o.r.date+':'+o.a);
+ assert.equal(got[0],'2026-01-01:start');assert.equal(got.at(-1),'2026-12-31:end');
+ if(got.length===3){const m=got[1].split(':')[0];assert.ok(Math.abs(x({date:m})-x(rows[0]))>=64&&Math.abs(x(rows.at(-1))-x({date:m}))>=64);}
+ const all=axisDates(rows,x).map(o=>x(o.r));for(let k=1;k<all.length;k++)assert.ok(all[k]-all[k-1]>=64);
+ // a short span: one label, at the end
+ assert.equal(axisDates([{date:'2026-01-01'},{date:'2026-01-10'}],x).map(o=>o.a).join(),'end');
+ assert.equal(axisDates([],x).length,0);
+ for(const f of ['98-investments','98-investments-history','98-home'])assert.match(read('scripts/src/'+f+'.js'),/axisDates\((dates|marks),r=>X\(r\.date\)\)\.map\(\(\{r,a\}\)=>/,f);
+});
