@@ -8,8 +8,29 @@
   const inputText=v=>{const n=Number(v);return Number.isFinite(n)?String(Number(n.toFixed(2))):String(v);};
   const moneyIls=n=>(n<0?'−':'')+'₪'+num.format(Math.round(Math.abs(Number.isFinite(n)?n:0)));
   // Display preference only. All saved values, inputs and financial calculations remain in their original units.
+  // v150 · Chosen per place (decision 3 of docs/ui-audit.md): every calculator has its own ₪ / $ switch, the investments
+  // one more (dollars unless chosen otherwise), and the budget and home are in shekels only. anav.settings.v1
+  // {cur:{mortgage:'USD',invest:'ILS',...}}; the one 'currency' of v147–v149 is read no more. A place is a calculator's
+  // key, 'invest', or 'ils' (always shekels). Without one it is the place on screen: the investments when their area is
+  // open, the open calculator in the calculators, and shekels anywhere else. A module that draws one place's numbers
+  // while another is on screen says so with within(place, draw).
   const CurrencyView={
-    mode(){try{return JSON.parse(localStorage.getItem('anav.settings.v1')||'{}').currency==='USD'?'USD':'ILS';}catch(_){return 'ILS';}},
+    _place:null,
+    place(){
+      if(this._place)return this._place;
+      const area=typeof document!=='undefined'?document.getElementById('financeApp')?.dataset.area:'';
+      if(area==='invest')return 'invest';
+      return (area==='calc'||!area)&&typeof active==='string'?active:'ils';
+    },
+    choice(place){
+      const own=place==='invest'?'USD':'ILS';if(place==='ils')return 'ILS';
+      try{const c=JSON.parse(localStorage.getItem('anav.settings.v1')||'{}').cur,v=c&&typeof c==='object'?c[place]:null;return v==='USD'||v==='ILS'?v:own;}catch(_){return own;}
+    },
+    // 'USD' only where dollars were chosen and there is a rate to show them with
+    mode(place){return this.choice(place||this.place())==='USD'&&this.rate()?'USD':'ILS';},
+    within(place,draw){const was=this._place;this._place=place;try{return draw();}finally{this._place=was;}},
+    // the second currency beside a sum (≈ …) only where both belong: the position calculator and the investments
+    dual(place){const p=place||this.place();return p==='position'||p==='invest';},
     rate(){const n=Number(states?.position?.fx);return Number.isFinite(n)&&n>0?n:null;},
     money(ils,decimals=null){
       if(this.mode()!=='USD')return decimals===2?(ils<0?'−':'')+'₪'+new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(ils)):moneyIls(ils);
@@ -18,7 +39,7 @@
       const d=decimals===2?2:abs>0&&abs<100?2:0;
       return (v<0?'−':'')+'$'+new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).format(abs);
     },
-    other(ils){const rate=this.rate();if(!rate)return '';
+    other(ils){const rate=this.rate();if(!rate||!this.dual())return '';
       return '≈ '+(this.mode()==='USD'?moneyIls(ils):(ils<0?'−':'')+'$'+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Math.round(Math.abs(ils/rate))));
     }
   };

@@ -142,7 +142,9 @@
       if(root.hidden)return;
       data=collect();
       const focus=document.activeElement?.dataset?.period,top=box.scrollTop;
-      box.innerHTML=investCard(data)+budgetCard(data)+todoCard(data)+valueCard(data)+changesCard(data)+monthsCard(data)+dueCard(data)+moversCard(data);
+      // v150: each card in its own place's currency (00-helpers.js, CurrencyView)
+      const I=f=>CurrencyView.within('invest',()=>f(data)),S=f=>CurrencyView.within('ils',()=>f(data));
+      box.innerHTML=I(investCard)+S(budgetCard)+S(todoCard)+I(valueCard)+S(changesCard)+S(monthsCard)+S(dueCard)+I(moversCard);
       charts();box.scrollTop=top;
       if(focus)box.querySelector('[data-period="'+focus+'"]')?.focus({preventScroll:true});
       loadIndex(data.inv);
@@ -150,7 +152,7 @@
     function charts(){
       for(const el of box.querySelectorAll('[data-chart]')){
         el.innerHTML='';
-        if(el.dataset.chart==='value')drawValue(el,data.inv.series);else if(el.dataset.chart==='months')drawMonths(el,data.bud);else drawDue(el,data.bud.due);
+        if(el.dataset.chart==='value')CurrencyView.within('invest',()=>drawValue(el,data.inv.series));else CurrencyView.within('ils',()=>el.dataset.chart==='months'?drawMonths(el,data.bud):drawDue(el,data.bud.due));
       }
     }
     function go(g){

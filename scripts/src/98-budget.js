@@ -146,7 +146,9 @@
 
     // ---------- drawing ----------
     const hooks=[];
-    function render(){
+    // v150: the budget is in shekels only, whatever a calculator or the investments show (00-helpers.js, CurrencyView)
+    function render(){return CurrencyView.within('ils',renderBody);}
+    function renderBody(){
       for(const f of hooks)f();
       const keys=months();
       if(!keys.includes(ui.month))ui.month=keys[keys.length-1]||'';

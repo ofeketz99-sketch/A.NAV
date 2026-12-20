@@ -1,0 +1,15 @@
+{
+  "version": 151,
+  "date": "2026-12-20",
+  "branch": "dev",
+  "title": "A ₪ / $ switch for each calculator and for the investments; the budget in shekels only",
+  "changes": [
+    "From the user (decision 3 of docs/ui-audit.md): the one display currency of v147 (⚙ → תצוגה) is replaced by a switch per place. Each calculator has its own ₪ / $ in its bar (beside צבע), and the investments one more in theirs (beside + פעולה).",
+    "The investments show dollars unless shekels are chosen there; every calculator shows shekels unless dollars are chosen in it. The budget, and the budget's cards on the home screen, are in shekels only; the home's investment cards follow the investments' switch.",
+    "The second sum beside a number (≈ …) appears only in the position calculator and the investments, where both currencies belong. The other calculators show one currency.",
+    "The choice is kept in anav.settings.v1 as {cur:{…}}, one entry per place that differs from its default (so in the whole-site backup). The old 'currency' key is no longer read, and is dropped at the next change of a switch.",
+    "Without a dollar rate (the \"שער דולר\" field of the position calculator) the $ half is off, with a line that says why; nothing changes in inputs, saved values or calculations: it is display only.",
+    "New texts: the switch's two halves \"₪\" and \"$\"; their names for screen readers \"מטבע התצוגה של המחשבון\" and \"מטבע התצוגה של ההשקעות\"; the titles \"שקלים\", \"דולרים, לפי שער … ₪ לדולר\" and \"אין שער דולר: אפשר להזין אותו במחשבון הפוזיציה\"; in ⚙ → תצוגה the row \"מטבע תצוגה\" and its note are replaced by \"מטבע התצוגה נבחר בכל מחשבון ובהשקעות בנפרד, במתג ₪ / $ שבסרגל שלהם. התקציב תמיד בשקלים. שער הדולר: … ₪, לפי שדה ״שער דולר״ במחשבון הפוזיציה.\"",
+    "Checked in the browser at 1440 and 375 px: a dollar mortgage beside a shekel savings calculator, the investments in dollars, the budget in shekels, no horizontal scroll on a phone. Tests: per place, defaults, the old key ignored, the second sum only in position and investments, no rate, and the wiring."
+  ]
+}

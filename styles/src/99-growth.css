@@ -257,3 +257,6 @@ html.ui-young .gr .gr-table-wrap{border:var(--gr-ctl-frame)}
   .gr-chart-tools .gr-seg:first-child{overflow-x:auto;max-inline-size:100%;scrollbar-width:none}
   .gr-actions .gr-btn.gr-quiet{display:none}
 }
+
+/* v150: the growth calculator is in dollars of its own; the calculators' ₪ / $ switch is not its */
+#financeApp.growth-open #calcCurrency{display:none!important}

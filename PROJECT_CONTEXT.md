@@ -992,3 +992,8 @@
 - ההגדרה: בלי `look` ב־`anav.settings.v1` (או `'young'`/`'bold'`) = צעיר; `'calm'` = רגוע. אין שינוי בנתונים שמורים.
 - `styles/src/99-young-tokens.css`, מיד לפני `99-brutal.css`, הוא מקור הערכים של המראה הצעיר: `--space-*`, `--control-*`, `--radius-sm/md/lg/pill` (נבנים מ־`--b-r`, בחירת הפינות), `--border-w`, `--shadow-hard(-lift)`, `--motion-*`, `--ease-spring`, `--color-gain/loss/warning/info`. כל כלל חדש במראה הצעיר צורך רק מהם.
 - בדיקת "רגוע לא השתנה": טביעת סגנון מחושב של 23 מסכים, לפני ואחרי (הסקריפט המקומי `.claude/fp.js`, לא במאגר).
+
+## v151 — מטבע תצוגה לכל מקום
+- `CurrencyView` (`00-helpers.js`) בוחר מטבע לפי "מקום": מפתח מחשבון, `'invest'` או `'ils'` (שקל תמיד). בלי מקום מפורש — המקום שעל המסך (`#financeApp[data-area]` ו־`active`). מודול שמצייר מקום אחר עוטף ב־`CurrencyView.within(place, draw)`: התקציב (`'ils'`), ההשקעות (`'invest'`), ובמסך הבית כל כרטיס לפי מקומו.
+- הבחירה ב־`anav.settings.v1.cur` (רק חריגות מברירת המחדל: מחשבון = ₪, השקעות = $). המפתח `currency` של v147–v149 לא נקרא.
+- `CurrencyView.other` (סכום משני "≈") רק בפוזיציה ובהשקעות. המתגים: `98-currency-switch.js` (`#calcCurrency`, `#investCurrency`, מחלקה `view-mode cur-switch`).

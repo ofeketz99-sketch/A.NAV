@@ -144,7 +144,9 @@
       else ui.period={link:false,key,views:Object.fromEntries(VIEWS.map(v=>[v,key]))};
       saveUi();refresh();
     }
-    function refresh(){
+    // v150: the investments' own currency (dollars unless chosen otherwise), also when they are drawn off screen
+    function refresh(){return CurrencyView.within('invest',refreshBody);}
+    function refreshBody(){
       calc=E.compute(pf,mk);pastCache={};
       renderPeriods();
       renderLog();renderHoldings();renderPerformance();renderCash();renderAnalysis();

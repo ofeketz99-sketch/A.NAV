@@ -8,8 +8,29 @@
   const inputText=v=>{const n=Number(v);return Number.isFinite(n)?String(Number(n.toFixed(2))):String(v);};
   const moneyIls=n=>(n<0?'−':'')+'₪'+num.format(Math.round(Math.abs(Number.isFinite(n)?n:0)));
   // Display preference only. All saved values, inputs and financial calculations remain in their original units.
+  // v150 · Chosen per place (decision 3 of docs/ui-audit.md): every calculator has its own ₪ / $ switch, the investments
+  // one more (dollars unless chosen otherwise), and the budget and home are in shekels only. anav.settings.v1
+  // {cur:{mortgage:'USD',invest:'ILS',...}}; the one 'currency' of v147–v149 is read no more. A place is a calculator's
+  // key, 'invest', or 'ils' (always shekels). Without one it is the place on screen: the investments when their area is
+  // open, the open calculator in the calculators, and shekels anywhere else. A module that draws one place's numbers
+  // while another is on screen says so with within(place, draw).
   const CurrencyView={
-    mode(){try{return JSON.parse(localStorage.getItem('anav.settings.v1')||'{}').currency==='USD'?'USD':'ILS';}catch(_){return 'ILS';}},
+    _place:null,
+    place(){
+      if(this._place)return this._place;
+      const area=typeof document!=='undefined'?document.getElementById('financeApp')?.dataset.area:'';
+      if(area==='invest')return 'invest';
+      return (area==='calc'||!area)&&typeof active==='string'?active:'ils';
+    },
+    choice(place){
+      const own=place==='invest'?'USD':'ILS';if(place==='ils')return 'ILS';
+      try{const c=JSON.parse(localStorage.getItem('anav.settings.v1')||'{}').cur,v=c&&typeof c==='object'?c[place]:null;return v==='USD'||v==='ILS'?v:own;}catch(_){return own;}
+    },
+    // 'USD' only where dollars were chosen and there is a rate to show them with
+    mode(place){return this.choice(place||this.place())==='USD'&&this.rate()?'USD':'ILS';},
+    within(place,draw){const was=this._place;this._place=place;try{return draw();}finally{this._place=was;}},
+    // the second currency beside a sum (≈ …) only where both belong: the position calculator and the investments
+    dual(place){const p=place||this.place();return p==='position'||p==='invest';},
     rate(){const n=Number(states?.position?.fx);return Number.isFinite(n)&&n>0?n:null;},
     money(ils,decimals=null){
       if(this.mode()!=='USD')return decimals===2?(ils<0?'−':'')+'₪'+new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(ils)):moneyIls(ils);
@@ -18,7 +39,7 @@
       const d=decimals===2?2:abs>0&&abs<100?2:0;
       return (v<0?'−':'')+'$'+new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).format(abs);
     },
-    other(ils){const rate=this.rate();if(!rate)return '';
+    other(ils){const rate=this.rate();if(!rate||!this.dual())return '';
       return '≈ '+(this.mode()==='USD'?moneyIls(ils):(ils<0?'−':'')+'$'+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Math.round(Math.abs(ils/rate))));
     }
   };
@@ -7042,7 +7063,9 @@
       else ui.period={link:false,key,views:Object.fromEntries(VIEWS.map(v=>[v,key]))};
       saveUi();refresh();
     }
-    function refresh(){
+    // v150: the investments' own currency (dollars unless chosen otherwise), also when they are drawn off screen
+    function refresh(){return CurrencyView.within('invest',refreshBody);}
+    function refreshBody(){
       calc=E.compute(pf,mk);pastCache={};
       renderPeriods();
       renderLog();renderHoldings();renderPerformance();renderCash();renderAnalysis();
@@ -9571,7 +9594,9 @@
 
     // ---------- drawing ----------
     const hooks=[];
-    function render(){
+    // v150: the budget is in shekels only, whatever a calculator or the investments show (00-helpers.js, CurrencyView)
+    function render(){return CurrencyView.within('ils',renderBody);}
+    function renderBody(){
       for(const f of hooks)f();
       const keys=months();
       if(!keys.includes(ui.month))ui.month=keys[keys.length-1]||'';
@@ -10603,7 +10628,9 @@
       if(root.hidden)return;
       data=collect();
       const focus=document.activeElement?.dataset?.period,top=box.scrollTop;
-      box.innerHTML=investCard(data)+budgetCard(data)+todoCard(data)+valueCard(data)+changesCard(data)+monthsCard(data)+dueCard(data)+moversCard(data);
+      // v150: each card in its own place's currency (00-helpers.js, CurrencyView)
+      const I=f=>CurrencyView.within('invest',()=>f(data)),S=f=>CurrencyView.within('ils',()=>f(data));
+      box.innerHTML=I(investCard)+S(budgetCard)+S(todoCard)+I(valueCard)+S(changesCard)+S(monthsCard)+S(dueCard)+I(moversCard);
       charts();box.scrollTop=top;
       if(focus)box.querySelector('[data-period="'+focus+'"]')?.focus({preventScroll:true});
       loadIndex(data.inv);
@@ -10611,7 +10638,7 @@
     function charts(){
       for(const el of box.querySelectorAll('[data-chart]')){
         el.innerHTML='';
-        if(el.dataset.chart==='value')drawValue(el,data.inv.series);else if(el.dataset.chart==='months')drawMonths(el,data.bud);else drawDue(el,data.bud.due);
+        if(el.dataset.chart==='value')CurrencyView.within('invest',()=>drawValue(el,data.inv.series));else CurrencyView.within('ils',()=>el.dataset.chart==='months'?drawMonths(el,data.bud):drawDue(el,data.bud.due));
       }
     }
     function go(g){
@@ -12146,7 +12173,6 @@
       root.classList.toggle('calm-motion',s.motion==='calm');
       root.classList.toggle('hide-market',s.market==='hide');
       root.classList.toggle('ui-clean',s.view==='clean');
-      root.dataset.currency=s.currency==='USD'?'USD':'ILS';
       Look.apply(root,s);   // v143: the bold look and its palette, fonts and shape (98-look.js)
       for(const b of document.querySelectorAll('#viewMode [data-view]')){const on=(b.dataset.view==='clean')===(s.view==='clean');b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;}
       // The phone's bars follow the frame (98-mobile.js watches the app's attributes): a change of style tells it.
@@ -12200,8 +12226,7 @@
         type:Look.controls(s,esc,'type'),
         shape:Look.controls(s,esc,'shape'),
         display:'<section class="set-sec"><h3>תצוגה</h3>'
-          +inline('מטבע תצוגה','הסכומים המחושבים מוצגים במטבע הנבחר. שדות הזנה ועסקאות נשארים במטבע המקורי.',choice('currency','ILS',s.currency!=='USD','₪ שקלים')+choice('currency','USD',s.currency==='USD','$ דולרים'))
-          +'<p class="set-note">שער התצוגה: דולר אחד = '+(CurrencyView.rate()?.toFixed(4)||'—')+' ₪, לפי שדה ״שער דולר״ במחשבון הפוזיציה. זו המרה לתצוגה בלבד.</p>'
+          +'<p class="set-note">מטבע התצוגה נבחר בכל מחשבון ובהשקעות בנפרד, במתג ₪ / $ שבסרגל שלהם. התקציב תמיד בשקלים. שער הדולר: '+(CurrencyView.rate()?.toFixed(4)||'—')+' ₪, לפי שדה ״שער דולר״ במחשבון הפוזיציה.</p>'
           +inline('מראה במחשב','נקי: אותם כלים, פחות פרטים בבת אחת',choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי'))
           +inline('גרסת הטלפון','רק במכשיר הזה',choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה'))
           +inline('פס המדדים בכותרת','',choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר'))
@@ -12245,7 +12270,6 @@
       else if(b.dataset.sheet)setSheet(b.dataset.sheet,b.dataset.tone);
       else if(b.dataset.motion){s.motion=b.dataset.motion==='calm'?'calm':undefined;write(s);apply();}
       else if(b.dataset.market){s.market=b.dataset.market==='hide'?'hide':undefined;write(s);apply();}
-      else if(b.dataset.currency){s.currency=b.dataset.currency==='USD'?'USD':undefined;write(s);apply();renderResults();window.dispatchEvent(new Event('anav:currency-display'));}
       else if(b.dataset.view){setView(b.dataset.view);}
       else if(b.dataset.phone){
         try{localStorage.setItem(PHONE_KEY,b.dataset.phone==='full'?'1':'0');}catch(err){}
@@ -12301,6 +12325,57 @@
       gear.addEventListener('click',()=>open(gear));
       row.append(gear);
     }
+  })();
+  // v150 · The ₪ / $ switch of each calculator, and the one of the investments (decision 3 of docs/ui-audit.md).
+  // The choice is kept per place in anav.settings.v1 {cur:{…}} and read by CurrencyView (00-helpers.js); the budget and
+  // the home's budget cards have no switch: they are in shekels only. Display only: inputs, saved values and every
+  // calculation keep their own units. Without a dollar rate (the "שער דולר" field of the position calculator) the $
+  // half is off and says why.
+  (function(){
+    const KEY='anav.settings.v1';
+    const read=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');return s&&typeof s==='object'?s:{};}catch(_){return {};}};
+    function set(place,cur){
+      const s=read(),own=place==='invest'?'USD':'ILS';
+      s.cur={...(s.cur&&typeof s.cur==='object'?s.cur:{})};
+      if(cur===own)delete s.cur[place];else s.cur[place]=cur;
+      if(!Object.keys(s.cur).length)delete s.cur;
+      delete s.currency;   // the one switch of v147–v149
+      try{localStorage.setItem(KEY,JSON.stringify(s));}catch(_){}
+      paint();renderResults();window.dispatchEvent(new Event('anav:currency-display'));
+    }
+    function make(id,place,label){
+      const sw=document.createElement('div');
+      sw.className='view-mode cur-switch';sw.id=id;sw.setAttribute('role','radiogroup');sw.setAttribute('aria-label',label);
+      sw.innerHTML='<button type="button" role="radio" data-cur="ILS" title="שקלים">₪</button><button type="button" role="radio" data-cur="USD">$</button>';
+      sw.addEventListener('click',e=>{const b=e.target.closest('[data-cur]');if(b&&!b.disabled)set(place(),b.dataset.cur);});
+      sw.addEventListener('keydown',e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        e.preventDefault();
+        const next=sw.querySelector('[aria-checked="false"]:not(:disabled)');if(!next)return;
+        set(place(),next.dataset.cur);sw.querySelector('[data-cur="'+next.dataset.cur+'"]').focus();
+      });
+      return sw;
+    }
+    const calcSw=make('calcCurrency',()=>active,'מטבע התצוגה של המחשבון');
+    const invSw=make('investCurrency',()=>'invest','מטבע התצוגה של ההשקעות');
+    q('paletteToggle')?.before(calcSw);
+    q('investTools')?.prepend(invSw);
+    function paint(){
+      const rate=CurrencyView.rate();
+      for(const [sw,place] of [[calcSw,active],[invSw,'invest']]){
+        const shown=CurrencyView.mode(place);
+        for(const b of sw.querySelectorAll('[data-cur]')){
+          const on=b.dataset.cur===shown;b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;
+          if(b.dataset.cur==='USD'){b.disabled=!rate;b.title=rate?'דולרים, לפי שער '+rate.toFixed(4)+' ₪ לדולר':'אין שער דולר: אפשר להזין אותו במחשבון הפוזיציה';}
+        }
+      }
+    }
+    // the open calculator is #financeApp[data-theme]; a new dollar rate can turn the $ half on or off
+    if(app)new MutationObserver(paint).observe(app,{attributes:true,attributeFilter:['data-theme']});
+    window.addEventListener('anav:finance-state-changed',paint);
+    window.addEventListener('anav:currency-display',paint);
+    window.addEventListener('storage',e=>{if(e.key===KEY)paint();});
+    paint();
   })();
   // v109 · The phone version is for work on the go: on phones (≤760px) html.phone-lite keeps the everyday screens and hides
   // the deep ones. Calculators: data, results and chart (no notebook, scenarios, full reset or colour picker). Investments:

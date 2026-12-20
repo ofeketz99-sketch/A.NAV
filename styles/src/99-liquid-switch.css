@@ -137,6 +137,10 @@ html.phone-lite #financeApp #controlsBody>.field:not(.lite-open){border-radius:0
 #financeApp .view-mode>button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,var(--c-ink));outline-offset:1px}
 @media (hover:hover) and (pointer:fine){#financeApp .view-mode>button:not([aria-checked="true"]):hover{color:var(--c-ink);background:#ffffff80}}
 @media (max-width:760px){#financeApp .view-mode{display:none!important}}
+/* v150 · the ₪ / $ switch of a calculator and of the investments (98-currency-switch.js): the same switch, also on a phone */
+@media (max-width:760px){#financeApp .view-mode.cur-switch{display:inline-flex!important}}
+#financeApp .cur-switch>button{min-width:30px;font-variant-numeric:tabular-nums}
+#financeApp .cur-switch>button:disabled{opacity:.45;cursor:not-allowed}
 @media (min-width:761px){
   /* the header: the switch alone at the left end (the footer already says where the data is kept); indices as plain text */
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .frame-state{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
