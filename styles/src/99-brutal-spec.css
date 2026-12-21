@@ -12,7 +12,7 @@ html.ui-young{
   --b-card-sh:var(--b-off) var(--b-off) 0 var(--b-shc);
   --b-ctl-sh:var(--b-off2) var(--b-off2) 0 var(--b-shc);
   /* heights and spacing */
-  --b-h:36px;--b-h-s:28px;
+  --b-h:var(--control-md);--b-h-s:var(--control-sm);
   --b-g1:4px;--b-g2:8px;--b-g3:12px;--b-g4:16px;--b-g5:24px;
   /* surfaces and text */
   --b-row:color-mix(in srgb,var(--b-card) 35%,#ffffff);

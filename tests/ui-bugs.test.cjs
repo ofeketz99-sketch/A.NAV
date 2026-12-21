@@ -159,3 +159,13 @@ test('C7, C8 and the young chart layer',()=>{
  assert.match(css,/:is\(\.ch-grid,\.inv-grid,\.home-grid\)\{[^}]*stroke-dasharray:3 4/);
  for(const f of ['98-investments','98-investments-history','98-home'])assert.match(read('scripts/src/'+f+'.js'),/niceTicks\(.*,3,\{k:moneyScale\('ILS'\),min:1\}\)/,f);
 });
+
+test('v157: the controls of the young look have one sheet: two heights, pills inside pills, no wrapping, no shadow but the primary action',()=>{
+ const css=strip(read('styles/src/99-young-controls.css')),order=JSON.parse(read('tools/manifest.json')).css;
+ assert.ok(order.indexOf('99-young-controls')>order.indexOf('99-growth'));
+ // nothing here reaches the calm look
+ for(const m of css.matchAll(/([^{}]+)\{/g)){const sel=m[1].trim();if(sel.startsWith('@'))continue;assert.match(sel,/^html\.ui-young/,sel);for(const part of sel.split(/,\s*(?=html)/))assert.match(part,/^html\.ui-young/,part);}
+ assert.match(css,/\.gr-seg\)\{\s*flex-wrap:nowrap!important/);
+ assert.match(css,/>button:not\(\[hidden\]\)\{[^}]*border-radius:var\(--radius-pill\)!important/);
+ assert.match(read('styles/src/99-brutal-spec.css'),/--b-h:var\(--control-md\);--b-h-s:var\(--control-sm\);/);
+});

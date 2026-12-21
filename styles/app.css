@@ -5871,7 +5871,7 @@ html.ui-young{
   --b-card-sh:var(--b-off) var(--b-off) 0 var(--b-shc);
   --b-ctl-sh:var(--b-off2) var(--b-off2) 0 var(--b-shc);
   /* heights and spacing */
-  --b-h:36px;--b-h-s:28px;
+  --b-h:var(--control-md);--b-h-s:var(--control-sm);
   --b-g1:4px;--b-g2:8px;--b-g3:12px;--b-g4:16px;--b-g5:24px;
   /* surfaces and text */
   --b-row:color-mix(in srgb,var(--b-card) 35%,#ffffff);
@@ -6567,6 +6567,118 @@ html.ui-young .gr .gr-table-wrap{border:var(--gr-ctl-frame)}
 
 /* v150: the growth calculator is in dollars of its own; the calculators' ₪ / $ switch is not its */
 #financeApp.growth-open #calcCurrency{display:none!important}
+/* v157 · The controls of the young look, in one place: one height, one corner and one shadow rule for every button, switch and
+   select. Nothing here applies without html.ui-young. It comes after the other young sheets (tools/manifest.json); #financeApp
+   is written twice because the phone sheets come later still.
+   Heights: 40 for a control of its own, 32 inside a card, and the height of the value box for a switch in a calculator's field.
+   Corners: a switch and what is chosen in it are pills; a select, a field and a search are --radius-sm.
+   Shadow: only the primary action of a screen, outside the bars. */
+html.ui-young{--c-pad:3px}
+/* a low screen: the same rule on a compact scale, so the calculators still fit without cutting */
+@media (min-width:761px) and (max-height:760px){html.ui-young{--control-md:36px;--control-sm:28px}}
+
+/* 1 · Switches: a track that never wraps. When it is wider than its place it scrolls, with a shade at the side that has more */
+html.ui-young #financeApp#financeApp :is(.area-switch,.lite-view-switch,.view-mode,.inv-chips:not(.inv-chips-soft),.gr-seg){
+  flex-wrap:nowrap!important;align-items:center;gap:2px;box-sizing:border-box;min-width:0;max-width:100%;
+  height:var(--control-md)!important;min-height:0!important;padding:var(--c-pad)!important;border-radius:var(--radius-pill)!important;box-shadow:none!important;
+}
+html.ui-young #financeApp#financeApp :is(.home-card,.gr-card,.gr-inputs,.chart-area,.bud-card) :is(.inv-chips:not(.inv-chips-soft),.gr-seg,.view-mode){height:var(--control-sm)!important;--c-pad:2px}
+html.ui-young #financeApp#financeApp :is(.screen-views,.notes-mode,.pos-target-switch,#controlsBody .pos-target-switch){box-shadow:none!important}
+html.ui-young #financeApp#financeApp :is(.area-switch,.lite-view-switch,.view-mode,.inv-chips:not(.inv-chips-soft),.gr-seg)>button:not([hidden]){
+  display:inline-flex;align-items:center;justify-content:center;height:100%!important;min-height:0!important;padding-block:0!important;margin:0;white-space:nowrap;border-radius:var(--radius-pill)!important;
+}
+html.ui-young #financeApp#financeApp :is(.inv-chips:not(.inv-chips-soft),.gr-seg){
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;
+  background:
+    linear-gradient(to right,var(--b-card) 40%,transparent) left/40px 100% no-repeat local,
+    linear-gradient(to left,var(--b-card) 40%,transparent) right/40px 100% no-repeat local,
+    linear-gradient(to right,color-mix(in srgb,var(--b-line) 38%,transparent),transparent) left/18px 100% no-repeat scroll,
+    linear-gradient(to left,color-mix(in srgb,var(--b-line) 38%,transparent),transparent) right/18px 100% no-repeat scroll,
+    var(--b-card)!important;
+}
+html.ui-young #financeApp#financeApp :is(.inv-chips,.gr-seg)::-webkit-scrollbar{display:none}
+html.ui-young #financeApp#financeApp :is(.inv-chips:not(.inv-chips-soft),.gr-seg)>button{flex:0 0 auto}
+
+/* 2 · Buttons: a flat frame; the shadow is left to the primary action */
+html.ui-young #financeApp#financeApp :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.quick-calc-trigger,.invest-btn:not(.invest-primary),.transfer-button,.settings-btn,.content-btn,.inv-ghost,.inv-mini),
+html.ui-young #financeApp#financeApp .gr-btn.gr-secondary,
+html.ui-young #financeApp#financeApp :is(.workspace-tools,.invest-tools) :is(button,select){box-shadow:none!important}
+html.ui-young #financeApp#financeApp :is(.invest-btn,.inv-ghost,.content-btn,.settings-btn){height:var(--control-md);min-height:0;box-sizing:border-box}
+html.ui-young #financeApp#financeApp .settings-btn{width:var(--control-md)!important;height:var(--control-md)!important}
+html.ui-young #financeApp#financeApp .home-card :is(.invest-btn,.inv-ghost),
+html.ui-young #financeApp#financeApp :is(.transfer-button,.chart-mode,.order-toggle){height:var(--control-sm)!important;min-height:0!important;box-sizing:border-box;padding-block:0!important}
+html.ui-young #financeApp#financeApp .gr-btn.gr-quiet{block-size:var(--control-md)}
+
+/* A dark card has no dark shadow behind it: together they read as one lumpy shape */
+html.ui-young #financeApp#financeApp :is(.hero-result,.gr-kpi.is-main){box-shadow:none!important}
+
+/* 3 · Selects, fields and searches: one corner, no shadow */
+html.ui-young #financeApp#financeApp :is(.inv-toolbar,.ins-filters,.bud-cmp-pick,.invest-tools,.bud-add,.inv-field,.select-field) :is(select,input:not([type=checkbox],[type=radio],[type=range])),
+html.ui-young #financeApp#financeApp :is(input.inv-search,.pos-sym-box input,select.bud-month){border-radius:var(--radius-sm)!important;box-shadow:none!important}
+html.ui-young #financeApp#financeApp .bud-add :is(input,button){height:var(--control-md)!important;min-height:0!important;box-sizing:border-box}
+
+/* 4 · The title of a home card is a title that opens a screen, not a button */
+html.ui-young #financeApp#financeApp .home-go{height:auto;min-height:var(--control-sm);margin:0;padding:0!important;border:0!important;border-radius:var(--radius-sm)!important;background:none!important;box-shadow:none!important;translate:none!important}
+@media (hover:hover) and (pointer:fine){html.ui-young #financeApp#financeApp .home-go:hover{text-decoration:underline;text-underline-offset:4px}}
+
+/* 5 · The name in the header is A/NAV */
+html.ui-young #financeApp#financeApp .frame-brand-copy .brand-dot{all:unset;display:inline!important}
+html.ui-young #financeApp#financeApp .frame-brand-copy .brand-dot::before{content:"/"}
+
+/* 6 · Tables of the budget: the columns fit, so the last one is not cut */
+@media (min-width:1051px){html.ui-young #financeApp#financeApp .bud-table td select{width:114px!important;max-width:114px}html.ui-young #financeApp#financeApp .bud-table td.bud-shop{min-width:140px}}
+html.ui-young #financeApp#financeApp .bud-side .inv-table :is(th,td){padding-inline:5px!important;min-width:0}
+
+/* 7 · The phone */
+@media (max-width:760px){
+  /* the hard shadow of a bar or a card has its 4px inside the screen's column */
+  html.ui-young #financeApp#financeApp :is(.invest-bar,.home-card){margin-right:var(--b-off)!important}
+  html.ui-young #financeApp#financeApp .tabs-bar{width:calc(100% - var(--b-off))!important;margin-right:var(--b-off)!important}
+  html.ui-young #financeApp#financeApp .invest-bar{flex:none;height:auto!important}
+  html.ui-young #financeApp#financeApp :is(.ins-filters,.inv-toolbar){min-width:0;max-width:100%}
+  html.ui-young #financeApp#financeApp .ins-filters>*{min-width:0;max-width:100%}
+  html.ui-young #financeApp#financeApp .inv-toolbar input.inv-search{flex:1 1 100%!important;width:100%!important;max-width:none!important}
+  /* one undo and one menu in every area */
+  html.ui-young #financeApp#financeApp :is(#undoBtn,#dataMenuBtn){border-radius:var(--radius-pill)!important}
+  html.ui-young #financeApp#financeApp #undoBtn{width:var(--control-md);min-width:var(--control-md);padding:0!important;color:var(--b-ink)!important}
+  html.ui-young #financeApp#financeApp #undoBtn::before{content:none}
+  html.ui-young #financeApp#financeApp #undoBtn .undo-ico{display:block!important}
+  /* the month has a line of its own in the bar, whole */
+  html.ui-young #financeApp#financeApp .invest-tools:has(>select.bud-month){flex-wrap:wrap!important;row-gap:8px!important;height:auto!important;max-height:none!important}
+  html.ui-young #financeApp#financeApp .invest-tools>select.bud-month{flex:1 0 100%}
+  /* a count sits beside its tab's name, not on the corner */
+  html.ui-young #financeApp#financeApp :is(#investTabs,#budgetTabs)>button:has(>.tab-badge){display:inline-flex!important;align-items:center;gap:6px}
+  html.ui-young #financeApp#financeApp :is(#investTabs,#budgetTabs)>button:is([hidden],.is-hidden){display:none!important}
+  html.ui-young #financeApp#financeApp :is(#investTabs,#budgetTabs) .tab-badge{position:static!important;translate:none!important;transform:none!important}
+  /* a charge: the category, then its two choices side by side, then the check box and the actions */
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"shop amt" "date badge"!important}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(5){order:4;grid-column:2}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(6){order:3;grid-column:1}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(1){order:6;grid-column:1;align-self:center}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:last-child{order:7;grid-column:2}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td select{height:var(--control-md);font-size:16px;padding:0 10px 0 28px!important}
+  /* position: the source of a price has a line of its own under the name; a switch keeps off the value box */
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody>.field:has(.field-heading>:is(.pos-live,.pos-quote):not([hidden])):not(.lite-open){min-height:68px!important;height:auto!important;padding-bottom:24px!important}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody .field-heading>:is(.pos-live,.pos-quote){inset-inline-start:12px;bottom:5px}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody:has(>.pos-market)>.field .value-box{width:104px!important;min-width:0!important;flex:none!important}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody:has(>.pos-market)>.field .number-input{min-width:0!important;width:auto!important;flex:1 1 0!important}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody>.field:has(.pos-target-switch) .field-heading::after{display:none}
+}
+@media (max-width:380px){
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody:has(>.pos-market)>.field:has(.pos-target-switch) .value-box{width:88px!important}
+  html.ui-young #financeApp#financeApp #budgetBody-insights .invest-kpi small{max-width:100%;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody .pos-target-switch button{padding:0 4px!important;min-width:22px!important}
+}
+/* the lowest screens: the foot of a calculator's chart and the hero with a symbol in it give up air, not text */
+@media (min-width:761px) and (max-height:680px){
+  html.ui-young #financeApp#financeApp #transferActions{padding-block:0!important;margin-block:0!important}
+  html.ui-young #financeApp#financeApp #transferActions .transfer-button{height:22px!important}
+  html.ui-young #financeApp#financeApp .results .chart-panel{padding-block:5px!important}
+  html.ui-young #financeApp#financeApp .hero-id:not([hidden]) .hero-id-logo{width:22px!important;height:22px!important;border-radius:6px!important}
+  html.ui-young #financeApp#financeApp .hero-id:not([hidden]){height:24px!important;min-height:0!important;overflow:hidden}
+  html.ui-young #financeApp#financeApp .hero-id:not([hidden]) .hero-id-text{flex-direction:row!important;align-items:baseline;gap:6px;white-space:nowrap}
+  html.ui-young #financeApp#financeApp .hero-id:not([hidden])~.hero-number{font-size:23px!important;line-height:1.1!important}
+}
 /* v109–v111 · The light phone version (html.phone-lite, set by 98-phone-lite.js on phones unless "גרסה מלאה" was chosen).
    One grid for the whole screen: every row (the header with the area switch, the calculator tabs, the view switch, the
    results, the data) runs from the same left edge to the same right edge. A calculator is one screen: the results or the

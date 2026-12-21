@@ -46,7 +46,7 @@ function cut(){
   const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   for(let n;n=walk.nextNode();){
     const e=n.parentElement;
-    if(!n.data.trim()||!e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})||e.closest('.inv-sr,[aria-hidden="true"]:not(.tab-badge),option,select,textarea'))continue;
+    if(!n.data.trim()||!e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})||e.closest('.inv-sr,.gr-sr,.goal-lock-txt,.inv-act-txt,[aria-hidden="true"]:not(.tab-badge),option,select,textarea'))continue;
     const g=document.createRange();g.selectNodeContents(n);const r=g.getBoundingClientRect();
     if(r.width<2||r.height<2)continue;
     // A line box is taller than its letters, so a few pixels above and below are air.
@@ -73,6 +73,26 @@ function cut(){
     if(!t.checkVisibility())continue;const r=t.getBoundingClientRect();
     for(let p=t.parentElement;p&&p!==document.body;p=p.parentElement){const s=getComputedStyle(p),z=p.getBoundingClientRect();if(scrolls(s.overflowX))break;if(hides(s.overflowY)&&z.top-r.top>.5){out.push('badge '+t.textContent+' ['+(p.id||p.className)+' '+(z.top-r.top).toFixed(1)+'px]');break;}}
   }
+  // v157: the controls of the young look (99-young-controls.css). A switch is one line of one height, what is chosen in it is as
+  // round as its track, and nothing in it or in a bar stands outside the frame unless the frame scrolls.
+  if(document.documentElement.classList.contains('ui-young')){
+    const name=e=>e.id||String(e.className).split(' ')[0],vis=e=>e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+    for(const t of document.querySelectorAll('#financeApp :is(.area-switch,.lite-view-switch,.view-mode,.inv-chips:not(.inv-chips-soft),.gr-seg)')){
+      if(!vis(t))continue;const z=t.getBoundingClientRect(),h=Math.round(z.height);
+      if(!(innerWidth>760&&innerHeight<=760?[36,28]:[40,32]).includes(h))out.push('switch height '+h+' ['+name(t)+']');
+      if(z.right>innerWidth+1||z.left<-1)out.push('switch wider than the screen ['+name(t)+']');
+      for(const b of t.querySelectorAll('button')){
+        if(!vis(b))continue;const r=b.getBoundingClientRect(),s=getComputedStyle(b);
+        if(r.top<z.top||r.bottom>z.bottom)out.push(b.textContent.trim()+' stands out of its switch ['+name(t)+']');
+        if(b.matches('[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]')&&parseFloat(s.borderTopRightRadius)<r.height/2-1&&parseFloat(getComputedStyle(t).borderTopRightRadius)>r.height/2)out.push(b.textContent.trim()+' is squarer than its switch ['+name(t)+']');
+      }
+    }
+    for(const bar of document.querySelectorAll('#financeApp :is(.tabs-bar,.invest-bar)')){
+      if(!vis(bar))continue;const z=bar.getBoundingClientRect();
+      for(const b of bar.querySelectorAll(':is(.workspace-tools,.invest-tools) :is(button,select)')){if(!vis(b)||b.closest('[role=menu]'))continue;const r=b.getBoundingClientRect();if(r.bottom>z.bottom||r.top<z.top||r.left<z.left||r.right>z.right)out.push((b.textContent.trim().slice(0,14)||name(b))+' stands out of the bar');}
+    }
+    for(const s of document.querySelectorAll('#financeApp .bud-table tr[data-id] select'))if(vis(s)&&s.getBoundingClientRect().width<80)out.push('a select too narrow for its text ['+Math.round(s.getBoundingClientRect().width)+'px]');
+  }
   return [...new Set(out)];
 }
 
@@ -96,7 +116,7 @@ function cut(){
       if(found.length){bad+=found.length;console.log('CUT  '+width+'×'+height+' '+name+'\n       '+found.slice(0,12).join('\n       '));}
     };
     const tabs=async sel=>pg.$$eval(sel,l=>l.filter(e=>e.checkVisibility()).map(e=>e.id||e.dataset.tab));
-    for(const t of await tabs('#tabList .tab')){await pg.evaluate(t=>document.querySelector('#tabList .tab[data-tab="'+t+'"]').click(),t);await look('calc-'+t);}
+    for(const t of await tabs('#tabList .tab')){await pg.evaluate(t=>(document.getElementById(t)||document.querySelector('#tabList .tab[data-tab="'+t+'"]')).click(),t);await look('calc-'+t);}
     // v136: the symbol of the position calculator: the list of the portfolio's symbols open, then a symbol the site has no
     // price for (no network here), with the line beside the entry price; then back to no symbol.
     if((await tabs('#tabList .tab')).includes('position')){

@@ -11089,7 +11089,7 @@
     function niceStep(range,n){const raw=range/Math.max(1,n),mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*mag;}
     let lastChart=null;
     function chartSvg(P,mc,pas,W){
-      const x=p(),H=P.H,narrow=W<520,HGT=narrow?240:300,L=narrow?44:58,R=narrow?78:92,T=16,B=34,w=Math.max(200,W-L-R),h=HGT-T-B;
+      const x=p(),H=P.H,narrow=W<520,HGT=narrow?240:300,L=narrow?44:58,young=document.documentElement.classList.contains('ui-young'),R=narrow?(young?94:78):92,T=16,B=34,w=Math.max(narrow&&young?150:200,W-L-R),h=HGT-T-B;
       let max=x.target;
       for(const s of P.list){max=Math.max(max,x.start,...s.path.rows.map(r=>r.close));}
       if(pas)max=Math.max(max,...pas);
