@@ -1,7 +1,7 @@
   function formatField(v,unit) {
     if(unit==='$'||unit==='₪.')return positionPrice(v,unit==='$'?'$':'₪');
     if(unit==='R')return positionR(v);
-    return unit==='₪'?money(v):unit==='%'?pct(v):count(v)+' '+unit;
+    return unit==='₪'?moneyIls(v):unit==='%'?pct(v):count(v)+' '+unit;
   }
   // v104: price fields of the position calculator follow the chosen market ('$' or shekels with agorot).
   function fieldUnit(tab,id,unit){return tab==='position'&&unit==='$'&&positionMarkets[states.position.market]?.cur==='ILS'?'₪.':unit;}
@@ -78,18 +78,22 @@
   function updatePositionEcho(){
     if(active!=='position')return;
     const root=q('controlsBody');if(!root?.querySelector('.pos-echo'))return;
-    const s=states.position,p=positionPlan(s),P=v=>'⁦'+positionPrice(v,p.sign)+'⁩',L=t=>'⁦'+t+'⁩';
+    // v139: a quiet chip with the same number in the other ways — no "=" (it fell on the wrong side of the number in a
+    // right-to-left line), no words (the title says them); each number keeps its own left-to-right order.
+    const s=states.position,p=positionPlan(s),P=v=>positionPrice(v,p.sign),L=t=>t;
     const text={
-      risk:m=>m==='amt'?L(positionPct(p.riskPct))+' מהתיק':money(p.budget),
-      stop:m=>m==='price'?L('−'+positionPct(p.stopPct))+' מהכניסה':P(p.stop),
-      target:m=>m==='rr'?P(p.target)+' · '+L('+'+positionPct(p.targetPct)):L(positionR(p.rr))+' · '+(m==='pct'?P(p.target):L('+'+positionPct(p.targetPct))),
-      cap:m=>m==='amt'?L(positionPct(p.capPct))+' מהתיק':money(p.capValue)
+      risk:m=>m==='amt'?[positionPct(p.riskPct)]:[money(p.budget)],
+      stop:m=>m==='price'?['−'+positionPct(p.stopPct)]:[P(p.stop)],
+      target:m=>m==='rr'?[P(p.target),'+'+positionPct(p.targetPct)]:[L(positionR(p.rr))+'',m==='pct'?P(p.target):'+'+positionPct(p.targetPct)],
+      cap:m=>m==='amt'?[positionPct(p.capPct)]:[money(p.capValue)]
     };
+    const words={risk:m=>m==='amt'?'מהתיק':'בשקלים',stop:m=>m==='price'?'מתחת לכניסה':'מחיר הסטופ',target:m=>m==='rr'?'מחיר היעד והתשואה':m==='pct'?'R ומחיר היעד':'R והתשואה',cap:m=>m==='amt'?'מהתיק':'בשקלים'};
     // The phone has room for one number: the R of a target set another way, the % of an amount or of a stop price.
     const short={risk:()=>L(positionPct(p.riskPct)),stop:()=>L('−'+positionPct(p.stopPct)),target:()=>L(positionR(p.rr)),cap:()=>L(positionPct(p.capPct))};
     root.querySelectorAll('.pos-echo').forEach(el=>{
       const group=el.dataset.echo,mode=positionModeOf(s,group),t=text[group]?.(mode);if(!t)return;
-      el.textContent='= '+t;el.title=positionModes[group].label+': '+t.replace(/[⁦⁩]/g,'');
+      el.innerHTML=t.map(x=>'<bdi dir="ltr">'+escapeHtml(x)+'</bdi>').join('<i aria-hidden="true"></i>');
+      el.title=positionModes[group].label+' · '+words[group](mode)+': '+t.join(' · ');
       el.dataset.short=short[group]();el.toggleAttribute('data-alt',mode!==positionModes[group].modes[0][0]);
     });
   }
@@ -126,7 +130,7 @@
       const isCustom=Object.hasOwn(resetPoints[active],id);
       const resetLabel=formatField(clamp(getResetPoint(active,id),min,upper),unit);
       const isGoal=isSaving&&id==='goal';
-      const goalButton=isGoal?`<button type="button" class="goal-lock-btn" id="goalLock" aria-pressed="${goalIsActive()}">${goalIsActive()?'שחרור':'נעילה'}</button>`:'';
+      const goalButton=isGoal?`<button type="button" class="goal-lock-btn" id="goalLock" aria-pressed="${goalIsActive()}" aria-label="${goalIsActive()?'שחרר יעד':'נעל יעד'}">${goalLockHtml(goalIsActive())}</button>`:'';
       const pinned=isSaving&&!isGoal&&goalPinned[active].includes(id);
       const pinButton=isSaving&&!isGoal?`<button type="button" class="field-pin-btn" data-pin-field="${id}" aria-pressed="${pinned}" aria-label="${pinned?'בטל נעילה':'נעל'}: ${escapeHtml(label)}" title="${pinned?'שחרר ערך נעול לעריכה':'נעל את הערך כך שלא ישתנה בחישוב היעד'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="${pinned?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 8 0'}"/></svg></button>`:'';
       html+=`<div class="field ${secondaryFields[active]?.includes(id)?'is-secondary':''} ${isGoal?'goal-field':''}${targetOff(id)?' is-target-off':''}" data-field="${id}"><div class="field-top"><div class="field-heading"><button type="button" class="field-handle" aria-label="גרור לשינוי סדר של ${escapeHtml(label)}. במקלדת: חץ למעלה או למטה" title="שנה סדר">⠿</button><label for="range-${id}" title="${escapeHtml(label)}">${escapeHtml(label)}</label>${goalButton}${pinButton}${active==='budget'&&id==='savings'?`<button type="button" class="allocation-field-trigger" data-open-allocation aria-label="פתח פילוח חיסכון חודשי" title="עריכת יעדי חיסכון חודשיים">פילוח ₪</button>`:''}${helpText[active]?.[id]?`<button type="button" class="field-help" aria-label="הסבר על ${escapeHtml(label)}">?<span class="help-pop">${escapeHtml(helpText[active][id])}</span></button>`:''}<button type="button" class="field-reset-point ${isCustom?'is-custom':''}" data-set-reset="${id}" aria-label="קבע את ${escapeHtml(formatField(val,unit))} כנקודת האיפוס של ${escapeHtml(label)}" title="קבע נקודת איפוס · כעת: ${escapeHtml(resetLabel)}">◎</button><button type="button" class="field-reset-original" data-clear-reset="${id}" aria-label="החזר נקודת איפוס מקורית של ${escapeHtml(label)}" title="החזר נקודת איפוס מקורית" ${isCustom?'':'hidden'}>↶</button><button type="button" class="field-rename" data-rename-field="${id}" aria-label="שנה שם ${escapeHtml(label)}" title="עריכת שם">✎</button><button type="button" class="field-mobile-menu" data-field-menu="${id}" aria-label="אפשרויות עבור ${escapeHtml(label)}">⋯</button></div><div class="value-box"><input aria-label="ערך ${escapeHtml(label)}" class="number-input" id="number-${id}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="done" min="${min}" max="${upper}" data-raw="${val}" value="${numberText(val)}"><span>${unitText(unit)}</span></div></div><div class="range-control"><input id="range-${id}" type="range" min="${scale?0:min}" max="${scale?SLIDER_STEPS:upper}" step="any" data-slide-step="${scale?1:step}"${scale?` data-scale="${scale.type}"`:""} value="${scale?sliderPos(active,id,val):val}" aria-label="${escapeHtml(label)}"><span class="default-tick" title="איפוס: ${escapeHtml(resetLabel)}" aria-hidden="true"></span><div class="range-touch-layer" aria-hidden="true"></div>${sliderBandsHtml(active,id)}</div><div class="limits"><span>${formatField(lo,unit)}</span>${hasBands?'<span class="band-tag" aria-live="polite"></span>':""}<span>${formatField(hi,unit)}</span></div>${isGoal?`<div class="goal-options" id="goalOptions" ${goalIsActive()?'':'hidden'}><div class="goal-mode-line"><label for="goalSolve" title="משתנה מחושב">חישוב</label><select id="goalSolve" aria-label="בחר משתנה שיחושב אוטומטית">${goalSolveChoices.map(([key,title])=>`<option value="${key}" ${goalPlans[active].solve===key?'selected':''}>${title}</option>`).join('')}</select></div><div id="goalFeedback" class="goal-feedback" aria-live="polite"></div></div>`:''}</div>`;

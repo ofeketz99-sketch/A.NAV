@@ -1,0 +1,33 @@
+/* v142: alignment that follows the content, not the page direction.
+   A tile that holds one figure centres it; actions sit at the end of their row (the left in RTL);
+   a form row fills its card instead of hugging the right edge. Reading text stays right-aligned. */
+
+/* Calculator result tiles: label, figure and note centred in the tile. */
+.results .stat{text-align:center}
+.results .stat-label{display:flex;align-items:center;justify-content:center;gap:4px}
+.results .stat-label .formula-help{margin-inline:0}
+
+/* KPI tiles in investments and budget, and single-number dashboard widgets. */
+.invest-kpi{align-items:center;text-align:center}
+.invest-kpi>span{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.inv-ch-kpi{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%}
+
+/* Actions under a chart and in the data panel's toolbar sit at the end of the row. */
+.transfer-actions{justify-content:flex-end}
+.shell[data-theme="savings"] .panel-actions,
+.shell[data-theme="index"] .panel-actions{justify-content:flex-end}
+
+/* The account-value form fills its card: the fields grow, the button keeps its size. */
+.inv-snap>label{flex:1 1 170px}
+.inv-snap>label input{width:100%}
+
+/* The figure and note inside a calculator tile (00-base sets the figure to the right). */
+.results .stat :is(.stat-number,.stat-mini){text-align:center}
+
+/* Market tiles: from 1280px the four tiles are still too narrow for the name and the change on one line
+   (they overlapped). Until 1439px the change moves to the bottom line, as 073 already does below 1280px. */
+@media (min-width:1280px) and (max-width:1439px){
+  .market-strip .mk-px .mk-val{top:18px;font-size:16px}
+  .market-strip .mk-px .mk-chg{top:auto;bottom:4px;inset-inline-end:auto;inset-inline-start:11px;font-size:10.5px}
+  .market-strip .mk-px .mk-bar{display:none}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 153,
+  "date": "2026-12-20",
+  "branch": "dev",
+  "title": "Design, the young look: no blur on hover, no square corner in a round box, and tabs that move cleanly",
+  "changes": [
+    "Only in the young look (html.ui-young); the calm look's fingerprint of 23 screens is the same before and after.",
+    "B12 · no blur: the primary action no longer brightens through a filter (it lifts 2px with the lifted shadow and darkens by its colour); the \"?\" beside a field no longer grows 15% and wiggles (its colour changes); views fade in instead of coming out of an 8px blur; windows drop in without shrinking; the notes switch darkens by colour when pressed; the small offset of the shadow and of presses is rounded to whole pixels (it was 2.4px). A slider's knob, which holds no text, still grows a little under the pointer.",
+    "B11 · no square corner inside a round box: a check in the page, of every painted box against the corners of its rounded parent on all 23 screens, found three and now finds none: the halves of the field's % | ₪ switch (now pills inside their pill), the rows of the home's tables (the first and last cells carry the row's corners), and the add forms of the budget's lists (\"שם קטגוריה חדשה\"), which were in the young look's list of buttons and so were framed, shadowed and pressed like one button; they are a field and a button again.",
+    "B2–B3 · moving tabs: the handle ⠿ has its own place at the start of the tab, faint at rest (it lay over the first letters when it showed); the tab being moved is the bar's tab, lifted with the hard shadow, its label whole and without the stray dot (it is a copy on the page, outside the bar, so the bar's rules had not reached it); where it will land, and where a field will land, are dashed in the palette's ink.",
+    "B4 · checked: once a change of tab settles, exactly one tab is filled, and a tab under the pointer (a light fill and a frame) is clearly not the chosen one (filled dark).",
+    "Tests: tests/ui-bugs.test.cjs (B12: no filter or scale in a hover or an animation of the young sheets, whole pixels, no will-change; B11; B2–B3)."
+  ]
+}

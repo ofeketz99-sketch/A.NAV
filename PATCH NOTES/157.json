@@ -1,0 +1,16 @@
+{
+  "version": 157,
+  "date": "2026-12-21",
+  "branch": "dev",
+  "title": "The controls of the young look, one rule for all: heights, corners and shadows of buttons, switches and selects; the phone's cut controls; the name A/NAV",
+  "changes": [
+    "From the user: overflows, sizes that do not match and broken proportions in the buttons and switches. Only in the young look (html.ui-young): 39 screens of the calm look are the same before and after, pixel for pixel.",
+    "New: styles/src/99-young-controls.css, the one sheet for controls. Heights: 40 px for a control of its own and 32 px inside a card (36 and 28 on a desktop screen up to 760 px high); a switch inside a calculator's field keeps the 24 px of the value box beside it.",
+    "Switches: what is chosen is a pill like its track (it was 9 px in 18 px in the investments, the budget and the home). A switch never wraps: when it is wider than its place it scrolls, with a shade at the side that has more.",
+    "Shadows: only the primary action outside the bars has one. A dark card has none, since the two read as one lumpy shape. The title of a home card is a title, not a framed button.",
+    "The phone: the month select is whole, on a line of its own; the two choices of a charge are side by side at full width; a tab's count sits beside its name; the source of a price in the position calculator has its own line; the shadows of the bars and cards are not cut; one undo icon; the search field is whole; the names at the end of the growth chart's lines clear them.",
+    "The desktop: the budget's month table fits with its actions, and so does the side card's last column. The name in the header is A/NAV.",
+    "tests/browser/clip.cjs: it stopped at the growth tab since v149, and works again. It now also checks the controls: a switch's height, a chosen item squarer than its track or outside it, a control outside its bar, and a select too narrow. 170 screens in 8 sizes, no problems.",
+    "Tests: tests/ui-bugs.test.cjs, v157."
+  ]
+}

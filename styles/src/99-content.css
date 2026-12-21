@@ -1,0 +1,166 @@
+/* v146 · "תוכן" (98-content.js): the hub and the questionnaire of the financial mind. Drawn with the calm layer's tokens
+   (--c-*, --r-*), which the bold look points at its own colours; the frames and shadows of the bold look are in
+   99-brutal-spec.css. */
+#financeApp.shell[data-area="content"]{--accent:#6b4a2b!important;--accent-soft:#efe3d3!important;--ambient:#6b4a2b!important}
+#financeApp[data-area="content"]>.screen-views,#financeApp[data-area="content"]>.content-layout,#financeApp[data-area="content"]>.mobile-summary{display:none!important}
+
+/* the button in the header */
+.content-btn{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;margin-inline-start:8px;border:1px solid var(--c-line);border-radius:var(--r-m);background:var(--c-surface);color:var(--c-ink-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.content-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.content-btn[aria-current="page"]{background:var(--c-ink);color:var(--c-surface);border-color:var(--c-ink)}
+.content-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.content-btn:not([aria-current="page"]):hover{background:var(--c-sunken)}}
+
+.content-stage{
+  --q-good:#2e7a4f;--q-mid:#a8741a;--q-bad:#b3261e;
+  flex:1 1 auto;min-height:0;overflow:auto;padding:4px 8px 24px 4px;color:var(--c-ink);font-size:13px;scrollbar-width:thin;outline:0;
+}
+.content-stage h2,.content-stage h3,.content-stage h4,.content-stage p{margin:0}
+.ct-head{margin:0 0 16px}
+.ct-head h2{font-size:22px}
+.ct-head p{color:var(--c-muted);margin-top:4px}
+.content-stage .is-good{--q:var(--q-good)}.content-stage .is-mid{--q:var(--q-mid)}.content-stage .is-bad{--q:var(--q-bad)}.content-stage .is-none{--q:var(--c-line-2)}
+.cq-figure{font-variant-numeric:tabular-nums}
+
+/* the hub */
+.ct-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ct-card{box-sizing:border-box;padding:16px;border:1px solid var(--c-line);border-radius:var(--r-l);background:var(--c-surface);min-width:0}
+.ct-card h3{font-size:16px;margin:4px 0 6px}
+.ct-card p{color:var(--c-muted);line-height:1.55}
+.ct-kicker,.cq-kicker{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.2px;color:var(--accent)}
+.ct-feature{grid-column:span 2;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px}
+.ct-feature h3{font-size:22px}
+.ct-card-copy{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ct-meta{display:flex;flex-wrap:wrap;gap:8px}
+.ct-meta span{padding:4px 8px;border-radius:var(--r-s);background:var(--c-sunken);font-size:12px;color:var(--c-ink-2)}
+.ct-progress{height:8px;border-radius:99px;background:var(--c-sunken);overflow:hidden;max-width:360px}
+.ct-progress i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.ct-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.ct-score{position:relative;flex:none;display:grid;place-items:center}
+.ct-score b{position:absolute;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.ct-soon{border-style:dashed;background:transparent}
+
+/* the questions */
+.cq{display:flex;flex-direction:column;gap:16px;max-width:1100px;margin:0 auto}
+.cq-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.cq-back{display:inline-flex;align-items:center;gap:4px}
+.cq-back svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cq-title{flex:1 1 260px;min-width:0}
+.cq-title h2{font-size:20px}
+.cq-title p{color:var(--c-muted);margin-top:2px}
+.cq-meter{flex:0 1 240px;height:10px;border-radius:99px;background:var(--c-sunken);overflow:hidden}
+.cq-meter i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:inline-size .25s ease}
+.cq-head-actions{display:flex;gap:8px}
+.cq-steps{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}
+.cq-step{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 8px;border:1px solid var(--c-line);border-radius:var(--r-m);background:var(--c-surface);color:var(--c-ink-2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.cq-step-n{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:99px;background:var(--c-sunken);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.cq-step.is-part .cq-step-n{background:color-mix(in srgb,var(--accent) 30%,var(--c-surface))}
+.cq-step.is-done .cq-step-n{background:var(--accent);color:var(--c-surface)}
+.cq-step[aria-current="step"]{background:var(--c-ink);color:var(--c-surface);border-color:var(--c-ink)}
+.cq-topic>header{margin-bottom:12px}
+.cq-topic h3{font-size:18px;margin-top:2px}
+.cq-topic>header p{color:var(--c-muted);margin-top:4px}
+.cq-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cq-q{padding:16px;border:1px solid var(--c-line);border-radius:var(--r-l);background:var(--c-surface)}
+.cq-qtext{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:600;line-height:1.5;margin-bottom:12px}
+.cq-num{flex:none;display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 4px;border-radius:var(--r-s);background:var(--c-sunken);font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--c-ink-2)}
+.cq-q.is-answered .cq-num{background:var(--accent);color:var(--c-surface)}
+.cq-opts{display:flex;flex-wrap:wrap;gap:8px}
+.cq-opt{min-height:36px;padding:6px 14px;border:1px solid var(--c-line-2);border-radius:var(--r-m);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:13px;font-weight:600;text-align:start;cursor:pointer}
+.cq-opt[aria-checked="true"]{background:var(--c-ink);color:var(--c-surface);border-color:var(--c-ink)}
+@media (hover:hover) and (pointer:fine){.cq-opt:not([aria-checked="true"]):hover,.cq-step:not([aria-current]):hover{background:var(--c-sunken)}}
+.cq-opt:focus-visible,.cq-step:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cq-foot{display:flex;justify-content:space-between;gap:8px;padding-bottom:8px}
+
+/* the results */
+.cq-board{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.cq-board>*{grid-column:span 6}
+.cq-hero{grid-column:span 7;display:flex;align-items:center;gap:24px}
+.cq-pillars{grid-column:span 5;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cq-hero-ring{position:relative;flex:none;display:grid;place-items:center}
+.cq-hero-num{position:absolute;display:flex;flex-direction:column;align-items:center}
+.cq-hero-num b{font-size:46px;font-weight:800;line-height:1}
+.cq-hero-num small{color:var(--c-muted);font-size:12px;margin-top:2px}
+.cq-hero-copy{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cq-hero-copy p{font-size:14.5px;color:var(--c-ink-2);line-height:1.6}
+.cq-badge{align-self:flex-start;padding:4px 12px;border-radius:var(--r-m);background:var(--q);color:#fffdf8;font-size:15px;font-weight:800}
+.cq-hist{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+.cq-hist small{color:var(--c-muted)}
+.cq-ring-track{fill:none;stroke:var(--c-sunken);stroke-width:14}
+.cq-ring-fill{fill:none;stroke:var(--q,var(--accent));stroke-width:14;stroke-linecap:round}
+.cq-ring-fill.is-good{stroke:var(--q-good)}.cq-ring-fill.is-mid{stroke:var(--q-mid)}.cq-ring-fill.is-bad{stroke:var(--q-bad)}
+.cq-pillar{display:flex;flex-direction:column;gap:4px;justify-content:center}
+.cq-pillar span{font-size:12.5px;font-weight:700;color:var(--c-ink-2)}
+.cq-pillar b{font-size:28px;font-weight:800;line-height:1.1}
+.cq-bar{display:block;height:8px;border-radius:99px;background:var(--c-sunken);overflow:hidden}
+.cq-bar i{display:block;height:100%;border-radius:inherit;background:var(--q)}
+.cq-radar-card h3,.cq-rows-card h3,.cq-focus h3,.cq-strong h3{font-size:15px;margin:0 0 12px}
+.cq-focus h4,.cq-strong h4{font-size:13.5px;margin:16px 0 8px}
+.cq-radar{display:block;width:100%;max-width:360px;margin:0 auto;overflow:visible}
+.cq-radar-grid{fill:none;stroke:var(--c-line);stroke-width:1}
+.cq-radar-axis{stroke:var(--c-line);stroke-width:1}
+.cq-radar-area{fill:color-mix(in srgb,var(--accent) 22%,transparent);stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.cq-radar-dot{fill:var(--q,var(--accent));stroke:var(--c-surface);stroke-width:1.5}
+.cq-radar-dot.is-good{fill:var(--q-good)}.cq-radar-dot.is-mid{fill:var(--q-mid)}.cq-radar-dot.is-bad{fill:var(--q-bad)}
+.cq-radar-label{font-size:10.5px;font-weight:600;fill:var(--c-ink-2)}
+.cq-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cq-rows li{display:grid;grid-template-columns:minmax(0,150px) 1fr 32px;align-items:center;gap:12px;font-size:12.5px}
+.cq-rows .cq-bar i{background:var(--accent)}
+.cq-rows b{text-align:end}
+.cq-points{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cq-points li{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:var(--r-s);background:var(--c-sunken);border-inline-start:4px solid var(--accent);line-height:1.5}
+.cq-points.is-focus li{border-inline-start-color:var(--q-mid)}
+.cq-points.is-flag li{border-inline-start-color:var(--q-bad)}
+.cq-points.is-strong li{border-inline-start-color:var(--q-good)}
+.cq-points span{color:var(--c-ink-2)}
+.cq-none{color:var(--c-muted)}
+.cq-know{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12.5px}
+.cq-know li{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;border-radius:var(--r-s);background:var(--c-sunken)}
+.cq-know li b{flex:none;max-width:45%;text-align:end}
+.cq-know li.is-ok b{color:var(--q-good)}
+.cq-know li.is-miss b{color:var(--q-bad)}
+.cq-know li.is-skip{opacity:.7}
+.cq-empty{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+
+@media (max-width:1100px){
+  .ct-grid{grid-template-columns:1fr 1fr}
+  .cq-board>*,.cq-hero,.cq-pillars{grid-column:1 / -1}
+}
+@media (max-width:700px){
+  .content-stage{padding:4px 2px 24px}
+  .ct-grid{grid-template-columns:1fr}
+  .ct-feature{grid-column:auto;flex-direction:column-reverse;align-items:flex-start;padding:16px}
+  .cq-hero{flex-direction:column;align-items:flex-start}
+  .cq-meter{flex-basis:100%}
+  .cq-head-actions{width:100%}
+  .cq-q{padding:12px}
+  .cq-opt{flex:1 1 calc(50% - 8px);min-height:44px}
+  .cq-rows li{grid-template-columns:minmax(0,110px) 1fr 28px}
+  .content-btn{padding:0 10px;margin-inline-start:4px}
+}
+@media (max-width:560px){.content-btn span{display:none}.content-btn{width:38px;justify-content:center;padding:0}}
+@media print{.content-btn{display:none!important}}
+/* the phone's header holds the logo, the area switch, this button and ⚙: each gives a little room so the names fit */
+@media (max-width:560px){
+  html #financeApp .frame-chrome .frame-identity.frame-identity{gap:4px!important}
+  html #financeApp .content-btn,html #financeApp .settings-btn{width:34px!important;min-width:34px!important;height:38px!important;margin-inline-start:0!important}
+  html #financeApp .frame-chrome .frame-identity #areaSwitch>button{padding:0 3px!important;font-size:11.5px!important;letter-spacing:-.2px!important}
+}
+@media (max-width:380px){
+  html #financeApp .frame-chrome .frame-identity #areaSwitch>button{padding:0 2px!important;font-size:11px!important;letter-spacing:-.2px!important}
+  html #financeApp .content-btn,html #financeApp .settings-btn{width:32px!important;min-width:32px!important}
+}
+
+/* v146 · the undo button's arrow is a small drawn icon in both looks (it was the "↶" character) */
+#financeApp #undoBtn{display:inline-flex;align-items:center;gap:5px}
+#financeApp #undoBtn .undo-ico{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html.phone-lite #financeApp #undoBtn .undo-ico{display:none}
+/* v146 · the calm look makes room for the "תוכן" button too: the fear index's title is set tighter, and on a narrow
+   wide screen (1051–1439px) the index gives up its dial and a tile with no price steps aside, so every price shows whole */
+html:not(.ui-young) #financeApp .market-strip .mk-fng b{letter-spacing:.03em}
+@media (min-width:1051px) and (max-width:1439px){
+  html:not(.ui-young) #financeApp .market-strip .mk-fng .mk-dial{display:none}
+  html:not(.ui-young) #financeApp .market-strip .mk-fng{flex:0 0 auto}
+  html:not(.ui-young) #financeApp .market-strip .mk-px.mk-offline{display:none}
+  html:not(.ui-young) #financeApp .market-strip .mk-px{flex:1 0 max-content;min-width:max-content}
+}

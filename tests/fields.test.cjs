@@ -2,7 +2,7 @@
 // v116: value boxes with grouped digits, and the vertical position ladder.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8').replace(/\r\n/g,'\n');   // a Windows checkout (autocrlf) reads as the repository
 const controls=read('scripts/src/40-input-controls.js');
 const begin=controls.indexOf('  // v116: value boxes show grouped digits'),end=controls.indexOf('  // v106: scaled sliders');
 assert.ok(begin>=0&&end>begin,'value box helpers must exist');
@@ -65,8 +65,10 @@ test('the ladder explains missing inputs instead of drawing',()=>{
 });
 test('result lines isolate signed numbers and keep a label with its price',()=>{
  assert.match(results,/const L=t=>'\\u2066'\+t\+'\\u2069'/);
- assert.match(results,/nb\('סטופ',P\(p\.stop\)\)/);
- assert.match(results,/L\('\+'\+positionPct\(p\.targetPct\)\)/);
+ // v138: the hero has no line of prices (the ladder has them); the cards' notes keep their signs left to right
+ assert.match(results,/show\('יחידות לקנייה',positionUnits\(p\.qty,''\),'פוזיציה','',\[/);
+ assert.match(results,/\['נקודת איזון',positionPrice\(p\.breakeven,p\.sign\),/);
+ assert.match(results,/L\('\+'\+positionPct\(be\)\)/);
 });
 
 // v118: the chart follows the data, and a field's "?" opens with one tap on a touch screen.
@@ -117,7 +119,8 @@ test('v130: editing from the chart — handles on the ladder and the bar, a stil
  assert.match(off,/<div class="pos-ladder" role="img"/);
  L.positionEditOn.on=true;L.positionLadder.view=null;
  const on=L.positionLadder(L.positionPlan(base));
- for(const k of ['entry','stop','target','risk','cap'])assert.match(on,new RegExp('data-pos-grip="'+k+'" tabindex="0" role="slider"'));
+ for(const k of ['entry','stop','target'])assert.match(on,new RegExp('data-pos-grip="'+k+'" tabindex="0" role="slider"'));
+ assert.doesNotMatch(on,/data-pos-grip="(risk|cap)"|pos-size-grip/);   // v138: the risk and the cap are set in the panel only
  assert.match(on,/<div class="pos-ladder" data-edit="on" role="group"/);
  assert.match(on,/class="pos-edit-chip" data-pos-edit-toggle aria-pressed="true"/);
  // the scale holds under the finger, however far the price goes
@@ -211,31 +214,35 @@ test('v134: risk : reward beside the ladder in place of the four cells',()=>{
  const p=L.positionPlan(base),html=L.positionLadder(p);
  assert.ok(p.qty>0&&p.ratio>0);
  assert.match(html,/<div class="pos-whys pos-rr" data-tone="(good|ok|warn)" role="group" aria-label="[^"]+">/);
- assert.ok(html.includes('<b class="pos-rr-num" dir="ltr">1 : '+Number(p.ratio.toFixed(2))+'</b>'));
+ assert.doesNotMatch(html,/pos-rr-num/);   // v138: the ratio is the hero's figure, not repeated beside the ladder
+ assert.match(html,/<b class="pos-rr-name">יחס רווח לסיכון<\/b><span class="pos-rr-tag">/);   // v140: named, and said in shekels
+ assert.ok(html.includes(`<bdi dir="ltr">₪${p.ratio.toFixed(2)}</bdi>`));
  assert.doesNotMatch(html,/לפי התקרה|סיכון ליחידה|עמלות הלוך ושוב/);
  // how many of ten must reach the target: the smallest count that is at least the break-even share
  const need=100/(1+p.ratio),wins=Math.ceil(need/10-1e-9);
  assert.equal((html.match(/<i class="is-win"><\/i>/g)||[]).length,wins);
  assert.equal((html.match(/<span class="pos-rr-dots"[^>]*>(<i class="[^"]*"><\/i>){10}<\/span>/g)||[]).length,1);
  assert.ok(wins*10>=need&&(wins-1)*10<need);
- assert.ok(html.includes(`די ש־<b>${wins} מתוך 10</b>`));
+ assert.ok(html.includes(`מספיק ש־<b>${wins} מתוך 10</b>`));
  // the bands of the scale are the rules of thumb of the target (weak, fair, good) on a scale to 4
  assert.match(html,/class="pos-rr-band" data-tone="warn" style="inset-inline-start:0\.00%;width:37\.50%"/);
  assert.match(html,/class="pos-rr-band" data-tone="ok" style="inset-inline-start:37\.50%;width:12\.50%"/);
- // the marks of the scale follow the page's direction (a dir="ltr" would put them on the other side)
+ // v140: a number line read left to right like any other (0 at the left, 4+ at the right), the ratio written on its pin
+ assert.match(html,/<div class="pos-rr-scale" dir="ltr" aria-hidden="true">/);
  assert.match(html,/<small class="pos-rr-tick" style="inset-inline-start:37\.50%">1\.5<\/small>/);
+ assert.match(html,/<small class="pos-rr-tick" style="inset-inline-start:100\.00%">4\+<\/small>/);
  assert.match(html,/class="pos-rr-band" data-tone="good" style="inset-inline-start:50\.00%;width:50\.00%"/);
- const pin=Number(html.match(/class="pos-rr-pin" style="inset-inline-start:([\d.]+)%"/)[1]);
+ const pin=Number(html.match(/class="pos-rr-pin(?: is-\w+)?" style="inset-inline-start:([\d.]+)%" data-k="rr-pin"><b>[\d.]+<\/b>/)[1]);
  assert.ok(Math.abs(pin-Math.min(100,25*p.ratio))<0.01);
  // a large ratio stands at the end; no quantity → a dash and no dots
- const far=L.positionPlan({...base,rr:9});assert.match(L.positionRrHtml(far),/class="pos-rr-pin" style="inset-inline-start:100\.00%"/);
+ const far=L.positionPlan({...base,rr:9});assert.match(L.positionRrHtml(far),/class="pos-rr-pin is-end" style="inset-inline-start:100\.00%"/);
  const none=L.positionPlan({...base,account:100});
  assert.equal(none.qty,0);
  const n=L.positionRrHtml(none);
- assert.match(n,/data-tone="none"/);assert.match(n,/<b class="pos-rr-num" dir="ltr">—<\/b>/);assert.doesNotMatch(n,/pos-rr-pin|is-win/);assert.match(n,/אין כמות לקנייה/);
+ assert.match(n,/data-tone="none"/);assert.doesNotMatch(n,/pos-rr-pin|is-win/);assert.match(n,/אין כמות לקנייה/);
  // styles: the panel, the short screens, the clean look keeps the ratio and the scale
  const css=read('styles/src/99-position.css'),sw=read('styles/src/99-liquid-switch.css');
- assert.match(css,/\.pos-rr\{--rr:#7a6c5d;display:flex;/);assert.match(css,/\.pos-rr-num\{align-self:flex-start;font-size:30px;/);
+ assert.match(css,/\.pos-rr\{--rr:#7a6c5d;display:flex;/);
  assert.doesNotMatch(css+sw,/\.pos-why\b/);
  assert.match(sw,/ \.pos-rr\{background:transparent!important;border-color:transparent!important;box-shadow:none!important\}/);
 });

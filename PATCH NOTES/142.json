@@ -1,0 +1,16 @@
+{
+  "version": 142,
+  "date": "2026-12-17",
+  "branch": "dev",
+  "title": "No bubble at the end of the savings line; tiles centre their figure, actions sit at the end of the row",
+  "changes": [
+    "From the user: the round button at the end of the line in 'איך החיסכון גדל' is not good, remove it; most of the interface is aligned right even where that makes no sense.",
+    "Chart: the drag bubble at the end of the savings and S&P 500 line is gone. The small end dot stays. The monthly deposit is changed in its field; budget bars are still dragged as before.",
+    "Tiles: the four result tiles of every calculator, the KPI tiles in investments and budget, and single-number widgets in 'לוחות וגרפים' centre their label, figure and note instead of pinning them to the right edge.",
+    "Rows: the transfer buttons under a chart ('העברת נתונים') and the toolbar of the data panel in savings and S&P 500 sit at the end of their row (the left). The account-value form in 'ביצועים' fills its card.",
+    "Market tiles: between 1280 and 1439px the name and the change overlapped; the change now moves to the bottom line there too, as below 1280px.",
+    "New sheet styles/src/99-alignment.css, before 99-phone-lite. No calculation or stored format changed.",
+    "Tests: 288 pass (new tests/alignment.test.cjs; the investments-near-the-end bound is 9 files). Browser (1280, 1440, 375): no bubble, centred tiles, actions on the left, no overlap in the market tiles, no horizontal overflow on the phone."
+  ],
+  "backup": "backups/2026-12-17T11-07-37Z-142"
+}

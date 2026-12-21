@@ -1,0 +1,16 @@
+{
+  "version": 145,
+  "date": "2026-12-17",
+  "branch": "dev",
+  "title": "The bold look fits: everything stays inside its frame, shadows are never cut, and a switch of screens no longer sticks",
+  "changes": [
+    "From the user: many things do not fit their size (marked in yellow); and switching between the sheets gets stuck.",
+    "Switching screens: the bold look added an entrance of its own (the cards faded in one after another) on top of the slide the page already does between screens, so a new screen stood half-faded, and a quick second click started it over. The entrance is gone; the slide remains. The watch for changed figures now looks only when a figure's own text changed, and waits while a screen slides.",
+    "Sliders: the limits under a slider (₪1,000 … ₪1,000,000, $0.00, 0.1%) were cut by the frame of the field: the fields share a fixed height (the page does not scroll) and the thicker bold track did not fit. The track is now 8px with a 14px knob that never reaches the limits, the value box and the switches in a field (% / ₪ / R) are 24px, and the limits have a line of their own.",
+    "A short column (many fields or a low screen, e.g. position at 1366×768): when a field is under 60px the column goes tight (6px track, 10px knob, 20px value box), so a field of 50px still holds it all. Only on the desktop layout.",
+    "Edges: the right and bottom shadows of the panels and the side rail were cut at the edge of the content area; it now keeps the shadow's width free. The 'פתח' button in the side rail keeps a margin inside the rail's frame. The count on 'השקעות' sits inside the button after its name, not on the switch's frame line.",
+    "The gap between the fields is the small shadow plus 4px (v144 made it 10px, which the fixed height took from every field).",
+    "Tests: 299 pass. Browser, every calculator at 1912×914, 1440×800 and 1366×768: nothing spills past a field's frame, the knob is above the limits, every panel keeps 6px for its shadow; the phone (375) has no horizontal overflow; a switch shows no fade of the bold look (only the page's own slide)."
+  ],
+  "backup": "backups/2026-12-17T11-47-14Z-145"
+}

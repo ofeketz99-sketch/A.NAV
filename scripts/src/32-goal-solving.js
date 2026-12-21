@@ -77,12 +77,16 @@
     button.title=total?'שחרר '+total+' נעילות בגיליון '+tabLabels[active]+' · הערכים עצמם לא ישתנו':'אין נעילות לשחרור בגיליון זה';
     button.setAttribute('aria-label',total?'שחרר את כל '+total+' הנעילות בגיליון '+tabLabels[active]:'אין נעילות לשחרור בגיליון '+tabLabels[active]);
   }
+  // v146: one lock for every field. The goal's lock is the same icon as the lock of a single value (40-input-controls.js).
+  function goalLockHtml(locked){
+    return '<svg class="goal-lock-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="'+(locked?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 8 0')+'"/></svg><span class="goal-lock-txt">'+(locked?'שחרר יעד':'נעל יעד')+'</span>';
+  }
   function syncGoalPlanningUI(){
     if(active!=='savings'&&active!=='index')return;
     const locked=goalIsActive(),plan=goalPlans[active],btn=q('goalLock'),selector=q('goalSolve');
     if(!btn||!selector)return;
     btn.setAttribute('aria-pressed',String(locked));
-    btn.textContent=locked?'שחרר יעד':'נעל יעד';
+    btn.innerHTML=goalLockHtml(locked);btn.setAttribute('aria-label',locked?'שחרר יעד':'נעל יעד');   // v146: the lock icon of the other fields, and the word beside it (hidden in the bold look)
     btn.title=locked?'בטל נעילת יעד וחזור לעריכה חופשית':'נעל את סכום היעד וחשב אוטומטית משתנה אחד';
     const opts=q('goalOptions');opts.hidden=!locked;
     const goalRow=q('range-goal')?.closest('.field');if(goalRow)goalRow.classList.toggle('goal-locked',locked);

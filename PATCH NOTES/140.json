@@ -1,0 +1,16 @@
+{
+  "version": 140,
+  "date": "2026-12-16",
+  "branch": "dev",
+  "title": "Position: the ratio panel and the open-risk line explain themselves",
+  "changes": [
+    "From the user's recording ('איך בן אדם אמור להבין ככה'): moving the stop on the ladder moved a pin on a scale in the panel 'מה היחס דורש' that had no number, marks running right to left (2 to the left of 1.5) and a vague title.",
+    "The panel is now 'יחס רווח לסיכון' with its grade (חלש / סביר / טוב) and one sentence in shekels: for every ₪1 risked, the target returns ₪X after fees (gain against loss).",
+    "The scale is a number line read left to right like any other: 0, 1, 1.5, 2, 3, 4+, weak to good, and the pin carries the ratio itself.",
+    "The ten dots keep their sentence, in plain words: it is enough that N of 10 such trades reach the target, the rest stopped out, not to lose.",
+    "The open-risk line under the ladder ('סיכון פתוח ₪0 · 0% ← ₪215 · 1.79% עם העסקה') is now a sentence: if every stop in the portfolio is hit: today ₪0 (0%) · with this trade ₪215 (1.79%); positions with no stop are said not to count.",
+    "Tests: the v134 panel test follows the new name, sentence, direction and labelled pin. 285 pass.",
+    "Browser: 1366×768 and 1908×914, panel read and seen; phone (375×812) keeps the panel hidden as before, no overflow; no console errors."
+  ],
+  "backup": "backups/2026-12-16T16-13-29Z-140"
+}

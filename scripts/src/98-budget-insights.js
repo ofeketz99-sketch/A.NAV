@@ -100,7 +100,7 @@
       const band=pw/Math.max(1,S.length),bw=Math.min(38,band*.62);
       const svg=el('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,class:'ins-svg',role:'img','aria-label':opts.label});
       for(const v of ticks(max/1.08)){svg.appendChild(el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'ins-grid'}));const t=el('text',{x:L-6,y:y(v)+3.5,class:'ins-ax','text-anchor':'end'});t.textContent=short(v);svg.appendChild(t);}
-      const every=Math.ceil(S.length/Math.max(1,Math.floor(pw/54)));
+      const every=Math.ceil(S.length/Math.max(1,Math.floor(pw/66)));   // v146: room for a label of the bold look's wider face
       S.forEach((s,i)=>{
         const cx=L+band*i+band/2,g=el('g',{class:'inv-tip-target ins-col'+(s.whole?'':' is-part'),'data-month':s.key,tabindex:'0',role:'button','aria-label':h.monthName(s.key)});
         let base=T+ph;const segs=[];

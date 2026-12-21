@@ -27,7 +27,7 @@
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const NF0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),NF2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     const ltr=s=>'<span class="inv-num">'+s+'</span>';
-    const ils=c=>ltr((c<0?'−':'')+'₪'+NF0.format(Math.abs(c)/100)),ils2=c=>ltr((c<0?'−':'')+'₪'+NF2.format(Math.abs(c)/100)),pct=v=>ltr(Math.round(v)+'%');
+    const ils=c=>ltr(CurrencyView.money(c/100)),ils2=c=>ltr(CurrencyView.money(c/100,2)),pct=v=>ltr(Math.round(v)+'%');
     const DASH='<span class="inv-na">—</span>';
     const dm=d=>d?ltr(d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4)):'';
     const NOCAT='ללא קטגוריה';
@@ -37,7 +37,7 @@
     document.body.insertAdjacentHTML('beforeend',
       '<div class="tool-overlay inv-overlay bud-overlay" id="budImpOverlay" hidden><section class="tool-dialog inv-dialog bud-import" role="dialog" aria-modal="true" aria-labelledby="budImpTitle">'+
       '<header class="tool-head"><div><h2 id="budImpTitle">ייבוא קבצים</h2><p>הקבצים נקראים בדפדפן ולא נשלחים לשום מקום.</p></div><button type="button" class="tool-close" data-bud-close aria-label="סגירה">×</button></header>'+
-      '<div class="tool-content bud-imp-body"><div class="bud-drop" id="budDrop"><strong>גוררים לכאן את הקבצים, אפשר כמה חודשים יחד</strong><span>פירוט עסקאות מישראכרט, קובץ לכל חודש, או האקסל "פיננסים" כדי ללמוד ממנו את הסיווגים</span><button type="button" class="invest-btn" id="budPick">בחירת קבצים</button></div><div class="bud-files" id="budFiles" aria-live="polite"></div></div>'+
+      '<div class="tool-content bud-imp-body"><div class="bud-drop" id="budDrop"><strong>גוררים לכאן את הקבצים, אפשר כמה חודשים יחד</strong><span>פירוט עסקאות מישראכרט, קובץ לכל חודש, או האקסל "פיננסים" כדי ללמוד ממנו את הסיווגים</span><button type="button" class="invest-btn" id="budPick">בחירת קבצים</button></div><div class="bud-files" id="budFiles" aria-live="polite"></div><div id="budHaveBox"></div></div>'+
       '<footer class="inv-imp-foot"><span>שום דבר לא נשמר לפני לחיצה על ייבוא.</span><button type="button" class="inv-ghost" data-bud-close>ביטול</button><button type="button" class="tool-primary" id="budGo" disabled>ייבוא</button></footer></section></div>'+
       '<div class="inv-toast" id="budToast" role="status" hidden><span></span><button type="button"></button></div>'+
       // v092: quick classification, one waiting charge at a time.
@@ -146,7 +146,9 @@
 
     // ---------- drawing ----------
     const hooks=[];
-    function render(){
+    // v150: the budget is in shekels only, whatever a calculator or the investments show (00-helpers.js, CurrencyView)
+    function render(){return CurrencyView.within('ils',renderBody);}
+    function renderBody(){
       for(const f of hooks)f();
       const keys=months();
       if(!keys.includes(ui.month))ui.month=keys[keys.length-1]||'';
@@ -208,10 +210,14 @@
     const pairs=(list,v)=>list.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===v?' selected':'')+'>'+esc(x.name)+'</option>').join('');
     const catOpts=(v,empty,edit)=>(empty!==null?'<option value="">'+empty+'</option>':'')+pairs(cats().list,v)+(edit?'<option value="'+EDIT+'">עריכת הרשימה…</option>':'');
     const subOpts=(c,v,edit)=>'<option value="">—</option>'+pairs(cats().get(c)?.subs||[],v)+(edit?'<option value="'+EDIT+'">עריכת הרשימה…</option>':'');
-    function detail(r){
+    // v152 (B10): a charge in another currency is in shekels in the amount column, with the sum as charged on a small
+    // second line under it (foreign); the line of details then leaves it out (inTable).
+    const isForeign=r=>!!(r.origCur&&r.origCur!=='₪'&&r.orig!==null);
+    const foreign=r=>isForeign(r)?'<small class="bud-orig">'+ltr(esc(r.origCur)+(r.origCur.length>1?' ':'')+NF2.format(r.orig))+'</small>':'';
+    function detail(r,inTable){
       const a=[];
-      if(r.inst)a.push('תשלום '+r.inst.n+' מתוך '+r.inst.of+(r.orig!==null?' · עסקה '+ils(B.cents(r.orig)):''));
-      if(r.origCur&&r.origCur!=='₪'&&r.orig!==null)a.push(ltr(esc(r.origCur)+' '+NF2.format(r.orig)));
+      if(r.inst)a.push('תשלום '+r.inst.n+' מתוך '+r.inst.of+(r.orig!==null&&!isForeign(r)?' · עסקה '+ils(B.cents(r.orig)):''));
+      if(isForeign(r)&&!inTable)a.push(ltr(esc(r.origCur)+' '+NF2.format(r.orig)));
       if(r.standing)a.push('הוראת קבע');if(r.abroad)a.push('בחו״ל');if(r.credit)a.push('קרדיט');if(r.discount)a.push('הנחה '+ltr('₪'+esc(r.discount)));if(r.sec==='pending')a.push('טרם נקלט');
       return a.join(' · ');
     }
@@ -223,7 +229,7 @@
     }
     function kpi(label,value,sub,o={}){
       const tag=o.f?'button':'div';
-      return '<'+tag+(o.f?' type="button" data-f="'+o.f+'" aria-pressed="'+(ui.filter===o.f)+'"':'')+' class="invest-kpi bud-kpi '+(o.c||'')+'"'+(o.t?' title="'+o.t+'"':'')+'><span>'+label+'</span><strong>'+value+'</strong><small>'+sub+'</small></'+tag+'>';
+      return '<'+tag+(o.f?' type="button" data-f="'+o.f+'" aria-pressed="'+(ui.filter===o.f)+'"':'')+' class="invest-kpi bud-kpi '+(o.c||'')+'"'+(o.t?' title="'+o.t+'"':'')+'><span>'+label+'</span><strong>'+value+'</strong>'+(Number.isFinite(o.raw)?'<small class="currency-alt">'+CurrencyView.other(o.raw/100)+'</small>':'')+'<small>'+sub+'</small></'+tag+'>';
     }
     const sumOf=(list,has)=>list.reduce((t,r)=>r.share!==0&&has(r)?t+B.mine(r):t,0);
     // v075: monthly targets. Always all the cards together (a target is for the month), so a card filter does not change it.
@@ -287,18 +293,18 @@
       const cards=Object.entries(bg.months[ui.month].cards).filter(([c])=>!ui.card||c===ui.card).map(([c,m])=>(m.issuer?esc(m.issuer)+' ':'')+ltr(esc(c))+(bg.cardNames[c]?' ('+esc(bg.cardNames[c])+')':'')+(m.chargeDate?', חיוב '+dm(m.chargeDate):'')+(m.final?'':' <span class="bud-how rev">לא סופי'+(m.asOf?', נכון ל־'+dm(m.asOf):'')+'</span>')).join(' · ');
       // One card: its share of the month instead of the month's thresholds, which are for all the cards together.
       const whole=ui.card?B.summary(rows(),S).total:0,fc=forecast();
-      const tiles=(ui.card?kpi('סה״כ בכרטיס',ils(s.total),s.n+' חיובים · '+pct(whole>0?s.total/whole*100:0)+' מהחודש',{c:'bud-total bud-total-card',t:'כל הכרטיסים יחד בחודש: '+NF0.format(whole/100)+' ₪'})
-        :kpi('סה״כ חיובים',ils(s.total),s.n+' חיובים · '+level,{c:'bud-total is-'+s.level}))+
-        (fc?kpi('צפי לסוף החודש',ils(fc.forecast),'לפי '+(fc.n===1?'חודש אחד':fc.n+' חודשים'),{c:'bud-fc'+(!ui.card&&fc.forecast>S.high*100?' is-over':''),t:'הממוצע לחודש מלא ב־'+fc.n+' החודשים המלאים האחרונים, כפול היחס בין מה שחויב עד היום לממוצע עד אותו יום'+(ui.card?'':'. התקרה: '+NF0.format(S.high)+' ₪')}):'')+
+      const tiles=(ui.card?kpi('סה״כ בכרטיס',ils(s.total),s.n+' חיובים · '+pct(whole>0?s.total/whole*100:0)+' מהחודש',{c:'bud-total bud-total-card',raw:s.total,t:'כל הכרטיסים יחד בחודש: '+NF0.format(whole/100)+' ₪'})
+        :kpi('סה״כ חיובים',ils(s.total),s.n+' חיובים · '+level,{c:'bud-total is-'+s.level,raw:s.total}))+
+        (fc?kpi('צפי לסוף החודש',ils(fc.forecast),'לפי '+(fc.n===1?'חודש אחד':fc.n+' חודשים'),{c:'bud-fc'+(!ui.card&&fc.forecast>S.high*100?' is-over':''),raw:fc.forecast,t:'הממוצע לחודש מלא ב־'+fc.n+' החודשים המלאים האחרונים, כפול היחס בין מה שחויב עד היום לממוצע עד אותו יום'+(ui.card?'':'. התקרה: '+NF0.format(S.high)+' ₪')}):'')+
         kpi('מותרות',ils(s.need['מותרות']||0),part(s.need['מותרות']),{f:'need1'})+Object.keys(TILES).map(k=>{const x=tile(k);if(!x)return '';const v=sumOf(all,x.has);return kpi(esc(x.name),ils(v),part(v),{f:k});}).join('')+
         kpi('חד״פ',ils(s.type['חדפ']||0),part(s.type['חדפ']),{f:'type1'})+kpi('שוטף',ils(s.type['שוטף']||0),part(s.type['שוטף']),{f:'type0'})+
         kpi('הוצאות קטנות',ils(s.small),s.smallN+(s.smallPct===null?'':' ('+pct(s.smallPct)+')')+' · '+part(s.small),{f:'small',t:'חיובים קטנים מ־'+NF0.format(S.small)+' ₪. האחוז בסוגריים הוא מתוך מספר החיובים'});
       const th=(k,t)=>'<th aria-sort="'+(ui.sort[0]===k?(ui.sort[1]>0?'ascending':'descending'):'none')+'"><button type="button" data-sort="'+k+'">'+t+(ui.sort[0]===k?' <i class="inv-tri'+(ui.sort[1]>0?' is-up':'')+'" aria-hidden="true"></i>':'')+'</button></th>';
       const line=r=>{
-        const c=B.mine(r),d=detail(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[];
+        const c=B.mine(r),d=detail(r,true),off=r.share===0,subs=cats().get(r.cat)?.subs||[];
         return '<tr data-id="'+esc(r.id)+'" class="'+(s.top.has(r.id)?'is-top ':'')+(off?'is-off':'')+'"><td><input type="checkbox" data-k="sel" aria-label="בחירת '+esc(r.name)+'"'+(ui.sel.has(r.id)?' checked':'')+'></td><td>'+dm(r.date)+'</td>'+
-          '<td class="bud-shop"'+(d&&ui.dense?ChartTip.attr(ChartTip.card('<bdi>'+esc(r.name)+'</bdi>',[],d)):'')+'><b><bdi>'+esc(r.name)+'</bdi></b>'+(tags?cardTag(r.card):'')+(d&&!ui.dense?'<small>'+d+'</small>':d?'<i class="bud-more" aria-hidden="true"></i>':'')+'</td>'+
-          '<td class="bud-amt" style="'+(off?'':'background:'+col(c))+'">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+'</td>'+
+          '<td class="bud-shop"'+(d&&ui.dense?ChartTip.attr(ChartTip.card('<bdi>'+esc(r.name)+'</bdi>',[],d)):'')+'>'+shopBtn(r)+(tags?cardTag(r.card):'')+(d&&!ui.dense?'<small>'+d+'</small>':d?'<i class="bud-more" aria-hidden="true"></i>':'')+'</td>'+
+          '<td class="bud-amt" style="'+(off?'':'background:'+col(c))+'">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+foreign(r)+'</td>'+
           '<td><select data-k="type" aria-label="שוטף או חד״פ">'+opts(B.TYPES,r.type,null)+'</select></td>'+
           '<td><select data-k="need" class="'+(r.need==='מותרות'?'is-lux':r.need?'':'is-empty')+'" aria-label="מותרות או צורך">'+opts(B.NEEDS,r.need,'בחירה')+'</select></td>'+
           '<td><select data-k="cat" class="'+(r.cat?'':'is-empty')+'" aria-label="קטגוריה">'+catOpts(r.cat,'בחירה',true)+'</select></td>'+
@@ -326,7 +332,7 @@
         (list.map(line).join('')||'<tr><td colspan="'+(10+dims().length)+'" class="bud-none">'+(ui.cat&&!all.some(r=>(r.cat||NOCAT)===ui.cat&&r.share!==0)?'אין חיובים ב"'+esc(catName(ui.cat))+'" ב'+esc(B.monthName(ui.month))+'.':'אין חיובים שמתאימים לסינון')+'</td></tr>')+'</tbody></table></div>'+
         '<p class="inv-foot"><i class="bud-dot" aria-hidden="true"></i> החיובים הגדולים שמרכיבים יחד עד '+S.top+'% מהחודש: '+s.top.size+', בסך '+ils(s.topSum)+'.</p></div>'+
         '<aside class="bud-side">'+changesSide()+oddSide()+goals()+'<section class="bud-card"><h3>לפי קטגוריה</h3>'+byCat.map(([k,v])=>'<button type="button" class="bud-cat inv-tip-target" data-cat="'+esc(k)+'" aria-pressed="'+(ui.cat===k)+'"'+ChartTip.attr(ChartTip.card(esc(catName(k)),[['סכום',ils2(v)],['חיובים',ltr(all.filter(r=>(r.cat||NOCAT)===k&&r.share!==0).length)],['מהחודש',pct(s.total>0?v/s.total*100:0)]]))+'><span>'+esc(catName(k))+'</span><b>'+ils(v)+'</b><i data-tip-mark style="--w:'+(v>0?Math.max(.8,v/max*100):0).toFixed(1)+'%"></i></button>'+
-        (ui.cat===k?subsOf(k).map(([a,b])=>'<div class="bud-sub"><span>'+esc(a)+'</span><b>'+ils(b)+'</b></div>').join(''):'')).join('')+
+        (ui.cat===k?subsOf(k).map(([a,b])=>'<div class="bud-sub"><span>'+esc(a)+'</span><b>'+ils(b)+'</b></div>').join('')+catTrend(k):'')).join('')+
         (Object.keys(bg.targets).length?'':'<button type="button" class="bud-goal-set" data-act="targets">קביעת יעד חודשי לקטגוריות</button>')+'</section>'+
         '<details class="bud-card bud-limits"'+(ui.limits?' open':'')+'><summary>הספים שלי</summary>'+[['low','ירוק מתחת ל־'],['high','אדום מעל'],['small','הוצאה קטנה עד'],['top','החיובים הגדולים, %']].map(([k,t])=>'<label class="bud-set"><span>'+t+'</span><input type="number" min="0" inputmode="decimal" id="budSet-'+k+'" data-set="'+k+'" value="'+S[k]+'"></label>').join('')+'</details></aside></div>';
     }
@@ -353,8 +359,8 @@
       const S=keys.map(k=>[k,B.summary(ms[k].rows,bg.settings)]),max=Math.max(1,bg.settings.high*100,...S.map(x=>x[1].total))*1.04,gap=B.gaps(ms);
       const sum=n=>S.reduce((t,x)=>t+(x[1].cat[n]||0),0),names=[...new Set(S.flatMap(x=>Object.keys(x[1].cat)))].sort((a,b)=>sum(b)-sum(a));
       const notFinal=k=>Object.values(ms[k].cards).some(c=>!c.final);
-      body.innerHTML='<section class="bud-card bud-bars">'+S.map(([k,s])=>'<button type="button" class="bud-bar inv-tip-target'+(k===ui.month?' is-now':'')+'" data-open="'+k+'"'+ChartTip.attr(ChartTip.card(esc(B.monthName(k)),[['סה״כ',ils2(s.total)],['חיובים',ltr(s.n)],['מותרות',ils(s.need['מותרות']||0)],['שוטף',ils(s.type['שוטף']||0)]],'לחיצה פותחת את החודש'))+'><span>'+esc(B.monthName(k))+(notFinal(k)?'<small>לא סופי</small>':'')+'</span><i data-tip-mark style="--w:'+Math.max(0,s.total/max*100).toFixed(1)+'%"><u style="inset-inline-start:'+(bg.settings.high*100/max*100).toFixed(1)+'%"></u></i><b>'+ils(s.total)+'</b></button>').join('')+
-        '<p class="inv-foot">הקו האנכי הוא הסף '+NF0.format(bg.settings.high)+'.'+(gap.length?' חסרים: '+esc(gap.map(B.monthName).join(', '))+'.':'')+'</p></section>'+
+      body.innerHTML='<section class="bud-card bud-bars">'+S.map(([k,s])=>'<button type="button" class="bud-bar inv-tip-target'+(k===ui.month?' is-now':'')+(s.total>bg.settings.high*100?' is-over':'')+'" style="--f:'+Math.max(0,s.total/max).toFixed(4)+'" data-open="'+k+'"'+ChartTip.attr(ChartTip.card(esc(B.monthName(k)),[['סה״כ',ils2(s.total)],['חיובים',ltr(s.n)],['מותרות',ils(s.need['מותרות']||0)],['שוטף',ils(s.type['שוטף']||0)]],'לחיצה פותחת את החודש'))+'><span>'+esc(B.monthName(k))+(notFinal(k)?'<small>לא סופי</small>':'')+'</span><i data-tip-mark style="--w:'+Math.max(0,s.total/max*100).toFixed(1)+'%"><u style="inset-inline-start:'+(bg.settings.high*100/max*100).toFixed(1)+'%"></u></i><b>'+ils(s.total)+'</b></button>').join('')+
+        '<p class="inv-foot">הקו האנכי הוא הסף <bdi>'+NF0.format(bg.settings.high)+'</bdi>.'+(gap.length?' חסרים: '+esc(gap.map(B.monthName).join(', '))+'.':'')+'</p></section>'+
         '<div class="inv-table-wrap"><table class="inv-table bud-months-table"><thead><tr><th>קטגוריה</th>'+S.map(x=>'<th'+(x[0]===ui.month?' class="is-now"':'')+'>'+esc(B.monthName(x[0]))+'</th>').join('')+'</tr></thead><tbody>'+names.map(n=>'<tr><td>'+toCharges({cat:catIdOf(n),from:keys[0],to:keys[keys.length-1]},'<b>'+esc(catName(n))+'</b>','כל החיובים בקטגוריה')+'</td>'+S.map(x=>'<td>'+(x[1].cat[n]?toCharges({cat:catIdOf(n),from:x[0]},ils(x[1].cat[n])):DASH)+'</td>').join('')+'</tr>').join('')+
         '<tr class="bud-sum"><td><b>סה״כ</b></td>'+S.map(x=>'<td>'+toCharges({from:x[0]},'<b>'+ils(x[1].total)+'</b>')+'</td>').join('')+'</tr></tbody></table></div>'+
         compareMonths(keys);
@@ -501,11 +507,11 @@
       const scope=inScope(),n=k=>scope.filter(STATUS[k][1]).length,list=allShown(),page=list.slice(0,ui.allLimit),tags=cardsAll().length>1&&!ui.card;
       const monthOf=new Map();for(const k of keys)for(const r of bg.months[k].rows)monthOf.set(r.id,k);
       const line=r=>{
-        const c=B.mine(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[],d=detail(r);
+        const c=B.mine(r),off=r.share===0,subs=cats().get(r.cat)?.subs||[],d=detail(r,true);
         return '<tr data-id="'+esc(r.id)+'" class="'+(off?'is-off':'')+'"><td><input type="checkbox" data-k="sel" aria-label="בחירת '+esc(r.name)+'"'+(ui.sel.has(r.id)?' checked':'')+'></td>'+
           '<td>'+dm(r.date)+'<small class="bud-all-month">'+esc(B.monthName(monthOf.get(r.id)||''))+'</small></td>'+
-          '<td class="bud-shop"><b><bdi>'+esc(r.name)+'</bdi></b>'+(tags?cardTag(r.card):'')+(d?'<small>'+d+'</small>':'')+'</td>'+
-          '<td class="bud-amt">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+'</td>'+
+          '<td class="bud-shop">'+shopBtn(r)+(tags?cardTag(r.card):'')+(d?'<small>'+d+'</small>':'')+'</td>'+
+          '<td class="bud-amt">'+ils2(off?r.cents:c)+(r.share===.5?'<small>מתוך '+ils2(r.cents)+'</small>':'')+foreign(r)+'</td>'+
           '<td><select data-k="type" aria-label="שוטף או חד״פ">'+opts(B.TYPES,r.type,null)+'</select></td>'+
           '<td><select data-k="need" class="'+(r.need==='מותרות'?'is-lux':r.need?'':'is-empty')+'" aria-label="מותרות או צורך">'+opts(B.NEEDS,r.need,'בחירה')+'</select></td>'+
           '<td><select data-k="cat" class="'+(r.cat?'':'is-empty')+'" aria-label="קטגוריה">'+catOpts(r.cat,'בחירה',true)+'</select></td>'+
@@ -538,11 +544,63 @@
           (page.map(line).join('')||'<tr><td colspan="'+(10+dims().length)+'" class="bud-none">'+(ui.allStatus==='wait'?'אין חיובים שמחכים לסיווג או לאישור.':'אין חיובים שמתאימים לסינון.')+'</td></tr>')+'</tbody></table></div>'+
         (list.length>page.length?'<p class="inv-foot">מוצגים '+page.length+' מתוך '+list.length+'. <button type="button" class="invest-btn" data-act="all-more">עוד 300</button></p>':'')+
         '<p class="inv-foot">סיווג של חיוב נלמד לפי בית העסק ומסווג גם את שאר החיובים שלו שעוד לא סווגו, בכל החודשים.</p></div>'+
-        '<aside class="bud-side"><section class="bud-card"><h3>לפי חודש'+(ui.allCat?' <small>'+esc(ui.allCat===NOCAT?NOCAT:catName(ui.allCat))+'</small>':'')+'</h3><div class="inv-table-wrap"><table class="inv-table bud-all-months"><thead><tr><th>חודש</th><th>חיובים</th><th>סה״כ</th><th>בלי קטגוריה</th><th>לאישור</th></tr></thead><tbody>'+
+        '<aside class="bud-side">'+shopCard(scope)+'<section class="bud-card bud-trend"><h3>לאורך החודשים'+(ui.allBy?' <small><bdi>'+esc(ui.allBy.label)+'</bdi></small>':ui.allCat?' <small>'+esc(ui.allCat===NOCAT?NOCAT:catName(ui.allCat))+'</small>':'')+'</h3>'+
+          monthBars(per.slice().reverse().map(([k,t,v])=>[k,v,t]),k=>'data-all-status="'+ui.allStatus+'" data-all-month="'+k+'"',k=>inRange(k)&&!!(ui.allFrom||ui.allTo),'לחיצה מציגה את החיובים של החודש')+'</section>'+
+          '<section class="bud-card"><h3>לפי חודש'+(ui.allCat?' <small>'+esc(ui.allCat===NOCAT?NOCAT:catName(ui.allCat))+'</small>':'')+'</h3><div class="inv-table-wrap"><table class="inv-table bud-all-months"><thead><tr><th>חודש</th><th>חיובים</th><th>סה״כ</th><th>בלי קטגוריה</th><th>לאישור</th></tr></thead><tbody>'+
           per.map(([k,t,v,a,b])=>'<tr'+(inRange(k)&&(ui.allFrom||ui.allTo)?' class="is-now"':'')+'><td><b>'+esc(B.monthName(k))+'</b></td>'+cell(k,t,'all')+'<td>'+(t?ils(v):DASH)+'</td>'+cell(k,a,'nocat')+cell(k,b,'review')+'</tr>').join('')+'</tbody></table></div>'+
           (one||ui.allFrom||ui.allTo?'<button type="button" class="bud-goal-set" data-all-status="'+ui.allStatus+'" data-all-month="">כל החודשים</button>':'')+'</section></aside></div>';
     }
     const plural=(n,one,many)=>n===1?one:n+' '+many;
+    // v141: a shop's name opens every charge of that shop, in every month (the card of the bar stays).
+    const shopBtn=r=>'<button type="button" class="bud-shop-go" data-charges="'+esc(JSON.stringify({shop:r.name}))+'" title="כל החיובים של בית העסק"><b><bdi>'+esc(r.name)+'</bdi></b></button>';
+    // v141: a total per month as bars, oldest on the left like every chart of the site. list: [[month, cents, charges]].
+    // attr(k) makes the bar's click, now(k) marks it. The dashed line is the average of the months shown.
+    function monthBars(list,attr,now,hint){
+      if(!list.length)return '';
+      const vals=list.map(x=>Math.max(0,x[1])),max=Math.max(1,...vals),avg=vals.reduce((a,b)=>a+b,0)/vals.length,peak=list[vals.indexOf(Math.max(...vals))];
+      const h=v=>(v>0?Math.max(1.5,v/max*100):0).toFixed(1)+'%';
+      return '<div class="bud-mbars" dir="ltr" role="group" aria-label="סכום לכל חודש">'+list.map(([k,v,n],i)=>'<button type="button" class="bud-mbar inv-tip-target'+(now(k)?' is-now':'')+'" '+attr(k)+' aria-label="'+esc(B.monthName(k))+': '+NF0.format(v/100)+' ₪"'+
+          ChartTip.attr(ChartTip.card(esc(B.monthName(k)),[['סה״כ',ils2(v)],['חיובים',ltr(n)],['מול הממוצע',ils(v-avg)]],hint))+'><i data-tip-mark style="--h:'+h(vals[i])+'"></i><span>'+k.slice(5)+'/'+k.slice(2,4)+'</span></button>').join('')+
+        '<b class="bud-mavg" style="--a:'+(avg/max).toFixed(3)+'" aria-hidden="true"></b></div>'+
+        '<p class="inv-foot bud-mbars-foot"><span>ממוצע לחודש '+ils(avg)+'</span><span>הכי הרבה: '+esc(B.monthName(peak[0]))+' '+ils(peak[1])+'</span></p>';
+    }
+    // v141: the chosen category of the month, month by month (the card of the bar), with its charges and its analysis.
+    function catTrend(k){
+      const ms=monthsShown(),keys=Object.keys(ms).sort();
+      if(!keys.length)return '';
+      const list=keys.map(m=>{let v=0,n=0;for(const r of ms[m].rows)if((r.cat||NOCAT)===k&&r.share!==0){v+=B.mine(r);n++;}return [m,v,n];});
+      return '<div class="bud-cat-trend">'+monthBars(list,m=>'data-cat-month="'+m+'"',m=>m===ui.month,'לחיצה פותחת את החודש עם הקטגוריה')+
+        '<span class="bud-go">'+toCharges({cat:k,from:keys[0],to:keys[keys.length-1]},'כל החיובים בקטגוריה','כל החיובים בקטגוריה, בכל החודשים')+
+        '<button type="button" class="bud-all-n" data-go="ins" data-cat="'+esc(k===NOCAT?'__none':k)+'">ניתוח</button></span></div>';
+    }
+    // v141: when the charges are of one shop: what it took, how often, since when, and under which categories.
+    function shopCard(scope){
+      if(ui.allBy?.kind!=='shop')return '';
+      const rs=scope.filter(r=>r.share!==0);if(!rs.length)return '';
+      const total=rs.reduce((a,r)=>a+B.mine(r),0),dates=rs.map(r=>r.date).filter(Boolean).sort(),ms=new Set(dates.map(d=>d.slice(0,7)));
+      const by={};for(const r of rs){const c=r.cat||NOCAT;by[c]=(by[c]||0)+B.mine(r);}
+      return '<section class="bud-card bud-shop-card"><h3><bdi>'+esc(rs[0].name)+'</bdi></h3><dl>'+
+        '<dt>סה״כ</dt><dd><b>'+ils(total)+'</b></dd><dt>חיובים</dt><dd>'+ltr(rs.length)+'</dd><dt>ממוצע לחיוב</dt><dd>'+ils(total/rs.length)+'</dd>'+
+        '<dt>חודשים עם חיוב</dt><dd>'+ltr(ms.size)+'</dd>'+(dates.length?'<dt>ראשון</dt><dd>'+dm(dates[0])+'</dd><dt>אחרון</dt><dd>'+dm(dates[dates.length-1])+'</dd>':'')+
+        '<dt>קטגוריה</dt><dd>'+Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c])=>esc(catName(c))).join(', ')+'</dd></dl></section>';
+    }
+    // v141: what was imported, month by month and card by card, and what is still missing (BudgetEngine.coverage).
+    function have(){
+      const cov=B.coverage(bg,todayIso());
+      if(!cov.months.length)return '<section class="bud-have" id="budHave" tabindex="-1"><h3>מה כבר נטען</h3><p class="inv-muted">עוד לא נטען אף קובץ.</p></section>';
+      const part=cov.cards.flatMap(c=>cov.months.filter(k=>c.cells[k].state==='partial').map(k=>({card:c.card,month:k})));
+      const say=l=>l.map(x=>esc(B.monthName(x.month))+(cov.cards.length>1?' ('+esc(cardText(x.card))+')':'')).join(', ');
+      const day=d=>d.split('-').reverse().join('/');
+      const cell=x=>x.state==='final'?'<td class="is-ok" title="'+x.n+' חיובים'+(x.chargeDate?', חיוב '+day(x.chargeDate):'')+'">✓ '+ils(x.total)+'</td>'
+        :x.state==='partial'?'<td class="is-part" title="'+(x.asOf?'נכון ל־'+day(x.asOf)+'. ':'')+'כדאי לטעון שוב כשהחיוב סופי">חלקי · '+ils(x.total)+'</td>'
+        :x.state==='missing'?'<td class="is-miss">חסר</td>':'<td class="inv-muted">—</td>';
+      return '<section class="bud-have" id="budHave" tabindex="-1"><h3>מה כבר נטען</h3>'+
+        '<p class="'+(cov.missing.length?'inv-neg':'inv-muted')+'">'+(cov.missing.length?'חסרים '+plural(cov.missing.length,'קובץ אחד','קבצים')+': '+say(cov.missing)+'.':'אין חודש חסר מ־'+esc(B.monthName(cov.months[0]))+' עד '+esc(B.monthName(cov.months[cov.months.length-1]))+'.')+
+          (part.length?' לא סופי: '+say(part)+'.':'')+'</p>'+
+        '<div class="inv-table-wrap"><table class="inv-table bud-have-t"><thead><tr><th>חודש הקניות</th>'+cov.cards.map(c=>'<th>'+cardTag(c.card)+'</th>').join('')+'</tr></thead><tbody>'+
+        cov.months.slice().reverse().map(k=>'<tr><td><b>'+esc(B.monthName(k))+'</b></td>'+cov.cards.map(c=>cell(c.cells[k])).join('')+'</tr>').join('')+'</tbody></table></div>'+
+        '<p class="inv-foot">החודש הוא חודש הקניות: החיוב של 10/11 הוא אוקטובר. מהחודש שעבר, חודש שאין לו קובץ מסומן חסר.</p></section>';
+    }
     // v096: a number that has charges behind it opens them in "כל החיובים".
     const toCharges=(o,inner,title)=>'<button type="button" class="bud-cell" data-charges="'+esc(JSON.stringify(o))+'" title="'+(title||'החיובים')+'">'+inner+'</button>';
     const catIdOf=n=>n==='ללא'||!n?NOCAT:n;
@@ -756,6 +814,7 @@
       if(name==='file-other')pickFolder();
       else if(name==='file-stop'){file.stop().then(()=>toast('השמירה לקובץ הופסקה. הקובץ נשאר בתיקייה.'));}
       else if(name==='import')openImport();
+      else if(name==='have')openImport('have');
       else if(['ok','half','off'].includes(name))rowAct(el.closest('tr[data-id]').dataset.id,name);
       else if(name==='approve'){const ids=new Set((ui.view==='charges'?allShown():shown()).filter(r=>!r.ok&&r.cat&&r.share!==0).map(r=>r.id));commit(mapIds(ids,x=>({...x,ok:true})),'אושרו '+ids.size+' הצעות',true);}
       else if(name==='all-more'){ui.allLimit+=300;render();}
@@ -797,6 +856,7 @@
       else if(d.sort){ui.sort=ui.sort[0]===d.sort?[d.sort,-ui.sort[1]]:[d.sort,d.sort==='amt'?-1:1];saveUi();render();}
       else if(d.lab){ui.lab=d.lab;ui.del=null;render();}
       else if(d.allStatus!==undefined){ui.allStatus=d.allStatus;if(d.allMonth!==undefined)ui.allFrom=ui.allTo=d.allMonth;ui.allLimit=300;ui.sel.clear();render();}
+      else if(d.catMonth){ui.month=d.catMonth;ui.sel.clear();saveUi();render();}
       else if(d.open){ui.month=d.open;saveUi();Object.assign(ui,{filter:'all',cat:'',q:''});ui.sel.clear();window.dispatchEvent(new CustomEvent('anav:open-view',{detail:{area:'budget',view:'month'}}));}
       else if(d.forget){const shops={...bg.shops};delete shops[d.forget];let history=bg.history;if(history&&history.shops[d.forget]){const s={...history.shops};delete s[d.forget];history={...history,shops:s};}commit(B.relabel({...bg,shops,history}),'"'+d.forget+'" נמחק מהסיווגים',true);}
     });
@@ -869,6 +929,7 @@
       else if(!q('budMenu').hidden){closeMenu();q('budMenuBtn').focus();}
     });
     window.addEventListener('anav:budget-view',e=>{ui.view=e.detail.view;render();});
+    window.addEventListener('anav:currency-display',render);
     window.addEventListener('storage',e=>{
       if(e.key!==KEY&&e.key!==null)return;
       const next=store.sync(bg);if(!next)return;
@@ -877,7 +938,8 @@
 
     // ---------- import ----------
     let imp=null;
-    function openImport(){opener=document.activeElement;imp=null;drawImport();q('budImpOverlay').hidden=false;document.body.classList.add('schedule-open');q('budPick').focus();}
+    function openImport(at){opener=document.activeElement;imp=null;drawImport();q('budImpOverlay').hidden=false;document.body.classList.add('schedule-open');
+      if(at==='have'){const h=q('budHave');h.focus({preventScroll:true});h.scrollIntoView({block:'start'});}else q('budPick').focus();}
     function closeImport(){q('budImpOverlay').hidden=true;document.body.classList.remove('schedule-open');imp=null;if(opener?.isConnected)opener.focus();}
     async function read(list){
       q('budFiles').innerHTML='<p class="inv-muted">קורא…</p>';q('budGo').disabled=true;
@@ -892,7 +954,7 @@
       return {state:s,kept,n,last};
     }
     function drawImport(){
-      const go=q('budGo'),box=q('budFiles');
+      const go=q('budGo'),box=q('budFiles');q('budHaveBox').innerHTML=have();
       if(!imp){box.innerHTML='';go.disabled=true;go.textContent='ייבוא';return;}
       const todo=imp.statements.filter(p=>!p.skip);if(todo.length||imp.history)planned();
       box.innerHTML=(imp.history?'<article class="bud-file"><header><b>האקסל "פיננסים"</b><span class="bud-how ok">ילמד</span></header><p>'+imp.history.rows+' חיובים מסווגים ב־'+imp.history.sheets+' גיליונות. הסיווגים יחולו על הקבצים של חברת האשראי. הסכומים עצמם לא מיובאים משם.</p></article>':'')+

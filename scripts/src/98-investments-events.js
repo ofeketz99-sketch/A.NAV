@@ -119,7 +119,15 @@
     function priceBar(){
       const sp=mk.stockProvider,hasStocks=calc.holdings.some(h=>MarketData.kindOf(h.symbol,h.market)==='stock');
       const stockLine=!hasStocks?'':sp?.available?'מניות: '+esc((MarketData.SOURCES[sp.provider]||{label:sp.provider}).label):'מניות: עדיין אין ספק מחירים מחובר, ולכן המחירים ידניים';
+      // v152 (B6): when the prices were asked for (רענון) is not how old they are (המחירים מ־): a refresh on a Sunday
+      // brings Friday's close. The age is of the oldest price from a provider; a market out of its hours says so.
+      const now=Date.now(),held=calc.holdings.filter(x=>mk.quotes[x.symbol]&&!['manual','excel'].includes(mk.quotes[x.symbol].source));
+      const oldest=held.map(x=>mk.quotes[x.symbol].asOf).filter(a=>Number.isFinite(Date.parse(a))).sort()[0];
+      const NAMES={US:'שוק ארה״ב',TASE:'בורסת ת״א'};
+      const shut=[...new Set(calc.holdings.map(x=>x.market))].filter(m=>NAMES[m]&&!MarketData.isOpen(m,now)).map(m=>NAMES[m]+(m==='TASE'?' סגורה':' סגור'));
       return '<div class="inv-pricebar" role="status"><span>'+(priceJob?'מעדכן מחירים…':mk.lastRefresh?'רענון אחרון '+ago(mk.lastRefresh):'המחירים עוד לא רועננו')+'</span>'+
+        (oldest&&!priceJob?'<span>המחירים מ־'+(/^\d{4}-\d{2}-\d{2}$/.test(oldest)?date(oldest):ago(oldest))+'</span>':'')+
+        (shut.length?'<span class="inv-muted">'+shut.join(' · ')+'</span>':'')+
         '<span class="inv-muted">קריפטו: Coinbase · דולר: ECB'+(stockLine?' · '+stockLine:'')+'</span>'+(priceMsg?'<span class="inv-neg">'+esc(priceMsg)+'</span>':'')+
         '<button type="button" class="invest-btn" data-act="prices"'+(priceJob?' disabled':'')+'>רענון מחירים</button></div>';
     }
@@ -133,7 +141,7 @@
           const r=await MarketData.refresh(pf,mk,{symbols,force});
           mk=normalizeMarket(r.market);persist();
           const f=r.report.failed;
-          if(f.length)priceMsg='לא התקבל מחיר עבור: '+f.join(', ')+'. מוצג המחיר האחרון שנשמר.';
+          if(f.length)priceMsg='לא התקבל מחיר עבור: '+f.map(s=>'\u2066'+s+'\u2069').join(', ')+'. מוצג המחיר האחרון שנשמר.';   // v154 (B9): each symbol isolated left to right (plain text, so LRI…PDI)
         }catch(e){priceMsg='עדכון המחירים נכשל. מוצגים המחירים האחרונים שנשמרו.';}
         finally{priceJob=null;refresh();}
       })();

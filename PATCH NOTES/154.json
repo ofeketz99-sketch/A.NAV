@@ -1,0 +1,12 @@
+{
+  "version": 154,
+  "date": "2026-12-21",
+  "branch": "dev",
+  "title": "Dates under a time axis that never run into each other, and Latin names and tickers kept whole inside Hebrew",
+  "changes": [
+    "B8 · the value charts of the investments (שווי החשבון, שווי מחושב) and of the home (שווי התיק) put three dates under their time axis: the first, the middle row and the last. When the rows bunch up (many trades in one month and few later), the middle row sits beside an end and the two dates ran into each other. One helper (axisDates, 00-helpers.js) now picks the date nearest the middle of the time, and leaves out a date that would come within 64px of another; a short span keeps only its last date. In every look: it is a fault of the drawing, not of the style.",
+    "B9 · symbols inside a Hebrew sentence are isolated left to right: \"חסר מחיר: CCC, DDD\" (each in <bdi dir=ltr>) and \"לא התקבל מחיר עבור: …\" (plain text, so each between the LRI and PDI marks). In the young look, a shop's name cut short in the dense list of charges takes its direction from the name, so the \"…\" falls at the end of a Latin name instead of over its first letters.",
+    "Checked: a scan in the page for overlapping text in every chart of 23 screens at 1440 and 390 px (none, with the made-up data), and for sentences that mix Hebrew with Latin words or numbers. Amounts like ₪11,018 inside Hebrew read correctly (digits keep their order); the position calculator's signed numbers were already isolated. The calm look's fingerprint differs only in the investments' holdings, by the two isolated symbols.",
+    "Tests: tests/ui-bugs.test.cjs, B8 (bunched rows, a short span, no rows, and the three charts use the helper)."
+  ]
+}

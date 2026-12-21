@@ -1,0 +1,14 @@
+{
+  "version": 144,
+  "date": "2026-12-17",
+  "branch": "dev",
+  "title": "The bold look, straightened: boxes never lean; a tilt is only for stickers, and every shadow has room",
+  "changes": [
+    "From the user: it looks unpolished; no crooked boxes like the tiles in the middle; crooked boxes only as a graphic touch.",
+    "Boxes stay straight in every palette: the figure tiles, the investment widgets and the panels no longer tilt, and the stamp of a tab, the drop of a window and the jump of a changed figure no longer turn either.",
+    "A tilt is now only a graphic touch: the sticker on the main result (it turns the other way under the pointer) and the counts on the tabs. In ⚙ → סגנון it is called 'מדבקות' (ישרות / מוטות), on by default.",
+    "Room for the shadows: the gap between tiles and between the result blocks is the shadow plus 10px (it was 8–9px with a 5px shadow, so one tile's shadow ran into the next), and the columns that clip their content keep the shadow's width free at their edge, so no shadow is cut off. The fields on the side got the same room.",
+    "Tests: 297 pass (a new one: no box rotates; only the sticker, the counts and small icons may; the stamp, drop and jump do not turn). Browser: budget at 1600 in the 'קרטון' palette, investments, the phone at 375; only the three sticker elements are rotated; no horizontal overflow."
+  ],
+  "backup": "backups/2026-12-17T11-41-02Z-144"
+}

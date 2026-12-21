@@ -1,0 +1,16 @@
+{
+  "version": 141,
+  "date": "2026-12-16",
+  "branch": "dev",
+  "title": "Budget: a shop's name opens all its charges, a category month by month, and which statements were imported",
+  "changes": [
+    "From the user: clicking a charge's name should show every charge of that shop; clicking a category should show it graphically across months; and there should be a place to see which statement files were already imported and what is missing.",
+    "Shop: the shop's name in 'החודש' and in 'כל החיובים' is a button. It opens 'כל החיובים' filtered to that shop in every month (the card of the bar stays), with a side card: total, charges, average per charge, months with a charge, first and last date, and its categories.",
+    "Month by month: 'כל החיובים' has a bar chart 'לאורך החודשים' of what is shown (shop, category, card), oldest on the left, a dashed line at the average, the average and the highest month under it. A bar shows that month's charges.",
+    "Category: choosing a category in 'לפי קטגוריה' of the month also draws its bars across the months (the card of the bar). A bar opens that month and keeps the category; links to all its charges and to its analysis in 'מסקנות'.",
+    "Imported files: the import dialog has 'מה כבר נטען', a table of purchase month × card: ✓ with the total, 'חלקי' for a statement that is not final, 'חסר' for a missing one, and a sentence that names what is missing. A month counts as due once it has passed. The 'נתונים' menu has 'הקבצים שנטענו', which opens it there.",
+    "BudgetEngine.coverage(state, today), tested in Node. No stored format changed.",
+    "Tests: 286 pass. Browser (made-up data, 1440 and 375): category bars and the bar click, the shop's charges and card, the imported-files table with gaps and a partial month, no overflow, no console errors."
+  ],
+  "backup": "backups/2026-12-16T18-30-31Z-141"
+}

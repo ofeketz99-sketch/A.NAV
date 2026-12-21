@@ -1,0 +1,17 @@
+{
+  "version": 143,
+  "date": "2026-12-17",
+  "branch": "dev",
+  "title": "The bold look (neo-brutalism) by default: palettes, fonts and shape of one's own, and motion in every press. The way back: v142",
+  "changes": [
+    "From the user: take the neo-brutalism vision; let the person choose a set of colours and a font and fit it to themselves; nice feedback on hover and press, animations, all that is needed; and note where we went wild, in case we want the sane style back.",
+    "THE SWITCH POINT: the last calm look is v142, commit 56e0c5b on dev. In the app: ⚙ → סגנון → 'רגוע (הקודם)' brings it back exactly (no rule of the bold sheet applies without html.ui-brutal). PROJECT_CONTEXT.md says how to take it out of the code.",
+    "Style in ⚙ (first section): bold or calm; 8 palettes (קלאסי, מנטה ופוקסיה, שחור לבן ואדום, כחול חשמלי, פסטל רך, לילה, דף משבצות, קרטון), each shown as a small picture; colours of one's own for the background, the main result, the highlight, the main button and the shadow (the words on each colour turn black or white by contrast); a font for text (5) and one for figures and titles (10, with display faces); frame 2–5px; shadow none to long; square to round corners; a slight tilt; a background texture (plain, dots, grid, lines, stripes).",
+    "The look: thick frames and hard shadows on panels, a hero block in the palette's colour with a tilted sticker, four colour tiles of figures, tabs that land with a stamp, switches with the chosen item inverted, framed fields that lift under the pointer, a square knob on the sliders, tables with a black head, windows that drop in with a bounce, framed tips, a brutal scroll bar and selection colour.",
+    "Motion: buttons and tiles lift under the pointer and press in on a click; cards of a new screen rise one after another; a figure that changes jumps; a press throws a few small squares. All off with the system's reduced motion or ⚙ → תנועה מופחתת.",
+    "Code: scripts/src/98-look.js (Look, before 98-settings) and styles/src/99-brutal.css (before 99-phone-lite). Stored in anav.settings.v1 (no new key, so the whole-site backup carries it). The calculators' key and backup format are unchanged; no calculation changed.",
+    "Not done: a real dark mode. The 'לילה' palette keeps light cards, because older sheets set dark text colours directly.",
+    "Tests: 296 pass (new tests/brutal.test.cjs; the order checks allow one more sheet). Browser (1440 and 375): calculators, position, investments, home, a dialog, the settings; switching palettes, a display font and tilt live; the motion effects fire; calm returns the v142 look; no horizontal overflow on the phone."
+  ],
+  "backup": "backups/2026-12-17T11-32-04Z-143"
+}

@@ -1,0 +1,18 @@
+{
+  "version": 156,
+  "date": "2026-12-21",
+  "branch": "dev",
+  "title": "Charts (stage 4.5): round axis values in the currency on the screen, the unit once, many categories as a sorted list, a scatter with titles, the budget's months against the threshold, a chart's tools behind ⋯",
+  "changes": [
+    "C3 · round axis values, in every look: one helper (niceTicks, 00-helpers.js) widens an axis to steps of 1, 2, 2.5 or 5 × 10ⁿ. The boards, the scatter and the value charts (שווי החשבון, שווי מחושב, the home's שווי התיק) had values at thirds of the range (₪12,347). The steps are round in the currency on the screen: shekels shown in dollars at the day's rate came out $6.03K, $12.1K; now $5K, $10K. Money steps by at least a whole ₪ or $, days and counts by whole units; whole percentages carry no decimal (5%, not 5.0%).",
+    "C1 · the unit once: money and percent carry it on every tick, so the note \"יחידות: …\" under a board's chart is left out for them; it stays for counts and days, and for two axes, where it says which is on the right.",
+    "C5 · a board's chart with many categories (a ring of more than 8 slices, columns of more than 12 categories) is a list of bars sorted from the largest, each with its name and value; past 20, the 10 largest, ⋯, and the 10 smallest. Each name reads in its own direction (Hebrew right to left, a ticker left to right). It is SVG, so SVG/PNG export keeps working.",
+    "C6 · the scatter: round values on both axes, each widened so no point sits on an edge, and the title of each axis in the chart (the vertical one turned); the line under it that repeated them is gone.",
+    "C7 · the budget's months: a month over the threshold is marked (class is-over); the threshold's number is isolated (הסף <bdi>4,000</bdi>). In the young look the bar of such a month is in the colour of a loss, the others of a gain, and each amount sits right at the end of its bar instead of at the edge of the card.",
+    "C8 · in the young look a board chart's tools (move, size, edit, SVG, PNG, remove) are a ⋯ until the pointer or the keyboard reaches the chart, then open as a small card; Tab still reaches them.",
+    "The young look's chart layer: grid lines few, dashed and light; the zero line drawn in the ink; lines 3px with round ends; bars framed thinly in the ink; a small gap between a ring's slices; bars of a board grow from their base once, not under reduced motion.",
+    "Not done: curves (monotone), thicker rings, labels on the series instead of a legend, automatic peak / trough / current-month marks, insight cards above tables, counting the main number up, and the empty states of C2 — these either change the drawing in every look or need new words, which wait for approval.",
+    "Checked in the browser: round ticks on the boards, performance and home; the months bars at three thresholds (over in red, under in green, amounts 8px after each bar); the ⋯ card on hover; the sorted list with 30 and with negative values (rendered from the code); no overlapping chart text, no cut text and no page wider than the screen at 1440 and 390. The calm look's fingerprint changes only on performance, boards and months, by the drawing itself.",
+    "Tests: tests/ui-bugs.test.cjs (C3 niceTicks with a display scale; C1, C5, C6; C7, C8 and the young layer)."
+  ]
+}

@@ -32,6 +32,9 @@
 .home-go:focus-visible,.home-todo button:focus-visible{outline:2px solid var(--t);outline-offset:1px}
 .home-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .home-big>b{font-size:29px;font-weight:800;line-height:1.12;letter-spacing:-.4px}
+.home-chart-value{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:800}
+.home-chart-value .currency-alt{font-size:10px;font-weight:600}
+.home-big>.currency-alt{align-self:center}
 .home-card .inv-num{color:inherit;font-weight:inherit}
 .home-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;background:#e3eee2;color:#24603e;font-size:12.5px;font-weight:700}
 .home-pill.is-bad{background:#fbe9e5;color:#9a3d30}

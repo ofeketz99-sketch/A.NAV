@@ -1,0 +1,14 @@
+{
+  "version": 155,
+  "date": "2026-12-21",
+  "branch": "dev",
+  "title": "The young look on low wide screens: nothing cut in the hero, the position fields or its chart; the audit brought up to date",
+  "changes": [
+    "Checked the young look at 390, 768, 1280×800, 1366×650 and 1440 px, on all 23 screens: no page wider than the screen, no text in a chart over another, and what a box cuts. Three cuts remained, all on low wide screens, all in the young look.",
+    "The hero: at 1280×800 its height comes from the results' grid; inside the young frame its second column (five lines) lost the foot of its last line. On screens up to 820px high its lines are set at 1.25.",
+    "The position calculator's fields: nine fields share the column, 52.8px each, and a young field needs 62, so the scale under each slider (₪1,000 … ₪1,000,000) fell below it. On low screens they keep their height and the column scrolls.",
+    "The position calculator's chart: v152 let it scroll on a low screen, but 99-no-scroll.css hides #chart with !important, so the rule never applied and the risk-reward card was cut by 14–32px. It now applies.",
+    "docs/ui-audit.md: each fault with its state and version, and what was not done (C1–C8, whose report was not attached; the shared component classes of stage 2) and why.",
+    "Tests: tests/ui-bugs.test.cjs, the three rules and why the chart's needs !important."
+  ]
+}

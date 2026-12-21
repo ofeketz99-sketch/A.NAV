@@ -1,0 +1,17 @@
+{
+  "version": 146,
+  "date": "2026-12-17",
+  "branch": "dev",
+  "title": "Content: the financial-mind questionnaire (96 questions, a score and what to do next); the bold look follows the design spec; settings by topic",
+  "changes": [
+    "From the user: a questionnaire of 96 questions in 15 topics, reached from a button to a new 'תוכן' area that will hold more things; at the end a score, conclusions and a graphic in the site's language. And a design spec (items 1–60) for the bold look, a settings menu that is easier to read, sorted by topic, and the way back to the calm look kept.",
+    "תוכן: a new area (the book button beside ⚙). Its hub holds the questionnaire and two cards marked 'בקרוב'. The questionnaire asks one question at a time, with the topics as steps along the side; questions that do not apply are skipped (a partner, children, a mortgage, a car, self-employment, loans, investments). It can be left and resumed; answers are kept in this browser only (anav.quiz.v1, part of the site backup).",
+    "The result: a score of 0–100 with a band (מצוין, חזק, יציב, בבנייה, דורש תשומת לב), a ring, a radar of the topics, four pillars (שליטה ותזרים, ביטחון וחוסן, צמיחה ותכנון, הרגלים וידע), strengths, three topics to work on with a tip for each, warnings for specific answers (revolving credit, a loan to close a loan, less than a month of savings...), the knowledge quiz's result, and the score of earlier rounds.",
+    "Bold look, per the spec: one frame, shadow and radius scale (styles/src/99-brutal-spec.css, every rule under html.ui-brutal); the kraft palette (cream cards, brown ink) is the default; a selected item is dark brown with cream text; gold only for highlights; red and green only for loss, gain, errors and delete; each area has its own accent (green calculators, teal investments, blue budget) on its main button.",
+    "Fixes from the spec: the dial's label, the fear index's words and the market tiles show whole (on 1051–1439px the index hides its dial and an offline tile steps aside); the notebook's switch has two equal halves; tables fill their frame, their dark head follows the corners and stays at the top; the top bar keeps the same height and place on every screen; the bar of tabs has one shape, no coloured dots, a drawn undo arrow and a 'נתונים' menu; selects, search, checkboxes and disabled buttons look like controls; 'נעל יעד' has a lock; the growth chart marks whole years with darker axes; in investments the cash tab hides the columns of trades, and the row actions are icons (delete turns red on hover).",
+    "Settings (⚙): a side list of topics (מראה, צבעים, גופנים, צורה, תצוגה) and one panel at a time. 'מראה' has two large cards, מודגש and רגוע; choosing רגוע returns the whole site to the look of v142, as before.",
+    "Phone: the header fits at 390 and 360px (the area names and the two round buttons are tighter); the questionnaire takes the whole width.",
+    "Tests: tests/quiz.test.cjs (96 questions, 15 topics, scoring, conditions, stored answers, wiring, and every rule of the spec sheet belongs to the bold look). Browser (headless Chrome, made-up data): every screen at 1280×800, 1440×900 and 1920×1040 in both looks scanned for cut text (none left) and for the header's place (the same on all 12 screens); the questionnaire and its result at 1440 and 390."
+  ],
+  "backup": "backups/2026-12-17T12-26-27Z-146"
+}

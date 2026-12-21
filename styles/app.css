@@ -753,6 +753,7 @@
     }
 
 
+.composition[hidden]{display:none!important}   /* v138: position has no composition bar */
     /* A calm, animated circular metric. Neutral cream throughout every tab. */
     .hero-result{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between!important;gap:12px;direction:rtl}
     .hero-copy{flex:1 1 auto;min-width:0;text-align:right}
@@ -2399,14 +2400,11 @@ body{padding:8px}
 @media(max-width:540px){.stat-detail-row{gap:9px;padding:9px 10px}.stat-detail-row strong{white-space:normal}}
 
 /* Stage 4: direct chart manipulation with keyboard equivalents. */
-.line-chart .chart-edit-halo{cursor:ns-resize;touch-action:none;transition:stroke-width .14s ease,fill .14s ease;outline:0}
-.line-chart .chart-edit-halo:hover,.line-chart .chart-edit-halo:focus-visible{stroke-width:3;fill:#fffaf1;filter:drop-shadow(0 1px 7px #31261b38)}
 .bar-chart .bar-track{touch-action:pan-y;}
 .bar-chart [data-budget-field] .bar-track{cursor:ew-resize;touch-action:none;}
 .bar-chart [data-budget-field]:hover .bar-fill,.bar-chart [data-budget-field]:focus-visible .bar-fill{filter:brightness(1.16)}
 .bar-chart-guide{font-size:9.5px;color:#7c6d5c;padding:4px 1px;line-height:1.4}
 @media(max-width:540px){.bar-chart-guide{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.line-chart .chart-edit-halo{transition:none}}
 
 /* Stage 5 — editable two-scenario comparison, including numeric delta. */
 #scenarioOverlay .tool-dialog{width:min(860px,100%)}
@@ -3077,6 +3075,123 @@ body{padding:0!important}
  #chart .pos-open{flex-wrap:nowrap;white-space:nowrap}
  #chart .pos-open small:not(.pos-open-none){display:none}
 }
+
+/* v138 · One home for each figure, a head for the symbol, buttons on the left.
+   (1) Hero: no line of prices (the ladder has them) and no "ללא שינוי" while nothing changed; with a symbol, its head: the logo
+   (or its letters), the symbol, the company and the exchange, and the day's move. While the name and the logo are on their way
+   the head is a blurred placeholder of the same shape, and it comes into focus when they arrive (98-position-symbol.js).
+   (2) The cards: the money of the plan in one row, the loss red and the gain green, each with its own note again (no note
+   repeats the dial or the ladder now). (3) The chart: no ₪ beside the zones and no exposure bar on wider screens (the cards
+   and the dial say them), no caption repeating the hero's chip. (4) The two buttons to the investments sit at the left end of
+   the panel, one height, with an icon, and the empty line above them goes. */
+#financeApp:not([data-theme="position"]) .hero-id,.hero-id[hidden]{display:none!important}
+.hero-id{display:flex;align-items:center;gap:10px;min-width:0;margin:0 0 8px;color:#fff9ee}
+.hero-id-logo{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;overflow:hidden;background:#fffaf2;box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px rgba(255,249,238,.35)}
+.hero-id-logo.is-light{background:#1f2a27;box-shadow:0 1px 2px rgba(0,0,0,.25),0 0 0 1px rgba(255,249,238,.22)}
+.hero-id-logo img{display:block;width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box}
+.hero-id-mono{font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--accent,#2f5f55)}
+.hero-id-text{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.2}
+.hero-id-text b{font-size:15px;font-weight:800;letter-spacing:.03em;text-align:right}
+.hero-id-text small{font-size:11.5px;font-weight:500;color:rgba(255,249,238,.74);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34ch}
+.hero-id-day{flex:none;margin-inline-start:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;background:rgba(255,249,238,.12);color:rgba(255,249,238,.85)}
+.hero-id-day bdi{font-variant-numeric:tabular-nums}
+.hero-id-day.is-up{background:rgba(159,214,176,.2);color:#c9eed4}.hero-id-day.is-down{background:rgba(229,154,134,.22);color:#ffd2c6}
+.hero-id[data-state="missing"] .hero-id-text small{color:rgba(255,232,196,.9)}
+.hero-id[data-state="loading"]{animation:hero-id-breathe 1.1s ease-in-out infinite alternate}
+@keyframes hero-id-breathe{from{filter:blur(2px);opacity:.35}to{filter:blur(.6px);opacity:.85}}
+.hero-id[data-state="loading"] .hero-id-logo,.hero-id-bar{background:linear-gradient(100deg,rgba(255,249,238,.24) 30%,rgba(255,249,238,.6) 50%,rgba(255,249,238,.24) 70%) 0 0/250% 100%;animation:hero-id-shine 1.3s linear infinite}
+.hero-id[data-state="loading"] .hero-id-logo{box-shadow:none}
+.hero-id[data-state="loading"] .hero-id-mono{visibility:hidden}
+.hero-id-bar{display:block;width:140px;height:9px;margin-top:4px;border-radius:6px}
+@keyframes hero-id-shine{to{background-position:-250% 0}}
+@media (prefers-reduced-motion:reduce){.hero-id[data-state="loading"],.hero-id[data-state="loading"] .hero-id-logo,.hero-id-bar{animation:none;filter:blur(.8px)}}
+html.calm-motion :is(.hero-id[data-state="loading"],.hero-id[data-state="loading"] .hero-id-logo,.hero-id-bar){animation:none;filter:blur(.8px)}
+#financeApp[data-theme="position"] #heroDesc:empty{display:none}
+#financeApp[data-theme="position"] .hero-baseline:has(.is-equal){visibility:hidden}
+#financeApp[data-theme="position"] #chartCaption:empty,#financeApp[data-theme="position"] #chartBottom:empty{display:none}
+
+@media(min-width:761px){
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-grid{gap:10px}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat{--tone:#6a5f53;position:relative;padding:8px 13px 9px!important;gap:2px;overflow:hidden}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat::before{content:"";position:absolute;inset-block:10px;inset-inline-start:0;width:3px;border-radius:0 3px 3px 0;background:var(--tone);opacity:.75}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(1){--tone:var(--accent)}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(2){--tone:#b24a3c}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(3){--tone:#b98a2e}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(4){--tone:#2e7a4f}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-number{font-size:clamp(17px,2.5vh,21px);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(2) .stat-number{color:#8e3a2f}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat:nth-child(4) .stat-number{color:#24603e}
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-mini{display:block;font-size:11px;line-height:1.25;color:#85776a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html:not(.phone-lite) #financeApp[data-theme="position"] #chart .pos-size{display:none}
+ html:not(.phone-lite) #financeApp[data-theme="position"] #chart .pos-amts{display:none}
+ html:not(.phone-lite) #financeApp[data-theme="position"] #chart .pos-ladder{grid-template-columns:minmax(0,1fr) 34px minmax(0,.18fr)}
+}
+@media(min-width:761px) and (max-height:760px){
+ html:not(.phone-lite) #financeApp[data-theme="position"] .results .stat-mini{display:none}
+}
+
+/* The buttons to the investments: the left end of the panel (the end of a right-to-left row), one height, an icon each. */
+#financeApp[data-theme="position"] .transfer-actions{justify-content:flex-end;gap:8px}
+#financeApp[data-theme="position"] .transfer-prefix{display:none}
+#financeApp[data-theme="position"] .transfer-actions .transfer-button{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:10px;font-size:12px;font-weight:600;line-height:1;
+ border:1px solid #d9cdbd;background:#fffdf9;color:#3f342a;box-shadow:0 1px 1px rgba(43,33,26,.05);transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}
+#financeApp[data-theme="position"] .transfer-actions .transfer-button::before{content:"";flex:none;width:15px;height:15px;background:currentColor;
+ -webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+#financeApp[data-theme="position"] .transfer-actions [data-pos-act="fill"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='14' rx='3'/%3E%3Cpath d='M16 13h2M3 10h18M7 6V4h10v2'/%3E%3C/svg%3E")}
+#financeApp[data-theme="position"] .transfer-actions [data-pos-act="log"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+ order:2;background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+#financeApp[data-theme="position"] .transfer-actions .transfer-button:not(.pos-log-button):is(:hover,:focus-visible){background:#f6efe5;border-color:#c9b9a5;color:#2b2621}
+#financeApp[data-theme="position"] .transfer-actions .pos-log-button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 86%,#000);border-color:color-mix(in srgb,var(--accent) 86%,#000);color:#fff}
+
+/* v139 · (1) The live price: a button of its own beside the name of the entry. Green and filled while the entry is the
+   market's price (a breathing dot), an outline when a typed price took it off live (a press puts it back), amber when there
+   is no price, grey with no symbol (a press goes to the symbol). (2) The other ways of a group (v127) as a quiet chip next to
+   the box: its numbers only, each left to right, a dot between two; no "=" that fell on the wrong side of the number. */
+#controlsBody .field-heading>.pos-live{--lv:#1f6a43;display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;max-width:100%;height:22px;min-height:0;margin:0;padding:0 9px 0 10px;
+  border-radius:999px;border:1px solid #bcdcc7;background:#e4f1e8;color:var(--lv);box-shadow:none;font:inherit;font-size:11px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,color .15s ease}
+#controlsBody .field-heading>.pos-live>span{overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#controlsBody .field-heading:has(>.pos-live)>label{flex:none;white-space:nowrap}
+.pos-live-dot{flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;animation:pos-live-pulse 1.8s ease-out infinite}
+@keyframes pos-live-pulse{0%{box-shadow:0 0 0 0 rgba(46,122,79,.45)}70%,100%{box-shadow:0 0 0 6px rgba(46,122,79,0)}}
+#controlsBody .field-heading>.pos-live:is(:hover,:focus-visible){background:#d5eadc;border-color:#9fcbb0}
+#controlsBody .field-heading>.pos-live[data-state="typed"]{background:#fff;border-color:#9fcbb0;color:#2e7a4f}
+#controlsBody .field-heading>.pos-live[data-state="typed"] .pos-live-dot{background:transparent;box-shadow:inset 0 0 0 1.5px currentColor;animation:none}
+#controlsBody .field-heading>.pos-live[data-state="typed"]:is(:hover,:focus-visible){background:#e4f1e8}
+#controlsBody .field-heading>.pos-live[data-state="wait"]{cursor:progress}
+#controlsBody .field-heading>.pos-live[data-state="wait"] .pos-live-dot{animation:pos-live-wait .9s ease-in-out infinite alternate}
+@keyframes pos-live-wait{to{opacity:.25}}
+#controlsBody .field-heading>.pos-live[data-state="stale"] .pos-live-dot{background:#c08a2e;animation:none}
+#controlsBody .field-heading>.pos-live[data-state="miss"]{--lv:#8a5a12;background:#fbf2e2;border-color:#ead3a8}
+#controlsBody .field-heading>.pos-live[data-state="miss"] .pos-live-dot{animation:none}
+#controlsBody .field-heading>.pos-live[data-state="off"]{--lv:#7a6c5d;background:#f4efe8;border-color:#e3d9cc}
+#controlsBody .field-heading>.pos-live[data-state="off"] .pos-live-dot{background:#bcae9d;animation:none}
+#controlsBody .field-heading>.pos-live[aria-disabled="true"]{cursor:default}
+@media (prefers-reduced-motion:reduce){.pos-live-dot{animation:none!important}}
+html.calm-motion .pos-live-dot{animation:none!important}
+html.phone-lite #financeApp #controlsBody .field-heading>.pos-live{position:absolute;inset-inline-start:0;bottom:0;height:18px;max-width:calc(100% - 150px);padding:0 7px;font-size:10.5px;gap:5px}
+
+html:not(.phone-lite) #controlsBody .field-top>.pos-echo{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;background:#f4efe8;border:1px solid #e8dfd3;
+  font-size:11px;font-weight:600;color:#6f6255;box-sizing:border-box}
+html:not(.phone-lite) #controlsBody .field-top>.pos-echo:empty{display:none}
+#controlsBody .field-top>.pos-echo>bdi{font-variant-numeric:tabular-nums}
+#controlsBody .field-top>.pos-echo>i{flex:none;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.45}
+html:not(.phone-lite) #controlsBody .field-top>.pos-echo+.value-box{margin-inline-start:6px}
+
+/* v140 · The ratio panel reads on its own: a name, a sentence in shekels, a number line from 0 to 4+ left to right (weak →
+   good) with the ratio written above its pin, and the wins in plain words. The open risk as a sentence. */
+.pos-rr-name{font-size:13px;font-weight:800;color:#2b2621}
+.pos-rr-lead{margin:0;font-size:12.5px;line-height:1.45;color:#4a4038}
+.pos-rr-lead b{font-weight:800;color:var(--rr)}
+.pos-rr-scale{margin-top:22px;padding-bottom:16px}
+.pos-rr-tick{transform:translateX(-50%)}
+.pos-rr-pin>b{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:999px;background:var(--rr);color:#fff;
+  font-size:11px;font-weight:800;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pos-rr-pin.is-end>b{left:auto;right:-3px;transform:none}
+.pos-rr-pin.is-start>b{left:-3px;transform:none}
+.pos-open{gap:2px 5px}
+.pos-open-name{color:#5d5247;font-weight:600}
+.pos-open-sep{color:#b3a593}
 
 /* Monthly savings breakdown, opened from the main budget savings input. */
 .allocation-field-trigger{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:3px 8px;border:1px solid #cbb9a1;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;cursor:pointer}
@@ -3856,6 +3971,11 @@ html.has-ambient-budget .inv-overlay.bud-overlay{--accent:var(--user-ambient-bud
 /* Reduced motion, chosen in the app: the same as the system's setting. */
 html.calm-motion *,html.calm-motion *::before,html.calm-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 html.hide-market #financeApp .market-strip{display:none!important}
+.currency-alt{display:block;font-size:11px;line-height:1.2;color:var(--c-muted);font-weight:600;direction:ltr;white-space:nowrap}
+.hero-currency-alt{color:inherit;opacity:.8;margin-top:2px}
+.currency-alt[hidden]{display:none!important;margin:0}
+#financeApp .stat-number:has(.currency-alt){display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 6px}
+#financeApp .stat-number .currency-alt{position:static;display:inline-block;font-size:10px;line-height:1.1;white-space:nowrap}
 
 /* ⚙ in the header. */
 .settings-btn{flex:none;display:inline-grid;place-items:center;width:38px;height:38px;padding:0;margin:0;border:1px solid #ffffff8c;border-radius:14px;background:#ffffff59;color:#5f5244;cursor:pointer}
@@ -3894,6 +4014,53 @@ html.hide-market #financeApp .market-strip{display:none!important}
   .set-swatch{width:34px;height:34px}
   .set-swatch i{width:26px;height:26px}
   html.phone-lite #financeApp .settings-btn{width:36px;height:42px;border-radius:14px}
+}
+
+/* v146 · The dialog in topics: a list at the side, one topic on show. Both looks (the calm tokens --c-*, which the bold
+   look points at its own colours; frames and shadows of the bold look in 99-brutal-spec.css). */
+.settings-dialog{width:min(880px,100%);height:min(680px,calc(100dvh - 24px))}
+.settings-body{overflow:hidden;padding:0;display:flex;min-height:0;flex:1 1 auto}
+.set-layout{display:grid;grid-template-columns:220px minmax(0,1fr);flex:1 1 auto;min-height:0;width:100%}
+.set-nav{display:flex;flex-direction:column;gap:6px;padding:16px 12px;border-inline-end:1px solid var(--c-line);background:var(--c-sunken);overflow-y:auto}
+.set-nav button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border:1px solid transparent;border-radius:var(--r-m);background:transparent;color:var(--c-ink-2);font:inherit;text-align:start;cursor:pointer}
+.set-nav button svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.set-nav button span{display:flex;flex-direction:column;min-width:0}
+.set-nav button b{font-size:13.5px;font-weight:700}
+.set-nav button small{font-size:11px;color:var(--c-muted);line-height:1.35}
+.set-nav button[aria-selected="true"]{background:var(--c-ink);color:var(--c-surface)}
+.set-nav button[aria-selected="true"] small{color:color-mix(in srgb,var(--c-surface) 78%,var(--c-ink))}
+@media (hover:hover) and (pointer:fine){.set-nav button:not([aria-selected="true"]):hover{background:var(--c-surface);border-color:var(--c-line)}}
+.set-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.set-panel{overflow-y:auto;overscroll-behavior:contain;padding:8px 24px 24px;min-height:0}
+.set-panel .set-sec:last-child{border-bottom:0}
+.set-sec h3{font-size:15px;margin-bottom:8px}
+.set-label small{display:block;font-size:11px;font-weight:500;color:var(--c-muted);margin-top:2px}
+.set-inline{padding:8px 0;border-bottom:1px dashed var(--c-line);margin:0}
+.set-inline:last-of-type{border-bottom:0}
+/* the two looks, side by side */
+.look-modes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.look-mode{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border:1px solid var(--c-line);border-radius:var(--r-l);background:var(--c-surface);color:var(--c-ink);font:inherit;text-align:start;cursor:pointer}
+.look-mode b{font-size:14px}
+.look-mode>span:last-child{font-size:12px;color:var(--c-muted);line-height:1.45}
+.look-mode.is-on{outline:3px solid var(--c-ink);outline-offset:-1px}
+.look-mode-art{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:28px 22px;gap:6px;width:100%;padding:10px;box-sizing:border-box;border-radius:var(--r-m)}
+.look-mode-art i:first-child{grid-column:1 / -1}
+.look-mode-young .look-mode-art{background:#c9a46b}
+.look-mode-young .look-mode-art i{background:#fff6e2;border:2px solid #2b1d0e;border-radius:6px;box-shadow:3px 3px 0 #2b1d0e}
+.look-mode-young .look-mode-art i:first-child{background:#2b1d0e}
+.look-mode-calm .look-mode-art{background:#eeeae4}
+.look-mode-calm .look-mode-art i{background:#fdfcfa;border:1px solid #e2dbd1;border-radius:6px}
+.look-mode-calm .look-mode-art i:first-child{background:#5d6b78;border-color:transparent}
+.look-only{margin-top:16px}
+@media (max-width:760px){
+  .settings-dialog{height:100dvh}
+  .set-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .set-nav{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-inline-end:0;border-bottom:1px solid var(--c-line);padding:8px}
+  .set-nav button{flex:none;width:auto;min-height:40px;padding:6px 12px}
+  .set-nav button small{display:none}
+  .set-panel{padding:4px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+  .look-modes{grid-template-columns:1fr}
+  .set-inline{flex-wrap:wrap}
 }
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
@@ -4280,6 +4447,11 @@ html.hide-market #financeApp .market-strip{display:none!important}
 .inv-risk-item small{font-size:11px;color:var(--inv-muted,#8a7f72)}
 .inv-risk-none .inv-risk-item{border-style:dashed}
 @media (hover:hover) and (pointer:fine){.inv-risk-item:hover{border-color:#cabbab;background:#f9f4ed}}
+/* v146 · the actions of a row: words in the calm look, icons in the bold look (99-brutal-spec.css) */
+.inv-row-tools .inv-act-ico{display:none}
+
+/* v152 (B5): the cash card's two balances, each on its own labelled row */
+.invest-kpi small .inv-cash-row{display:block}
 
 /* A.NAV 055 — calculators on narrow screens (pre-existing bug on dev): the main column was laid out as a row,
    so the tab bar took the width and the workspace collapsed to zero. Stack them vertically. */
@@ -4730,6 +4902,34 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .bud-changes-t td:first-child :is(a,button,b){white-space:normal}
 .bud-changes-t .bud-how{padding:1px 5px}
 
+/* 25 · A shop's name opens its charges; a category and a shop month by month; what was imported (141). */
+.bud-shop-go{display:block;max-width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.bud-shop-go b{text-decoration:underline dotted color-mix(in srgb,var(--accent) 45%,transparent);text-underline-offset:3px}
+.bud-shop-go:hover b{color:var(--accent);text-decoration-style:solid}
+.bud-dense .bud-shop-go{display:inline}
+.bud-mbars{position:relative;display:flex;align-items:stretch;gap:3px;height:120px;margin:6px 0 2px;padding-bottom:18px}
+.bud-mbar{position:relative;flex:1 1 0;min-width:0;padding:0;border:0;border-radius:4px 4px 0 0;background:none;cursor:pointer}
+.bud-mbar i{position:absolute;inset-inline:12%;bottom:0;height:var(--h);border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--accent) 55%,#fff)}
+.bud-mbar.is-now i,.bud-mbar:hover i{background:var(--accent)}
+.bud-mbar:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.bud-mbar span{position:absolute;inset-inline:-4px;bottom:-17px;font-size:9.5px;line-height:1;color:var(--inv-muted);text-align:center;white-space:nowrap;overflow:hidden}
+.bud-mbar.is-now span{color:var(--accent);font-weight:700}
+.bud-mavg{position:absolute;inset-inline:0;bottom:calc(18px + (100% - 18px) * var(--a,0));height:0;border-top:1.5px dashed #8d857c;pointer-events:none}
+.bud-mbars-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin:2px 0 0}
+.bud-cat-trend{margin:4px 0 8px;padding:6px 8px 8px;border:1px solid var(--inv-line);border-radius:14px;background:#fffdf9}
+.bud-cat-trend .bud-go{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bud-shop-card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12.5px}
+.bud-shop-card dt{color:var(--inv-muted)}
+.bud-shop-card dd{margin:0;text-align:end;overflow-wrap:anywhere}
+.bud-have{display:flex;flex-direction:column;gap:6px;padding:11px 14px;border:1px solid var(--inv-line);border-radius:14px;background:#fffdf9;font-size:12.5px;outline:none}
+.bud-have h3{margin:0;font-size:14px}
+.bud-have p{margin:0;line-height:1.5}
+.bud-have .inv-table-wrap{max-height:260px;overflow:auto}
+.bud-have-t th,.bud-have-t td{padding:5px 8px;white-space:nowrap}
+.bud-have-t td.is-ok{color:var(--inv-pos)}
+.bud-have-t td.is-part{background:var(--bud-warn-bg);color:var(--bud-warn)}
+.bud-have-t td.is-miss{background:var(--bud-bad-bg);color:var(--inv-neg);font-weight:700}
+
 /* A.NAV 063 — one hover card for the whole site, and text that is never cut, stacked letter by letter or reversed. */
 
 /* 1 · Hover card: charts, field explanations and plain titles. */
@@ -4946,6 +5146,9 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 .home-go:focus-visible,.home-todo button:focus-visible{outline:2px solid var(--t);outline-offset:1px}
 .home-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .home-big>b{font-size:29px;font-weight:800;line-height:1.12;letter-spacing:-.4px}
+.home-chart-value{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:800}
+.home-chart-value .currency-alt{font-size:10px;font-weight:600}
+.home-big>.currency-alt{align-self:center}
 .home-card .inv-num{color:inherit;font-weight:inherit}
 .home-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;background:#e3eee2;color:#24603e;font-size:12.5px;font-weight:700}
 .home-pill.is-bad{background:#fbe9e5;color:#9a3d30}
@@ -5014,6 +5217,172 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 
 /* v135 · The last backup, under the table of what needs handling. */
 .home-backup{margin-top:auto;padding-top:6px}
+/* v146 · "תוכן" (98-content.js): the hub and the questionnaire of the financial mind. Drawn with the calm layer's tokens
+   (--c-*, --r-*), which the bold look points at its own colours; the frames and shadows of the bold look are in
+   99-brutal-spec.css. */
+#financeApp.shell[data-area="content"]{--accent:#6b4a2b!important;--accent-soft:#efe3d3!important;--ambient:#6b4a2b!important}
+#financeApp[data-area="content"]>.screen-views,#financeApp[data-area="content"]>.content-layout,#financeApp[data-area="content"]>.mobile-summary{display:none!important}
+
+/* the button in the header */
+.content-btn{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;margin-inline-start:8px;border:1px solid var(--c-line);border-radius:var(--r-m);background:var(--c-surface);color:var(--c-ink-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.content-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.content-btn[aria-current="page"]{background:var(--c-ink);color:var(--c-surface);border-color:var(--c-ink)}
+.content-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.content-btn:not([aria-current="page"]):hover{background:var(--c-sunken)}}
+
+.content-stage{
+  --q-good:#2e7a4f;--q-mid:#a8741a;--q-bad:#b3261e;
+  flex:1 1 auto;min-height:0;overflow:auto;padding:4px 8px 24px 4px;color:var(--c-ink);font-size:13px;scrollbar-width:thin;outline:0;
+}
+.content-stage h2,.content-stage h3,.content-stage h4,.content-stage p{margin:0}
+.ct-head{margin:0 0 16px}
+.ct-head h2{font-size:22px}
+.ct-head p{color:var(--c-muted);margin-top:4px}
+.content-stage .is-good{--q:var(--q-good)}.content-stage .is-mid{--q:var(--q-mid)}.content-stage .is-bad{--q:var(--q-bad)}.content-stage .is-none{--q:var(--c-line-2)}
+.cq-figure{font-variant-numeric:tabular-nums}
+
+/* the hub */
+.ct-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ct-card{box-sizing:border-box;padding:16px;border:1px solid var(--c-line);border-radius:var(--r-l);background:var(--c-surface);min-width:0}
+.ct-card h3{font-size:16px;margin:4px 0 6px}
+.ct-card p{color:var(--c-muted);line-height:1.55}
+.ct-kicker,.cq-kicker{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.2px;color:var(--accent)}
+.ct-feature{grid-column:span 2;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px}
+.ct-feature h3{font-size:22px}
+.ct-card-copy{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ct-meta{display:flex;flex-wrap:wrap;gap:8px}
+.ct-meta span{padding:4px 8px;border-radius:var(--r-s);background:var(--c-sunken);font-size:12px;color:var(--c-ink-2)}
+.ct-progress{height:8px;border-radius:99px;background:var(--c-sunken);overflow:hidden;max-width:360px}
+.ct-progress i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.ct-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.ct-score{position:relative;flex:none;display:grid;place-items:center}
+.ct-score b{position:absolute;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.ct-soon{border-style:dashed;background:transparent}
+
+/* the questions */
+.cq{display:flex;flex-direction:column;gap:16px;max-width:1100px;margin:0 auto}
+.cq-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.cq-back{display:inline-flex;align-items:center;gap:4px}
+.cq-back svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cq-title{flex:1 1 260px;min-width:0}
+.cq-title h2{font-size:20px}
+.cq-title p{color:var(--c-muted);margin-top:2px}
+.cq-meter{flex:0 1 240px;height:10px;border-radius:99px;background:var(--c-sunken);overflow:hidden}
+.cq-meter i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:inline-size .25s ease}
+.cq-head-actions{display:flex;gap:8px}
+.cq-steps{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}
+.cq-step{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 8px;border:1px solid var(--c-line);border-radius:var(--r-m);background:var(--c-surface);color:var(--c-ink-2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.cq-step-n{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:99px;background:var(--c-sunken);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.cq-step.is-part .cq-step-n{background:color-mix(in srgb,var(--accent) 30%,var(--c-surface))}
+.cq-step.is-done .cq-step-n{background:var(--accent);color:var(--c-surface)}
+.cq-step[aria-current="step"]{background:var(--c-ink);color:var(--c-surface);border-color:var(--c-ink)}
+.cq-topic>header{margin-bottom:12px}
+.cq-topic h3{font-size:18px;margin-top:2px}
+.cq-topic>header p{color:var(--c-muted);margin-top:4px}
+.cq-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cq-q{padding:16px;border:1px solid var(--c-line);border-radius:var(--r-l);background:var(--c-surface)}
+.cq-qtext{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:600;line-height:1.5;margin-bottom:12px}
+.cq-num{flex:none;display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 4px;border-radius:var(--r-s);background:var(--c-sunken);font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--c-ink-2)}
+.cq-q.is-answered .cq-num{background:var(--accent);color:var(--c-surface)}
+.cq-opts{display:flex;flex-wrap:wrap;gap:8px}
+.cq-opt{min-height:36px;padding:6px 14px;border:1px solid var(--c-line-2);border-radius:var(--r-m);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:13px;font-weight:600;text-align:start;cursor:pointer}
+.cq-opt[aria-checked="true"]{background:var(--c-ink);color:var(--c-surface);border-color:var(--c-ink)}
+@media (hover:hover) and (pointer:fine){.cq-opt:not([aria-checked="true"]):hover,.cq-step:not([aria-current]):hover{background:var(--c-sunken)}}
+.cq-opt:focus-visible,.cq-step:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cq-foot{display:flex;justify-content:space-between;gap:8px;padding-bottom:8px}
+
+/* the results */
+.cq-board{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.cq-board>*{grid-column:span 6}
+.cq-hero{grid-column:span 7;display:flex;align-items:center;gap:24px}
+.cq-pillars{grid-column:span 5;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cq-hero-ring{position:relative;flex:none;display:grid;place-items:center}
+.cq-hero-num{position:absolute;display:flex;flex-direction:column;align-items:center}
+.cq-hero-num b{font-size:46px;font-weight:800;line-height:1}
+.cq-hero-num small{color:var(--c-muted);font-size:12px;margin-top:2px}
+.cq-hero-copy{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cq-hero-copy p{font-size:14.5px;color:var(--c-ink-2);line-height:1.6}
+.cq-badge{align-self:flex-start;padding:4px 12px;border-radius:var(--r-m);background:var(--q);color:#fffdf8;font-size:15px;font-weight:800}
+.cq-hist{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+.cq-hist small{color:var(--c-muted)}
+.cq-ring-track{fill:none;stroke:var(--c-sunken);stroke-width:14}
+.cq-ring-fill{fill:none;stroke:var(--q,var(--accent));stroke-width:14;stroke-linecap:round}
+.cq-ring-fill.is-good{stroke:var(--q-good)}.cq-ring-fill.is-mid{stroke:var(--q-mid)}.cq-ring-fill.is-bad{stroke:var(--q-bad)}
+.cq-pillar{display:flex;flex-direction:column;gap:4px;justify-content:center}
+.cq-pillar span{font-size:12.5px;font-weight:700;color:var(--c-ink-2)}
+.cq-pillar b{font-size:28px;font-weight:800;line-height:1.1}
+.cq-bar{display:block;height:8px;border-radius:99px;background:var(--c-sunken);overflow:hidden}
+.cq-bar i{display:block;height:100%;border-radius:inherit;background:var(--q)}
+.cq-radar-card h3,.cq-rows-card h3,.cq-focus h3,.cq-strong h3{font-size:15px;margin:0 0 12px}
+.cq-focus h4,.cq-strong h4{font-size:13.5px;margin:16px 0 8px}
+.cq-radar{display:block;width:100%;max-width:360px;margin:0 auto;overflow:visible}
+.cq-radar-grid{fill:none;stroke:var(--c-line);stroke-width:1}
+.cq-radar-axis{stroke:var(--c-line);stroke-width:1}
+.cq-radar-area{fill:color-mix(in srgb,var(--accent) 22%,transparent);stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.cq-radar-dot{fill:var(--q,var(--accent));stroke:var(--c-surface);stroke-width:1.5}
+.cq-radar-dot.is-good{fill:var(--q-good)}.cq-radar-dot.is-mid{fill:var(--q-mid)}.cq-radar-dot.is-bad{fill:var(--q-bad)}
+.cq-radar-label{font-size:10.5px;font-weight:600;fill:var(--c-ink-2)}
+.cq-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cq-rows li{display:grid;grid-template-columns:minmax(0,150px) 1fr 32px;align-items:center;gap:12px;font-size:12.5px}
+.cq-rows .cq-bar i{background:var(--accent)}
+.cq-rows b{text-align:end}
+.cq-points{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cq-points li{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:var(--r-s);background:var(--c-sunken);border-inline-start:4px solid var(--accent);line-height:1.5}
+.cq-points.is-focus li{border-inline-start-color:var(--q-mid)}
+.cq-points.is-flag li{border-inline-start-color:var(--q-bad)}
+.cq-points.is-strong li{border-inline-start-color:var(--q-good)}
+.cq-points span{color:var(--c-ink-2)}
+.cq-none{color:var(--c-muted)}
+.cq-know{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12.5px}
+.cq-know li{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;border-radius:var(--r-s);background:var(--c-sunken)}
+.cq-know li b{flex:none;max-width:45%;text-align:end}
+.cq-know li.is-ok b{color:var(--q-good)}
+.cq-know li.is-miss b{color:var(--q-bad)}
+.cq-know li.is-skip{opacity:.7}
+.cq-empty{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+
+@media (max-width:1100px){
+  .ct-grid{grid-template-columns:1fr 1fr}
+  .cq-board>*,.cq-hero,.cq-pillars{grid-column:1 / -1}
+}
+@media (max-width:700px){
+  .content-stage{padding:4px 2px 24px}
+  .ct-grid{grid-template-columns:1fr}
+  .ct-feature{grid-column:auto;flex-direction:column-reverse;align-items:flex-start;padding:16px}
+  .cq-hero{flex-direction:column;align-items:flex-start}
+  .cq-meter{flex-basis:100%}
+  .cq-head-actions{width:100%}
+  .cq-q{padding:12px}
+  .cq-opt{flex:1 1 calc(50% - 8px);min-height:44px}
+  .cq-rows li{grid-template-columns:minmax(0,110px) 1fr 28px}
+  .content-btn{padding:0 10px;margin-inline-start:4px}
+}
+@media (max-width:560px){.content-btn span{display:none}.content-btn{width:38px;justify-content:center;padding:0}}
+@media print{.content-btn{display:none!important}}
+/* the phone's header holds the logo, the area switch, this button and ⚙: each gives a little room so the names fit */
+@media (max-width:560px){
+  html #financeApp .frame-chrome .frame-identity.frame-identity{gap:4px!important}
+  html #financeApp .content-btn,html #financeApp .settings-btn{width:34px!important;min-width:34px!important;height:38px!important;margin-inline-start:0!important}
+  html #financeApp .frame-chrome .frame-identity #areaSwitch>button{padding:0 3px!important;font-size:11.5px!important;letter-spacing:-.2px!important}
+}
+@media (max-width:380px){
+  html #financeApp .frame-chrome .frame-identity #areaSwitch>button{padding:0 2px!important;font-size:11px!important;letter-spacing:-.2px!important}
+  html #financeApp .content-btn,html #financeApp .settings-btn{width:32px!important;min-width:32px!important}
+}
+
+/* v146 · the undo button's arrow is a small drawn icon in both looks (it was the "↶" character) */
+#financeApp #undoBtn{display:inline-flex;align-items:center;gap:5px}
+#financeApp #undoBtn .undo-ico{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html.phone-lite #financeApp #undoBtn .undo-ico{display:none}
+/* v146 · the calm look makes room for the "תוכן" button too: the fear index's title is set tighter, and on a narrow
+   wide screen (1051–1439px) the index gives up its dial and a tile with no price steps aside, so every price shows whole */
+html:not(.ui-young) #financeApp .market-strip .mk-fng b{letter-spacing:.03em}
+@media (min-width:1051px) and (max-width:1439px){
+  html:not(.ui-young) #financeApp .market-strip .mk-fng .mk-dial{display:none}
+  html:not(.ui-young) #financeApp .market-strip .mk-fng{flex:0 0 auto}
+  html:not(.ui-young) #financeApp .market-strip .mk-px.mk-offline{display:none}
+  html:not(.ui-young) #financeApp .market-strip .mk-px{flex:1 0 max-content;min-width:max-content}
+}
 
 /* A.NAV 070 — one background per area, apart from the accent.
    --ambient is the background only (the same values are in 98-area-shell.js, for the sweep between areas).
@@ -5077,6 +5446,1239 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 #financeApp>footer,#financeApp>footer span,#financeApp .frame-brand-copy small{color:color-mix(in srgb,var(--ambient) 38%,#2b2621)}
 .invest-app .invest-kpi small,.invest-app .invest-head p{color:#574f47}
 @media print{.invest-app .invest-kpi::before,.invest-head::before{display:none!important}}
+/* v142: alignment that follows the content, not the page direction.
+   A tile that holds one figure centres it; actions sit at the end of their row (the left in RTL);
+   a form row fills its card instead of hugging the right edge. Reading text stays right-aligned. */
+
+/* Calculator result tiles: label, figure and note centred in the tile. */
+.results .stat{text-align:center}
+.results .stat-label{display:flex;align-items:center;justify-content:center;gap:4px}
+.results .stat-label .formula-help{margin-inline:0}
+
+/* KPI tiles in investments and budget, and single-number dashboard widgets. */
+.invest-kpi{align-items:center;text-align:center}
+.invest-kpi>span{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.inv-ch-kpi{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%}
+
+/* Actions under a chart and in the data panel's toolbar sit at the end of the row. */
+.transfer-actions{justify-content:flex-end}
+.shell[data-theme="savings"] .panel-actions,
+.shell[data-theme="index"] .panel-actions{justify-content:flex-end}
+
+/* The account-value form fills its card: the fields grow, the button keeps its size. */
+.inv-snap>label{flex:1 1 170px}
+.inv-snap>label input{width:100%}
+
+/* The figure and note inside a calculator tile (00-base sets the figure to the right). */
+.results .stat :is(.stat-number,.stat-mini){text-align:center}
+
+/* Market tiles: from 1280px the four tiles are still too narrow for the name and the change on one line
+   (they overlapped). Until 1439px the change moves to the bottom line, as 073 already does below 1280px. */
+@media (min-width:1280px) and (max-width:1439px){
+  .market-strip .mk-px .mk-val{top:18px;font-size:16px}
+  .market-strip .mk-px .mk-chg{top:auto;bottom:4px;inset-inline-end:auto;inset-inline-start:11px;font-size:10.5px}
+  .market-strip .mk-px .mk-bar{display:none}
+}
+/* v150 · The tokens of the young look (formerly "bold", v143–v149). One place for every value the young sheets use:
+   99-brutal.css, 99-brutal-spec.css and 99-growth.css read these; nothing here applies without html.ui-young, so the
+   calm look and its density switch (full / clean) are untouched.
+   The person's own choices (⚙ → סגנון) arrive from 98-look.js as --b-bw (frame), --b-off (shadow) and --b-r (corners):
+   the scales below are built from them, so a choice changes the whole scale and never a single box.
+   Corners (decision 5 of docs/ui-audit.md): one closed scale, 8 / 12 / 24 / pill at the default ("עגולות", --b-r 20px).
+   "בינוניות" and "קטנות" shrink the same scale, and "ישרות" makes every corner square, pills included. */
+html.ui-young{
+  /* spacing: a 4px base, a closed scale */
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--space-16:64px;
+  /* heights of controls, multiples of 8 */
+  --control-sm:32px;--control-md:40px;--control-lg:48px;
+  /* corners: sm for fields and small chips, md for inner cards, lg for main cards, pill for buttons, switches and tabs */
+  --radius-sm:calc(var(--b-r) * .4);
+  --radius-md:calc(var(--b-r) * .6);
+  --radius-lg:calc(var(--b-r) * 1.2);
+  --radius-pill:calc(var(--b-r) * 999);
+  /* frames and the one hard shadow: at rest, and lifted (hover / chosen) */
+  --border-w:var(--b-bw);
+  --shadow-hard:var(--b-off) var(--b-off) 0 var(--b-shc);
+  --shadow-hard-lift:calc(var(--b-off) + 2px) calc(var(--b-off) + 2px) 0 var(--b-shc);
+  /* motion */
+  --motion-fast:120ms;--motion-base:180ms;--ease-spring:cubic-bezier(.34,1.56,.64,1);
+  /* meaning: red and green only for gain, loss and errors */
+  --color-gain:var(--b-pos);--color-loss:var(--b-neg);--color-warning:var(--b-warn);--color-info:var(--b-line);
+}
+/* v143 · The bold look (neo-brutalism) — html.ui-young, set by 98-look.js. The default from v143.
+   ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   THE WAY BACK TO THE CALM LOOK: in the app, ⚙ → סגנון → "רגוע (הקודם)" (anav.settings.v1 {look:'calm'}); without
+   html.ui-young nothing in this file applies and the page is the look of v142 (commit 56e0c5b). To take the bold look
+   out of the code: remove this file and 98-look.js from tools/manifest.json, the Look lines in 98-settings.js, and
+   tests/brutal.test.cjs. PROJECT_CONTEXT.md, "v143", has the same note.
+   ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   How it works: the calm layer (99-liquid-switch.css, last in the cascade) paints with a few tokens (--c-page,
+   --c-surface, --c-line, --c-ink, --r-*, --sh-*). Here they point at the --b-* colours, and the rules add what the calm
+   layer does not have: thick frames, hard shadows, colour blocks and motion. Every rule starts with html.ui-young, so it
+   outweighs the calm layer's own rules although it comes before it. Movement uses the separate translate / rotate /
+   scale properties, which add to any transform the older files set. The phone layer (99-phone-lite.css) comes after. */
+
+html.ui-young{
+  /* the colours (98-look.js sets them from the palette; v146: these are the kraft palette, the default, for the moment before it runs) */
+  --b-bg:#c9a46b;--b-card:#fff6e2;--b-line:#2b1d0e;--b-ink:#2b1d0e;--b-hero:#2b1d0e;--b-hero-ink:#fff6e2;
+  --b-pop:#f3d28b;--b-pop-ink:#2b1d0e;--b-accent:#c2261e;--b-on-accent:#ffffff;--b-shc:#2b1d0e;
+  --b-t1:#fff6e2;--b-t2:#f3d28b;--b-t3:#fff6e2;--b-t4:#e9b8a6;--b-t1-ink:#2b1d0e;--b-t2-ink:#2b1d0e;--b-t3-ink:#2b1d0e;--b-t4-ink:#2b1d0e;
+  --b-bw:2px;--b-off:4px;--b-r:20px;   /* v150: the defaults of the young look (99-young-tokens.css) */
+  --b-font:'Rubik','Heebo','Noto Sans Hebrew','Segoe UI',Arial,sans-serif;--b-num-font:var(--b-font);
+  /* derived */
+  --b-bw2:max(1.5px,calc(var(--b-bw) - 1px));
+  --b-off2:round(calc(var(--b-off) * .6),1px);   /* v153 (B12): whole pixels, so a move never lands between them */
+  --b-sh:var(--shadow-hard);
+  --b-sh-s:var(--shadow-hard);   /* v150: one hard shadow, and one lifted (no third size) */
+  --b-sh-l:var(--shadow-hard-lift);
+  --b-sh-0:0 0 0 var(--b-shc);
+  --b-muted:var(--b-muted-own,color-mix(in srgb,var(--b-ink) 72%,var(--b-card)));
+  --b-sunken:color-mix(in srgb,var(--b-pop) 28%,var(--b-card));
+  --b-spring:var(--ease-spring);
+  --b-pattern:none;--b-pattern-size:auto;
+  /* the calm layer's tokens */
+  --c-page:var(--b-bg);--c-surface:var(--b-card);--c-sunken:var(--b-sunken);--c-line:var(--b-line);--c-line-2:var(--b-line);
+  --c-ink:var(--b-ink);--c-ink-2:var(--b-ink);--c-muted:var(--b-muted);
+  --r-s:var(--radius-sm);--r-m:var(--radius-md);--r-l:var(--radius-lg);
+  --sh-1:var(--b-sh-s);--sh-2:var(--b-sh);
+  accent-color:var(--b-line);
+}
+/* the texture of the background */
+html.ui-young[data-b-pattern="dots"]{--b-pattern:radial-gradient(color-mix(in srgb,var(--b-line) 24%,transparent) 1.3px,transparent 1.8px);--b-pattern-size:18px 18px}
+html.ui-young[data-b-pattern="grid"]{--b-pattern:linear-gradient(color-mix(in srgb,var(--b-line) 13%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--b-line) 13%,transparent) 1px,transparent 1px);--b-pattern-size:24px 24px}
+html.ui-young[data-b-pattern="lines"]{--b-pattern:repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--b-line) 15%,transparent) 27px 28px)}
+html.ui-young[data-b-pattern="diag"]{--b-pattern:repeating-linear-gradient(45deg,color-mix(in srgb,var(--b-line) 9%,transparent) 0 3px,transparent 3px 14px)}
+
+/* 1 · The page and its type */
+html.ui-young body,
+html.ui-young #financeApp.shell:is([data-area],:not([data-area])){
+  background-color:var(--b-bg)!important;background-image:var(--b-pattern)!important;background-size:var(--b-pattern-size)!important;
+}
+html.ui-young #financeApp.shell:is([data-area],:not([data-area])){border-color:var(--b-line)!important}
+html.ui-young body,html.ui-young #financeApp *,html.ui-young :is(.tool-overlay,.inv-overlay,.formula-pop,.inv-tip) *{font-family:var(--b-font)}
+html.ui-young #financeApp :is(.hero-number,.hero-secondary-number,.stat-number,.invest-kpi strong,.inv-ch-kpi strong,.mk-val,.frame-brand-copy strong,h1,h2,.chart-title,.meter-center strong),
+html.ui-young :is(.tool-overlay,.inv-overlay) .tool-head h2{font-family:var(--b-num-font);font-synthesis-weight:none}
+html.ui-young ::selection{background:var(--b-pop);color:var(--b-pop-ink)}
+/* words that stand on the page colour itself (the brand, the footer) take the colour that reads on it (--b-on-bg) */
+html.ui-young{--b-on-bg:#111111}
+html.ui-young #financeApp>footer,html.ui-young #financeApp>footer *,html.ui-young #financeApp .frame-brand-copy,html.ui-young #financeApp .frame-brand-copy *{color:var(--b-on-bg)!important}
+html.ui-young[data-b-pattern] #financeApp>footer{text-shadow:none}
+
+/* 2 · Panels and cards: one frame, one hard shadow */
+html.ui-young #financeApp.shell[data-area] :is(.controls,.panel,.chart-panel,.notes-panel),
+html.ui-young #financeApp.shell :is(.tabs-bar,.invest-bar,.frame-state),
+html.ui-young #financeApp.shell .invest-app :is(.bud-card,.bud-kat,.home-card,.inv-snap,.inv-pricebar,.inv-details,.inv-chart,.inv-widget,.inv-risk,.inv-pos-card,.bq-card,.bud-cc,.home-todo,.invest-empty){
+  background:var(--b-card)!important;border:var(--b-bw) solid var(--b-line)!important;border-radius:var(--r-l)!important;box-shadow:var(--b-sh)!important;
+}
+html.ui-young #financeApp.shell .invest-app .invest-empty{border-style:dashed!important;box-shadow:none!important}
+html.ui-young #financeApp.shell .invest-app .invest-stage{background:transparent!important;border:0!important;box-shadow:none!important}
+html.ui-young #financeApp.shell .invest-app .invest-head h2{color:var(--b-ink)!important}
+html.ui-young #financeApp.shell .invest-app .invest-head p{color:var(--b-muted)!important}
+/* a panel inside a panel keeps the frame and drops the shadow */
+html.ui-young #financeApp.shell :is(.panel,.inv-widget,.bud-card) :is(.panel,.inv-chart,.inv-pricebar,.inv-details){box-shadow:none!important}
+
+/* 3 · The main result: a block of the palette's colour */
+html.ui-young #financeApp.shell[data-area] .results .hero-result{
+  background:var(--b-hero)!important;color:var(--b-hero-ink)!important;border:var(--b-bw) solid var(--b-line)!important;
+  border-radius:var(--r-l)!important;box-shadow:var(--b-sh)!important;
+  transition:translate .2s var(--b-spring),box-shadow .2s ease!important;
+}
+html.ui-young #financeApp.shell[data-area] .results .hero-result :is(.hero-label,.hero-number,.hero-description,.hero-secondary-label,.hero-secondary-number,.hero-secondary-description,.hero-baseline-label,.hero-baseline-delta,.meter-label,.meter-center,.meter-center *){color:var(--b-hero-ink)!important}
+html.ui-young #financeApp.shell[data-area] .results .hero-result .hero-status{
+  background:var(--b-pop)!important;color:var(--b-pop-ink)!important;border:var(--b-bw2) solid var(--b-line)!important;box-shadow:var(--b-sh-s)!important;
+  border-radius:var(--r-s)!important;font-weight:800;display:inline-block;transition:rotate .3s var(--b-spring);
+}
+html.ui-young #financeApp.shell[data-area] .results .hero-result .formula-help{border-color:currentColor!important;color:var(--b-hero-ink)!important;background:transparent!important}
+html.ui-young #financeApp .hero-secondary{border-color:color-mix(in srgb,var(--b-hero-ink) 35%,transparent)!important}
+
+/* 4 · Figures in tiles: four colour blocks that lift under the pointer and press in */
+html.ui-young #financeApp.shell[data-area] .stat-grid>.stat,
+html.ui-young #financeApp.shell .invest-app .invest-kpi,
+html.ui-young #financeApp.shell .invest-app .inv-widget:has(.inv-ch-kpi){
+  background:var(--b-tile,var(--b-t1))!important;color:var(--b-tile-ink,var(--b-t1-ink))!important;border:var(--b-bw) solid var(--b-line)!important;
+  border-radius:var(--r-l)!important;box-shadow:var(--b-sh)!important;
+  transition:translate .18s var(--b-spring),rotate .25s var(--b-spring),box-shadow .18s ease!important;
+}
+html.ui-young #financeApp .stat-grid>.stat:nth-child(4n+2),html.ui-young #financeApp .invest-kpi:nth-child(4n+2),html.ui-young #financeApp .inv-widget:has(.inv-ch-kpi):nth-child(4n+2){--b-tile:var(--b-t2);--b-tile-ink:var(--b-t2-ink)}
+html.ui-young #financeApp .stat-grid>.stat:nth-child(4n+3),html.ui-young #financeApp .invest-kpi:nth-child(4n+3),html.ui-young #financeApp .inv-widget:has(.inv-ch-kpi):nth-child(4n+3){--b-tile:var(--b-t3);--b-tile-ink:var(--b-t3-ink)}
+html.ui-young #financeApp .stat-grid>.stat:nth-child(4n+4),html.ui-young #financeApp .invest-kpi:nth-child(4n+4),html.ui-young #financeApp .inv-widget:has(.inv-ch-kpi):nth-child(4n+4){--b-tile:var(--b-t4);--b-tile-ink:var(--b-t4-ink)}
+html.ui-young #financeApp.shell[data-area] .stat-grid>.stat :is(.stat-number,.stat-label,.stat-label-text,.stat-mini),
+html.ui-young #financeApp.shell .invest-app .invest-kpi :is(strong,span,small){color:var(--b-tile-ink,var(--b-t1-ink))!important}
+html.ui-young #financeApp.shell .invest-app .invest-kpi::before{display:none!important}
+/* v144: boxes stay straight. A tilt is a graphic touch only (⚙ → סגנון → מדבקות): the sticker on the result and the
+   counts on the tabs. */
+html.ui-young.b-tilt #financeApp.shell[data-area] .results .hero-result .hero-status{rotate:-3deg}
+/* the count on an area button sits inside the button, after its name, not on the switch's frame line */
+html.ui-young #financeApp .area-switch .tab-badge{position:static!important;inset:auto!important;translate:none!important;transform:none!important;display:inline-grid!important;place-items:center;vertical-align:middle;margin-inline-start:6px;border:var(--b-bw2) solid var(--b-line)!important;box-shadow:none!important;line-height:1!important}
+@media (hover:hover) and (pointer:fine){html.ui-young.b-tilt #financeApp.shell[data-area] .results .hero-result:hover .hero-status{rotate:2deg}}
+
+/* 5 · Buttons: framed, a short shadow; under the pointer they lift and take the highlight colour, a press pushes them in */
+html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-quick,.inv-mini,.allocation-reset){
+  border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--radius-pill)!important;background:var(--b-card)!important;color:var(--b-ink)!important;
+  box-shadow:var(--b-sh-s)!important;font-weight:700;
+  transition:translate .16s var(--b-spring),rotate .3s var(--b-spring),box-shadow .16s ease,background-color .12s ease,color .12s ease!important;
+}
+html.ui-young :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done){
+  border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--radius-pill)!important;background:var(--b-area)!important;color:var(--b-on-area)!important;
+  box-shadow:var(--b-sh-s)!important;font-weight:800;
+  transition:translate .16s var(--b-spring),box-shadow .16s ease,filter .12s ease!important;
+}
+html.ui-young :is(.chart-mode,.subtle-tool,.mini-tool,.schedule-toggle,.set-choice,.inv-btn,.invest-btn,.schedule-type-btn)[aria-pressed="true"],
+html.ui-young :is(.set-choice,.schedule-type-btn).is-on{background:var(--b-line)!important;color:var(--b-card)!important}
+@media (hover:hover) and (pointer:fine){
+  html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary),.transfer-button,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-quick,.inv-mini,.allocation-reset):not(:disabled):not([aria-pressed="true"]):not(.is-on):hover{
+    background:var(--b-sunken)!important;color:var(--b-ink)!important;translate:-1px -1px;box-shadow:calc(var(--b-off2) + 1px) calc(var(--b-off2) + 1px) 0 var(--b-shc)!important;
+  }
+  /* v153 (B12): the primary action lifts 2px with the lifted shadow and darkens by colour, never by a filter (a filter blurs its text) */
+  html.ui-young :is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done):not(:disabled):hover{translate:-2px -2px;background-color:color-mix(in srgb,var(--b-area,var(--b-accent)) 88%,#000)!important;box-shadow:var(--shadow-hard-lift)!important}
+  html.ui-young .tool-close:hover{rotate:90deg}
+}
+html.ui-young :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn,.tool-close,.schedule-close,.inv-btn,.transfer-button,.settings-btn,.set-choice,.set-reset,.inv-ghost,.home-go,.tool-save,.schedule-type-btn,.bud-quick,.inv-mini,.allocation-reset,.invest-primary,.tool-primary,.inv-primary,.lite-show-done,.look-pal,.look-font):not(:disabled):active{
+  translate:0 1px!important;box-shadow:0 1px 0 var(--b-shc)!important;transition-duration:.12s!important;
+}
+html.ui-young :is(button,.invest-btn):disabled{box-shadow:none!important;translate:none!important;opacity:1;color:color-mix(in srgb,var(--b-ink) 42%,var(--b-card))!important;filter:none!important;cursor:not-allowed}
+html.ui-young :is(.invest-primary,.tool-primary,.inv-primary):disabled{background:var(--b-card)!important}
+/* the gear turns, the logo nods */
+html.ui-young #financeApp .settings-btn{border-radius:50%!important}
+html.ui-young #financeApp .settings-btn svg{transition:rotate .45s var(--b-spring)}
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .settings-btn:hover{background:var(--b-sunken)!important;color:var(--b-ink)!important;translate:-1px -1px}
+  html.ui-young #financeApp .settings-btn:hover svg{rotate:90deg}
+  html.ui-young #financeApp .frame-home:hover img{animation:b-wiggle .5s var(--b-spring)}
+}
+html.ui-young #financeApp .frame-home img{border:var(--b-bw2) solid var(--b-line);border-radius:var(--r-m);box-shadow:var(--b-sh-s)}
+
+/* 6 · Tabs: the chosen one is a highlight block that lands with a stamp */
+html.ui-young #financeApp .tabs-bar .tab,
+html.ui-young #financeApp :is(#investTabs,#budgetTabs)>button{
+  border:var(--b-bw2) solid transparent!important;border-radius:var(--radius-pill)!important;font-weight:700;
+  transition:translate .16s var(--b-spring),background-color .12s ease,box-shadow .16s ease!important;
+}
+html.ui-young #financeApp .tabs-bar .tab[aria-selected="true"],
+html.ui-young #financeApp .tabs-bar .tab[aria-selected="true"]:hover,
+html.ui-young #financeApp :is(#investTabs,#budgetTabs)>button[aria-selected="true"]{
+  background:var(--b-line)!important;color:var(--b-card)!important;border-color:var(--b-line)!important;box-shadow:none!important;
+  animation:none;
+}
+html.ui-young #financeApp .tabs-bar .tab[aria-selected="true"] *{color:var(--b-card)!important}
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .tabs-bar .tab:not([aria-selected="true"]):hover,
+  html.ui-young #financeApp :is(#investTabs,#budgetTabs)>button:not([aria-selected="true"]):hover{background:var(--b-sunken)!important;border-color:var(--b-line)!important;translate:0 -1px}
+}
+
+/* 7 · Switches (the areas, the calculator's views, chips, full / clean): a framed track, the chosen item inverted */
+html.ui-young #financeApp :is(.area-switch,.screen-views,.inv-chips:not(.inv-chips-soft),.notes-mode,.pos-target-switch,.lite-view-switch,.view-mode){
+  background:var(--b-card)!important;border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--radius-pill)!important;box-shadow:var(--b-sh-s)!important;
+}
+html.ui-young #financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch,.view-mode)>button,
+html.ui-young #financeApp .inv-chips:not(.inv-chips-soft) .inv-chip{color:var(--b-ink)!important;font-weight:700;transition:background-color .12s ease,translate .16s var(--b-spring)!important}
+html.ui-young #financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button:is([aria-selected="true"],[aria-pressed="true"]),
+html.ui-young #financeApp .view-mode>button[aria-checked="true"],
+html.ui-young #financeApp .inv-chips:not(.inv-chips-soft) .inv-chip[aria-pressed="true"]{
+  background:var(--b-line)!important;color:var(--b-card)!important;border-color:var(--b-line)!important;box-shadow:none!important;animation:none;
+}
+html.ui-young #financeApp .area-switch>button[aria-selected="true"] *{color:var(--b-card)!important}
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button:not([aria-selected="true"],[aria-pressed="true"]):hover,
+  html.ui-young #financeApp .view-mode>button:not([aria-checked="true"]):hover,
+  html.ui-young #financeApp .inv-chips:not(.inv-chips-soft) .inv-chip:not([aria-pressed="true"]):hover{background:var(--b-sunken)!important;color:var(--b-ink)!important}
+}
+html.ui-young #financeApp .inv-chips-soft .inv-chip{border:var(--b-bw2) solid var(--b-line)!important;border-radius:999px!important;background:var(--b-card)!important;color:var(--b-ink)!important}
+html.ui-young #financeApp .inv-chips-soft .inv-chip[aria-pressed="true"]{background:var(--b-line)!important;color:var(--b-card)!important}
+
+/* 8 · Fields: a framed row that lifts under the pointer and takes the highlight with the focus */
+html.ui-young #financeApp.shell[data-area] #controlsBody>.field{
+  background:var(--b-card)!important;border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--r-m)!important;box-shadow:none!important;
+  transition:translate .16s var(--b-spring),box-shadow .16s ease,background-color .15s ease!important;
+}
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp.shell[data-area] #controlsBody>.field:hover{translate:-1px -1px;box-shadow:var(--b-sh-s)!important}
+}
+html.ui-young #financeApp.shell[data-area] #controlsBody>.field:focus-within{background:var(--b-sunken)!important;box-shadow:none!important;translate:none}
+html.ui-young #financeApp #controlsBody .value-box,
+html.ui-young :is(.select-field select,select.bud-month,#riskVolatility),
+html.ui-young :is(.inv-field,.inv-search,.tool-dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea),
+html.ui-young .inv-snap input{
+  border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--r-s)!important;background:var(--b-card)!important;color:var(--b-ink)!important;box-shadow:none!important;
+  transition:box-shadow .15s ease!important;
+}
+html.ui-young #financeApp #controlsBody .value-box:focus-within,
+html.ui-young :is(.select-field select,select.bud-month,#riskVolatility):focus,
+html.ui-young :is(.inv-field,.inv-search,.tool-dialog) :is(input,select,textarea):focus,
+html.ui-young .inv-snap input:focus{box-shadow:0 0 0 3px var(--b-pop),0 0 0 calc(3px + var(--b-bw2)) var(--b-line)!important;outline:0!important}
+html.ui-young #financeApp .field-name,html.ui-young #financeApp .field-heading label{font-weight:700}
+
+/* the "?" of a field or a result: a small framed circle that wiggles */
+html.ui-young #financeApp :is(.field-help,.formula-help){
+  border:var(--b-bw2) solid var(--b-line)!important;border-radius:50%!important;background:var(--b-card)!important;color:var(--b-ink)!important;font-weight:800!important;
+  transition:background-color var(--motion-fast) ease!important;
+}
+/* v153 (B12): a "?" is text: on hover only its colour changes (it grew 15% and wiggled, which blurs the glyph) */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp :is(.field-help,.formula-help):hover{background:var(--b-pop)!important;color:var(--b-pop-ink)!important}
+}
+
+/* 9 · Sliders: a framed track (the fill stays the calculator's colour, 45-touch-sliders.js) and a block for a knob */
+html.ui-young #financeApp input[type=range]{height:8px!important;margin-block:3px!important;border:var(--b-bw2) solid var(--b-line)!important;border-radius:999px!important;box-sizing:border-box}
+html.ui-young #financeApp input[type=range]::-webkit-slider-thumb{
+  width:14px;height:14px;border-radius:var(--r-s);background:var(--b-pop);border:var(--b-bw2) solid var(--b-line);box-shadow:2px 2px 0 var(--b-shc);
+  transition:scale .18s var(--b-spring),rotate .18s var(--b-spring),box-shadow .12s ease;
+}
+html.ui-young #financeApp input[type=range]::-moz-range-thumb{
+  width:12px;height:12px;border-radius:var(--r-s);background:var(--b-pop);border:var(--b-bw2) solid var(--b-line);box-shadow:2px 2px 0 var(--b-shc);
+}
+html.ui-young #financeApp input[type=range]:hover::-webkit-slider-thumb{scale:1.12;box-shadow:3px 3px 0 var(--b-shc)}
+html.ui-young #financeApp input[type=range]:active::-webkit-slider-thumb{scale:.94;box-shadow:0 0 0 var(--b-shc)}
+
+/* 9b · v145 · Everything of a field stays inside its frame. The fields share a fixed height (the page does not scroll), so
+   the bold parts are sized to it: a slimmer value box, an 8px track with a 14px knob that overhangs it by 3px, and a
+   tighter line of limits. The knob never reaches the limits below it. */
+html.ui-young #financeApp.shell[data-area] #controlsBody>.field{padding:4px 10px 3px!important;gap:1px!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody>.field .value-box{min-height:0!important;height:24px!important;padding-block:0!important}
+/* a switch inside a field (position: % / ₪ / R) is no taller than the value box beside it */
+html.ui-young #financeApp.shell[data-area] #controlsBody>.field .field-top :is(.pos-target-switch,.set-choices){height:24px!important;padding:1px!important;box-shadow:var(--b-off2) var(--b-off2) 0 var(--b-shc)!important;box-sizing:border-box}
+html.ui-young #financeApp.shell[data-area] #controlsBody>.field .field-top .pos-target-switch>button{min-height:0!important;height:100%!important;padding-block:0!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody>.field .limits{line-height:11px!important;height:11px!important;font-size:10px!important}
+
+/* tight column (98-look.js marks it when a field is under 60px): thinner parts, so a field of 50px still holds them all */
+html.ui-young #financeApp.shell[data-area] #controlsBody.b-tight{gap:calc(var(--b-off2) + 3px)!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody.b-tight>.field{padding:1px 8px 0!important;gap:0!important;box-shadow:var(--b-off2) var(--b-off2) 0 var(--b-shc)!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody.b-tight>.field .value-box{height:20px!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody.b-tight>.field .field-top :is(.pos-target-switch,.set-choices){height:20px!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody.b-tight>.field .field-heading{min-height:0!important;max-height:20px}
+html.ui-young #financeApp.shell[data-area] #controlsBody.b-tight>.field .field-top :is(.field-help,.field-handle,.field-rename){height:20px!important;min-height:0!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody.b-tight>.field input[type=range]{height:6px!important;margin-block:2px!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody.b-tight>.field input[type=range]::-webkit-slider-thumb{width:10px;height:10px}
+html.ui-young #financeApp.shell[data-area] #controlsBody.b-tight>.field .limits{line-height:10px!important;height:10px!important;font-size:9.5px!important}
+
+/* 10 · The indices in the header */
+html.ui-young #financeApp .market-strip .mk{
+  background:var(--b-card)!important;border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--r-m)!important;box-shadow:var(--b-sh-s)!important;
+  transition:translate .16s var(--b-spring),box-shadow .16s ease!important;
+}
+html.ui-young #financeApp .market-strip .mk.mk-up{background:color-mix(in srgb,#2fbf71 26%,var(--b-card))!important}
+html.ui-young #financeApp .market-strip .mk.mk-down{background:color-mix(in srgb,#ff5a4e 24%,var(--b-card))!important}
+html.ui-young #financeApp .market-strip .mk>b{color:var(--b-ink)!important}
+@media (hover:hover) and (pointer:fine){html.ui-young #financeApp .market-strip .mk:hover{translate:-1px -2px;box-shadow:var(--b-sh)!important}}
+
+/* 11 · Tables: a black head, rows that light up */
+html.ui-young #financeApp :is(.inv-table-wrap,.bud-table,.ins-table){border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--r-m)!important;overflow:auto}
+html.ui-young #financeApp :is(.inv-table,.bud-table,.ins-table) thead th{background:var(--b-line)!important;color:var(--b-card)!important;border-color:var(--b-line)!important}
+html.ui-young #financeApp :is(.inv-table,.bud-table,.ins-table) thead th *{color:var(--b-card)!important}
+html.ui-young #financeApp :is(.inv-table,.bud-table,.ins-table) tbody tr{transition:background-color .1s ease}
+@media (hover:hover) and (pointer:fine){html.ui-young #financeApp :is(.inv-table,.bud-table,.ins-table) tbody tr:hover{background:var(--b-sunken)!important}}
+
+/* 12 · Windows and tips: framed, dropped in with a bounce */
+html.ui-young :is(.tool-overlay,.inv-overlay,.schedule-overlay){background:color-mix(in srgb,var(--b-line) 42%,transparent)!important}
+html.ui-young :is(.tool-dialog,.schedule-dialog){
+  background:var(--b-card)!important;color:var(--b-ink)!important;border:var(--b-bw) solid var(--b-line)!important;border-radius:var(--r-l)!important;
+  box-shadow:var(--b-sh-l)!important;
+}
+html.ui-young :is(.tool-overlay,.inv-overlay,.schedule-overlay):not([hidden]) :is(.tool-dialog,.schedule-dialog){animation:b-drop .42s var(--b-spring) both}
+html.ui-young .tool-dialog .tool-head{border-bottom:var(--b-bw2) solid var(--b-line)!important}
+html.ui-young :is(.formula-pop,.inv-tip,.help-pop,.action-menu,.invest-menu-list,.field-mobile-menu,.tab-mobile-menu){
+  background:var(--b-card)!important;color:var(--b-ink)!important;border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--r-m)!important;box-shadow:var(--b-sh)!important;
+}
+html.ui-young :is(.formula-pop,.inv-tip,.help-pop) *{color:inherit}
+html.ui-young .inv-toast{background:var(--b-line)!important;color:var(--b-card)!important;border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--r-m)!important;box-shadow:var(--b-sh-s)!important;animation:b-rise .4s var(--b-spring) both}
+/* settings: swatches framed */
+html.ui-young .set-swatch{border:var(--b-bw2) solid var(--b-line)!important;box-shadow:var(--b-sh-s)!important;border-radius:var(--r-m)!important;transition:translate .16s var(--b-spring),box-shadow .16s ease}
+html.ui-young .set-swatch.is-on{background:var(--b-line)!important;color:var(--b-card)!important}
+@media (hover:hover) and (pointer:fine){html.ui-young .set-swatch:hover{translate:-1px -2px}}
+
+/* 13 · Focus, scroll bars */
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) :focus-visible{outline:3px solid var(--b-line)!important;outline-offset:3px!important;box-shadow:0 0 0 calc(3px + 3px) var(--b-pop)}
+html.ui-young ::-webkit-scrollbar{width:8px;height:8px}
+html.ui-young ::-webkit-scrollbar-track{background:transparent}
+html.ui-young ::-webkit-scrollbar-thumb{background:var(--b-line);border:0;border-radius:99px}
+html.ui-young ::-webkit-scrollbar-thumb:hover{background:var(--b-muted)}
+
+/* 14 · Only the card under the pointer lifts; its surrounding module stays still. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp.shell[data-area] .stat-grid>.stat:hover,
+  html.ui-young #financeApp.shell .invest-app :is(.invest-kpi,.inv-widget:has(.inv-ch-kpi),.home-card):hover{translate:0 -2px;box-shadow:var(--b-sh-l)!important}
+  html.ui-young #financeApp.shell[data-area] .results .hero-result:hover{translate:0 -2px;box-shadow:var(--b-sh-l)!important}
+}
+html.ui-young #financeApp.shell[data-area] .stat-grid>.stat:active{translate:0 1px!important;box-shadow:var(--b-sh-s)!important;transition-duration:.14s!important}
+
+/* 14b · v144 · Room for the shadows. A gap narrower than the shadow let one card's shadow run into the next, and the
+   columns that clip (overflow:hidden) cut the shadow at their right and bottom edge. Gaps are the shadow plus 10px,
+   and those columns keep the shadow's width free on the two sides it falls on. */
+html.ui-young #financeApp.shell[data-area] :is(.results,.stat-grid){gap:calc(var(--b-off) + 10px)!important}
+html.ui-young #financeApp.shell[data-area] .results{padding:0 calc(var(--b-off) + 1px) calc(var(--b-off) + 1px) 0!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody{gap:calc(var(--b-off2) + 4px)!important;padding:2px calc(var(--b-off) + 4px) calc(var(--b-off) + 3px) 4px!important}
+html.ui-young #financeApp.shell[data-area] #contentLayout{padding-bottom:calc(var(--b-off) + 1px)!important}
+html.ui-young #financeApp.shell[data-area] .workspace{padding:0 calc(var(--b-off) + 1px) 0 0!important}
+/* the side rail is narrow: its two toggles keep a margin inside its frame, with a small shadow. v152 (B1): only those two;
+   as "button" it also caught the keys of the pocket calculator, and an auto margin stops a grid item from filling its
+   column, so every key shrank to the width of its digit. */
+html.ui-young #financeApp .side-rail :is(.notes-toggle,.quick-calc-trigger){max-width:calc(100% - 10px);margin-inline:auto;box-shadow:var(--b-sh-s)!important}
+/* the keys: four equal columns, one height, the digit in the middle */
+html.ui-young #financeApp #calcKeys{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2)}
+html.ui-young #financeApp #calcKeys>button{min-width:0;height:var(--control-md);min-height:0;display:grid;place-items:center;padding:0;font-variant-numeric:tabular-nums}
+html.ui-young #financeApp.shell .invest-app :is(.invest-kpis,.inv-board){gap:calc(var(--b-off) + 10px)!important}
+
+/* 15 · Motion: short press particles, without moving the screen or the numbers. */
+@keyframes b-stamp{from{opacity:.85}to{opacity:1}}
+@keyframes b-wiggle{0%,100%{rotate:0deg}25%{rotate:-12deg}55%{rotate:9deg}80%{rotate:-4deg}}
+@keyframes b-rise{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}   /* v153 (B12): no scale on text */
+@keyframes b-drop{from{opacity:0;translate:0 -22px}to{opacity:1;translate:0 0}}
+@keyframes b-bump{from{opacity:.8}to{opacity:1}}
+@keyframes b-spark{from{translate:0 0;scale:1;opacity:1}to{translate:calc(cos(var(--a)) * var(--d)) calc(sin(var(--a)) * var(--d));scale:.2;opacity:0}}
+html.ui-young #financeApp .b-bump{animation:b-bump .42s var(--b-spring);display:inline-block}
+html.ui-young #financeApp :is(.hero-number,.stat-number).b-bump{display:block}
+.b-sparks{position:fixed;z-index:2147483000;width:0;height:0;pointer-events:none}
+.b-sparks i{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border:1px solid var(--b-line,#111);background:var(--b-pop,#ffe14d);animation:b-spark .36s cubic-bezier(.2,.8,.3,1) forwards}
+.b-sparks i:nth-child(3n+2){background:var(--b-accent,#e8451e)}
+.b-sparks i:nth-child(3n){background:var(--b-t2,#b8f2d6);border-radius:50%}
+@media (prefers-reduced-motion:reduce){html.ui-young *,html.ui-young *::before,html.ui-young *::after{animation:none!important}.b-sparks{display:none}}
+html.ui-young.calm-motion *{animation:none!important}
+html.ui-young.calm-motion .b-sparks{display:none}
+
+/* 16 · The style section of the settings (both looks show it, so it is drawn with the calm layer's tokens) */
+.look-pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.look-pal{appearance:none;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:6px;border:2px solid var(--c-line);border-radius:var(--r-m);background:var(--c-surface);color:var(--c-ink);text-align:center;transition:translate .16s cubic-bezier(.34,1.56,.64,1),box-shadow .16s ease}
+.look-pal.is-on{border-color:var(--c-ink);box-shadow:3px 3px 0 var(--c-ink)}
+.look-pal-art{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:26px 18px;gap:5px;padding:8px;border-radius:calc(var(--r-m) - 3px);background:var(--lp-bg);border:2px solid var(--lp-line)}
+.look-pal-art i{display:block;border:2px solid var(--lp-line);border-radius:4px;box-shadow:2px 2px 0 var(--lp-shadow)}
+.look-pal-art .lp-hero{grid-column:1 / -1;background:var(--lp-hero)}
+.look-pal-art .lp-tile{background:var(--lp-card)}
+.look-pal-art .lp-pop{background:var(--lp-pop)}
+.look-pal-art .lp-btn{position:absolute;left:8px;bottom:-8px;width:26px;height:12px;background:var(--lp-accent)}
+.look-pal-name{font-size:12.5px;font-weight:700;padding-top:4px}
+.look-colors{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.look-color{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--c-ink-2);cursor:pointer}
+.look-color input{width:38px;height:30px;padding:0;border:2px solid var(--c-line-2);border-radius:var(--r-s);background:var(--c-surface);cursor:pointer}
+.look-fonts{display:flex;flex-wrap:wrap;gap:8px}
+.look-font{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:92px;padding:7px 10px;border:2px solid var(--c-line);border-radius:var(--r-m);background:var(--c-surface);color:var(--c-ink);transition:translate .16s cubic-bezier(.34,1.56,.64,1),box-shadow .16s ease}
+.look-font b{font-size:18px;font-weight:700;line-height:1.2}
+.look-font span{font-size:11px;color:var(--c-muted);font-family:"Heebo",sans-serif}
+.look-font.is-on{border-color:var(--c-ink);box-shadow:3px 3px 0 var(--c-ink);background:var(--c-sunken)}
+@media (hover:hover) and (pointer:fine){.look-pal:not(.is-on):hover,.look-font:not(.is-on):hover{translate:-1px -2px;box-shadow:3px 3px 0 var(--c-line-2)}}
+html.ui-young :is(.look-pal,.look-font).is-on{background:var(--b-line);color:var(--b-card);border-color:var(--b-line);box-shadow:var(--b-sh-s)}
+html.ui-young :is(.look-pal,.look-font).is-on span{color:var(--b-card)}
+/* v146 · The bold look, by the design spec ("מפרט תיקוני עיצוב: ANAV"). Its anchor: every button and every switch looks
+   like the main switch. Every value is a variable, set once here (section 1); the rules below use only those variables.
+   Every rule starts with html.ui-young (tests/brutal.test.cjs checks it), so the calm look (⚙ → סגנון → רגוע) is untouched.
+   Comes after 99-brutal.css and before the phone layer. */
+
+/* 1 · The base rules: one set of values for every screen */
+html.ui-young{
+  /* frames: a card, a bar or a table 3px; a button, a field or a switch 2px (--b-bw / --b-bw2, 99-brutal.css) */
+  --b-card-frame:var(--b-bw) solid var(--b-line);
+  --b-ctl-frame:var(--b-bw2) solid var(--b-line);
+  /* shadows: a card or a bar 5px, a button or a switch that stands alone 3px */
+  --b-card-sh:var(--b-off) var(--b-off) 0 var(--b-shc);
+  --b-ctl-sh:var(--b-off2) var(--b-off2) 0 var(--b-shc);
+  /* heights and spacing */
+  --b-h:var(--control-md);--b-h-s:var(--control-sm);
+  --b-g1:4px;--b-g2:8px;--b-g3:12px;--b-g4:16px;--b-g5:24px;
+  /* surfaces and text */
+  --b-row:color-mix(in srgb,var(--b-card) 35%,#ffffff);
+  --b-on-dark:color-mix(in srgb,var(--b-card) 82%,var(--b-line));   /* secondary text on the brown */
+  --b-muted-dark:#3f3122;
+  /* the chosen item: always the dark fill and the cream text */
+  --b-sel-bg:var(--b-line);--b-sel-ink:var(--b-card);
+  /* red and green: only a loss, a gain, an error and a delete */
+  --b-pos:#2e7a4f;--b-neg:#b3261e;--b-warn:#a8741a;--b-neg-soft:color-mix(in srgb,var(--b-neg) 12%,var(--b-card));
+  /* the accent of each area: green in the calculators, teal in investments, blue in the budget */
+  --b-area-calc:#2f7a4a;--b-area-invest:#16716f;--b-area-budget:#2f5f9e;
+  --b-area:var(--b-area-own,var(--b-area-calc));--b-on-area:var(--b-on-area-own,#fffdf8);
+  /* one colour per measure, the same in a chart, a bar and a card */
+  --s-value:var(--b-area);--s-dep:#8a6a45;--s-gain:#c8962e;
+  /* axis labels of the charts (62-chart-rendering.js reads them) */
+  --chart-ax:var(--b-muted);--chart-ax-2:var(--b-muted);
+}
+html.ui-young #financeApp[data-area="invest"],html.ui-young .inv-overlay:not(.bud-overlay){--b-area:var(--b-area-own,var(--b-area-invest))}
+html.ui-young #financeApp[data-area="budget"],html.ui-young .inv-overlay.bud-overlay{--b-area:var(--b-area-own,var(--b-area-budget))}
+html.ui-young #financeApp:is([data-area="home"],[data-area="content"]){--b-area:var(--b-area-own,var(--b-line))}
+html.ui-young #financeApp *{font-variant-numeric:tabular-nums}
+
+/* 2 · Visual bugs */
+/* (1) the dial: its label ("תשואה נטו") always shows; the dial gives up the height */
+html.ui-young #financeApp .hero-meter{overflow:visible!important}
+html.ui-young #financeApp .hero-meter .meter-label{white-space:nowrap;overflow:visible!important;text-overflow:clip!important;max-width:none!important}
+/* (2) the notebook's switch is the main switch: two equal halves, no shadow inside it, no sliding handle */
+html.ui-young #financeApp .notes-mode{display:grid!important;grid-template-columns:1fr 1fr;gap:3px;padding:3px!important;width:100%;box-sizing:border-box;box-shadow:none!important;background:var(--b-card)!important;border:var(--b-ctl-frame)!important;border-radius:var(--radius-pill)!important}
+html.ui-young #financeApp .notes-mode::before{display:none!important}
+html.ui-young #financeApp .notes-mode>button{min-width:0;width:100%;height:32px;border:var(--b-ctl-frame)!important;border-color:transparent!important;border-radius:var(--radius-pill)!important;box-shadow:none!important;background:transparent!important;color:var(--b-ink)!important;translate:none!important;transition:background-color .16s ease,color .16s ease,box-shadow .16s ease!important}
+html.ui-young #financeApp .notes-mode>button[aria-pressed="true"]{background:var(--b-area)!important;color:var(--b-on-area)!important;border-color:var(--b-line)!important;box-shadow:inset 0 0 0 1px var(--b-on-area)!important}
+html.ui-young #financeApp .notes-mode>button[aria-pressed="true"]::after{content:'✓';font-size:12px;margin-inline-start:5px}
+html.ui-young #financeApp .notes-mode>button:active{background-color:color-mix(in srgb,currentColor 12%,transparent)}   /* v153 (B12): colour, not a filter */
+html.ui-young #financeApp :is(.controls,.panel,.chart-panel,.notes-panel,.calc-dock):is(:hover,:active){transform:none!important;filter:none!important}
+html.ui-young #financeApp :is(.stat-grid>.stat,.results .hero-result):is(:hover,:active){transform:none!important;filter:none!important}
+html.ui-young #financeApp.shell .invest-app .home-card{transition:translate .2s var(--b-spring),box-shadow .2s ease!important}
+html.ui-young #financeApp .currency-alt{font-size:11px;line-height:1.2;font-weight:600;opacity:.76;white-space:nowrap;direction:ltr}
+html.ui-young #financeApp .hero-currency-alt{display:block;margin-top:2px;color:var(--b-hero-ink)}
+/* (3) shadows are never cut: the bar of tabs and the notebook keep room on the side the shadow falls */
+html.ui-young #financeApp.shell[data-area] .main-column{padding-inline-start:0;padding-bottom:calc(var(--b-off) + 1px)!important;overflow:visible!important}
+html.ui-young #financeApp.shell[data-area] .tabs-bar{margin-inline-end:calc(var(--b-off) + 1px)!important}
+html.ui-young #financeApp .market-strip .mk-fng{flex:1.55 1 0}
+html.ui-young #financeApp .mk-fng .mk-rate{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important;letter-spacing:.02em!important}
+/* (4) the pocket calculator is a plain card, nothing behind it */
+html.ui-young #financeApp .calc-dock{background:var(--b-card)!important;border:var(--b-card-frame)!important;border-radius:var(--r-l)!important;box-shadow:var(--b-card-sh)!important;background-image:none!important}
+html.ui-young #financeApp .calc-dock::before,html.ui-young #financeApp .calc-dock::after,html.ui-young #financeApp .calc-clip::before,html.ui-young #financeApp .calc-clip::after{display:none!important}
+html.ui-young #financeApp .calc-dock .quick-calc-trigger{box-shadow:none!important;border-color:transparent!important;background:transparent!important}
+/* (6) tables: a column is as wide as its words; numbers keep room from the line beside them */
+html.ui-young #financeApp :is(.inv-table,.ins-table) :is(th,td){padding-inline:var(--b-g3)!important}
+html.ui-young #financeApp :is(.inv-table,.ins-table) th{white-space:nowrap}
+html.ui-young #financeApp :is(.bud-months-table,.ins-groups,.ins-table table) :is(th,td):first-child{min-width:120px}
+/* (7) a table fills its frame: the dark head never stops half way */
+html.ui-young #financeApp .inv-table-wrap>table{width:100%!important;min-width:100%}
+/* (8) the corners of the dark head follow the frame's inner curve */
+html.ui-young #financeApp :is(.inv-table-wrap,.bud-table,.ins-table){border-radius:var(--r-m)!important;overflow:auto;background:var(--b-row)!important}
+html.ui-young #financeApp .inv-table-wrap>table>thead>tr:first-child>th:first-child{border-start-start-radius:calc(var(--r-m) - var(--b-bw2))}
+html.ui-young #financeApp .inv-table-wrap>table>thead>tr:first-child>th:last-child{border-start-end-radius:calc(var(--r-m) - var(--b-bw2))}
+html.ui-young #financeApp .inv-table-wrap>table{border-collapse:separate!important;border-spacing:0}
+/* (9) the fear index: its words show whole */
+html.ui-young #financeApp .mk-fng{min-width:max-content}
+html.ui-young #financeApp .mk-fng .mk-rate{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important}
+
+/* 3 · The top bar */
+/* (10, 11) the count of an area sits after its name, the same size everywhere, with no ring; each area button keeps the
+   room for it, so the bar never moves between screens */
+@media (min-width:1051px){
+  html.ui-young #financeApp .area-switch>button{min-width:104px;justify-content:center}
+  html.ui-young #financeApp :is(.area-switch,#investTabs,#budgetTabs,#budFileBtn) .tab-badge{
+    position:static!important;inset:auto!important;display:inline-grid!important;place-items:center;vertical-align:middle;margin-inline-start:6px;
+    min-width:18px;height:18px;padding:0 5px;translate:none!important;transform:none!important}
+}
+html.ui-young #financeApp .tab-badge{border:0!important;box-shadow:none!important;border-radius:99px;font-size:10.5px;line-height:1!important;background:var(--b-area)!important;color:var(--b-on-area)!important}
+html.ui-young #financeApp #areaInvestBtn .tab-badge{background:var(--b-area-invest)!important}
+html.ui-young #financeApp #areaBudgetBtn .tab-badge{background:var(--b-area-budget)!important}
+html.ui-young #financeApp .tab-badge.is-bad{background:var(--b-neg)!important}
+html.ui-young #financeApp :is(.area-switch,#investTabs,#budgetTabs)>button[aria-selected="true"] .tab-badge{background:var(--b-sel-ink)!important;color:var(--b-sel-bg)!important}
+/* (12, 13) the indices: cream, the same height, room under the figure; only the change and its line are coloured */
+html.ui-young #financeApp .market-strip .mk,html.ui-young #financeApp .market-strip .mk:is(.mk-up,.mk-down){background:var(--b-card)!important}
+/* under 1600px a price tile is narrow: its change moves to the bottom line, where the colour bar was, so it never meets the name */
+@media (min-width:1051px) and (max-width:1599px){
+  html.ui-young #financeApp .market-strip .mk-px .mk-val{top:18px;font-size:16px}
+  html.ui-young #financeApp .market-strip .mk-px .mk-chg{top:auto;bottom:4px;inset-inline-end:auto;inset-inline-start:11px;font-size:10.5px}
+  html.ui-young #financeApp .market-strip .mk-px .mk-bar{display:none}
+}
+html.ui-young #financeApp .market-strip .mk-px .mk-val{translate:0 -2px}
+html.ui-young #financeApp .market-strip .mk-px .mk-bar{bottom:5px!important}
+html.ui-young #financeApp .market-strip .mk.mk-up :is(.mk-chg){color:var(--b-pos)!important}
+html.ui-young #financeApp .market-strip .mk.mk-down :is(.mk-chg){color:var(--b-neg)!important}
+html.ui-young #financeApp .market-strip .mk.mk-up .mk-bar{background:var(--b-pos)!important}
+html.ui-young #financeApp .market-strip .mk.mk-down .mk-bar{background:var(--b-neg)!important}
+html.ui-young #financeApp .market-strip .mk .mk-val{color:var(--b-ink)!important}
+/* (14) the save card: one shadow, the switch's; the state is words */
+html.ui-young #financeApp.shell .frame-state{box-shadow:none!important;border:0!important;background:transparent!important}
+html.ui-young #financeApp .frame-state-dot{display:none!important}
+html.ui-young #financeApp .frame-state-copy :is(strong,small){color:var(--b-on-bg)!important}
+/* (15) the brand: ANAV, in the dark brown */
+html.ui-young #financeApp .frame-brand-copy strong{color:var(--b-line)!important;letter-spacing:.02em}
+html.ui-young #financeApp .frame-brand-copy .brand-dot{display:none!important}
+html.ui-young #financeApp .frame-brand-copy small{color:var(--b-muted-dark)!important}
+
+/* 4 · The bar of tabs and actions: one component on the three screens */
+html.ui-young #financeApp.shell :is(.tabs-bar,.invest-bar){min-height:56px;box-sizing:border-box;padding:var(--b-g2) var(--b-g3)!important;align-items:center!important;gap:var(--b-g3)!important}
+html.ui-young #financeApp .tabs-bar .tab,html.ui-young #financeApp :is(#investTabs,#budgetTabs)>button{height:var(--b-h)!important;min-height:var(--b-h)!important;padding:0 var(--b-g3)!important;box-sizing:border-box}
+/* (17) no colour dots on the tabs */
+html.ui-young #financeApp .tabs-bar .tab::before,html.ui-young #financeApp .tabs-bar .tab::after{display:none!important}
+html.ui-young #financeApp .tabs-bar .tab{padding-inline-start:var(--b-g3)!important}
+/* (19) a button inside the bar: a frame, no shadow of its own */
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools) :is(button,select){box-shadow:none!important;height:var(--b-h)!important;min-height:var(--b-h)!important;box-sizing:border-box}
+@media (hover:hover) and (pointer:fine){html.ui-young #financeApp :is(.workspace-tools,.invest-tools) button:not(:disabled):hover{box-shadow:none!important;translate:none!important;background:var(--b-sunken)!important}}
+/* (20) one order: the main action, other actions, undo, the data menu */
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools){display:flex!important;align-items:center;gap:var(--b-g2)!important}
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools)>*{order:2}
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools)>select{order:0}
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools)>.invest-primary{order:1}
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools)>:is(#undoBtn,.area-undo){order:3}
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools)>:is(.data-menu,.invest-menu){order:4}
+/* (21) the main action: filled with the area's colour, never the red of a delete */
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools) .invest-primary{background:var(--b-area)!important;color:var(--b-on-area)!important}
+/* (22) one undo mark and one menu arrow */
+html.ui-young #financeApp :is(#undoBtn,.area-undo){display:inline-flex!important;align-items:center;gap:6px}
+html.ui-young #financeApp :is(#undoBtn .undo-ico,.area-undo svg){width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html.ui-young #financeApp :is(#dataMenuBtn,#invMenuBtn,#budMenuBtn) .inv-tri{display:inline-block;width:0;height:0;border-inline:4px solid transparent;border-top:5px solid currentColor;border-bottom:0;margin-inline-start:6px;background:none!important}
+
+/* 5 · Fields and controls */
+/* (23) a select is a control: height, corners and a fixed arrow */
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay) select:not([multiple]){
+  appearance:none!important;-webkit-appearance:none!important;height:var(--b-h);min-height:var(--b-h);box-sizing:border-box;
+  border:var(--b-ctl-frame)!important;border-radius:var(--r-s)!important;background-color:var(--b-card)!important;color:var(--b-ink)!important;
+  padding-inline:var(--b-g3) calc(var(--b-g3) + 18px)!important;
+  background-image:linear-gradient(45deg,transparent 50%,var(--b-line) 50%),linear-gradient(135deg,var(--b-line) 50%,transparent 50%)!important;
+  background-size:5px 5px,5px 5px!important;background-repeat:no-repeat!important;background-position:left 12px center,left 17px center!important}
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools,.inv-toolbar,.bud-cmp-pick,.ins-filters)>select,html.ui-young #financeApp :is(.inv-toolbar,.ins-filters) label>select{box-shadow:var(--b-ctl-sh)!important}
+html.ui-young #financeApp :is(.workspace-tools,.invest-tools)>select{box-shadow:none!important}
+/* (24) search: a brown frame and a magnifier */
+html.ui-young #financeApp input.inv-search{height:var(--b-h)!important;box-sizing:border-box;border:var(--b-ctl-frame)!important;border-radius:var(--r-s)!important;background-color:var(--b-card)!important;
+  padding-inline-start:34px!important;background-repeat:no-repeat!important;background-position:right 11px center!important;background-size:15px 15px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.5' cy='6.5' r='4.5' fill='none' stroke='%232b1d0e' stroke-width='1.8'/%3E%3Cpath d='M10 10l4 4' stroke='%232b1d0e' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")!important}
+/* (25) a switch with a frame: off in cream, on in the area's colour */
+html.ui-young #financeApp :is(.inv-switch,.bud-switch,.ins-whole,label.inv-check,label.bud-check):has(input[type=checkbox]){gap:var(--b-g2)}
+/* (26) checkboxes: brown and cream */
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox]{
+  appearance:none!important;-webkit-appearance:none!important;width:18px;height:18px;margin:0;flex:none;border:var(--b-ctl-frame);border-radius:var(--r-s);background:var(--b-card);
+  display:inline-grid;place-items:center;cursor:pointer;vertical-align:middle}
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox]:checked{background:var(--b-sel-bg)}
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox]:checked::after{content:"";width:8px;height:4px;border-inline-start:2px solid var(--b-sel-ink);border-bottom:2px solid var(--b-sel-ink);rotate:-45deg;translate:0 -1px}
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox][role="switch"],
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) .is-switch input[type=checkbox]{width:34px;height:20px;border-radius:99px;background:var(--b-card);position:relative}
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox][role="switch"]::after{content:"";position:absolute;inset-inline-start:2px;top:2px;width:12px;height:12px;border-radius:99px;background:var(--b-line);rotate:none;border:0;translate:none}
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox][role="switch"]:checked{background:var(--b-area)}
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox][role="switch"]:checked::after{inset-inline-start:auto;inset-inline-end:2px;background:var(--b-on-area)}
+/* (27) disabled: a whole frame, dim words, no shadow (99-brutal.css, section 5) */
+/* (28) hover moves a control a pixel toward its shadow, a press sinks it in, keyboard focus has a clear ring */
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) :is(button,select,input,[role="tab"],a):focus-visible{outline:3px solid var(--b-line)!important;outline-offset:2px!important;box-shadow:0 0 0 7px var(--b-pop)!important}
+
+/* 6 · The calculators */
+/* (29) the head of "נתונים": resets and locks in one group, the views in another */
+html.ui-young #financeApp .controls .panel-head{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--b-g2)!important}
+html.ui-young #financeApp .controls .panel-actions{display:flex!important;flex-wrap:wrap;gap:var(--b-g2)!important;align-items:center}
+html.ui-young #financeApp .controls .panel-actions :is(button){height:var(--b-h-s)!important;min-height:var(--b-h-s)!important;padding:0 var(--b-g3)!important;box-shadow:none!important}
+/* (30) one right edge: the title, the labels, the sliders and the frame */
+html.ui-young #financeApp.shell[data-area] .controls{padding-inline:var(--b-g4)!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody{padding-inline-start:0!important}
+html.ui-young #financeApp.shell[data-area] #controlsBody>.field{padding-inline:var(--b-g3)!important}
+/* (31) every number box the same width */
+html.ui-young #financeApp #controlsBody .value-box{inline-size:124px!important;min-inline-size:124px!important;max-inline-size:124px!important;box-sizing:border-box;display:flex!important;align-items:center;gap:4px;overflow:hidden}
+html.ui-young #financeApp #controlsBody .value-box input{flex:1 1 auto;min-width:0!important;width:auto!important}
+html.ui-young #financeApp #controlsBody .value-box>:not(input){flex:none;white-space:nowrap}
+/* (32) the goal's lock is the lock icon of every field */
+html.ui-young #financeApp .goal-lock-btn{display:inline-grid!important;place-items:center;width:24px!important;min-width:24px!important;height:24px!important;padding:0!important;border:var(--b-ctl-frame)!important;border-radius:var(--r-s)!important;background:var(--b-card)!important;box-shadow:none!important}
+html.ui-young #financeApp .goal-lock-btn[aria-pressed="true"]{background:var(--b-sel-bg)!important;color:var(--b-sel-ink)!important}
+html.ui-young #financeApp .goal-lock-btn .goal-lock-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html.ui-young #financeApp :is(.goal-lock-btn,.field-pin-btn) svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* (33) management fees and inflation look active */
+html.ui-young #financeApp #controlsBody>.field.is-secondary{opacity:1!important;filter:none!important}
+html.ui-young #financeApp #controlsBody>.field.is-secondary :is(label,.limits,.value-box,input){opacity:1!important;color:var(--b-ink)!important}
+/* (34) the default mark on a slider: a small brown dot (its title explains it) */
+html.ui-young #financeApp :is(.default-mark,.reset-mark,.range-default,.baseline-tick,.slider-default){width:8px!important;height:8px!important;border-radius:99px!important;background:var(--b-line)!important;border:0!important;box-shadow:none!important;opacity:1!important}
+/* (35) the sticker of the result stands straight unless the person chose a tilt (⚙ → סגנון → מדבקות) */
+html.ui-young:not(.b-tilt) #financeApp .hero-status{rotate:none!important}
+/* (36) the figure tiles: 16px inside, as in investments */
+html.ui-young #financeApp.shell[data-area] .stat-grid>.stat{padding:var(--b-g4)!important;box-sizing:border-box}
+/* (37) the axis labels darker (62-chart-rendering.js reads --chart-ax) */
+html.ui-young #financeApp .chart-axis{color:var(--b-muted)!important}
+/* (38) one colour a measure: value = the area, deposits = brown, gain = gold */
+html.ui-young #financeApp .composition :is(.comp-principal,.comp-dep,[data-part="principal"]){background:var(--s-dep)!important}
+html.ui-young #financeApp .composition :is(.comp-gain,.comp-growth,[data-part="gain"]){background:var(--s-gain)!important}
+/* (39) "הסתר" in the notebook sits at the left end */
+html.ui-young #financeApp .content-layout:not(.notes-collapsed) .notes-top{display:flex!important;align-items:center;justify-content:space-between;gap:var(--b-g2)}
+html.ui-young #financeApp .content-layout:not(.notes-collapsed) .notes-top .notes-toggle{margin-inline-start:auto;height:var(--b-h-s)!important;min-height:var(--b-h-s)!important;padding:0 var(--b-g3)!important}
+
+/* 7 · The budget */
+/* (40) the filters on one line, one height; search next to the group */
+html.ui-young #financeApp .inv-toolbar{display:flex!important;flex-wrap:wrap;align-items:center!important;gap:var(--b-g2)!important}
+html.ui-young #financeApp .inv-toolbar>*{margin:0!important}
+html.ui-young #financeApp .inv-toolbar :is(.inv-chips,.invest-btn,select,input){height:var(--b-h)!important;min-height:var(--b-h)!important;box-sizing:border-box}
+html.ui-young #financeApp .inv-toolbar .inv-chips{display:inline-flex!important;align-items:center;padding:3px!important}
+html.ui-young #financeApp .inv-toolbar .inv-chip{height:100%!important;min-height:0!important;display:inline-flex;align-items:center;padding-block:0!important}
+html.ui-young #financeApp .inv-toolbar input.inv-search{flex:0 1 220px}
+/* (41) the side cards start on the line of the main table */
+html.ui-young #financeApp .bud-cols{align-items:start!important}
+html.ui-young #financeApp .bud-side{margin-top:0!important;padding-top:0!important}
+/* (42) selects in a table: one width a column, a frame only under the pointer */
+@media (min-width:1051px){html.ui-young #financeApp .inv-table td select{width:150px!important;max-width:150px;height:var(--b-h-s)!important;min-height:var(--b-h-s)!important;border-color:transparent!important;background-color:transparent!important;box-shadow:none!important}
+html.ui-young #financeApp .inv-table td select:is(:hover,:focus){border-color:var(--b-line)!important;background-color:var(--b-card)!important}}
+/* (43) a shop's name shows whole when there is room, and whole under the pointer */
+html.ui-young #financeApp .inv-table td.bud-shop{min-width:180px}
+html.ui-young #financeApp .inv-table td.bud-shop :is(bdi,button){max-width:none!important}
+/* (44) tags: one shape; a fixed colour a kind; "מותרות" is not an error */
+html.ui-young #financeApp :is(.bud-how,.inv-tag,.bud-tag){display:inline-flex;align-items:center;height:22px;padding:0 var(--b-g2);border:var(--b-ctl-frame);border-radius:var(--r-s);font-size:11.5px;font-weight:700;background:var(--b-card);color:var(--b-ink)}
+html.ui-young #financeApp .bud-how.ok{background:color-mix(in srgb,var(--b-pos) 14%,var(--b-card))}
+html.ui-young #financeApp .bud-how.rev{background:color-mix(in srgb,var(--s-gain) 22%,var(--b-card))}
+html.ui-young #financeApp .inv-table td select.is-lux{color:var(--b-ink)!important;background-color:color-mix(in srgb,var(--b-area-budget) 10%,transparent)!important}
+/* (45) the monthly chart: the highest month stands out, the average line is stronger */
+html.ui-young #financeApp .ins-avg{stroke:var(--b-line)!important;stroke-width:2!important;stroke-dasharray:6 4}
+html.ui-young #financeApp .ins-avg-t{fill:var(--b-ink)!important;font-weight:700}
+html.ui-young #financeApp .ins-ax{fill:var(--b-muted)!important}
+html.ui-young #financeApp .bud-mbar.is-max i,html.ui-young #financeApp .ins-col.is-max path{outline:2px solid var(--b-line)}
+
+/* 8 · Investments */
+/* (46) three figure cards fill the whole width */
+html.ui-young #financeApp .invest-kpis{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important}
+/* (47) a negative cash figure is an error, not gold */
+html.ui-young #financeApp :is(.invest-kpi,.inv-snap,.inv-cash) .is-neg,html.ui-young #financeApp .invest-kpi.is-neg strong{color:var(--b-neg)!important}
+html.ui-young #financeApp .invest-kpi.is-neg{background:var(--b-card)!important}
+/* (48) the warning: a plain cream card with a red edge on the right and a mark */
+html.ui-young #financeApp :is(.inv-warn,.inv-alert,.inv-note.is-warn,.bud-warn){background:var(--b-card)!important;color:var(--b-ink)!important;border:var(--b-card-frame)!important;border-inline-start:6px solid var(--b-neg)!important;border-radius:var(--r-m)!important;box-shadow:none!important;padding:var(--b-g3) var(--b-g4)!important}
+html.ui-young #financeApp :is(.inv-warn,.inv-alert,.inv-note.is-warn,.bud-warn)::before{content:"!";display:inline-grid;place-items:center;width:20px;height:20px;margin-inline-end:var(--b-g2);border-radius:99px;background:var(--b-neg);color:var(--b-card);font-weight:800;font-size:12px;vertical-align:middle}
+
+/* 9 · Tables, words and figures */
+/* (50) one table: one head height, one cell padding, one row height */
+html.ui-young #financeApp :is(.inv-table,.ins-table table) thead th{height:36px;padding-block:0!important;vertical-align:middle;font-size:12px;font-weight:700}
+html.ui-young #financeApp :is(.inv-table,.ins-table table) tbody td{height:40px;padding-block:var(--b-g1)!important;vertical-align:middle;background:var(--b-row)}
+html.ui-young #financeApp :is(.inv-table,.ins-table table) tbody tr+tr td{border-top:1px solid color-mix(in srgb,var(--b-line) 14%,transparent)}
+/* (51) actions in a row: icons, red only under the pointer for a delete */
+html.ui-young #financeApp .inv-table td :is(.bud-tools,.inv-acts) button{box-shadow:none!important;border-color:transparent!important;background:transparent!important}
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .inv-table td :is(.bud-tools,.inv-acts) button:hover{border-color:var(--b-line)!important;background:var(--b-card)!important}
+  html.ui-young #financeApp .inv-table td :is(.bud-tools,.inv-acts) button:is([data-act="del"],[data-act="delete"],.is-del):hover{color:var(--b-neg)!important;border-color:var(--b-neg)!important}
+}
+/* (52) figures on one line with their heading, digits of one width */
+html.ui-young #financeApp :is(.inv-num,.bud-amt,td.num,th.num){font-variant-numeric:tabular-nums;white-space:nowrap}
+/* (54) contrast: the grey words on the brown take the secondary text of the table */
+html.ui-young #financeApp :is(.inv-table,.ins-table table) thead th :is(small,span,.inv-sub){color:var(--b-on-dark)!important;opacity:1!important}
+html.ui-young #financeApp .invest-head p,html.ui-young #financeApp .inv-foot{color:var(--b-muted)!important}
+html.ui-young #financeApp :is(.hero-result) :is(.hero-description,.hero-secondary-description,.meter-label){opacity:1!important}
+/* (55) one page order: title, description, filters, figure cards, content */
+html.ui-young #financeApp .invest-head{margin-bottom:var(--b-g3)!important}
+html.ui-young #financeApp .invest-head h2{font-size:20px!important;line-height:1.25}
+
+/* 10 · Scrolling, loading and motion */
+/* (56) the budget scrolls once: the stage; a table's head stays at the top */
+html.ui-young #financeApp #budgetApp .inv-table-wrap>table>thead th{position:sticky;top:0;z-index:2}
+html.ui-young #financeApp #budgetApp .inv-table-wrap.bud-wrap :is(th,td){padding-inline:var(--b-g2)!important}
+/* (57) the scroll bar: 8px, a clear track and a brown handle (99-brutal.css, section 13) */
+html.ui-young *{scrollbar-width:thin;scrollbar-color:var(--b-line) transparent}
+/* (58) no hard cut above the footer: room at the bottom and a soft fade */
+html.ui-young #financeApp :is(.invest-stage,.content-stage,.home-stage){padding-bottom:var(--b-g5)!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
+/* (59) loading: each region keeps its size and comes into focus from a blur in 250ms, with no jump */
+@keyframes b-focus{from{opacity:.3}to{opacity:1}}   /* v153 (B12): a view fades in; it no longer comes out of a blur */
+html.ui-young #financeApp :is(.invest-body,.home-stage,.content-stage)>*{animation:b-focus .25s ease-out both}
+/* (60) reduced motion is respected: 99-brutal.css stops every animation (system and ⚙ → תנועה מופחתת) */
+@media (prefers-reduced-motion:reduce){html.ui-young #financeApp *{transition-duration:.01ms!important}}
+
+/* 11 · The content area and its questionnaire (99-content.css draws it in both looks) */
+html.ui-young #financeApp .content-btn{height:38px;border:var(--b-ctl-frame)!important;border-radius:var(--radius-pill)!important;background:var(--b-card)!important;color:var(--b-ink)!important;box-shadow:var(--b-ctl-sh)!important;transition:translate .16s var(--b-spring),box-shadow .16s ease}
+html.ui-young #financeApp .content-btn[aria-current="page"]{background:var(--b-sel-bg)!important;color:var(--b-sel-ink)!important}
+@media (hover:hover) and (pointer:fine){html.ui-young #financeApp .content-btn:not([aria-current="page"]):hover{translate:-1px -1px;background:var(--b-sunken)!important}}
+html.ui-young #financeApp .content-btn:active{translate:var(--b-off2) var(--b-off2);box-shadow:none!important}
+html.ui-young #financeApp .content-stage{--q-good:var(--b-pos);--q-bad:var(--b-neg);--q-mid:var(--b-warn);padding:4px calc(var(--b-off) + 4px) var(--b-g5) 4px!important}
+html.ui-young #financeApp .content-stage :is(.ct-card,.cq-q){border:var(--b-card-frame)!important;border-radius:var(--r-l)!important;background:var(--b-card)!important;box-shadow:var(--b-card-sh)!important}
+html.ui-young #financeApp .content-stage .ct-soon{border-style:dashed!important;box-shadow:none!important;background:transparent!important}
+html.ui-young #financeApp .content-stage :is(.ct-grid,.cq-board,.cq-pillars,.cq-list){gap:calc(var(--b-off) + 12px)!important}
+html.ui-young #financeApp .content-stage .ct-feature{background:var(--b-hero)!important;color:var(--b-hero-ink)!important}
+html.ui-young #financeApp .content-stage .ct-feature :is(h3,p,.ct-kicker,.ct-score b){color:var(--b-hero-ink)!important}
+html.ui-young #financeApp .content-stage .ct-feature .ct-meta span{background:transparent;border:var(--b-bw2) solid var(--b-hero-ink);color:var(--b-hero-ink);border-radius:var(--r-s)}
+html.ui-young #financeApp .content-stage .ct-feature .ct-progress{background:color-mix(in srgb,var(--b-hero-ink) 22%,transparent);border:var(--b-bw2) solid var(--b-hero-ink)}
+html.ui-young #financeApp .content-stage .ct-feature .ct-progress i{background:var(--b-pop)}
+html.ui-young #financeApp .content-stage .ct-feature .cq-ring-track{stroke:color-mix(in srgb,var(--b-hero-ink) 22%,transparent)}
+html.ui-young #financeApp .content-stage .ct-feature .invest-btn:not(.invest-primary){background:var(--b-card)!important}
+html.ui-young #financeApp .content-stage .ct-feature .invest-primary{background:var(--b-pop)!important;color:var(--b-pop-ink)!important}
+html.ui-young #financeApp .content-stage :is(.cq-opt,.cq-step){min-height:var(--b-h);border:var(--b-ctl-frame)!important;border-radius:var(--r-m)!important;background:var(--b-card)!important;color:var(--b-ink)!important;box-shadow:var(--b-ctl-sh);transition:translate .14s var(--b-spring),box-shadow .14s ease,background-color .12s ease}
+html.ui-young #financeApp .content-stage :is(.cq-opt[aria-checked="true"],.cq-step[aria-current="step"]){background:var(--b-sel-bg)!important;color:var(--b-sel-ink)!important}
+html.ui-young #financeApp .content-stage .cq-step[aria-current="step"] .cq-step-n{background:var(--b-sel-ink);color:var(--b-sel-bg)}
+@media (hover:hover) and (pointer:fine){html.ui-young #financeApp .content-stage :is(.cq-opt:not([aria-checked="true"]),.cq-step:not([aria-current])):hover{translate:-1px -1px;box-shadow:calc(var(--b-off2) + 1px) calc(var(--b-off2) + 1px) 0 var(--b-shc);background:var(--b-sunken)!important}}
+html.ui-young #financeApp .content-stage :is(.cq-opt,.cq-step):active{translate:var(--b-off2) var(--b-off2);box-shadow:none}
+html.ui-young #financeApp .content-stage .cq-steps{padding:2px calc(var(--b-off2) + 2px) calc(var(--b-off2) + 6px) 2px}
+html.ui-young #financeApp .content-stage :is(.cq-meter,.cq-bar,.ct-progress){border:var(--b-ctl-frame);box-sizing:border-box}
+html.ui-young #financeApp .content-stage .cq-meter i{background:var(--b-area)}
+html.ui-young #financeApp .content-stage .cq-q.is-answered .cq-num,html.ui-young #financeApp .content-stage .cq-step.is-done .cq-step-n{background:var(--b-line);color:var(--b-card)}
+html.ui-young #financeApp .content-stage .cq-badge{border:var(--b-ctl-frame);box-shadow:var(--b-ctl-sh)}
+html.ui-young.b-tilt #financeApp .content-stage .cq-badge{rotate:-3deg}
+html.ui-young #financeApp .content-stage .cq-ring-track{stroke:var(--b-sunken)}
+html.ui-young #financeApp .content-stage .cq-ring{filter:drop-shadow(var(--b-off2) var(--b-off2) 0 var(--b-shc))}
+html.ui-young #financeApp .content-stage .cq-radar-area{fill:color-mix(in srgb,var(--b-area) 24%,transparent);stroke:var(--b-line);stroke-width:2.5}
+html.ui-young #financeApp .content-stage :is(.cq-radar-grid,.cq-radar-axis){stroke:color-mix(in srgb,var(--b-line) 22%,transparent)}
+html.ui-young #financeApp .content-stage .cq-radar-dot{stroke:var(--b-line);stroke-width:2}
+html.ui-young #financeApp .content-stage .cq-rows .cq-bar i{background:var(--b-line)}
+html.ui-young #financeApp .content-stage .cq-points li{border:var(--b-ctl-frame);border-inline-start-width:6px;background:var(--b-row)}
+html.ui-young #financeApp .content-stage .cq-know li{border:var(--b-ctl-frame);background:var(--b-row)}
+html.ui-young #financeApp .inv-row-tools .inv-act-ico{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+html.ui-young #financeApp .inv-row-tools .inv-act-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html.ui-young #financeApp .inv-row-tools button:has(.inv-act-ico){display:inline-grid!important;place-items:center;width:var(--b-h-s);height:var(--b-h-s);padding:0!important;border:var(--b-ctl-frame)!important;border-color:transparent!important;border-radius:var(--r-s)!important;background:transparent!important;color:var(--b-ink)!important;box-shadow:none!important}
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .inv-row-tools button:has(.inv-act-ico):hover{border-color:var(--b-line)!important;background:var(--b-card)!important}
+  html.ui-young #financeApp .inv-row-tools button[data-act="delete"]:hover{color:var(--b-neg)!important;border-color:var(--b-neg)!important}
+}
+
+/* 12 · The settings dialog, in topics (98-settings.js, 99-settings.css) */
+html.ui-young .settings-dialog .set-nav{background:var(--b-sunken);border-inline-end:var(--b-card-frame)}
+html.ui-young .settings-dialog .set-nav button{min-height:52px;border:var(--b-ctl-frame);border-color:transparent;border-radius:var(--radius-pill);transition:translate .14s var(--b-spring),box-shadow .14s ease}
+html.ui-young .settings-dialog .set-nav button[aria-selected="true"]{background:var(--b-sel-bg);color:var(--b-sel-ink);border-color:var(--b-line);box-shadow:var(--b-ctl-sh)}
+html.ui-young .settings-dialog .set-nav button[aria-selected="true"] small{color:var(--b-on-dark)}
+@media (hover:hover) and (pointer:fine){html.ui-young .settings-dialog .set-nav button:not([aria-selected="true"]):hover{background:var(--b-card);border-color:var(--b-line);translate:-1px -1px}}
+html.ui-young .settings-dialog .set-choices{background:var(--b-card)!important;border:var(--b-ctl-frame)!important;border-radius:var(--radius-pill)!important;box-shadow:var(--b-ctl-sh)!important;padding:3px!important;gap:var(--b-g1)}
+html.ui-young .settings-dialog .set-choices .set-choice{border:0!important;box-shadow:none!important;height:var(--b-h-s)!important;border-radius:var(--radius-pill)!important;background:transparent!important}
+html.ui-young .settings-dialog .set-choices .set-choice.is-on{background:var(--b-sel-bg)!important;color:var(--b-sel-ink)!important}
+html.ui-young .settings-dialog .set-inline{border-bottom:1px dashed color-mix(in srgb,var(--b-line) 25%,transparent)}
+html.ui-young .settings-dialog .set-sec{border-bottom:var(--b-bw2) solid color-mix(in srgb,var(--b-line) 18%,transparent)}
+html.ui-young .settings-dialog .look-mode{border:var(--b-card-frame);border-radius:var(--r-l);background:var(--b-card);box-shadow:var(--b-ctl-sh);transition:translate .14s var(--b-spring),box-shadow .14s ease}
+html.ui-young .settings-dialog .look-mode.is-on{outline:0;background:var(--b-sel-bg);color:var(--b-sel-ink);box-shadow:var(--b-card-sh)}
+html.ui-young .settings-dialog .look-mode.is-on>span:last-child{color:var(--b-on-dark)}
+@media (hover:hover) and (pointer:fine){html.ui-young .settings-dialog .look-mode:not(.is-on):hover{translate:-1px -1px}}
+html.ui-young .settings-dialog .look-mode:active{translate:var(--b-off2) var(--b-off2);box-shadow:none}
+
+/* the closed notebook's rail is narrow: its "פתח" fits whole (it was cut since v143) */
+html.ui-young #financeApp .content-layout.notes-collapsed .notes-toggle{width:100%!important;max-width:none!important;min-width:0!important;padding:4px 0!important;font-size:11px;text-align:center;white-space:nowrap;box-sizing:border-box;margin-inline:0!important}
+html.ui-young #financeApp .content-layout.notes-collapsed .notes-panel{padding-inline:var(--b-g1)!important}
+
+/* (13) a narrow wide screen (1051–1439px): the market strip keeps every tile whole. The fear index gives up its dial,
+   a tile with no price (offline) steps aside, and each price tile is as wide as its words. */
+@media (min-width:1051px) and (max-width:1439px){
+  html.ui-young #financeApp .market-strip .mk-fng .mk-dial{display:none!important}
+  html.ui-young #financeApp .market-strip .mk-fng{flex:0 0 auto!important}
+  html.ui-young #financeApp .market-strip .mk-px.mk-offline{display:none!important}
+  html.ui-young #financeApp .market-strip .mk-px{flex:1 0 max-content!important;min-width:max-content!important}
+}
+/* (1) the bold card has a thicker frame: the dial is a touch smaller, so its label stays inside the card */
+@media (min-width:1051px){
+  html.ui-young #financeApp .hero-result .hero-meter{max-width:calc(18.4vh - 44px)!important}
+}
+/* v152 (B7, a pattern): a box that cannot grow scrolls instead of cutting. On a low screen (1366×650) the position
+   calculator's chart and its risk-reward card need ~190px and get 130; like the guides (99-position.css), they scroll. */
+html.ui-young #financeApp #chart:has(>.pos-chart){overflow-y:auto!important;overscroll-behavior:contain}   /* v155: !important, as 99-no-scroll.css hides #chart with one */
+/* v153 (B12): the area's primary action darkens on hover by its colour (it was a brightness filter, which blurs its words) */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp :is(.workspace-tools,.invest-tools) .invest-primary:not(:disabled):hover{background:color-mix(in srgb,var(--b-area) 88%,#000)!important}
+}
+/* v153 (B11): no square corner inside a round box.
+   · the halves of a pill switch are pills too (the field's % | ₪ switch showed square ends inside its round track);
+   · a row of the home's tables is rounded, and its first and last cells carry those corners (a row's own radius is not drawn);
+   · .bud-add is a form (a field and its button), and was framed, shaped and pressed like a button: it is out of the buttons' lists. */
+html.ui-young #financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch,.view-mode,.set-choices)>button{border-radius:var(--radius-pill)!important}
+html.ui-young #financeApp tr.home-to>td:first-child{border-start-start-radius:inherit;border-end-start-radius:inherit}
+html.ui-young #financeApp tr.home-to>td:last-child{border-start-end-radius:inherit;border-end-end-radius:inherit}
+/* v153 (B2–B3) · Moving tabs and fields in the young look.
+   · The handle has its own place at the start of the tab (it lay over the first letters when it showed), faint at rest.
+   · The tab being moved (a copy on <body>, outside the bar, so no rule of the bar reached it) is the bar's tab, lifted:
+     same frame, shape and padding (the label was cut), the hard shadow, and no dot (the tab's ::before came back).
+   · The place it will land, and a field's, are dashed in the ink of the palette, not a tint of the tab's own colour. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .tabs-bar .tab-slot .tab{padding-inline-start:calc(var(--b-g3) + 16px)!important}
+  html.ui-young #financeApp .tabs-bar .tab-slot .tab-grip{width:18px;inset-inline-start:6px;opacity:.4;letter-spacing:-4px}
+  html.ui-young #financeApp .tabs-bar .tab-slot:is(:hover,:focus-within) .tab-grip{opacity:1}
+}
+html.ui-young #financeApp .tab-grip:is(:hover,:focus-visible){background:var(--b-sunken)!important;color:var(--b-ink)!important}
+html.ui-young .tab-sort-ghost{box-shadow:none!important;opacity:1;width:auto!important}
+html.ui-young .tab-sort-ghost .tab{height:var(--b-h)!important;padding:0 var(--b-g3)!important;display:inline-flex;align-items:center;white-space:nowrap;
+  border:var(--b-bw2) solid var(--b-line)!important;border-radius:var(--radius-pill)!important;background:var(--b-card)!important;color:var(--b-ink)!important;
+  box-shadow:var(--shadow-hard-lift)!important;font-weight:700;translate:-2px -2px}
+html.ui-young .tab-sort-ghost .tab::before,html.ui-young .tab-sort-ghost .tab::after{display:none!important}
+html.ui-young .tab-sort-ghost :is(.tab-grip,.tab-rename,.tab-mobile-menu){display:none!important}
+html.ui-young #financeApp .tab-slot.is-placeholder .tab{border:var(--b-bw2) dashed var(--b-line)!important;background:transparent!important;box-shadow:none!important;opacity:.5}
+html.ui-young #financeApp .field.is-placeholder{outline:var(--b-bw2) dashed var(--b-line);outline-offset:0;background:transparent!important;box-shadow:none!important;border-radius:var(--r-m)}
+html.ui-young .field-sort-ghost{border:var(--b-bw2) solid var(--b-line);border-radius:var(--r-m);background:var(--b-card);box-shadow:var(--shadow-hard-lift)}
+/* v154 (B9): a shop's name cut short in the dense list keeps its beginning: the cell takes its direction from the name
+   (Latin names run left to right, so the "…" falls at the end of the name, not over its first letters) */
+html.ui-young #financeApp .bud-dense .inv-table td.bud-shop{unicode-bidi:plaintext}
+/* v155 (B7): on a low wide screen (1280×800) the hero's height comes from the results' grid (123px); inside the young
+   frame its second column, five lines at 1.52, needed 112px of 97 and lost its last line's foot. The lines are set closer. */
+@media (min-width:1051px) and (max-height:820px){
+  html.ui-young #financeApp .hero-result .hero-secondary :is(.hero-secondary-main,.hero-baseline,.hero-baseline *){line-height:1.25}
+  html.ui-young #financeApp .hero-result .hero-baseline{margin-top:2px;padding-top:2px}
+}
+/* v155 (B7): the position calculator has nine fields; on a low wide screen they share 532px, 52.8px each, and inside the
+   young frame a field needs 62, so its scale (₪1,000 … ₪1,000,000) fell 5–10px below it. The fields keep their height
+   and the column scrolls, like the chart beside it. */
+@media (min-width:1051px) and (max-height:820px){
+  html.ui-young #financeApp[data-theme=position] #controlsBody{grid-template-rows:none!important;grid-auto-rows:max-content!important;align-content:start;overflow-y:auto!important;overscroll-behavior:contain}
+}
+/* ---------- v156 · the charts in the young look (stage 4.5): one layer, from the tokens ----------
+   The drawing (round axis values, one unit, the scatter's titles, many categories as a list) is the same in every look;
+   this is only how the young look paints it. The colours of the series stay inline, so an exported SVG/PNG keeps them. */
+/* grid: few, dashed, light; the zero line is the one that is drawn */
+html.ui-young #financeApp svg :is(.ch-grid,.inv-grid,.home-grid){stroke:color-mix(in srgb,var(--b-ink) 13%,transparent)!important;stroke-dasharray:3 4;stroke-width:1px}
+html.ui-young #financeApp svg :is(.ch-zero,.inv-axis){stroke:var(--b-ink)!important;stroke-width:1.5px;stroke-dasharray:none}
+/* lines: 3px, round joins and ends */
+html.ui-young #financeApp .inv-w-body svg path[stroke-width="2.2"],
+html.ui-young #financeApp svg :is(.inv-line-value,.inv-line-dep,.home-line){stroke-width:3px!important;stroke-linejoin:round;stroke-linecap:round}
+/* bars: a thin frame in the ink, rounded */
+html.ui-young #financeApp .inv-w-body svg rect[data-tip-mark]{stroke:var(--b-ink);stroke-width:1.25px;rx:3px}
+/* rings: a small gap between the slices */
+html.ui-young #financeApp :is(.inv-donut,.inv-donut-row) svg path{stroke:var(--b-card);stroke-width:2px;stroke-linejoin:round}
+/* the axis titles of the scatter */
+html.ui-young #financeApp svg .ch-axis-title{fill:var(--b-ink);font-weight:700}
+/* entry: bars grow from their base, only where the picture is new (a board's charts); nothing for reduced motion */
+@media (prefers-reduced-motion:no-preference){
+  html.ui-young:not(.calm-motion) #financeApp .inv-w-body svg:not(.ch-hbars) rect[data-tip-mark]{transform-box:fill-box;transform-origin:50% 100%;animation:ch-grow var(--motion-base) var(--ease-spring) both}
+  html.ui-young:not(.calm-motion) #financeApp .inv-w-body svg.ch-hbars rect[data-tip-mark]{transform-box:fill-box;transform-origin:100% 50%;animation:ch-grow-x var(--motion-base) var(--ease-spring) both}
+}
+@keyframes ch-grow{from{transform:scaleY(0)}}
+@keyframes ch-grow-x{from{transform:scaleX(0)}}
+
+/* C7 · the budget's months: one bar a month against the threshold; a month over it in the colour of a loss, and its
+   amount right at the end of its bar, not at the edge of the card (--f is the bar's share, set by 98-budget.js) */
+html.ui-young #financeApp .bud-bar{--lab:150px;position:relative;grid-template-columns:var(--lab) minmax(0,1fr)}
+html.ui-young #financeApp .bud-bar i{margin-inline-end:96px;border-radius:var(--radius-pill);background:var(--b-sunken);overflow:visible}
+html.ui-young #financeApp .bud-bar i::after{box-sizing:border-box;border-radius:var(--radius-pill);border:var(--b-bw) solid var(--b-ink);background:var(--color-gain)}
+html.ui-young #financeApp .bud-bar.is-over i::after{background:var(--color-loss)}
+html.ui-young #financeApp .bud-bar b{position:absolute;top:50%;translate:0 -50%;inset-inline-start:calc(4px + var(--lab) + 10px + (100% - 8px - var(--lab) - 10px - 96px) * var(--f) + 8px);font-variant-numeric:tabular-nums;white-space:nowrap}
+html.ui-young #financeApp .bud-bar.is-over b{color:var(--color-loss)}
+@media (max-width:1050px){html.ui-young #financeApp .bud-bar{--lab:84px}}
+
+/* C8 · a chart's tools (move, size, edit, SVG, PNG, remove) are a "⋯" until the pointer or the keyboard reaches the
+   chart; then they open as a small card. They stay in the page (opacity), so Tab reaches them and opens the card. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .inv-widget>header{position:relative}
+  html.ui-young #financeApp .inv-widget>header::after{content:"⋯";flex:none;padding-inline:var(--space-2);font-weight:800;color:var(--b-ink);opacity:.55;transition:opacity var(--motion-fast)}
+  html.ui-young #financeApp .inv-widget .inv-w-tools{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:5;opacity:0!important;pointer-events:none;
+    padding:var(--space-1);border:var(--b-bw) solid var(--b-line);border-radius:var(--radius-md);background:var(--b-card);box-shadow:var(--shadow-hard);transition:opacity var(--motion-fast)}
+  html.ui-young #financeApp .inv-widget:is(:hover,:focus-within) .inv-w-tools{opacity:1!important;pointer-events:auto}
+  html.ui-young #financeApp .inv-widget:is(:hover,:focus-within)>header::after{opacity:0}
+}
+/* v149 · "צמיחת תיק" (98-growth.js): the stage beside the workspace of the calculators. Every value comes from the tokens
+   at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-young) points
+   them at its frames, shadows and selected fill (99-brutal-spec.css). Spacing on a 4px scale; controls 32 / 40px high. */
+#financeApp.growth-open .main-column>.workspace{display:none!important}
+#financeApp.growth-open :is(#paletteToggle,#undoBtn){visibility:hidden}
+#financeApp.growth-open>.screen-views,#financeApp.growth-open>.mobile-summary{display:none!important}
+.growth-stage[hidden]{display:none!important}
+.growth-stage{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column}
+
+.gr{
+  --sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp6:24px;--sp8:32px;
+  --ctl-sm:32px;--ctl-md:40px;
+  --gr-ink:var(--c-ink,#1f1a14);--gr-muted:var(--c-muted,#6b6358);--gr-line:var(--c-line,#e3dbd0);--gr-surface:var(--c-surface,#fff);
+  --gr-sunken:var(--c-sunken,#f5f1ea);--gr-page:var(--c-page,#f7f3ed);
+  --gr-frame:1px solid var(--gr-line);--gr-ctl-frame:1px solid var(--gr-line);--gr-sh:none;--gr-sh-up:0 6px 18px #2b1d0e14;
+  --gr-r-lg:var(--r-l,16px);--gr-r-md:var(--r-m,12px);--gr-r-sm:var(--r-s,8px);
+  --gr-sel-bg:var(--gr-ink);--gr-sel-ink:var(--gr-surface);
+  --gr-accent:var(--accent,#2f7a4a);--gr-on-accent:#fff;
+  --gr-gain:#2e7a4f;--gr-loss:#b3261e;--gr-warn:#a8741a;
+  --gr-s1:var(--gr-accent);--gr-s2:#8a6a45;--gr-s3:#c8962e;--gr-pas:#7d776e;
+  --gr-hero:var(--gr-ink);--gr-on-hero:var(--gr-surface);
+  --gr-ease:cubic-bezier(.34,1.56,.64,1);--gr-fast:120ms;--gr-base:180ms;
+  flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(300px,348px) minmax(0,1fr);gap:var(--sp4);
+  color:var(--gr-ink);font-size:13px;
+}
+html.ui-young .gr{
+  --gr-ink:var(--b-ink);--gr-muted:var(--b-muted);--gr-line:var(--b-line);--gr-surface:var(--b-card);--gr-sunken:var(--b-sunken);--gr-page:var(--b-bg);
+  --gr-frame:var(--b-card-frame);--gr-ctl-frame:var(--b-ctl-frame);--gr-sh:var(--b-card-sh);--gr-sh-up:calc(var(--b-off) + 2px) calc(var(--b-off) + 2px) 0 var(--b-shc);
+  --gr-sel-bg:var(--b-sel-bg);--gr-sel-ink:var(--b-sel-ink);
+  --gr-accent:var(--b-area);--gr-on-accent:var(--b-on-area);
+  --gr-gain:var(--b-pos);--gr-loss:var(--b-neg);--gr-warn:var(--b-warn);
+  --gr-hero:var(--b-hero);--gr-on-hero:var(--b-card);--gr-ease:var(--b-spring);
+}
+.gr h2,.gr h3,.gr p,.gr dl,.gr dd,.gr ul{margin:0}
+.gr :is(h2,h3){font-weight:700;line-height:1.25}
+.gr bdi,.gr .gr-kpi-value,.gr td,.gr dd,.gr input{font-variant-numeric:tabular-nums}
+.gr-ico{inline-size:16px;block-size:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gr [hidden]{display:none!important}
+.gr-sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the inputs: one panel that scrolls on its own */
+.gr-inputs{min-height:0;overflow:auto;box-sizing:border-box;padding:var(--sp4);display:flex;flex-direction:column;gap:var(--sp4);
+  background:var(--gr-surface);border:var(--gr-frame);border-radius:var(--gr-r-lg);box-shadow:var(--gr-sh);scrollbar-width:thin}
+.gr-panel-head h2{font-size:18px}
+.gr-panel-head p{color:var(--gr-muted);margin-top:var(--sp1);line-height:1.5;max-inline-size:60ch}
+.gr-fields{display:flex;flex-direction:column;gap:var(--sp3)}
+.gr-field{display:grid;grid-template-columns:minmax(0,1fr) 148px;align-items:center;gap:var(--sp2)}
+.gr-label{display:flex;flex-direction:column;gap:2px;font-weight:600;min-width:0}
+.gr-label small{font-weight:400;font-size:11.5px;color:var(--gr-muted)}
+.gr-input{display:flex;align-items:center;block-size:var(--ctl-md);box-sizing:border-box;padding-inline:var(--sp3);gap:var(--sp1);
+  background:var(--gr-surface);border:var(--gr-ctl-frame);border-radius:var(--gr-r-sm);transition:border-color var(--gr-fast),box-shadow var(--gr-fast)}
+.gr-input:focus-within{border-color:var(--gr-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--gr-accent) 22%,transparent)}
+.gr-input input{flex:1 1 auto;min-width:0;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:inherit;text-align:end;outline:0;padding:0}
+.gr-unit{flex:none;color:var(--gr-muted);font-size:12px;font-weight:600;min-inline-size:12px}
+.gr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--sp2)}
+.gr-target{display:flex;flex-direction:column;gap:var(--sp2)}
+.gr-chips{display:flex;gap:var(--sp2);justify-content:flex-end}
+.gr-derived{padding:var(--sp2) var(--sp3);border-radius:var(--gr-r-sm);background:var(--gr-sunken);color:var(--gr-ink);font-size:12.5px;line-height:1.6}
+.gr-warn{color:var(--gr-warn);font-weight:600}
+.gr-note{color:var(--gr-muted);font-size:12px;line-height:1.55;max-inline-size:65ch}
+
+/* segmented controls: the chosen one is filled */
+.gr-seg{display:inline-flex;gap:2px;padding:2px;border:var(--gr-ctl-frame);border-radius:999px;background:var(--gr-surface);flex-wrap:nowrap}
+.gr-seg button{block-size:calc(var(--ctl-sm) - 4px);padding:0 var(--sp3);border:0;border-radius:999px;background:transparent;color:var(--gr-ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:background var(--gr-fast),color var(--gr-fast)}
+.gr-seg button[aria-checked="true"]{background:var(--gr-sel-bg);color:var(--gr-sel-ink)}
+.gr-seg button:focus-visible{outline:2px solid var(--gr-accent);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.gr-seg button[aria-checked="false"]:hover{background:var(--gr-sunken)}}
+
+/* chips (×2 ×3 ×5) and toggles: secondary, colour only */
+.gr-chip,.gr-toggle{block-size:var(--ctl-sm);min-inline-size:48px;padding:0 var(--sp3);border:var(--gr-ctl-frame);border-radius:999px;background:var(--gr-surface);color:var(--gr-ink);
+  font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:background var(--gr-fast),color var(--gr-fast)}
+.gr-chip[aria-pressed="true"],.gr-toggle[aria-pressed="true"]{background:var(--gr-sel-bg);color:var(--gr-sel-ink);border-color:var(--gr-sel-bg)}
+.gr-chip:focus-visible,.gr-toggle:focus-visible{outline:2px solid var(--gr-accent);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.gr-chip[aria-pressed="false"]:hover,.gr-toggle[aria-pressed="false"]:hover{background:var(--gr-sunken)}}
+
+/* buttons: one primary per screen, then secondary, then quiet */
+.gr-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp2);block-size:var(--ctl-md);padding:0 var(--sp4);border-radius:999px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;
+  border:var(--gr-ctl-frame);background:var(--gr-surface);color:var(--gr-ink);transition:background var(--gr-fast),color var(--gr-fast),translate var(--gr-base) var(--gr-ease),box-shadow var(--gr-base) var(--gr-ease)}
+.gr-btn.gr-primary{background:var(--gr-accent);color:var(--gr-on-accent);border-color:var(--gr-accent)}
+.gr-btn.gr-quiet{border-color:transparent;background:transparent;block-size:var(--ctl-sm);padding:0 var(--sp3)}
+.gr-btn:focus-visible,.gr-icon-btn:focus-visible,.gr-link:focus-visible,.gr-fav:focus-visible,.gr-layer-btn:focus-visible{outline:2px solid var(--gr-accent);outline-offset:2px}
+.gr-btn:disabled{opacity:.5;cursor:not-allowed}
+@media (hover:hover) and (pointer:fine){
+  .gr-btn.gr-secondary:hover,.gr-btn.gr-quiet:hover{background:var(--gr-sunken)}
+  .gr-btn.gr-primary:hover{background:color-mix(in srgb,var(--gr-accent) 88%,#000)}
+}
+.gr-btn:active{translate:0 1px}
+.gr-icon-btn{display:inline-grid;place-items:center;inline-size:var(--ctl-sm);block-size:var(--ctl-sm);border:0;border-radius:999px;background:transparent;color:var(--gr-muted);cursor:pointer;transition:background var(--gr-fast),color var(--gr-fast)}
+@media (hover:hover) and (pointer:fine){.gr-icon-btn:hover{background:var(--gr-sunken);color:var(--gr-ink)}.gr-icon-btn[data-act="fav-del"]:hover{color:var(--gr-loss)}}
+.gr-link{border:0;background:none;padding:0;margin-inline-start:var(--sp2);font:inherit;font-size:12px;font-weight:700;color:var(--gr-accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gr-select select{block-size:var(--ctl-sm);padding:0 var(--sp2);border:var(--gr-ctl-frame);border-radius:var(--gr-r-sm);background:var(--gr-surface);color:var(--gr-ink);font:inherit;font-size:12.5px}
+
+/* the layers: closed by default, a line that says what is set inside */
+.gr-layers{display:flex;flex-direction:column;border-top:1px solid color-mix(in srgb,var(--gr-line) 60%,transparent)}
+.gr-layer{border-bottom:1px solid color-mix(in srgb,var(--gr-line) 60%,transparent)}
+.gr-layer-btn{display:flex;align-items:center;gap:var(--sp2);inline-size:100%;min-block-size:var(--ctl-md);padding:var(--sp2) 0;border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;color:var(--gr-ink);cursor:pointer;text-align:start}
+.gr-layer-btn>span{flex:none}
+.gr-layer-sum{flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:600;color:var(--gr-accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:end}
+.gr-layer-btn .gr-ico{margin-inline-start:auto;transition:rotate var(--gr-base)}
+.gr-layer-sum+.gr-ico{margin-inline-start:0}
+.gr-layer-btn[aria-expanded="true"] .gr-ico{rotate:180deg}
+.gr-layer-body{display:flex;flex-direction:column;gap:var(--sp3);padding:var(--sp1) 0 var(--sp4)}
+
+/* saved scenarios */
+.gr-saved{display:flex;flex-direction:column;gap:var(--sp2);margin-top:auto}
+.gr-saved-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2)}
+.gr-favs{list-style:none;padding:0;display:flex;flex-direction:column;gap:var(--sp1)}
+.gr-favs li{display:flex;align-items:center;gap:var(--sp1)}
+.gr-fav{flex:1 1 auto;min-width:0;text-align:start;block-size:var(--ctl-sm);padding:0 var(--sp3);border:0;border-radius:var(--gr-r-sm);background:var(--gr-sunken);color:var(--gr-ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (hover:hover) and (pointer:fine){.gr-fav:hover{background:color-mix(in srgb,var(--gr-accent) 14%,var(--gr-surface))}}
+.gr-empty-line{color:var(--gr-muted);font-size:12px;line-height:1.5}
+
+/* the results: their own scroll, room on the side the shadow falls */
+.gr-results{min-height:0;min-width:0;overflow:auto;display:flex;flex-direction:column;gap:var(--sp4);padding-inline-end:var(--sp2);padding-block-end:var(--sp3);scrollbar-width:thin}
+html.ui-young .gr-results{padding-inline-start:calc(var(--b-off) + 3px);padding-block-end:calc(var(--b-off) + 6px)}
+#grOut{display:flex;flex-direction:column;gap:var(--sp4)}
+.gr-actions{display:flex;align-items:center;gap:var(--sp2);flex-wrap:wrap}
+.gr-status{color:var(--gr-muted);font-size:12px;margin-inline-start:var(--sp2)}
+
+/* the cards of numbers */
+.gr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp4)}
+.gr-kpi{position:relative;display:flex;flex-direction:column;gap:var(--sp1);padding:var(--sp4);min-width:0;box-sizing:border-box;
+  background:var(--gr-surface);border:var(--gr-frame);border-radius:var(--gr-r-lg);box-shadow:var(--gr-sh);
+  transition:translate var(--gr-base) var(--gr-ease),box-shadow var(--gr-base) var(--gr-ease)}
+.gr-kpi-label{font-size:12px;font-weight:600;color:var(--gr-muted)}
+.gr-kpi-value{font-size:22px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.gr-kpi-value small{font-size:13px;font-weight:700;color:var(--gr-muted)}
+.gr-kpi-sub{font-size:12px;color:var(--gr-muted);line-height:1.45}
+.gr-kpi .gr-link{margin:0;align-self:flex-start}
+.gr-kpi.is-main{background:var(--gr-hero);color:var(--gr-on-hero);border-color:var(--gr-hero)}
+.gr-kpi.is-main :is(.gr-kpi-label,.gr-kpi-sub){color:color-mix(in srgb,var(--gr-on-hero) 78%,var(--gr-hero))}
+.gr-kpi.is-main .gr-kpi-value{font-size:32px}
+.gr-kpi.is-loss .gr-kpi-value{color:var(--gr-loss)}
+.gr-kpi.is-main.is-loss .gr-kpi-value{color:color-mix(in srgb,var(--gr-loss) 45%,var(--gr-on-hero))}
+.gr-kpi.is-gain .gr-kpi-value{color:var(--gr-gain)}
+.gr-kpi.is-main.is-gain .gr-kpi-value{color:color-mix(in srgb,var(--gr-gain) 40%,var(--gr-on-hero))}
+.gr-kpi.is-muted{background:transparent;box-shadow:none;border-style:dashed}
+
+/* cards */
+.gr-card{display:flex;flex-direction:column;gap:var(--sp3);padding:var(--sp4);min-width:0;box-sizing:border-box;background:var(--gr-surface);border:var(--gr-frame);border-radius:var(--gr-r-lg);box-shadow:var(--gr-sh)}
+.gr-card h3{font-size:14.5px}
+.gr-card-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3);flex-wrap:wrap}
+.gr-card-head h3{flex:1 1 auto;min-width:0}
+.gr-card-tools{display:flex;align-items:center;gap:var(--sp2);flex-wrap:wrap}
+.gr-analysis{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:var(--sp4)}
+
+/* the chart */
+.gr-chart-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3);flex-wrap:wrap}
+.gr-chart-tools{display:flex;align-items:center;gap:var(--sp2);flex-wrap:wrap}
+.gr-vals{display:flex;gap:var(--sp2);flex-wrap:wrap}
+.gr-vals label{display:flex;align-items:center;gap:var(--sp1);block-size:var(--ctl-sm);padding:0 var(--sp3);border:var(--gr-ctl-frame);border-radius:var(--gr-r-sm);background:var(--gr-surface);font-weight:700}
+.gr-vals input{inline-size:48px;border:0;background:transparent;font:inherit;color:inherit;text-align:end;outline:0}
+.gr-vals label:focus-within{border-color:var(--gr-accent)}
+.gr-vals-note{color:var(--gr-muted);font-size:12px}
+.gr-chart-box{position:relative;min-width:0;overflow:hidden;border-radius:var(--gr-r-md)}
+.gr-svg{direction:ltr;display:block;inline-size:100%;block-size:auto;overflow:visible;touch-action:pan-y}
+.gr-svg .gr-grid{stroke:color-mix(in srgb,var(--gr-line) 30%,transparent);stroke-width:1;stroke-dasharray:3 4}
+.gr-svg .gr-zero{stroke:var(--gr-ink);stroke-width:1.5}
+.gr-svg .gr-ax{fill:var(--gr-muted);font-size:11px;font-family:inherit}
+.gr-svg .gr-ax-title{font-weight:600}
+.gr-svg .gr-goal{stroke:var(--gr-ink);stroke-width:1.5;stroke-dasharray:6 5}
+.gr-svg .gr-goal-label{fill:var(--gr-ink);font-size:11.5px;font-weight:700}
+.gr-svg .gr-line{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+html.ui-young .gr-svg .gr-line{stroke-width:3}
+.gr-svg .gr-area{fill:var(--gr-s1);opacity:.1}
+.gr-svg .gr-end{stroke:var(--gr-surface);stroke-width:2}
+.gr-svg .gr-hit{fill:var(--gr-surface);stroke-width:2.5}
+.gr-svg .gr-lbl{direction:rtl;unicode-bidi:plaintext}
+.gr-svg .gr-end-label{font-size:11.5px;font-weight:700}
+.gr-svg .gr-passive{fill:none;stroke:var(--gr-pas);stroke-width:1.5;stroke-dasharray:2 4;stroke-linecap:round}
+.gr-svg .gr-pas-label{fill:var(--gr-pas);font-size:11px;font-weight:600}
+.gr-svg .gr-band{fill:var(--gr-s1);opacity:.14}
+.gr-svg .gr-median{fill:none;stroke:var(--gr-s1);stroke-width:1.5;stroke-dasharray:5 4;opacity:.8}
+.gr-svg .gr-mc-label{fill:var(--gr-muted);font-size:11px;font-weight:600}
+.gr-svg .gr-cross{stroke:var(--gr-muted);stroke-width:1;stroke-dasharray:2 3}
+.gr-tip{position:absolute;top:var(--sp2);z-index:2;display:flex;flex-direction:column;gap:var(--sp1);min-inline-size:180px;padding:var(--sp2) var(--sp3);pointer-events:none;
+  background:var(--gr-surface);color:var(--gr-ink);border:var(--gr-ctl-frame);border-radius:var(--gr-r-sm);box-shadow:var(--gr-sh-up);font-size:12px}
+html.ui-young .gr-tip{box-shadow:var(--b-ctl-sh)}
+.gr-tip-head{display:flex;justify-content:space-between;gap:var(--sp3);font-size:12.5px}
+.gr-tip-head span{font-weight:500;color:var(--gr-muted)}
+.gr-tip-row{display:flex;align-items:center;gap:var(--sp2)}
+.gr-tip-row i{inline-size:10px;block-size:3px;border-radius:2px;flex:none}
+.gr-tip-row i.is-pas{background:var(--gr-pas)}
+.gr-tip-row i.is-mc{background:color-mix(in srgb,var(--gr-s1) 40%,transparent);block-size:8px}
+.gr-tip-row strong{margin-inline-start:auto;font-size:13px}
+
+/* lists of figures */
+.gr-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp3) var(--sp4)}
+.gr-dl-4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.gr-dl>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gr-dl dt{font-size:11.5px;color:var(--gr-muted);font-weight:600}
+.gr-dl dd{font-size:16px;font-weight:800}
+.gr :is(dd,td,.gr-verdict).is-gain{color:var(--gr-gain)}
+.gr :is(dd,td,.gr-verdict).is-loss{color:var(--gr-loss)}
+.gr-verdict{font-size:12.5px;font-weight:700;line-height:1.5}
+.gr-mini{inline-size:100%;border-collapse:collapse;font-size:12.5px}
+.gr-mini :is(th,td){padding:var(--sp2) var(--sp1);text-align:end;border-bottom:1px solid color-mix(in srgb,var(--gr-line) 35%,transparent)}
+.gr-mini :is(th,td):first-child{text-align:start}
+.gr-mini th{font-size:11.5px;color:var(--gr-muted);font-weight:600}
+.gr-mini tr:last-child td{border-bottom:0}
+.gr-rec{list-style:none;padding:0;display:flex;flex-direction:column;gap:var(--sp2)}
+.gr-rec li{display:grid;grid-template-columns:96px minmax(0,1fr) 64px;align-items:center;gap:var(--sp2);font-size:12.5px}
+.gr-rec i{block-size:8px;border-radius:99px;background:var(--gr-sunken);overflow:hidden}
+.gr-rec b{display:block;block-size:100%;border-radius:inherit;background:var(--gr-ink)}
+.gr-rec strong{text-align:end}
+
+/* an empty state: an icon, a sentence, an action */
+.gr-empty{display:flex;align-items:center;gap:var(--sp3);flex-wrap:wrap;padding:var(--sp3);border-radius:var(--gr-r-md);background:var(--gr-sunken)}
+.gr-empty .gr-ico{inline-size:24px;block-size:24px;color:var(--gr-muted)}
+.gr-empty p{flex:1 1 280px;color:var(--gr-ink);line-height:1.55;max-inline-size:65ch}
+
+/* the table of trades: its own scroll in both directions, the head stays */
+.gr-table-wrap{max-block-size:420px;overflow:auto;border:1px solid color-mix(in srgb,var(--gr-line) 45%,transparent);border-radius:var(--gr-r-md)}
+.gr-table{inline-size:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;white-space:nowrap}
+.gr-table :is(th,td){padding:0 var(--sp3);block-size:32px;text-align:end;border-bottom:1px solid color-mix(in srgb,var(--gr-line) 25%,transparent)}
+.gr-table :is(th,td):first-child{text-align:start}
+.gr-table thead th{position:sticky;top:0;z-index:1;background:var(--gr-sel-bg);color:var(--gr-sel-ink);font-weight:700;font-size:11.5px}
+.gr-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--gr-sunken) 55%,transparent)}
+.gr-table tbody tr.is-hit{background:color-mix(in srgb,var(--gr-accent) 16%,var(--gr-surface));font-weight:700}
+@media (hover:hover) and (pointer:fine){.gr-table tbody tr:hover{background:color-mix(in srgb,var(--gr-accent) 9%,var(--gr-surface))}}
+.gr-more{margin:var(--sp2) auto}
+.gr-foot{color:var(--gr-muted);font-size:11.5px;line-height:1.55;max-inline-size:75ch}
+
+/* the bold look: the important boxes lift on hover and press in; nothing else moves */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  html.ui-young:not(.calm-motion) .gr :is(.gr-kpi,.gr-btn.gr-primary):hover{translate:-2px -2px;box-shadow:var(--gr-sh-up)}
+  html.ui-young:not(.calm-motion) .gr .gr-btn.gr-primary:active{translate:2px 2px;box-shadow:none}
+}
+html.ui-young .gr .gr-btn.gr-primary{box-shadow:var(--b-ctl-sh)}
+html.ui-young .gr .gr-btn.gr-secondary{box-shadow:var(--b-ctl-sh)}
+html.ui-young .gr .gr-btn.gr-quiet{box-shadow:none}
+html.ui-young .gr .gr-kpi.is-muted{box-shadow:none}
+html.ui-young .gr .gr-table-wrap{border:var(--gr-ctl-frame)}
+
+/* the tab: the same row, the same shape as the six */
+.growth-slot{display:flex;align-items:stretch;flex:0 0 auto;min-width:0;position:relative}
+
+/* narrower screens: the inputs above the results */
+@media (max-width:1100px){
+  .gr{grid-template-columns:minmax(0,1fr);overflow:auto;align-content:start}
+  .gr-inputs,.gr-results{overflow:visible;min-height:auto}
+}
+/* a phone: the essentials only — the inputs, the cards and the chart */
+@media (max-width:760px){
+  .growth-stage{overflow:auto}
+  .gr{gap:var(--sp3)}
+  .gr-results{order:-1}   /* the answer first, the numbers below it */
+  .gr-field{grid-template-columns:minmax(0,1fr) 132px}
+  .gr-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp2)}
+  .gr-kpi{padding:var(--sp3)}
+  .gr-kpi.is-main{grid-column:1/-1}
+  .gr-kpi-value{font-size:20px}
+  .gr-kpi.is-main .gr-kpi-value{font-size:28px}
+  .gr-kpi.is-muted,.gr-analysis>:not(:first-child),.gr-mc,.gr-table-card,.gr-saved,.gr-chart-tools .gr-toggle,.gr-vals,.gr-vals-note{display:none!important}
+  .gr-chart-tools{inline-size:100%}
+  .gr-chart-tools .gr-seg:first-child{overflow-x:auto;max-inline-size:100%;scrollbar-width:none}
+  .gr-actions .gr-btn.gr-quiet{display:none}
+}
+
+/* v150: the growth calculator is in dollars of its own; the calculators' ₪ / $ switch is not its */
+#financeApp.growth-open #calcCurrency{display:none!important}
+/* v157 · The controls of the young look, in one place: one height, one corner and one shadow rule for every button, switch and
+   select. Nothing here applies without html.ui-young. It comes after the other young sheets (tools/manifest.json); #financeApp
+   is written twice because the phone sheets come later still.
+   Heights: 40 for a control of its own, 32 inside a card, and the height of the value box for a switch in a calculator's field.
+   Corners: a switch and what is chosen in it are pills; a select, a field and a search are --radius-sm.
+   Shadow: only the primary action of a screen, outside the bars. */
+html.ui-young{--c-pad:3px}
+/* a low screen: the same rule on a compact scale, so the calculators still fit without cutting */
+@media (min-width:761px) and (max-height:760px){html.ui-young{--control-md:36px;--control-sm:28px}}
+
+/* 1 · Switches: a track that never wraps. When it is wider than its place it scrolls, with a shade at the side that has more */
+html.ui-young #financeApp#financeApp :is(.area-switch,.lite-view-switch,.view-mode,.inv-chips:not(.inv-chips-soft),.gr-seg){
+  flex-wrap:nowrap!important;align-items:center;gap:2px;box-sizing:border-box;min-width:0;max-width:100%;
+  height:var(--control-md)!important;min-height:0!important;padding:var(--c-pad)!important;border-radius:var(--radius-pill)!important;box-shadow:none!important;
+}
+html.ui-young #financeApp#financeApp :is(.home-card,.gr-card,.gr-inputs,.chart-area,.bud-card) :is(.inv-chips:not(.inv-chips-soft),.gr-seg,.view-mode){height:var(--control-sm)!important;--c-pad:2px}
+html.ui-young #financeApp#financeApp :is(.screen-views,.notes-mode,.pos-target-switch,#controlsBody .pos-target-switch){box-shadow:none!important}
+html.ui-young #financeApp#financeApp :is(.area-switch,.lite-view-switch,.view-mode,.inv-chips:not(.inv-chips-soft),.gr-seg)>button:not([hidden]){
+  display:inline-flex;align-items:center;justify-content:center;height:100%!important;min-height:0!important;padding-block:0!important;margin:0;white-space:nowrap;border-radius:var(--radius-pill)!important;
+}
+html.ui-young #financeApp#financeApp :is(.inv-chips:not(.inv-chips-soft),.gr-seg){
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;
+  background:
+    linear-gradient(to right,var(--b-card) 40%,transparent) left/40px 100% no-repeat local,
+    linear-gradient(to left,var(--b-card) 40%,transparent) right/40px 100% no-repeat local,
+    linear-gradient(to right,color-mix(in srgb,var(--b-line) 38%,transparent),transparent) left/18px 100% no-repeat scroll,
+    linear-gradient(to left,color-mix(in srgb,var(--b-line) 38%,transparent),transparent) right/18px 100% no-repeat scroll,
+    var(--b-card)!important;
+}
+html.ui-young #financeApp#financeApp :is(.inv-chips,.gr-seg)::-webkit-scrollbar{display:none}
+html.ui-young #financeApp#financeApp :is(.inv-chips:not(.inv-chips-soft),.gr-seg)>button{flex:0 0 auto}
+
+/* 2 · Buttons: a flat frame; the shadow is left to the primary action */
+html.ui-young #financeApp#financeApp :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.quick-calc-trigger,.invest-btn:not(.invest-primary),.transfer-button,.settings-btn,.content-btn,.inv-ghost,.inv-mini),
+html.ui-young #financeApp#financeApp .gr-btn.gr-secondary,
+html.ui-young #financeApp#financeApp :is(.workspace-tools,.invest-tools) :is(button,select){box-shadow:none!important}
+html.ui-young #financeApp#financeApp :is(.invest-btn,.inv-ghost,.content-btn,.settings-btn){height:var(--control-md);min-height:0;box-sizing:border-box}
+html.ui-young #financeApp#financeApp .settings-btn{width:var(--control-md)!important;height:var(--control-md)!important}
+html.ui-young #financeApp#financeApp .home-card :is(.invest-btn,.inv-ghost),
+html.ui-young #financeApp#financeApp :is(.transfer-button,.chart-mode,.order-toggle){height:var(--control-sm)!important;min-height:0!important;box-sizing:border-box;padding-block:0!important}
+html.ui-young #financeApp#financeApp .gr-btn.gr-quiet{block-size:var(--control-md)}
+
+/* A dark card has no dark shadow behind it: together they read as one lumpy shape */
+html.ui-young #financeApp#financeApp :is(.hero-result,.gr-kpi.is-main){box-shadow:none!important}
+
+/* 3 · Selects, fields and searches: one corner, no shadow */
+html.ui-young #financeApp#financeApp :is(.inv-toolbar,.ins-filters,.bud-cmp-pick,.invest-tools,.bud-add,.inv-field,.select-field) :is(select,input:not([type=checkbox],[type=radio],[type=range])),
+html.ui-young #financeApp#financeApp :is(input.inv-search,.pos-sym-box input,select.bud-month){border-radius:var(--radius-sm)!important;box-shadow:none!important}
+html.ui-young #financeApp#financeApp .bud-add :is(input,button){height:var(--control-md)!important;min-height:0!important;box-sizing:border-box}
+
+/* 4 · The title of a home card is a title that opens a screen, not a button */
+html.ui-young #financeApp#financeApp .home-go{height:auto;min-height:var(--control-sm);margin:0;padding:0!important;border:0!important;border-radius:var(--radius-sm)!important;background:none!important;box-shadow:none!important;translate:none!important}
+@media (hover:hover) and (pointer:fine){html.ui-young #financeApp#financeApp .home-go:hover{text-decoration:underline;text-underline-offset:4px}}
+
+/* 5 · The name in the header is A/NAV */
+html.ui-young #financeApp#financeApp .frame-brand-copy .brand-dot{all:unset;display:inline!important}
+html.ui-young #financeApp#financeApp .frame-brand-copy .brand-dot::before{content:"/"}
+
+/* 6 · Tables of the budget: the columns fit, so the last one is not cut */
+@media (min-width:1051px){html.ui-young #financeApp#financeApp .bud-table td select{width:114px!important;max-width:114px}html.ui-young #financeApp#financeApp .bud-table td.bud-shop{min-width:140px}}
+html.ui-young #financeApp#financeApp .bud-side .inv-table :is(th,td){padding-inline:5px!important;min-width:0}
+
+/* 7 · The phone */
+@media (max-width:760px){
+  /* the hard shadow of a bar or a card has its 4px inside the screen's column */
+  html.ui-young #financeApp#financeApp :is(.invest-bar,.home-card){margin-right:var(--b-off)!important}
+  html.ui-young #financeApp#financeApp .tabs-bar{width:calc(100% - var(--b-off))!important;margin-right:var(--b-off)!important}
+  html.ui-young #financeApp#financeApp .invest-bar{flex:none;height:auto!important}
+  html.ui-young #financeApp#financeApp :is(.ins-filters,.inv-toolbar){min-width:0;max-width:100%}
+  html.ui-young #financeApp#financeApp .ins-filters>*{min-width:0;max-width:100%}
+  html.ui-young #financeApp#financeApp .inv-toolbar input.inv-search{flex:1 1 100%!important;width:100%!important;max-width:none!important}
+  /* one undo and one menu in every area */
+  html.ui-young #financeApp#financeApp :is(#undoBtn,#dataMenuBtn){border-radius:var(--radius-pill)!important}
+  html.ui-young #financeApp#financeApp #undoBtn{width:var(--control-md);min-width:var(--control-md);padding:0!important;color:var(--b-ink)!important}
+  html.ui-young #financeApp#financeApp #undoBtn::before{content:none}
+  html.ui-young #financeApp#financeApp #undoBtn .undo-ico{display:block!important}
+  /* the month has a line of its own in the bar, whole */
+  html.ui-young #financeApp#financeApp .invest-tools:has(>select.bud-month){flex-wrap:wrap!important;row-gap:8px!important;height:auto!important;max-height:none!important}
+  html.ui-young #financeApp#financeApp .invest-tools>select.bud-month{flex:1 0 100%}
+  /* a count sits beside its tab's name, not on the corner */
+  html.ui-young #financeApp#financeApp :is(#investTabs,#budgetTabs)>button:has(>.tab-badge){display:inline-flex!important;align-items:center;gap:6px}
+  html.ui-young #financeApp#financeApp :is(#investTabs,#budgetTabs)>button:is([hidden],.is-hidden){display:none!important}
+  html.ui-young #financeApp#financeApp :is(#investTabs,#budgetTabs) .tab-badge{position:static!important;translate:none!important;transform:none!important}
+  /* a charge: the category, then its two choices side by side, then the check box and the actions */
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"shop amt" "date badge"!important}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(5){order:4;grid-column:2}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(6){order:3;grid-column:1}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:nth-child(1){order:6;grid-column:1;align-self:center}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td:last-child{order:7;grid-column:2}
+  html.ui-young #financeApp#financeApp :is(#budgetBody-month,#budgetBody-charges) .bud-table tr[data-id]>td select{height:var(--control-md);font-size:16px;padding:0 10px 0 28px!important}
+  /* position: the source of a price has a line of its own under the name; a switch keeps off the value box */
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody>.field:has(.field-heading>:is(.pos-live,.pos-quote):not([hidden])):not(.lite-open){min-height:68px!important;height:auto!important;padding-bottom:24px!important}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody .field-heading>:is(.pos-live,.pos-quote){inset-inline-start:12px;bottom:5px}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody:has(>.pos-market)>.field .value-box{width:104px!important;min-width:0!important;flex:none!important}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody:has(>.pos-market)>.field .number-input{min-width:0!important;width:auto!important;flex:1 1 0!important}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody>.field:has(.pos-target-switch) .field-heading::after{display:none}
+}
+@media (max-width:380px){
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody:has(>.pos-market)>.field:has(.pos-target-switch) .value-box{width:88px!important}
+  html.ui-young #financeApp#financeApp #budgetBody-insights .invest-kpi small{max-width:100%;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html.ui-young.phone-lite #financeApp#financeApp #controlsBody .pos-target-switch button{padding:0 4px!important;min-width:22px!important}
+}
+/* the lowest screens: the foot of a calculator's chart and the hero with a symbol in it give up air, not text */
+@media (min-width:761px) and (max-height:680px){
+  html.ui-young #financeApp#financeApp #transferActions{padding-block:0!important;margin-block:0!important}
+  html.ui-young #financeApp#financeApp #transferActions .transfer-button{height:22px!important}
+  html.ui-young #financeApp#financeApp .results .chart-panel{padding-block:5px!important}
+  html.ui-young #financeApp#financeApp .hero-id:not([hidden]) .hero-id-logo{width:22px!important;height:22px!important;border-radius:6px!important}
+  html.ui-young #financeApp#financeApp .hero-id:not([hidden]){height:24px!important;min-height:0!important;overflow:hidden}
+  html.ui-young #financeApp#financeApp .hero-id:not([hidden]) .hero-id-text{flex-direction:row!important;align-items:baseline;gap:6px;white-space:nowrap}
+  html.ui-young #financeApp#financeApp .hero-id:not([hidden])~.hero-number{font-size:23px!important;line-height:1.1!important}
+}
 /* v109–v111 · The light phone version (html.phone-lite, set by 98-phone-lite.js on phones unless "גרסה מלאה" was chosen).
    One grid for the whole screen: every row (the header with the area switch, the calculator tabs, the view switch, the
    results, the data) runs from the same left edge to the same right edge. A calculator is one screen: the results or the
@@ -5625,6 +7227,10 @@ html.phone-lite #financeApp #controlsBody>.field:not(.lite-open){border-radius:0
 #financeApp .view-mode>button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,var(--c-ink));outline-offset:1px}
 @media (hover:hover) and (pointer:fine){#financeApp .view-mode>button:not([aria-checked="true"]):hover{color:var(--c-ink);background:#ffffff80}}
 @media (max-width:760px){#financeApp .view-mode{display:none!important}}
+/* v150 · the ₪ / $ switch of a calculator and of the investments (98-currency-switch.js): the same switch, also on a phone */
+@media (max-width:760px){#financeApp .view-mode.cur-switch{display:inline-flex!important}}
+#financeApp .cur-switch>button{min-width:30px;font-variant-numeric:tabular-nums}
+#financeApp .cur-switch>button:disabled{opacity:.45;cursor:not-allowed}
 @media (min-width:761px){
   /* the header: the switch alone at the left end (the footer already says where the data is kept); indices as plain text */
   html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .frame-state{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
