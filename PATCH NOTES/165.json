@@ -1,0 +1,12 @@
+{
+  "version": 165,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Number tiles stay still on hover (a light follows the pointer); a hovered calculator tab keeps its outline",
+  "changes": [
+    "The number tiles (.stat) no longer turn or move on hover. The sideways movement the user saw came from the tilt (v160-v164). The tile now keeps its shadow; a soft light follows the pointer inside the tile (98-stat-tilt.js sets --mx and --my; 99-polish-160.css draws it on .stat::after). Mouse only, no effect with reduced motion.",
+    "The calculator tabs had overflow hidden, so the top and bottom of a hovered tab's frame and shadow were cut flat (the user's marked screenshot). The tab now shows its own outline; the tab row keeps its padding.",
+    "Checked in the browser at 1920px: the hovered tab 'הלוואה' shows its full rounded frame."
+  ],
+  "backup": "backups/2026-12-22T11-00-00Z-165"
+}

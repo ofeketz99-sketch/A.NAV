@@ -6696,13 +6696,6 @@ html #financeApp .tabs-bar .tab-slot .tab,
 html #financeApp #growthTab{padding-inline-start:36px!important;padding-inline-end:36px!important}
 html #financeApp .tab-grip{width:22px!important}
 html #financeApp .tab-rename{width:22px!important}
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  #financeApp#financeApp .stat,#financeApp#financeApp .stat:hover{transform-style:preserve-3d;
-    transform:perspective(700px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))!important;
-    transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s,border-color .28s}
-  #financeApp#financeApp .stat:hover{box-shadow:0 14px 28px #3b2c1626!important}
-  #financeApp#financeApp .stat:not(:hover){--tilt-x:0deg;--tilt-y:0deg}
-}
 
 /* v161 · settings and tabs.
    1. The close × of the dialogs sat off its centre in the young look: a grid centres the glyph.
@@ -6773,6 +6766,19 @@ button>svg,.gr-btn>svg,.gr-link>svg,.gr-btn>.gr-ico{flex:none}
    last row were cut at the right and bottom (the growth inputs, the notes panel). The scroll area keeps a few pixels
    of room at its end edges, and its scrollbar takes space of its own, so the content does not jump when it appears. */
 html.ui-young .gr-inputs,html.ui-young .notes-panel{scrollbar-gutter:stable;padding-inline-end:calc(var(--sp4,12px) + 6px)!important;padding-bottom:calc(var(--sp4,12px) + 6px)!important}
+
+/* v165: the number tiles keep their own shadow when hovered (the tilt that moved them is gone; see 98-stat-tilt.js). The
+   light that follows the pointer is drawn on the tile, inside its frame. */
+#financeApp#financeApp .stat{transform:none!important}
+#financeApp#financeApp .stat:hover{box-shadow:var(--b-card-sh,var(--shadow-hard))!important}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #financeApp .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s ease;
+    background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.42),transparent 62%)}
+  #financeApp .stat:hover::after{opacity:1}
+}
+/* v165: a calculator tab clipped its own hover outline (its box had overflow hidden), so the top and bottom of a hovered
+   tab were cut flat. The tab keeps its own box and lets its frame and shadow show; its label does not overflow. */
+html #financeApp .tabs-bar .tab-slot .tab{overflow:visible!important}
 /* The "?" of a result tile sits in the tile's top-left corner, out of the label's line (158).
    Covers the calculators' stat tiles and the investment KPI tiles that carry a formula "?". */
 #financeApp .stat-grid>.stat,

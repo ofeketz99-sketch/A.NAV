@@ -11,7 +11,7 @@ test('the growth tab takes the same tab padding as the calculator tabs', ()=>{
   assert.match(css,/\.tab-slot \.tab,\s*html #financeApp #growthTab|\.tabs-bar \.tab-slot \.tab,/);
 });
 test('the number tiles lean toward the pointer, and only with a mouse and without reduced motion', ()=>{
-  assert.match(js,/--tilt-x/);assert.match(js,/pointerType!=='mouse'/);assert.match(js,/prefers-reduced-motion: reduce/);
+  assert.match(js,/--mx/);assert.match(js,/pointerType!=='mouse'/);assert.match(js,/prefers-reduced-motion: reduce/);
   assert.match(css,/prefers-reduced-motion:no-preference/);
 });
 
