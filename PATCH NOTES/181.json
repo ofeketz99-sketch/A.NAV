@@ -1,0 +1,11 @@
+﻿{
+  "version": 181,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Outline on big and small text: white with a thin black outline, black with a thin white one",
+  "changes": [
+    "scripts/src/98-big-type.js (new, after 98-look): the headings, the big figures, the result cards and the small labels and figures of the fields (name of each field, its value, its limits, the amounts in the position chart) get a thin half-transparent outline. White text gets a black outline, black text a white one; the colour is read from the page, so each palette works. Explanations (help texts, notes) and names of entities are not in the list.",
+    "styles/src/99-liquid-switch.css (end): the outline itself (text-shadow, classes big-ol-w and big-ol-b).",
+    "Checked: npm test passes; the page loads; on the position calculator 111 elements are marked and the field name 'גודל תיק' gets the white outline. Not checked by eye on every palette."
+  ]
+}

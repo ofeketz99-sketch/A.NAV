@@ -233,3 +233,7 @@ html.look-vt::view-transition-new(root){mix-blend-mode:normal;animation:look-in 
 
 /* v180 · The tick of a checked box is a tick, not a chevron: the page is right-to-left, so the arm sits on the right and the box turns the other way. */
 html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox]:checked::after{rotate:45deg;translate:0 -1px}
+
+/* v181 · Big text: a thin, half-transparent outline (scripts/src/98-big-type.js picks the colour). */
+.big-ol-w{text-shadow:-1px 0 rgba(0,0,0,.5),1px 0 rgba(0,0,0,.5),0 -1px rgba(0,0,0,.5),0 1px rgba(0,0,0,.5),-1px -1px rgba(0,0,0,.5),1px 1px rgba(0,0,0,.5),1px -1px rgba(0,0,0,.5),-1px 1px rgba(0,0,0,.5)}
+.big-ol-b{text-shadow:-1px 0 rgba(255,255,255,.5),1px 0 rgba(255,255,255,.5),0 -1px rgba(255,255,255,.5),0 1px rgba(255,255,255,.5),-1px -1px rgba(255,255,255,.5),1px 1px rgba(255,255,255,.5),1px -1px rgba(255,255,255,.5),-1px 1px rgba(255,255,255,.5)}
