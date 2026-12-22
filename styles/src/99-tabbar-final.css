@@ -1,0 +1,106 @@
+/* v166: one final look for the calculator tab bar (the row under the top bar), in the same language as the controls:
+   - every tab is a control: a 2px ink frame (--b-ctl-frame), the hard offset shadow (--b-ctl-sh) and a pill shape;
+   - the chosen tab takes a soft tint of its own colour (--tab-accent from the settings), with the same frame and shadow;
+   - the row has room for the shadows, so nothing is cut at the top or bottom;
+   - the grip (⠿) and the pencil (✎) appear only after the pointer has rested on a tab for 0.4s, and leave at once;
+   - the growth tab (צמיחת תיק) is a tab like the others: the same frame, grip and pencil, and it moves in the row;
+   - while dragging, the ghost and the hovered tab run no transition, so the move follows the pointer. */
+
+#financeApp.shell.shell .tabs-bar{
+  position:relative;z-index:8;overflow:visible!important;
+  box-sizing:border-box;min-height:56px;height:auto;
+  margin:0 0 14px!important;padding:6px 10px!important;
+  display:flex;align-items:center;gap:10px;
+}
+#financeApp.shell.shell .tabs-bar .tabs{
+  flex:1 1 auto;min-width:0;margin:0!important;
+  height:auto!important;padding:8px 6px!important;box-sizing:border-box;
+  display:flex;align-items:center;gap:6px;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  scrollbar-width:none;transform:none!important;
+}
+#financeApp.shell.shell .tabs-bar .tabs::-webkit-scrollbar{display:none}
+
+#financeApp.shell.shell .tabs-bar .tab-slot,
+#financeApp.shell.shell .tabs-bar .growth-slot{
+  position:relative;flex:0 0 auto;
+  display:flex;align-items:center;align-self:center;
+  width:auto!important;min-width:0!important;max-width:none!important;
+  height:40px!important;margin:0;padding:0;
+  transform:none!important;
+}
+#financeApp.shell.shell .tabs-bar .is-placeholder .tab{opacity:.4!important;border-style:dashed!important;box-shadow:none!important}
+
+#financeApp.shell.shell .tabs-bar .tab{
+  --ta:var(--tab-accent,var(--accent));
+  box-sizing:border-box;height:40px!important;min-height:40px!important;
+  padding:0 34px!important;margin:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid color-mix(in srgb,var(--b-line,#2b1d0e) 45%,transparent)!important;border-radius:999px!important;
+  background:var(--b-card,#fff6e2)!important;box-shadow:0 2px 0 color-mix(in srgb,var(--b-line,#2b1d0e) 12%,transparent)!important;
+  color:var(--b-ink,#2b1d0e)!important;font-size:13px!important;font-weight:700!important;line-height:1!important;
+  white-space:nowrap;cursor:pointer;
+  transition:translate .16s var(--b-spring,ease),background-color .12s ease,box-shadow .16s ease!important;
+}
+#financeApp.shell.shell .tabs-bar .tab::before,
+#financeApp.shell.shell .tabs-bar .tab::after{display:none!important}
+#financeApp.shell.shell .tabs-bar .tab-label{display:inline-block;white-space:nowrap;color:inherit}
+
+#financeApp.shell.shell .tabs-bar .tab:not([aria-selected="true"]):hover{
+  background:color-mix(in srgb,var(--ta) 12%,var(--b-card,#fff6e2))!important;translate:0 -1px;
+}
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"],
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"]:hover{
+  background:var(--tab-accent-soft,color-mix(in srgb,var(--ta) 22%,var(--b-card,#fff6e2)))!important;
+  color:var(--b-ink,#2b1d0e)!important;
+  box-shadow:0 2px 0 color-mix(in srgb,var(--b-line,#2b1d0e) 12%,transparent),inset 0 -3px 0 var(--ta)!important;translate:0 0;
+}
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"] *{color:var(--b-ink,#2b1d0e)!important}
+#financeApp.shell.shell .tabs-bar .tab:focus-visible{outline:2px solid var(--ta);outline-offset:2px}
+
+/* grip and pencil: hidden until the pointer has rested on the tab for 0.4s */
+#financeApp.shell.shell .tabs-bar .tab-slot .tab,
+#financeApp.shell.shell .tabs-bar .growth-slot .tab{padding-inline-start:34px!important;padding-inline-end:34px!important}
+#financeApp.shell.shell .tabs-bar .tab-grip,
+#financeApp.shell.shell .tabs-bar .tab-rename{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:2;
+  display:grid;place-items:center;box-sizing:border-box;
+  width:22px;height:22px;min-width:0;margin:0;padding:0;
+  border:0;border-radius:50%;background:transparent;
+  color:var(--b-ink,#2b1d0e);font-size:13px;line-height:1;
+  opacity:0!important;visibility:visible!important;
+  transition:opacity .12s ease 0s,background-color .12s ease,color .12s ease!important;
+}
+#financeApp.shell.shell .tabs-bar .tab-grip{inset-inline-start:6px;font-size:14px;letter-spacing:-3px;cursor:grab}
+#financeApp.shell.shell .tabs-bar .tab-rename{inset-inline-end:6px;cursor:pointer}
+#financeApp.shell.shell .tabs-bar :is(.tab-slot,.growth-slot):hover :is(.tab-grip,.tab-rename){
+  opacity:1!important;transition-delay:.4s!important;
+}
+#financeApp.shell.shell .tabs-bar :is(.tab-slot,.growth-slot):focus-within :is(.tab-grip,.tab-rename),
+#financeApp.shell.shell .tabs-bar :is(.tab-grip,.tab-rename):is(:hover,:focus-visible){
+  opacity:1!important;transition-delay:0s!important;
+}
+#financeApp.shell.shell .tabs-bar :is(.tab-grip,.tab-rename):is(:hover,:focus-visible){
+  background:var(--b-sunken,#f3e6cc);
+}
+#financeApp.shell.shell .tabs-bar .tab-grip:active{cursor:grabbing}
+/* touch has no hover: the grip and the pencil stay in view there */
+@media (pointer:coarse){
+  #financeApp.shell.shell .tabs-bar :is(.tab-grip,.tab-rename){opacity:.8!important;transition-delay:0s!important}
+}
+
+/* dragging: no transitions on the ghost or on the hovered tab, so the move follows the pointer */
+.tab-sort-ghost,
+.tab-sort-ghost *{transition:none!important;animation:none!important}
+.tab-sort-ghost{
+  will-change:transform;border-radius:999px;
+  box-shadow:0 10px 24px rgba(40,30,20,.18)!important;
+}
+body.sorting-active #financeApp.shell.shell .tabs-bar .tab,
+body.sorting-active #financeApp.shell.shell .tabs-bar .tab:hover{transition:none!important;translate:0 0!important;transform:none!important}
+
+@media (max-width:700px){
+  #financeApp.shell.shell .tabs-bar{padding:5px 6px!important;gap:6px}
+  #financeApp.shell.shell .tabs-bar .tab{padding:0 22px!important;font-size:12px!important}
+  #financeApp.shell.shell .tabs-bar :is(.tab-slot,.growth-slot) .tab{padding-inline-start:26px!important;padding-inline-end:26px!important}
+}

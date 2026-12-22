@@ -4062,6 +4062,112 @@ html.hide-market #financeApp .market-strip{display:none!important}
   .look-modes{grid-template-columns:1fr}
   .set-inline{flex-wrap:wrap}
 }
+/* v166: one final look for the calculator tab bar (the row under the top bar), in the same language as the controls:
+   - every tab is a control: a 2px ink frame (--b-ctl-frame), the hard offset shadow (--b-ctl-sh) and a pill shape;
+   - the chosen tab takes a soft tint of its own colour (--tab-accent from the settings), with the same frame and shadow;
+   - the row has room for the shadows, so nothing is cut at the top or bottom;
+   - the grip (⠿) and the pencil (✎) appear only after the pointer has rested on a tab for 0.4s, and leave at once;
+   - the growth tab (צמיחת תיק) is a tab like the others: the same frame, grip and pencil, and it moves in the row;
+   - while dragging, the ghost and the hovered tab run no transition, so the move follows the pointer. */
+
+#financeApp.shell.shell .tabs-bar{
+  position:relative;z-index:8;overflow:visible!important;
+  box-sizing:border-box;min-height:56px;height:auto;
+  margin:0 0 14px!important;padding:6px 10px!important;
+  display:flex;align-items:center;gap:10px;
+}
+#financeApp.shell.shell .tabs-bar .tabs{
+  flex:1 1 auto;min-width:0;margin:0!important;
+  height:auto!important;padding:8px 6px!important;box-sizing:border-box;
+  display:flex;align-items:center;gap:6px;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  scrollbar-width:none;transform:none!important;
+}
+#financeApp.shell.shell .tabs-bar .tabs::-webkit-scrollbar{display:none}
+
+#financeApp.shell.shell .tabs-bar .tab-slot,
+#financeApp.shell.shell .tabs-bar .growth-slot{
+  position:relative;flex:0 0 auto;
+  display:flex;align-items:center;align-self:center;
+  width:auto!important;min-width:0!important;max-width:none!important;
+  height:40px!important;margin:0;padding:0;
+  transform:none!important;
+}
+#financeApp.shell.shell .tabs-bar .is-placeholder .tab{opacity:.4!important;border-style:dashed!important;box-shadow:none!important}
+
+#financeApp.shell.shell .tabs-bar .tab{
+  --ta:var(--tab-accent,var(--accent));
+  box-sizing:border-box;height:40px!important;min-height:40px!important;
+  padding:0 34px!important;margin:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid color-mix(in srgb,var(--b-line,#2b1d0e) 45%,transparent)!important;border-radius:999px!important;
+  background:var(--b-card,#fff6e2)!important;box-shadow:0 2px 0 color-mix(in srgb,var(--b-line,#2b1d0e) 12%,transparent)!important;
+  color:var(--b-ink,#2b1d0e)!important;font-size:13px!important;font-weight:700!important;line-height:1!important;
+  white-space:nowrap;cursor:pointer;
+  transition:translate .16s var(--b-spring,ease),background-color .12s ease,box-shadow .16s ease!important;
+}
+#financeApp.shell.shell .tabs-bar .tab::before,
+#financeApp.shell.shell .tabs-bar .tab::after{display:none!important}
+#financeApp.shell.shell .tabs-bar .tab-label{display:inline-block;white-space:nowrap;color:inherit}
+
+#financeApp.shell.shell .tabs-bar .tab:not([aria-selected="true"]):hover{
+  background:color-mix(in srgb,var(--ta) 12%,var(--b-card,#fff6e2))!important;translate:0 -1px;
+}
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"],
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"]:hover{
+  background:var(--tab-accent-soft,color-mix(in srgb,var(--ta) 22%,var(--b-card,#fff6e2)))!important;
+  color:var(--b-ink,#2b1d0e)!important;
+  box-shadow:0 2px 0 color-mix(in srgb,var(--b-line,#2b1d0e) 12%,transparent),inset 0 -3px 0 var(--ta)!important;translate:0 0;
+}
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"] *{color:var(--b-ink,#2b1d0e)!important}
+#financeApp.shell.shell .tabs-bar .tab:focus-visible{outline:2px solid var(--ta);outline-offset:2px}
+
+/* grip and pencil: hidden until the pointer has rested on the tab for 0.4s */
+#financeApp.shell.shell .tabs-bar .tab-slot .tab,
+#financeApp.shell.shell .tabs-bar .growth-slot .tab{padding-inline-start:34px!important;padding-inline-end:34px!important}
+#financeApp.shell.shell .tabs-bar .tab-grip,
+#financeApp.shell.shell .tabs-bar .tab-rename{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:2;
+  display:grid;place-items:center;box-sizing:border-box;
+  width:22px;height:22px;min-width:0;margin:0;padding:0;
+  border:0;border-radius:50%;background:transparent;
+  color:var(--b-ink,#2b1d0e);font-size:13px;line-height:1;
+  opacity:0!important;visibility:visible!important;
+  transition:opacity .12s ease 0s,background-color .12s ease,color .12s ease!important;
+}
+#financeApp.shell.shell .tabs-bar .tab-grip{inset-inline-start:6px;font-size:14px;letter-spacing:-3px;cursor:grab}
+#financeApp.shell.shell .tabs-bar .tab-rename{inset-inline-end:6px;cursor:pointer}
+#financeApp.shell.shell .tabs-bar :is(.tab-slot,.growth-slot):hover :is(.tab-grip,.tab-rename){
+  opacity:1!important;transition-delay:.4s!important;
+}
+#financeApp.shell.shell .tabs-bar :is(.tab-slot,.growth-slot):focus-within :is(.tab-grip,.tab-rename),
+#financeApp.shell.shell .tabs-bar :is(.tab-grip,.tab-rename):is(:hover,:focus-visible){
+  opacity:1!important;transition-delay:0s!important;
+}
+#financeApp.shell.shell .tabs-bar :is(.tab-grip,.tab-rename):is(:hover,:focus-visible){
+  background:var(--b-sunken,#f3e6cc);
+}
+#financeApp.shell.shell .tabs-bar .tab-grip:active{cursor:grabbing}
+/* touch has no hover: the grip and the pencil stay in view there */
+@media (pointer:coarse){
+  #financeApp.shell.shell .tabs-bar :is(.tab-grip,.tab-rename){opacity:.8!important;transition-delay:0s!important}
+}
+
+/* dragging: no transitions on the ghost or on the hovered tab, so the move follows the pointer */
+.tab-sort-ghost,
+.tab-sort-ghost *{transition:none!important;animation:none!important}
+.tab-sort-ghost{
+  will-change:transform;border-radius:999px;
+  box-shadow:0 10px 24px rgba(40,30,20,.18)!important;
+}
+body.sorting-active #financeApp.shell.shell .tabs-bar .tab,
+body.sorting-active #financeApp.shell.shell .tabs-bar .tab:hover{transition:none!important;translate:0 0!important;transform:none!important}
+
+@media (max-width:700px){
+  #financeApp.shell.shell .tabs-bar{padding:5px 6px!important;gap:6px}
+  #financeApp.shell.shell .tabs-bar .tab{padding:0 22px!important;font-size:12px!important}
+  #financeApp.shell.shell .tabs-bar :is(.tab-slot,.growth-slot) .tab{padding-inline-start:26px!important;padding-inline-end:26px!important}
+}
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
 .invest-app{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60}
@@ -5479,6 +5585,18 @@ html:not(.ui-young) #financeApp .market-strip .mk-fng b{letter-spacing:.03em}
   .market-strip .mk-px .mk-chg{top:auto;bottom:4px;inset-inline-end:auto;inset-inline-start:11px;font-size:10.5px}
   .market-strip .mk-px .mk-bar{display:none}
 }
+
+/* v170 · one inset for the whole app. The frame and the cards sit on the same lines on every tab.
+   Everything inside a card keeps one inset, --grid-inset, from the card's border on both sides, so tabs, fields,
+   empty states and results line up across the areas. */
+:root{--grid-inset:14px}
+html.ui-young #financeApp.shell[data-area] .workspace.workspace{padding-inline:0!important}
+#financeApp.shell .tabs-bar{margin-inline:0!important;padding-inline:var(--grid-inset)!important}
+html.ui-young #financeApp.shell[data-area] .panel.controls.controls,#financeApp.shell .panel.controls.controls{padding-inline:calc(var(--grid-inset) - 2px)!important}
+html.ui-young #financeApp.shell[data-area] .panel.controls #controlsBody,#financeApp.shell .panel.controls #controlsBody{padding-inline:0!important;padding-left:0!important;padding-right:0!important}
+#financeApp .invest-view{padding-inline:var(--grid-inset)!important}
+/* v171 · the results card: its content takes the same inset as the controls card (the right side had a 5px gutter) */
+html.ui-young #financeApp.shell[data-area] .workspace .results.results,#financeApp.shell .workspace .results.results{padding-inline:var(--grid-inset)!important;padding-right:var(--grid-inset)!important}
 /* v150 · The tokens of the young look (formerly "bold", v143–v149). One place for every value the young sheets use:
    99-brutal.css, 99-brutal-spec.css and 99-growth.css read these; nothing here applies without html.ui-young, so the
    calm look and its density switch (full / clean) are untouched.
@@ -6300,11 +6418,28 @@ html.ui-young #financeApp .bud-bar.is-over b{color:var(--color-loss)}
 @media (hover:hover) and (pointer:fine){
   html.ui-young #financeApp .inv-widget>header{position:relative}
   html.ui-young #financeApp .inv-widget>header::after{content:"⋯";flex:none;padding-inline:var(--space-2);font-weight:800;color:var(--b-ink);opacity:.55;transition:opacity var(--motion-fast)}
-  html.ui-young #financeApp .inv-widget .inv-w-tools{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:5;opacity:0!important;pointer-events:none;
+  html.ui-young #financeApp .inv-widget .inv-w-tools{position:absolute;inset-inline-end:8px;top:50%;translate:0 -50%;z-index:5;opacity:0!important;pointer-events:none;
     padding:var(--space-1);border:var(--b-bw) solid var(--b-line);border-radius:var(--radius-md);background:var(--b-card);box-shadow:var(--shadow-hard);transition:opacity var(--motion-fast)}
   html.ui-young #financeApp .inv-widget:is(:hover,:focus-within) .inv-w-tools{opacity:1!important;pointer-events:auto}
   html.ui-young #financeApp .inv-widget:is(:hover,:focus-within)>header::after{opacity:0}
 }
+
+/* v170 · contrast and chart tools. The chart tools open inside the chart's title row, not over its plot.
+   Negative figures and small captions on a coloured tile take the tile's own ink, so they read on orange and beige.
+   Footers and captions on the page use the full ink instead of the muted mix that disappeared on dark sets. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .inv-widget:is(:hover,:focus-within)>header h3{margin-inline-end:auto;max-width:calc(100% - 150px)}
+}
+html.ui-young #financeApp .stat-grid>.stat :is(.stat-label,.stat-label-text,.stat-mini,.stat-number,.stat-number *),
+html.ui-young #financeApp .stat-grid>.stat.is-neg :is(.stat-number,.stat-mini){color:var(--b-tile-ink,var(--b-t1-ink))!important}
+html.ui-young #financeApp .invest-kpi.is-neg :is(strong,span,small),
+html.ui-young #financeApp .inv-snap.is-neg :is(strong,span,small){color:var(--b-tile-ink,var(--b-t1-ink))!important}
+html.ui-young #financeApp .invest-app .inv-foot,
+html.ui-young #financeApp .invest-app .invest-head p,
+html.ui-young #financeApp .notebook-foot,
+html.ui-young #financeApp .app-foot{color:var(--b-ink)!important;opacity:1!important}
+html.ui-young #financeApp .invest-kpi small,
+html.ui-young #financeApp .inv-ch-kpi small{opacity:1!important}
 /* v149 · "צמיחת תיק" (98-growth.js): the stage beside the workspace of the calculators. Every value comes from the tokens
    at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-young) points
    them at its frames, shadows and selected fill (99-brutal-spec.css). Spacing on a 4px scale; controls 32 / 40px high. */
@@ -6696,13 +6831,6 @@ html #financeApp .tabs-bar .tab-slot .tab,
 html #financeApp #growthTab{padding-inline-start:36px!important;padding-inline-end:36px!important}
 html #financeApp .tab-grip{width:22px!important}
 html #financeApp .tab-rename{width:22px!important}
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  #financeApp#financeApp .stat,#financeApp#financeApp .stat:hover{transform-style:preserve-3d;
-    transform:perspective(700px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))!important;
-    transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s,border-color .28s}
-  #financeApp#financeApp .stat:hover{box-shadow:0 14px 28px #3b2c1626!important}
-  #financeApp#financeApp .stat:not(:hover){--tilt-x:0deg;--tilt-y:0deg}
-}
 
 /* v161 · settings and tabs.
    1. The close × of the dialogs sat off its centre in the young look: a grid centres the glyph.
@@ -6718,6 +6846,74 @@ html #financeApp .tabs-bar .tab-label{font-size:11.5px!important}
 .set-more[open]>summary::before{transform:rotate(-90deg)}
 .set-more>summary small{font-weight:400;color:#6b5a43;font-size:12px}
 .set-more-body{padding:0 0 14px}
+
+/* v162 · the growth tab: the inputs side by side, one main value per card, quieter frames.
+   1. The fields were full-width rows with the label at one end and the box at the other; now they sit in a grid of
+      two columns, the label above its box.
+   2. The dashed "עמלות ומס" card was pale grey on cream; its text and frame take the ink colour so it reads as an
+      empty, clickable card.
+   3. Segmented controls inside a framed panel lose their own frame (one frame per container, the rule of the design
+      notes in PROJECT_CONTEXT.md); their selected state is the same.                                          */
+html.ui-young .gr .gr-inputs .gr-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--sp3) var(--sp4)}
+html.ui-young .gr .gr-inputs .gr-fields .gr-field{grid-template-columns:minmax(0,1fr)}
+html.ui-young .gr .gr-inputs .gr-fields .gr-field .gr-input{inline-size:100%}
+html.ui-young .gr .gr-inputs .gr-fields :is(.gr-target,.gr-row,.gr-derived){grid-column:1/-1}
+html.ui-young .gr .gr-layer-body .gr-field{grid-template-columns:minmax(0,1fr) 148px;max-inline-size:none}
+html.ui-young .gr .gr-kpi.is-muted{border-color:var(--gr-ink);border-style:dashed;border-width:2px}
+html.ui-young .gr .gr-kpi.is-muted :is(.gr-kpi-label,.gr-kpi-sub){color:var(--gr-ink)}
+html.ui-young .gr .gr-seg{border:0;background:var(--gr-sunken)}
+/* v162 · the tab row: at 900–1180px the seven tabs and the growth tab keep to one line (less padding), and a tab
+   under the pointer takes its own tint and lifts, so a tab reads as pressable before the click. */
+@media (min-width:900px) and (max-width:1180px){
+  html #financeApp .tabs-bar .tab-slot .tab,html #financeApp #growthTab{padding-inline:26px!important}
+}
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .tabs-bar .tab:not([aria-selected="true"]):hover{
+    background:color-mix(in srgb,var(--tab-accent,var(--accent)) 16%,var(--b-card,#fffdf8))!important;
+    color:var(--b-ink,#2b1d0e)!important;translate:0 -1px;cursor:pointer}
+}
+/* v162: the seven tabs are set in equal columns, which made each one 157px wide and pushed the growth tab to a second line.
+   Between 900 and 1180px each tab takes its own width (max-content); the row then fits on one line. */
+@media (min-width:900px) and (max-width:1180px){
+  html #financeApp .tabs-bar #tabList{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:max-content!important}
+}
+
+/* v163 · the hover moves up and down only. Many controls of the young look moved diagonally on hover (translate -1px -2px and
+   the like); a sideways shift on a hover reads as the whole page sliding. Every hover lift is now a straight lift. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp :is(button,.tab,.stat,.gr-kpi,.field,.mk,.set-swatch,.look-pal,.look-font,.content-btn,.cq-opt,.set-nav button):not(:disabled):hover{translate:0 -2px!important}
+}
+/* v163: the growth tab's grip and pencil, shown as the six show theirs. */
+html #financeApp .growth-slot .tab-grip{opacity:.63}
+html #financeApp .growth-slot .tab-rename{display:grid!important;opacity:.85!important}
+html #financeApp .growth-slot:hover .tab-rename,html #financeApp .growth-slot:focus-within .tab-rename,html #financeApp .growth-slot .tab-rename:focus-visible{opacity:1!important}
+/* v163: the four market tiles in the header are one size (they were 151px and 236px), and the last tile's hard shadow has room. */
+html.ui-young #financeApp .market-strip{padding-inline-end:6px!important}
+html.ui-young #financeApp .market-strip .mk{flex:1 1 0!important;min-width:0!important;max-width:none!important;width:auto!important}
+html.ui-young #financeApp .market-strip .mk-fng{flex:1 1 0!important;min-width:0!important}
+
+/* v164 · buttons with an icon: the icon and its label keep their own room. A button with an icon took the width of
+   its frame and let the label run under the icon (the link and copy buttons of the growth tab, and the header's
+   tool buttons). Such a button is as wide as its content, and its icon does not shrink. */
+button:has(> svg),.gr-btn:has(> svg),.gr-link:has(> svg){min-width:max-content}
+button>svg,.gr-btn>svg,.gr-link>svg,.gr-btn>.gr-ico{flex:none}
+/* v164: a panel that scrolls on its own clips what touches its inner edge, so the hard shadow and the chevron of its
+   last row were cut at the right and bottom (the growth inputs, the notes panel). The scroll area keeps a few pixels
+   of room at its end edges, and its scrollbar takes space of its own, so the content does not jump when it appears. */
+html.ui-young .gr-inputs,html.ui-young .notes-panel{scrollbar-gutter:stable;padding-inline-end:calc(var(--sp4,12px) + 6px)!important;padding-bottom:calc(var(--sp4,12px) + 6px)!important}
+
+/* v165: the number tiles keep their own shadow when hovered (the tilt that moved them is gone; see 98-stat-tilt.js). The
+   light that follows the pointer is drawn on the tile, inside its frame. */
+#financeApp#financeApp .stat{transform:none!important}
+#financeApp#financeApp .stat:hover{box-shadow:var(--b-card-sh,var(--shadow-hard))!important}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #financeApp .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s ease;
+    background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.42),transparent 62%)}
+  #financeApp .stat:hover::after{opacity:1}
+}
+/* v165: a calculator tab clipped its own hover outline (its box had overflow hidden), so the top and bottom of a hovered
+   tab were cut flat. The tab keeps its own box and lets its frame and shadow show; its label does not overflow. */
+html #financeApp .tabs-bar .tab-slot .tab{overflow:visible!important}
 /* The "?" of a result tile sits in the tile's top-left corner, out of the label's line (158).
    Covers the calculators' stat tiles and the investment KPI tiles that carry a formula "?". */
 #financeApp .stat-grid>.stat,

@@ -34,10 +34,10 @@ test('v143: stored values are checked, so an old or hand-edited file cannot brea
  assert.equal(r.p.id,'kraft');assert.equal(r.bw,2);assert.equal(r.off,4);assert.equal(r.rad,20);
  assert.equal(r.fText.id,'secular');   // a known font is kept; the text list in the dialog offers only the text faces
  assert.equal(r.fNum.id,'rubik');assert.equal(r.pat,'diag');
- assert.equal(r.c.bg,'#c9a46b');assert.equal(r.c.hero,'#abcdef');assert.equal(r.c.pop,'#f3d28b');
+ assert.equal(r.c.bg,'#c9a46b');assert.equal(r.c.hero,'#abcdef');assert.equal(r.c.pop,'#2e7d4f');
  assert.equal(Look.resolve({pal:'grid'}).tilt,false);assert.equal(Look.resolve({pal:'grid',tilt:true}).tilt,true);
  assert.ok(!Look.PALETTES.some(p=>'tilt' in p));
- assert.equal(Look.resolve({pal:'night'}).c.shadow,'#15110c');   // v161: the night palette takes its ink for the shadow
+ assert.equal(Look.resolve({pal:'chocolate'}).c.shadow,'#111111');   // v167: the chocolate palette takes its ink for the shadow
 });
 
 test('v143: the controls change the settings, and a new palette starts clean',()=>{
@@ -57,10 +57,10 @@ test('v143: the controls change the settings, and a new palette starts clean',()
 
 test('v143: applying sets the class and the colours on <html>; the calm look takes all of it away',()=>{
  const r=fakeRoot();
- Look.apply(r,{pal:'electric',tilt:true});
+ Look.apply(r,{pal:'chocolate',tilt:true});
  assert.ok(r.cls.has('ui-young')&&r.cls.has('b-tilt'));
- assert.equal(r.props['--b-bg'],'#2c4a7a');assert.equal(r.props['--b-on-bg'],'#ffffff');assert.equal(r.props['--b-hero-ink'],'#111111');
- assert.equal(r.props['--b-bw'],'2px');assert.match(r.props['--b-font'],/^'Rubik'/);assert.equal(r.props['--b-t2'],'#e8c77a');
+ assert.equal(r.props['--b-bg'],'#5c3a24');assert.equal(r.props['--b-on-bg'],'#ffffff');assert.equal(r.props['--b-hero-ink'],'#ffffff');
+ assert.equal(r.props['--b-bw'],'2px');assert.match(r.props['--b-font'],/^'Rubik'/);assert.equal(r.props['--b-t2'],'#f3e6d0');
  assert.equal(r.dataset.bPattern,'none');
  Look.apply(r,{look:'calm'});
  assert.ok(!r.cls.has('ui-young')&&!r.cls.has('b-tilt'));

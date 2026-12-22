@@ -16,10 +16,10 @@
         if(v&&typeof v==='object'){
           const favs=Array.isArray(v.favs)?v.favs.filter(f=>f&&typeof f.name==='string'&&f.p).slice(0,12).map(f=>({name:f.name.slice(0,40),p:G.clean(f.p)})):[];
           const layers=Object.fromEntries(LAYERS.map(k=>[k,!!(v.layers&&v.layers[k])]));
-          return {p:G.clean(v.p),open:!!v.open,layers,mc:!!v.mc,table:!!v.table,favs};
+          return {p:G.clean(v.p),open:!!v.open,layers,mc:!!v.mc,table:!!v.table,favs,at:Number.isInteger(v.at)?Math.max(0,Math.min(6,v.at)):6};
         }
       }catch(_){}
-      return {p:G.clean({}),open:false,layers:{risk:false,costs:false,flow:false},mc:false,table:false,favs:[]};
+      return {p:G.clean({}),open:false,layers:{risk:false,costs:false,flow:false},mc:false,table:false,favs:[],at:6};
     }
     let st=load();
     const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({version:G.VERSION,...st}));}catch(_){}};
@@ -63,10 +63,28 @@
     const tab=document.createElement('button');tab.type='button';tab.className='tab growth-tab';tab.id='growthTab';
     tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.setAttribute('aria-controls','growthStage');
     tab.title='כמה עסקאות עד היעד, ואיך הפוזיציה והסיכון משנים את הדרך';
-    tab.innerHTML='<span class="tab-label">צמיחת תיק</span>';
-    slot.append(tab);list.append(slot);
-    // the six can be dragged around it; it stays the last in the row (and in the order of the keyboard)
-    new MutationObserver(()=>{if(list.lastElementChild!==slot)list.append(slot);}).observe(list,{childList:true});
+    // v163: the same grip and pencil as the six. The grip is shown but the tab stays last (the order of the six is theirs);
+    // the pencil renames this tab only, and the name is kept in the growth storage (st.label).
+    const tabName=()=>String(st.label||'צמיחת תיק');
+    tab.innerHTML='<span class="tab-label"></span>';tab.querySelector('.tab-label').textContent=tabName();
+    const grip=document.createElement('button');grip.type='button';grip.className='tab-grip growth-grip';grip.textContent='⠿';
+    grip.title='גרור כדי לשנות סדר · חצים במקלדת';grip.setAttribute('aria-label','גרור לסידור צמיחת תיק או השתמש בחצים');
+    const pencil=document.createElement('button');pencil.type='button';pencil.className='tab-rename growth-rename';pencil.textContent='✎';
+    pencil.title='שנה שם לשונית';pencil.setAttribute('aria-label','שנה שם לשונית צמיחת תיק');
+    pencil.addEventListener('click',e=>{e.stopPropagation();renameTab();});
+    function renameTab(){
+      const label=tab.querySelector('.tab-label');const input=document.createElement('input');
+      input.type='text';input.maxLength=40;input.value=tabName();input.className='field-inline-edit growth-rename-input';input.setAttribute('aria-label','שם הלשונית');
+      label.replaceWith(input);input.focus();input.select();let done=false;
+      const finish=save=>{if(done)return;done=true;if(save){const v=input.value.trim();st.label=v&&v!=='צמיחת תיק'?v:'';save_();}input.replaceWith(label);label.textContent=tabName();};
+      input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish(true);}if(e.key==='Escape'){e.preventDefault();finish(false);}});
+      input.addEventListener('blur',()=>finish(true));
+      input.addEventListener('click',e=>e.stopPropagation());
+    }
+    function save_(){save();}
+    slot.append(tab,grip,pencil);list.append(slot);
+    // v166: the growth tab moves in the row with the six (80-tab-navigation.js); its place is kept in this storage as st.at
+    tabGrowthAt=st.at;tabGrowthSet=i=>{st.at=i;save();};placeGrowthSlot();
     function setOpen(on,user){
       st.open=!!on;save();
       app.classList.toggle('growth-open',st.open);
@@ -250,7 +268,8 @@
       }
       const eff=comp.rows[0]?(comp.rows[0].close-comp.rows[0].open-comp.rows[0].dep)/comp.rows[0].open*100:Q.perAccount;
       const k2=card('תשואה לתיק בכל עסקה',ltr(pc(eff)),pc(Q.perPos)+' מהפוזיציה × '+pc(s.size)+' מהתיק',{tone:eff>0?null:'loss'});
-      const k3=card('סיכון אם נמכר בסטופ',ltr(pc(s.risk))+' <small>'+ltr(usd(acct*s.risk/100))+'</small>','יחס סיכוי לסיכון '+ltr('1:'+nf1.format(Q.rr)));
+      const k3=card('סיכון אם נמכר בסטופ',ltr(pc(s.risk)),ltr(usd(acct*s.risk/100))+' · יחס סיכוי לסיכון '+ltr('1:'+nf1.format(Q.rr)));   // v162: one main value; the dollars go to the line below
+
       const endRun=x.mode==='solve'?comp:main.path;
       const k4=card(x.mode==='solve'?'יתרה ביעד':'רווח נטו',x.mode==='solve'?(comp.reached===null?'—':ltr(usd(comp.net))):ltr(usd(main.path.net-main.path.paidIn)),
         x.mode==='solve'?(comp.reached===null?'היעד לא מושג':'אחרי מס ועלויות'):'מעל הכסף שהושקע');

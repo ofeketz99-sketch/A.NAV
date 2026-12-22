@@ -1227,7 +1227,10 @@
     // (where it covers the range), every touch on a slider went nowhere. It is looked up in the slider's own box.
     const layer=slider.parentElement?.querySelector(':scope > .range-touch-layer');
     if(!layer)return;
-    let drag=null;
+    let drag=null,frame=0,lastX=0;
+    // v162: the moves of one frame are joined: one value change per frame, not one per pointer event (each change redraws the results).
+    function queueFromPoint(x){lastX=x;if(!frame)frame=requestAnimationFrame(()=>{frame=0;setFromPoint(lastX);});}
+    function flushFromPoint(){if(frame){cancelAnimationFrame(frame);frame=0;}}
     function setFromPoint(x){
       const r=slider.getBoundingClientRect();
       const min=Number(slider.min), max=Number(slider.max), step=Number(slider.dataset.slideStep)||1;
@@ -1251,11 +1254,12 @@
         if(Math.hypot(dx,dy)<10)return;
         drag.mode=Math.abs(dx)>Math.abs(dy)*1.3?'horizontal':'vertical';
       }
-      if(drag.mode==='horizontal')setFromPoint(event.clientX);
+      if(drag.mode==='horizontal')queueFromPoint(event.clientX);
     });
     layer.addEventListener('pointerup',event=>{
       if(!drag || drag.id!==event.pointerId)return;
       // A completed stationary tap is also an intentional value selection.
+      flushFromPoint();
       const tapped=!drag.mode && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<10;
       if(tapped){
         const now=Date.now();
@@ -1267,8 +1271,8 @@
       }else if(drag.mode==='horizontal')setFromPoint(event.clientX);
       drag=null;
     });
-    layer.addEventListener('pointercancel',()=>{drag=null;});
-    layer.addEventListener('lostpointercapture',()=>{drag=null;});
+    layer.addEventListener('pointercancel',()=>{flushFromPoint();drag=null;});
+    layer.addEventListener('lostpointercapture',()=>{flushFromPoint();drag=null;});
   }
   function fById(id){return configs[active].fields.find(f=>f[0]===id);}
   function paintSlider(el){
@@ -2270,6 +2274,19 @@
   function compactTabName(value){
     return value==='השקעה ב־S&P 500'?'S&P 500':value==='תקציב חודשי'?'תקציב':value==='כניסה לפוזיציה'?'פוזיציה':value;
   }
+  // The growth tab (98-growth.js) moves in the same row; its place is kept as the number of the six tabs before it.
+  let tabGrowthAt=6,tabGrowthSet=null;
+  function placeGrowthSlot(){
+    const g=tabList.querySelector(':scope > .growth-slot');if(!g)return;
+    const six=[...tabList.querySelectorAll(':scope > .tab-slot')];
+    tabList.insertBefore(g,six[Math.max(0,Math.min(six.length,tabGrowthAt))]||null);
+  }
+  function rememberGrowthIndex(){
+    const kids=[...tabList.children],g=kids.find(k=>k.classList.contains('growth-slot'));
+    if(!g)return;
+    tabGrowthAt=kids.slice(0,kids.indexOf(g)).filter(k=>k.classList.contains('tab-slot')).length;
+    if(tabGrowthSet)tabGrowthSet(tabGrowthAt);
+  }
   // Direct manipulation: each tab has its own grip and inline edit control.
   // No extra arrangement menu or nested editable input inside a button.
   const tabList=q('tabList');
@@ -2300,6 +2317,7 @@
     const before=animate?rectMap(slots):null;
     const existing=Object.fromEntries(slots.map(el=>[el.dataset.tab,el]));
     tabOrder.forEach(tab=>tabList.appendChild(existing[tab]));
+    placeGrowthSlot();
     if(before)flipElements(before,slots,'x');
   }
   // Browser RTL layouts visually proceed right-to-left, so ArrowLeft advances to the next tab.
@@ -2313,16 +2331,17 @@
   function finishTabSort(cancel=false){
     if(!tabSort)return;
     const drag=tabSort;tabSort=null;
+    if(drag.frame){cancelAnimationFrame(drag.frame);drag.frame=0;if(drag.started)placeDraggedTab(drag);}   // v162: the last move is not lost
     document.body.classList.remove('sorting-active');
     drag.ghost?.remove();drag.slot.classList.remove('is-placeholder');
     try{if(tabList.hasPointerCapture(drag.pointerId))tabList.releasePointerCapture(drag.pointerId);}catch(e){}
-    if(cancel){tabOrder=[...drag.oldOrder];applyTabOrder(true);}
-    else if(drag.started){tabOrder=[...tabList.querySelectorAll(':scope > .tab-slot')].map(x=>x.dataset.tab);saveState();}
+    if(cancel){tabOrder=[...drag.oldOrder];applyTabOrder(true);placeGrowthSlot();}
+    else if(drag.started){tabOrder=[...tabList.querySelectorAll(':scope > .tab-slot')].map(x=>x.dataset.tab);rememberGrowthIndex();saveState();}
   }
   tabList.addEventListener('pointerdown',e=>{
     const grip=e.target.closest('.tab-grip');
     if(!grip||e.button!==0||tabSort)return;
-    const slot=grip.closest('.tab-slot');
+    const slot=grip.closest('.tab-slot,.growth-slot');
     tabSort={slot,pointerId:e.pointerId,x:e.clientX,y:e.clientY,
       box:slot.getBoundingClientRect(),oldOrder:[...tabOrder],started:false,ghost:null};
     tabList.setPointerCapture(e.pointerId);
@@ -2336,6 +2355,7 @@
       drag.started=true;
       const ghost=drag.slot.cloneNode(true);
       ghost.classList.add('tab-sort-ghost');ghost.setAttribute('aria-hidden','true');
+      ghost.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
       ghost.style.left=drag.box.left+'px';ghost.style.top=drag.box.top+'px';
       ghost.style.width=drag.box.width+'px';ghost.style.height=drag.box.height+'px';
       document.body.appendChild(ghost);drag.ghost=ghost;
@@ -2343,11 +2363,17 @@
       document.body.classList.add('sorting-active');
     }
     e.preventDefault();
+    // v162: the moves of one frame are joined; the ghost and the order are placed once per frame, not on every event.
+    drag.dx=dx;drag.dy=dy;
+    if(!drag.frame)drag.frame=requestAnimationFrame(()=>{drag.frame=0;if(tabSort===drag)placeDraggedTab(drag);});
+  });
+  function placeDraggedTab(drag){
+    const dx=drag.dx,dy=drag.dy;
     drag.ghost.style.transform=`translate3d(${dx}px,${dy}px,0) scale(1.025)`;
-    const others=[...tabList.querySelectorAll(':scope > .tab-slot')].filter(el=>el!==drag.slot);
+    const others=[...tabList.querySelectorAll(':scope > .tab-slot,:scope > .growth-slot')].filter(el=>el!==drag.slot);
     const target=others.find(el=>{
       const r=el.getBoundingClientRect();
-      return e.clientX>r.left+r.width/2;
+      return drag.x+dx>r.left+r.width/2;
     })||null;
     // In RTL, appendChild puts the dragged tab at the far left end.
     if(drag.slot.nextElementSibling!==target){
@@ -2355,7 +2381,7 @@
       tabList.insertBefore(drag.slot,target);
       flipElements(before,others,'x');
     }
-  });
+  }
   tabList.addEventListener('pointerup',e=>{if(tabSort&&e.pointerId===tabSort.pointerId)finishTabSort();});
   tabList.addEventListener('pointercancel',e=>{if(tabSort&&e.pointerId===tabSort.pointerId)finishTabSort(true);});
   tabList.addEventListener('lostpointercapture',()=>{if(tabSort)finishTabSort();});
@@ -2364,6 +2390,12 @@
     if(!e.target.matches('.tab-grip'))return;
     if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
     e.preventDefault();
+    if(e.target.closest('.growth-slot')){
+      const g=e.target.closest('.growth-slot');
+      if(e.key==='ArrowLeft'&&g.nextElementSibling)tabList.insertBefore(g,g.nextElementSibling.nextElementSibling);
+      else if(e.key==='ArrowRight'&&g.previousElementSibling)tabList.insertBefore(g,g.previousElementSibling);
+      rememberGrowthIndex();e.target.focus({preventScroll:true});return;
+    }
     moveDirectTab(e.target.closest('.tab-slot').dataset.tab,e.key==='ArrowLeft'?1:-1);
     e.target.focus({preventScroll:true});
   });
@@ -10949,10 +10981,10 @@
         if(v&&typeof v==='object'){
           const favs=Array.isArray(v.favs)?v.favs.filter(f=>f&&typeof f.name==='string'&&f.p).slice(0,12).map(f=>({name:f.name.slice(0,40),p:G.clean(f.p)})):[];
           const layers=Object.fromEntries(LAYERS.map(k=>[k,!!(v.layers&&v.layers[k])]));
-          return {p:G.clean(v.p),open:!!v.open,layers,mc:!!v.mc,table:!!v.table,favs};
+          return {p:G.clean(v.p),open:!!v.open,layers,mc:!!v.mc,table:!!v.table,favs,at:Number.isInteger(v.at)?Math.max(0,Math.min(6,v.at)):6};
         }
       }catch(_){}
-      return {p:G.clean({}),open:false,layers:{risk:false,costs:false,flow:false},mc:false,table:false,favs:[]};
+      return {p:G.clean({}),open:false,layers:{risk:false,costs:false,flow:false},mc:false,table:false,favs:[],at:6};
     }
     let st=load();
     const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({version:G.VERSION,...st}));}catch(_){}};
@@ -10996,10 +11028,28 @@
     const tab=document.createElement('button');tab.type='button';tab.className='tab growth-tab';tab.id='growthTab';
     tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.setAttribute('aria-controls','growthStage');
     tab.title='כמה עסקאות עד היעד, ואיך הפוזיציה והסיכון משנים את הדרך';
-    tab.innerHTML='<span class="tab-label">צמיחת תיק</span>';
-    slot.append(tab);list.append(slot);
-    // the six can be dragged around it; it stays the last in the row (and in the order of the keyboard)
-    new MutationObserver(()=>{if(list.lastElementChild!==slot)list.append(slot);}).observe(list,{childList:true});
+    // v163: the same grip and pencil as the six. The grip is shown but the tab stays last (the order of the six is theirs);
+    // the pencil renames this tab only, and the name is kept in the growth storage (st.label).
+    const tabName=()=>String(st.label||'צמיחת תיק');
+    tab.innerHTML='<span class="tab-label"></span>';tab.querySelector('.tab-label').textContent=tabName();
+    const grip=document.createElement('button');grip.type='button';grip.className='tab-grip growth-grip';grip.textContent='⠿';
+    grip.title='גרור כדי לשנות סדר · חצים במקלדת';grip.setAttribute('aria-label','גרור לסידור צמיחת תיק או השתמש בחצים');
+    const pencil=document.createElement('button');pencil.type='button';pencil.className='tab-rename growth-rename';pencil.textContent='✎';
+    pencil.title='שנה שם לשונית';pencil.setAttribute('aria-label','שנה שם לשונית צמיחת תיק');
+    pencil.addEventListener('click',e=>{e.stopPropagation();renameTab();});
+    function renameTab(){
+      const label=tab.querySelector('.tab-label');const input=document.createElement('input');
+      input.type='text';input.maxLength=40;input.value=tabName();input.className='field-inline-edit growth-rename-input';input.setAttribute('aria-label','שם הלשונית');
+      label.replaceWith(input);input.focus();input.select();let done=false;
+      const finish=save=>{if(done)return;done=true;if(save){const v=input.value.trim();st.label=v&&v!=='צמיחת תיק'?v:'';save_();}input.replaceWith(label);label.textContent=tabName();};
+      input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish(true);}if(e.key==='Escape'){e.preventDefault();finish(false);}});
+      input.addEventListener('blur',()=>finish(true));
+      input.addEventListener('click',e=>e.stopPropagation());
+    }
+    function save_(){save();}
+    slot.append(tab,grip,pencil);list.append(slot);
+    // v166: the growth tab moves in the row with the six (80-tab-navigation.js); its place is kept in this storage as st.at
+    tabGrowthAt=st.at;tabGrowthSet=i=>{st.at=i;save();};placeGrowthSlot();
     function setOpen(on,user){
       st.open=!!on;save();
       app.classList.toggle('growth-open',st.open);
@@ -11183,7 +11233,8 @@
       }
       const eff=comp.rows[0]?(comp.rows[0].close-comp.rows[0].open-comp.rows[0].dep)/comp.rows[0].open*100:Q.perAccount;
       const k2=card('תשואה לתיק בכל עסקה',ltr(pc(eff)),pc(Q.perPos)+' מהפוזיציה × '+pc(s.size)+' מהתיק',{tone:eff>0?null:'loss'});
-      const k3=card('סיכון אם נמכר בסטופ',ltr(pc(s.risk))+' <small>'+ltr(usd(acct*s.risk/100))+'</small>','יחס סיכוי לסיכון '+ltr('1:'+nf1.format(Q.rr)));
+      const k3=card('סיכון אם נמכר בסטופ',ltr(pc(s.risk)),ltr(usd(acct*s.risk/100))+' · יחס סיכוי לסיכון '+ltr('1:'+nf1.format(Q.rr)));   // v162: one main value; the dollars go to the line below
+
       const endRun=x.mode==='solve'?comp:main.path;
       const k4=card(x.mode==='solve'?'יתרה ביעד':'רווח נטו',x.mode==='solve'?(comp.reached===null?'—':ltr(usd(comp.net))):ltr(usd(main.path.net-main.path.paidIn)),
         x.mode==='solve'?(comp.reached===null?'היעד לא מושג':'אחרי מס ועלויות'):'מעל הכסף שהושקע');
@@ -11408,21 +11459,17 @@
       if(st.open||linked)setOpen(true);else stage.hidden=true;
     },0);
   })();
-  // v160 · The number tiles (.stat) lean a little toward the pointer while a mouse is over them. This sets two values
-  // on the tile (--tilt-x, --tilt-y); the look is in 99-polish-160.css. Touch and reduced motion get nothing.
+  // v165 · The number tiles (.stat) show a light that follows the pointer while a mouse is over them. The tile itself does
+  // not turn or move sideways (v160–v164 turned it, and the sideways movement read as the page sliding). The light is a
+  // gradient on .stat::after, placed by two values (--mx, --my); the look is in 99-polish-160.css. Touch and reduced motion get nothing.
   (function(){
     const fine=window.matchMedia('(hover:hover) and (pointer:fine)'),calm=window.matchMedia('(prefers-reduced-motion: reduce)');
     document.addEventListener('pointermove',e=>{
       if(e.pointerType!=='mouse'||!fine.matches||calm.matches)return;
       const t=e.target.closest?.('.stat');if(!t)return;
       const r=t.getBoundingClientRect();if(!r.width||!r.height)return;
-      const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-      t.style.setProperty('--tilt-x',(-y*8).toFixed(2)+'deg');
-      t.style.setProperty('--tilt-y',(x*10).toFixed(2)+'deg');
-    },{passive:true});
-    document.addEventListener('pointerout',e=>{
-      const t=e.target.closest?.('.stat');
-      if(t&&!t.contains(e.relatedTarget)){t.style.removeProperty('--tilt-x');t.style.removeProperty('--tilt-y');}
+      t.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');
+      t.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');
     },{passive:true});
   })();
 
@@ -12070,16 +12117,15 @@
   // A colour the person picks gets its text colour worked out here (black or white, whichever reads better), so a light
   // hero gets dark words and a dark button white ones.
   const Look=(()=>{
+    // v167: six palettes from the table of the user (roles: background, card, ink = the darkest tone, accent = button,
+    // pop = highlight, hero = the big result figure). Text colours are not set here: onColor picks ink or white for each fill.
     const PALETTES=[
-      {id:'classic',name:'קלאסי',bg:'#ffe14d',card:'#ffffff',line:'#111111',hero:'#5b46e0',pop:'#ffe14d',accent:'#e8451e',tiles:['#ffffff','#b8f2d6','#ffc2dd','#c9e4ff'],pat:'none'},
-      {id:'mint',name:'נענע',bg:'#cfe6d9',card:'#fffdf8',line:'#1d2b26',hero:'#2f6f5e',pop:'#f2c46d',accent:'#b5432a',tiles:['#f2c46d','#fffdf8','#a9d6c4','#f6dcc9'],pat:'dots'},
-      {id:'mono',name:'שחור, לבן ואדום',bg:'#ededed',card:'#ffffff',line:'#111111',hero:'#111111',pop:'#e4002b',accent:'#e4002b',tiles:['#ffffff','#ffffff','#ffffff','#e4e4e4'],pat:'none'},
-      {id:'electric',name:'ים עמוק',bg:'#2c4a7a',card:'#fffdf8',line:'#101a2e',hero:'#e8c77a',pop:'#e8c77a',accent:'#c4522a',tiles:['#fffdf8','#e8c77a','#a9c4e6','#f2b8a0'],pat:'none'},
-      {id:'soft',name:'פסטל רך',bg:'#e4dbff',card:'#fffdf7',line:'#2a2340',hero:'#ffd6a5',pop:'#cdefd9',accent:'#7a5cfa',tiles:['#cdefd9','#ffe3ee','#d9ecff','#fff2b3'],pat:'none'},
-      {id:'night',name:'ערב',bg:'#26221e',card:'#fff6e2',line:'#15110c',hero:'#2b2620',pop:'#e8b04a',accent:'#c2261e',tiles:['#e8b04a','#7fb7a4','#e59ab6','#f0a46b'],pat:'lines'},
-      // v146: the house palette and the default. Its values are the design spec's: card #fff6e2, rows #fffdf8, ink #2b1d0e,
-      // secondary text #6b5a43 (on cream) and #3f3122 (on brown); gold only to highlight.
-      {id:'kraft',name:'קרטון',bg:'#c9a46b',card:'#fff6e2',row:'#fffdf8',line:'#2b1d0e',muted:'#6b5a43',hero:'#2b1d0e',pop:'#f3d28b',accent:'#c2261e',tiles:['#fff6e2','#fff6e2','#fff6e2','#fff6e2'],pat:'diag'}
+      {id:'white',name:'שחור לבן',bg:'#ffffff',card:'#ffffff',line:'#000000',hero:'#000000',pop:'#1a7f3c',accent:'#e4002b',tiles:['#e4002b','#1a7f3c','#8b0000','#ffffff'],pat:'none'},
+      {id:'chocolate',name:'שוקולד',bg:'#5c3a24',card:'#f3e6d0',line:'#111111',hero:'#111111',pop:'#ffffff',accent:'#e8862a',tiles:['#e8862a','#f3e6d0','#ffffff','#5c3a24'],pat:'none'},
+      {id:'mint',name:'מנטה',bg:'#ffffff',card:'#ffffff',line:'#111111',hero:'#8fe3a8',pop:'#9ccbe8',accent:'#1e5b3a',tiles:['#1e5b3a','#111111','#9ccbe8','#ffffff'],pat:'none'},
+      {id:'cool',name:'קריר',bg:'#ffffff',card:'#ffffff',line:'#111111',hero:'#1f4fa3',pop:'#2ab7b0',accent:'#7fd3f2',tiles:['#7fd3f2','#2ab7b0','#111111','#ffffff'],pat:'none'},
+      {id:'pastel',name:'פסטל',bg:'#f2f7fb',card:'#ffffff',line:'#2a2340',hero:'#bfe8c8',pop:'#ffc89a',accent:'#a9cdf2',tiles:['#a9cdf2','#ffc89a','#cdb8ea','#f2f7fb'],pat:'none'},
+      {id:'kraft',name:'קרטון',bg:'#c9a46b',card:'#fff6e2',row:'#fffdf8',line:'#4a3018',muted:'#6b5a43',hero:'#4a3018',pop:'#2e7d4f',accent:'#c2261e',tiles:['#fff6e2','#c2261e','#2e7d4f','#c9a46b'],pat:'diag'}
     ];
     // v146: the kraft palette comes first in the dialog, being the default
     PALETTES.unshift(PALETTES.pop());

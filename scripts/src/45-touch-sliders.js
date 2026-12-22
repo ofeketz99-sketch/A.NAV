@@ -6,7 +6,10 @@
     // (where it covers the range), every touch on a slider went nowhere. It is looked up in the slider's own box.
     const layer=slider.parentElement?.querySelector(':scope > .range-touch-layer');
     if(!layer)return;
-    let drag=null;
+    let drag=null,frame=0,lastX=0;
+    // v162: the moves of one frame are joined: one value change per frame, not one per pointer event (each change redraws the results).
+    function queueFromPoint(x){lastX=x;if(!frame)frame=requestAnimationFrame(()=>{frame=0;setFromPoint(lastX);});}
+    function flushFromPoint(){if(frame){cancelAnimationFrame(frame);frame=0;}}
     function setFromPoint(x){
       const r=slider.getBoundingClientRect();
       const min=Number(slider.min), max=Number(slider.max), step=Number(slider.dataset.slideStep)||1;
@@ -30,11 +33,12 @@
         if(Math.hypot(dx,dy)<10)return;
         drag.mode=Math.abs(dx)>Math.abs(dy)*1.3?'horizontal':'vertical';
       }
-      if(drag.mode==='horizontal')setFromPoint(event.clientX);
+      if(drag.mode==='horizontal')queueFromPoint(event.clientX);
     });
     layer.addEventListener('pointerup',event=>{
       if(!drag || drag.id!==event.pointerId)return;
       // A completed stationary tap is also an intentional value selection.
+      flushFromPoint();
       const tapped=!drag.mode && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<10;
       if(tapped){
         const now=Date.now();
@@ -46,8 +50,8 @@
       }else if(drag.mode==='horizontal')setFromPoint(event.clientX);
       drag=null;
     });
-    layer.addEventListener('pointercancel',()=>{drag=null;});
-    layer.addEventListener('lostpointercapture',()=>{drag=null;});
+    layer.addEventListener('pointercancel',()=>{flushFromPoint();drag=null;});
+    layer.addEventListener('lostpointercapture',()=>{flushFromPoint();drag=null;});
   }
   function fById(id){return configs[active].fields.find(f=>f[0]===id);}
   function paintSlider(el){

@@ -31,3 +31,15 @@
   .market-strip .mk-px .mk-chg{top:auto;bottom:4px;inset-inline-end:auto;inset-inline-start:11px;font-size:10.5px}
   .market-strip .mk-px .mk-bar{display:none}
 }
+
+/* v170 · one inset for the whole app. The frame and the cards sit on the same lines on every tab.
+   Everything inside a card keeps one inset, --grid-inset, from the card's border on both sides, so tabs, fields,
+   empty states and results line up across the areas. */
+:root{--grid-inset:14px}
+html.ui-young #financeApp.shell[data-area] .workspace.workspace{padding-inline:0!important}
+#financeApp.shell .tabs-bar{margin-inline:0!important;padding-inline:var(--grid-inset)!important}
+html.ui-young #financeApp.shell[data-area] .panel.controls.controls,#financeApp.shell .panel.controls.controls{padding-inline:calc(var(--grid-inset) - 2px)!important}
+html.ui-young #financeApp.shell[data-area] .panel.controls #controlsBody,#financeApp.shell .panel.controls #controlsBody{padding-inline:0!important;padding-left:0!important;padding-right:0!important}
+#financeApp .invest-view{padding-inline:var(--grid-inset)!important}
+/* v171 · the results card: its content takes the same inset as the controls card (the right side had a 5px gutter) */
+html.ui-young #financeApp.shell[data-area] .workspace .results.results,#financeApp.shell .workspace .results.results{padding-inline:var(--grid-inset)!important;padding-right:var(--grid-inset)!important}

@@ -1,0 +1,14 @@
+{
+  "version": 169,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Colour sets replaced by the six from the user's table (white, chocolate, mint, cool, pastel, kraft)",
+  "changes": [
+    "The palette list in scripts/src/98-look.js is replaced by the six sets of the table: שחור לבן, שוקולד, מנטה, קריר, פסטל and the default קרטון. Old saved choices of removed sets fall back to קרטון.",
+    "Mapping of the table to the app: רקע = page background; משני = frame and ink (darkest tone chosen for text); הדגשה 1 = card or first tile; הדגשה 2 = primary button (accent); הדגשה 3 = highlight; the big result figure takes the table's secondary colour.",
+    "Text contrast is unchanged in rule: text on each fill is chosen by onColor (ink or white, whichever contrasts more). Checked: ink on card and on page background is at least 4.5:1 in all six sets except chocolate, where the page text is white on brown.",
+    "Pastel has no dark tone in the table, so its frame ink is #2a2340 (the old ink of that set); this is the one value not from the table.",
+    "Tests in tests/brutal.test.cjs follow the new set ids and the new default highlight."
+  ],
+  "backup": "backups/2026-12-22T07-58-18Z-palettes"
+}

@@ -1,0 +1,13 @@
+{
+  "version": 164,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Icon buttons keep their icon and label apart; scrolling panels keep room for their shadows",
+  "changes": [
+    "From the user's marked screenshots: the link, copy and reset buttons of the growth tab had their icon over the start of the label. Icon buttons (button, .gr-btn, .gr-link with an svg) are now as wide as their content, and the icon does not shrink. Measured in the browser at 1920px: no icon over text in the 12 icon buttons checked.",
+    "Scrolling panels (the growth inputs, the notes panel) keep 6px of room at their inner end and bottom, so the last row's hard shadow and chevron are not cut; the scrollbar has its own gutter, so the content does not jump when it appears.",
+    "Not fixed in this version: the marked spots on the notes panel and the pocket calculator's corner need a closer look at the real screen; the automatic check found no further icon overlap or text clipping, but it does not judge the look of a corner.",
+    "The console 404 on load was not traced in this version."
+  ],
+  "backup": "backups/2026-12-22T10-00-00Z-164"
+}

@@ -13,13 +13,6 @@ html #financeApp .tabs-bar .tab-slot .tab,
 html #financeApp #growthTab{padding-inline-start:36px!important;padding-inline-end:36px!important}
 html #financeApp .tab-grip{width:22px!important}
 html #financeApp .tab-rename{width:22px!important}
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  #financeApp#financeApp .stat,#financeApp#financeApp .stat:hover{transform-style:preserve-3d;
-    transform:perspective(700px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))!important;
-    transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s,border-color .28s}
-  #financeApp#financeApp .stat:hover{box-shadow:0 14px 28px #3b2c1626!important}
-  #financeApp#financeApp .stat:not(:hover){--tilt-x:0deg;--tilt-y:0deg}
-}
 
 /* v161 · settings and tabs.
    1. The close × of the dialogs sat off its centre in the young look: a grid centres the glyph.
@@ -35,3 +28,71 @@ html #financeApp .tabs-bar .tab-label{font-size:11.5px!important}
 .set-more[open]>summary::before{transform:rotate(-90deg)}
 .set-more>summary small{font-weight:400;color:#6b5a43;font-size:12px}
 .set-more-body{padding:0 0 14px}
+
+/* v162 · the growth tab: the inputs side by side, one main value per card, quieter frames.
+   1. The fields were full-width rows with the label at one end and the box at the other; now they sit in a grid of
+      two columns, the label above its box.
+   2. The dashed "עמלות ומס" card was pale grey on cream; its text and frame take the ink colour so it reads as an
+      empty, clickable card.
+   3. Segmented controls inside a framed panel lose their own frame (one frame per container, the rule of the design
+      notes in PROJECT_CONTEXT.md); their selected state is the same.                                          */
+html.ui-young .gr .gr-inputs .gr-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--sp3) var(--sp4)}
+html.ui-young .gr .gr-inputs .gr-fields .gr-field{grid-template-columns:minmax(0,1fr)}
+html.ui-young .gr .gr-inputs .gr-fields .gr-field .gr-input{inline-size:100%}
+html.ui-young .gr .gr-inputs .gr-fields :is(.gr-target,.gr-row,.gr-derived){grid-column:1/-1}
+html.ui-young .gr .gr-layer-body .gr-field{grid-template-columns:minmax(0,1fr) 148px;max-inline-size:none}
+html.ui-young .gr .gr-kpi.is-muted{border-color:var(--gr-ink);border-style:dashed;border-width:2px}
+html.ui-young .gr .gr-kpi.is-muted :is(.gr-kpi-label,.gr-kpi-sub){color:var(--gr-ink)}
+html.ui-young .gr .gr-seg{border:0;background:var(--gr-sunken)}
+/* v162 · the tab row: at 900–1180px the seven tabs and the growth tab keep to one line (less padding), and a tab
+   under the pointer takes its own tint and lifts, so a tab reads as pressable before the click. */
+@media (min-width:900px) and (max-width:1180px){
+  html #financeApp .tabs-bar .tab-slot .tab,html #financeApp #growthTab{padding-inline:26px!important}
+}
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .tabs-bar .tab:not([aria-selected="true"]):hover{
+    background:color-mix(in srgb,var(--tab-accent,var(--accent)) 16%,var(--b-card,#fffdf8))!important;
+    color:var(--b-ink,#2b1d0e)!important;translate:0 -1px;cursor:pointer}
+}
+/* v162: the seven tabs are set in equal columns, which made each one 157px wide and pushed the growth tab to a second line.
+   Between 900 and 1180px each tab takes its own width (max-content); the row then fits on one line. */
+@media (min-width:900px) and (max-width:1180px){
+  html #financeApp .tabs-bar #tabList{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:max-content!important}
+}
+
+/* v163 · the hover moves up and down only. Many controls of the young look moved diagonally on hover (translate -1px -2px and
+   the like); a sideways shift on a hover reads as the whole page sliding. Every hover lift is now a straight lift. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp :is(button,.tab,.stat,.gr-kpi,.field,.mk,.set-swatch,.look-pal,.look-font,.content-btn,.cq-opt,.set-nav button):not(:disabled):hover{translate:0 -2px!important}
+}
+/* v163: the growth tab's grip and pencil, shown as the six show theirs. */
+html #financeApp .growth-slot .tab-grip{opacity:.63}
+html #financeApp .growth-slot .tab-rename{display:grid!important;opacity:.85!important}
+html #financeApp .growth-slot:hover .tab-rename,html #financeApp .growth-slot:focus-within .tab-rename,html #financeApp .growth-slot .tab-rename:focus-visible{opacity:1!important}
+/* v163: the four market tiles in the header are one size (they were 151px and 236px), and the last tile's hard shadow has room. */
+html.ui-young #financeApp .market-strip{padding-inline-end:6px!important}
+html.ui-young #financeApp .market-strip .mk{flex:1 1 0!important;min-width:0!important;max-width:none!important;width:auto!important}
+html.ui-young #financeApp .market-strip .mk-fng{flex:1 1 0!important;min-width:0!important}
+
+/* v164 · buttons with an icon: the icon and its label keep their own room. A button with an icon took the width of
+   its frame and let the label run under the icon (the link and copy buttons of the growth tab, and the header's
+   tool buttons). Such a button is as wide as its content, and its icon does not shrink. */
+button:has(> svg),.gr-btn:has(> svg),.gr-link:has(> svg){min-width:max-content}
+button>svg,.gr-btn>svg,.gr-link>svg,.gr-btn>.gr-ico{flex:none}
+/* v164: a panel that scrolls on its own clips what touches its inner edge, so the hard shadow and the chevron of its
+   last row were cut at the right and bottom (the growth inputs, the notes panel). The scroll area keeps a few pixels
+   of room at its end edges, and its scrollbar takes space of its own, so the content does not jump when it appears. */
+html.ui-young .gr-inputs,html.ui-young .notes-panel{scrollbar-gutter:stable;padding-inline-end:calc(var(--sp4,12px) + 6px)!important;padding-bottom:calc(var(--sp4,12px) + 6px)!important}
+
+/* v165: the number tiles keep their own shadow when hovered (the tilt that moved them is gone; see 98-stat-tilt.js). The
+   light that follows the pointer is drawn on the tile, inside its frame. */
+#financeApp#financeApp .stat{transform:none!important}
+#financeApp#financeApp .stat:hover{box-shadow:var(--b-card-sh,var(--shadow-hard))!important}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #financeApp .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s ease;
+    background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.42),transparent 62%)}
+  #financeApp .stat:hover::after{opacity:1}
+}
+/* v165: a calculator tab clipped its own hover outline (its box had overflow hidden), so the top and bottom of a hovered
+   tab were cut flat. The tab keeps its own box and lets its frame and shadow show; its label does not overflow. */
+html #financeApp .tabs-bar .tab-slot .tab{overflow:visible!important}

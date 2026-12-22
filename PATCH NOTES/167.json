@@ -1,0 +1,13 @@
+{
+  "version": 167,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Tab bar in the controls’ language; grip and pencil after 0.75s of hover; the growth tab moves in the row",
+  "changes": [
+    "The calculator tabs are controls again: a 1px ink frame, the hard offset shadow and a pill shape, as the buttons beside them. The chosen tab takes a soft tint of its colour with the same frame. (styles/src/99-tabbar-final.css)",
+    "The grip (⠇) and the pencil (✎) appear only after the pointer has rested on a tab for 0.75s, and leave at once. Touch screens keep them visible.",
+    "The growth tab (צמיחת תיק) has a live grip: it can be dragged among the six and with the arrow keys. Its place is saved in anav.growth.v1 as at (the number of the six tabs before it), and it is restored after a reload. (scripts/src/80-tab-navigation.js, scripts/src/98-growth.js)",
+    "Checked in the browser at 1024px: the growth tab was dragged from the end to between משכנתא and הלוואה, the place survived a reload, and the hover delay was measured (the fade starts about 0.75s after the pointer arrives)."
+  ],
+  "backup": "backups/2026-12-22T07-39-25Z-tabbar-2"
+}
