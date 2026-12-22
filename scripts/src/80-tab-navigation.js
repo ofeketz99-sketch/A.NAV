@@ -64,6 +64,8 @@
     try{if(tabList.hasPointerCapture(drag.pointerId))tabList.releasePointerCapture(drag.pointerId);}catch(e){}
     if(cancel){tabOrder=[...drag.oldOrder];applyTabOrder(true);placeGrowthSlot();}
     else if(drag.started){tabOrder=[...tabList.querySelectorAll(':scope > .tab-slot')].map(x=>x.dataset.tab);rememberGrowthIndex();saveState();}
+    // v174: a press on the grip without a drag is a click on its tab: the grip captures the pointer, so the tab would not get it.
+    else if(!cancel){drag.slot.querySelector('button.tab')?.click();}
   }
   tabList.addEventListener('pointerdown',e=>{
     const grip=e.target.closest('.tab-grip');

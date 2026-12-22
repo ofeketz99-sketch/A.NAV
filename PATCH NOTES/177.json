@@ -1,0 +1,18 @@
+{
+  "version": 177,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Result tiles take their colour from what the figure means; the warning pill is amber; the header tiles and the phone field panel no longer cut or cover content",
+  "changes": [
+    "Stat tiles carry data-stat-tone (gain, loss, cost, neutral). 60-results-shell.js reads the optional fifth value of each tile; 65-calculator-results.js tags each figure (interest and repayments are cost; a gain or a loss follows its sign; the savings and budget results follow their sign).",
+    "styles/src/99-stat-semantics.css (new, in the cascade before 99-investments): gain green, loss red, cost amber, neutral cream. It sets --b-tile and --b-tile-ink, so the caption colour follows the tile on every palette. Before, the palette colours were chosen by position (nth-child), so interest earned and a profit could sit in the red alert slot.",
+    "The warning state (hero status with tone warn, for example equity shortfall) is amber on every palette.",
+    "98-tile-ink.js also re-reads tile backgrounds on window resize, so a caption ink changed by a width change is recalculated.",
+    "Header market strip (99-stat-semantics.css, from 1051px): the tiles shrink to the strip instead of overflowing it; the Fear & Greed label ends with an ellipsis; between 1051 and 1479px the rating word is left out of the tile (its full text stays in the tooltip).",
+    "Phone layer (99-phone-lite.css): the field panel keeps room under the floating calculator button, so the last field can be reached.",
+    "tests/position.test.cjs: one assertion updated for the new tile tuple (the tone is the last value). Manifest: 99-stat-semantics added.",
+    "Not changed: calculation code, DOM ids, storage keys, backup format.",
+    "Not done (from UI_AUDIT_REPORT.md): C5 mobile tab strip, C6-C9, K1-K5, P1-P7, the grip overlap on the tab row (seen in the browser: a tab-grip intercepts a click on a neighbouring tab)."
+  ],
+  "backup": "backups/2026-12-22T09-25-46Z-ui-audit-fixes"
+}

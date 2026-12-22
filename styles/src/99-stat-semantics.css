@@ -1,0 +1,36 @@
+/* v173 · The colour of a result tile follows what the figure means, not its place in the grid.
+   Each tile carries data-stat-tone (set in 60-results-shell.js; the calculators pass gain, loss, cost or neutral in
+   65-calculator-results.js). Gains are green, losses red, costs amber, everything else the neutral cream.
+   Before this, the palette's tile colours were picked by position (nth-child), so interest earned and a profit could
+   sit in the red alert slot. The rules below use !important and a higher specificity than the palette rules (a repeated attribute), so they win on every palette and whatever the file order.
+   The caption ink is still chosen by 98-tile-ink.js from the real background, so the text stays readable. */
+.stat[data-stat-tone="gain"]{--sem-bg:#2e7d4f;--sem-ink:#ffffff;--sem-line:#1f5c39}
+.stat[data-stat-tone="loss"]{--sem-bg:#c2261e;--sem-ink:#ffffff;--sem-line:#8f1b15}
+.stat[data-stat-tone="cost"]{--sem-bg:#f3d28b;--sem-ink:#2b1d0e;--sem-line:#b8914a}
+.stat[data-stat-tone="neutral"]{--sem-bg:#fff6e2;--sem-ink:#2b1d0e;--sem-line:#2b1d0e}
+#financeApp.shell[data-area] .stat-grid>.stat[data-stat-tone][data-stat-tone],
+html.ui-young #financeApp.shell[data-area] .stat-grid>.stat[data-stat-tone][data-stat-tone]{
+  background:var(--sem-bg)!important;border-color:var(--sem-line)!important;background-image:none!important;
+  /* The palette sets the caption ink through --b-tile-ink per slot; the tile takes its own, so a label never goes white on cream. */
+  --b-tile:var(--sem-bg)!important;--b-tile-ink:var(--sem-ink)!important;
+}
+
+/* v173 · The warning state ("חסר הון עצמי", "יחס החזר גבוה") is amber. The palette's green used to win over the warn tone. */
+#financeApp.shell[data-area] .results .hero-result .hero-status[data-tone="warn"],
+html.ui-young #financeApp.shell[data-area] .results .hero-result .hero-status[data-tone="warn"]{
+  background:#e8a33d!important;border-color:#2b1d0e!important;color:#2b1d0e!important;
+}
+
+/* v173 · The four header tiles share the 720px strip. Their minimum widths used to overflow it, so the Fear & Greed
+   rating and the first letters of the labels were cut by the tile's edge at 1280 and 1440px. Now they shrink, and the
+   label and rating end with an ellipsis. */
+@media (min-width:1051px){
+  .market-strip .mk,.market-strip .mk-px,.market-strip .mk-fng{min-width:0}
+  .mk-fng b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .mk-fng .mk-rate{min-width:0;width:100%;box-sizing:border-box;white-space:nowrap;font-size:8.5px;letter-spacing:.03em;padding:2px 5px}
+}
+/* v173: between 1051 and 1479px the rating word has no room beside the gauge and the value, so it is left out of the tile;
+   the gauge shows the level and the full rating stays in the tile tooltip. */
+@media (min-width:1051px) and (max-width:1479px){
+  .mk-fng .mk-rate{display:none}
+}

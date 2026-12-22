@@ -1040,3 +1040,11 @@
 
 ## סרגל הלשוניות של המחשבונים — 166 (2026-12-22)
 - כל כללי הסרגל מרוכזים ב-`styles/src/99-tabbar-final.css` (לפני `99-investments`, עם סלקטור `#financeApp.shell.shell` כדי לגבור על השכבות הישנות). ידית ✎ וה⠿ גלויות בכל לשונית.
+
+
+## v173 · Result colour by meaning
+
+- Stat tiles carry data-stat-tone (gain, loss, cost, neutral), set in 60-results-shell.js from an optional fifth value of each tile. 65-calculator-results.js sets it per figure.
+- styles/src/99-stat-semantics.css sets --b-tile and --b-tile-ink from the tone, so colour is no longer chosen by slot position (nth-child). The palette colours remain for the rest of the app.
+- Header market strip: tiles shrink to the strip; the rating word is hidden between 1051 and 1479px.
+- The audit report is UI_AUDIT_REPORT.md at the project root; screenshots in audit_screenshots/.
