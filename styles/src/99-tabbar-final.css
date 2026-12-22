@@ -2,7 +2,7 @@
    - every tab is a control: a 2px ink frame (--b-ctl-frame), the hard offset shadow (--b-ctl-sh) and a pill shape;
    - the chosen tab takes a soft tint of its own colour (--tab-accent from the settings), with the same frame and shadow;
    - the row has room for the shadows, so nothing is cut at the top or bottom;
-   - the grip (⠿) and the pencil (✎) appear only after the pointer has rested on a tab for 0.75s, and leave at once;
+   - the grip (⠿) and the pencil (✎) appear only after the pointer has rested on a tab for 0.4s, and leave at once;
    - the growth tab (צמיחת תיק) is a tab like the others: the same frame, grip and pencil, and it moves in the row;
    - while dragging, the ghost and the hovered tab run no transition, so the move follows the pointer. */
 
@@ -36,8 +36,8 @@
   box-sizing:border-box;height:40px!important;min-height:40px!important;
   padding:0 34px!important;margin:0;
   display:inline-flex;align-items:center;justify-content:center;
-  border:var(--b-ctl-frame,2px solid #2b1d0e)!important;border-radius:999px!important;
-  background:var(--b-card,#fff6e2)!important;box-shadow:var(--b-ctl-sh,none)!important;
+  border:1px solid color-mix(in srgb,var(--b-line,#2b1d0e) 45%,transparent)!important;border-radius:999px!important;
+  background:var(--b-card,#fff6e2)!important;box-shadow:0 2px 0 color-mix(in srgb,var(--b-line,#2b1d0e) 12%,transparent)!important;
   color:var(--b-ink,#2b1d0e)!important;font-size:13px!important;font-weight:700!important;line-height:1!important;
   white-space:nowrap;cursor:pointer;
   transition:translate .16s var(--b-spring,ease),background-color .12s ease,box-shadow .16s ease!important;
@@ -47,18 +47,18 @@
 #financeApp.shell.shell .tabs-bar .tab-label{display:inline-block;white-space:nowrap;color:inherit}
 
 #financeApp.shell.shell .tabs-bar .tab:not([aria-selected="true"]):hover{
-  background:var(--b-sunken,#f3e6cc)!important;translate:0 -1px;
+  background:color-mix(in srgb,var(--ta) 12%,var(--b-card,#fff6e2))!important;translate:0 -1px;
 }
 #financeApp.shell.shell .tabs-bar .tab[aria-selected="true"],
 #financeApp.shell.shell .tabs-bar .tab[aria-selected="true"]:hover{
-  background:color-mix(in srgb,var(--ta) 26%,var(--b-card,#fff6e2))!important;
+  background:var(--tab-accent-soft,color-mix(in srgb,var(--ta) 22%,var(--b-card,#fff6e2)))!important;
   color:var(--b-ink,#2b1d0e)!important;
-  box-shadow:var(--b-ctl-sh,none)!important;translate:0 0;
+  box-shadow:0 2px 0 color-mix(in srgb,var(--b-line,#2b1d0e) 12%,transparent),inset 0 -3px 0 var(--ta)!important;translate:0 0;
 }
 #financeApp.shell.shell .tabs-bar .tab[aria-selected="true"] *{color:var(--b-ink,#2b1d0e)!important}
 #financeApp.shell.shell .tabs-bar .tab:focus-visible{outline:2px solid var(--ta);outline-offset:2px}
 
-/* grip and pencil: hidden until the pointer has rested on the tab for 0.75s */
+/* grip and pencil: hidden until the pointer has rested on the tab for 0.4s */
 #financeApp.shell.shell .tabs-bar .tab-slot .tab,
 #financeApp.shell.shell .tabs-bar .growth-slot .tab{padding-inline-start:34px!important;padding-inline-end:34px!important}
 #financeApp.shell.shell .tabs-bar .tab-grip,
@@ -74,7 +74,7 @@
 #financeApp.shell.shell .tabs-bar .tab-grip{inset-inline-start:6px;font-size:14px;letter-spacing:-3px;cursor:grab}
 #financeApp.shell.shell .tabs-bar .tab-rename{inset-inline-end:6px;cursor:pointer}
 #financeApp.shell.shell .tabs-bar :is(.tab-slot,.growth-slot):hover :is(.tab-grip,.tab-rename){
-  opacity:1!important;transition-delay:.75s!important;
+  opacity:1!important;transition-delay:.4s!important;
 }
 #financeApp.shell.shell .tabs-bar :is(.tab-slot,.growth-slot):focus-within :is(.tab-grip,.tab-rename),
 #financeApp.shell.shell .tabs-bar :is(.tab-grip,.tab-rename):is(:hover,:focus-visible){
