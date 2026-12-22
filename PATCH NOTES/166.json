@@ -1,0 +1,14 @@
+{
+  "version": 166,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Calculator tab bar: one size, no clipping, grip and pencil on every tab, soft accent tints",
+  "changes": [
+    "The tab row (styles/src/99-tabbar-final.css, loaded before 99-investments so it wins the cascade) gives every tab the same 40px pill and a row with room for hover shadows, so the top and bottom are no longer cut.",
+    "The selected tab is a soft tint of its own colour (--tab-accent from the colour settings) with a thin accent line, instead of a heavy dark block. The label keeps the ink colour.",
+    "The grip (⠿) and the pencil (✎) show on every tab, the same size as on the growth tab; they brighten on hover.",
+    "While dragging, the ghost and the hovered tab run no transition, so the move follows the pointer without lag.",
+    "Checked in the browser at 1600px: all tabs one height, pencils visible on all, selected tab readable. Dragging was not tested live in the browser; only the CSS changed for it."
+  ],
+  "backup": "backups/2026-12-22T07-32-33Z-tabbar"
+}

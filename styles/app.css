@@ -4062,6 +4062,107 @@ html.hide-market #financeApp .market-strip{display:none!important}
   .look-modes{grid-template-columns:1fr}
   .set-inline{flex-wrap:wrap}
 }
+/* v166: one final look for the calculator tab bar (the row under the top bar).
+   - one height and one pill shape for every tab; the row has room for hover shadows (no top/bottom clipping);
+   - tab colours come from --ta (per-tab setting) as a soft tint, never a heavy block;
+   - the grip (⠿) and the pencil (✎) show on every tab, not only on hover;
+   - while dragging, the ghost and the hovered tab do not run their own transitions (no lag, no jitter). */
+
+#financeApp.shell.shell .tabs-bar{
+  position:relative;z-index:8;overflow:visible!important;
+  box-sizing:border-box;min-height:56px;height:auto;
+  margin:0 0 14px!important;padding:6px 10px!important;
+  display:flex;align-items:center;gap:10px;
+}
+#financeApp.shell.shell .tabs-bar .tabs{
+  flex:1 1 auto;min-width:0;margin:0!important;
+  height:auto!important;padding:8px 6px!important;box-sizing:border-box;
+  display:flex;align-items:center;gap:6px;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  scrollbar-width:none;transform:none!important;
+}
+#financeApp.shell.shell .tabs-bar .tabs::-webkit-scrollbar{display:none}
+
+#financeApp.shell.shell .tabs-bar .tab-slot{
+  position:relative;flex:0 0 auto;
+  display:flex;align-items:center;align-self:center;
+  width:auto!important;min-width:0!important;max-width:none!important;
+  height:40px!important;margin:0;padding:0;
+  transform:none!important;
+}
+#financeApp.shell.shell .tabs-bar .tab-slot.is-placeholder .tab{opacity:.35!important}
+
+#financeApp.shell.shell .tabs-bar .tab{
+  --ta:var(--tab-accent,var(--accent));
+  box-sizing:border-box;height:40px!important;min-height:40px!important;
+  padding:0 34px!important;margin:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid transparent!important;border-radius:999px!important;
+  background:transparent!important;box-shadow:none!important;
+  color:#5d5549!important;font-size:13px!important;font-weight:700!important;line-height:1!important;
+  white-space:nowrap;cursor:pointer;
+  transition:background-color .18s ease,color .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+#financeApp.shell.shell .tabs-bar .tab::before,
+#financeApp.shell.shell .tabs-bar .tab::after{display:none!important}
+#financeApp.shell.shell .tabs-bar .tab-label{display:inline-block;white-space:nowrap}
+
+#financeApp.shell.shell .tabs-bar .tab:hover{
+  background:color-mix(in srgb,var(--ta) 9%,transparent)!important;
+  color:var(--c-ink,#211d19)!important;
+}
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"],
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"]:hover{
+  background:color-mix(in srgb,var(--ta) 16%,var(--c-surface,#fdfcfa))!important;
+  border-color:color-mix(in srgb,var(--ta) 42%,var(--c-line,#e2dbd1))!important;
+  color:var(--c-ink,#211d19)!important;
+  box-shadow:0 3px 10px color-mix(in srgb,var(--ta) 16%,transparent),inset 0 -2px 0 var(--ta)!important;
+}
+#financeApp.shell.shell .tabs-bar .tab:focus-visible{outline:2px solid var(--ta);outline-offset:2px}
+
+/* grip and pencil: always visible on every tab, the same size and place */
+#financeApp.shell.shell .tabs-bar .tab-slot .tab{padding-inline-start:34px!important;padding-inline-end:34px!important}
+#financeApp.shell.shell .tabs-bar .tab-grip,
+#financeApp.shell.shell .tabs-bar .tab-rename{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:2;
+  display:grid;place-items:center;box-sizing:border-box;
+  width:24px;height:24px;min-width:0;margin:0;padding:0;
+  border:0;border-radius:50%;background:transparent;
+  color:#7d7366;font-size:13px;line-height:1;
+  opacity:.75!important;visibility:visible!important;
+  transition:background-color .15s ease,color .15s ease,opacity .15s ease;
+}
+#financeApp.shell.shell .tabs-bar .tab-grip{inset-inline-start:5px;font-size:14px;letter-spacing:-3px;cursor:grab}
+#financeApp.shell.shell .tabs-bar .tab-rename{inset-inline-end:5px;cursor:pointer}
+#financeApp.shell.shell .tabs-bar .tab-slot:is(:hover,:focus-within) .tab-grip,
+#financeApp.shell.shell .tabs-bar .tab-slot:is(:hover,:focus-within) .tab-rename{opacity:1!important}
+#financeApp.shell.shell .tabs-bar .tab-grip:is(:hover,:focus-visible),
+#financeApp.shell.shell .tabs-bar .tab-rename:is(:hover,:focus-visible){
+  background:color-mix(in srgb,var(--ta) 16%,transparent);color:var(--ta);opacity:1!important;
+}
+#financeApp.shell.shell .tabs-bar .tab-grip:hover{cursor:grab}
+#financeApp.shell.shell .tabs-bar .tab-grip:active{cursor:grabbing}
+
+/* dragging: no transitions on the ghost or on the hovered tab, so the move follows the pointer */
+.tab-sort-ghost,
+.tab-sort-ghost *{transition:none!important;animation:none!important}
+.tab-sort-ghost{
+  will-change:transform;border-radius:999px;
+  box-shadow:0 10px 24px rgba(40,30,20,.18)!important;
+}
+body.sorting-active #financeApp.shell.shell .tabs-bar .tab,
+body.sorting-active #financeApp.shell.shell .tabs-bar .tab:hover{transition:none!important;transform:none!important}
+
+@media (max-width:700px){
+  #financeApp.shell.shell .tabs-bar{padding:5px 6px!important;gap:6px}
+  #financeApp.shell.shell .tabs-bar .tab{padding:0 22px!important;font-size:12px!important}
+  #financeApp.shell.shell .tabs-bar .tab-slot .tab{padding-inline-start:26px!important;padding-inline-end:26px!important}
+}
+
+/* the label takes the tab's ink, not the light text the dark selected state set on every child */
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"] *,
+#financeApp.shell.shell .tabs-bar .tab[aria-selected="true"] .tab-label{color:var(--c-ink,#211d19)!important}
+#financeApp.shell.shell .tabs-bar .tab:not([aria-selected="true"]) .tab-label{color:inherit}
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
 .invest-app{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60}
