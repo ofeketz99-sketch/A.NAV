@@ -9179,7 +9179,7 @@
       return '<section class="inv-widget inv-w-'+w.size+'" data-w="'+w.id+'"><header><h3>'+F.esc(w.cfg.title||'גרף')+'</h3><div class="inv-w-tools">'+
         '<button type="button" data-bd="move" data-dir="-1" title="הזזה אחורה"'+(i===0?' disabled':'')+'><i class="inv-tri is-start" aria-hidden="true"></i><span class="inv-sr">הזזה אחורה</span></button><button type="button" data-bd="move" data-dir="1" title="הזזה קדימה"'+(i===n-1?' disabled':'')+'><i class="inv-tri is-end" aria-hidden="true"></i><span class="inv-sr">הזזה קדימה</span></button>'+
         '<button type="button" data-bd="size" title="שינוי גודל">'+({s:'S',m:'M',l:'L'}[w.size])+'</button><button type="button" data-bd="edit">עריכה</button>'+
-        '<button type="button" data-bd="svg" title="ייצוא SVG">SVG</button><button type="button" data-bd="png" title="ייצוא PNG">PNG</button><button type="button" data-bd="remove" title="הסרה מהלוח">×</button></div></header>'+
+        '<button type="button" data-bd="dup" title="שכפול הגרף">שכפול</button><button type="button" data-bd="svg" title="ייצוא SVG">SVG</button><button type="button" data-bd="png" title="ייצוא PNG">PNG</button><button type="button" data-bd="remove" title="הסרה מהלוח">×</button></div></header>'+
         '<div class="inv-w-body"></div></section>';
     }
     // ---------- drill-down ----------
@@ -9305,6 +9305,7 @@
       else if(act==='remove'&&w){b.widgets.splice(idx,1);save();render();A.toast('הגרף הוסר',()=>{b.widgets.splice(idx,0,w);save();render();});}
       else if(act==='move'&&w){const j=idx+Number(el.dataset.dir);if(j>=0&&j<b.widgets.length){b.widgets.splice(idx,1);b.widgets.splice(j,0,w);save();render();}}
       else if(act==='size'&&w){w.size={s:'m',m:'l',l:'s'}[w.size]||'m';save();render();}
+      else if(act==='dup'&&w){const copy={id:uid(),size:w.size,cfg:JSON.parse(JSON.stringify(w.cfg))};copy.cfg.title=(w.cfg.title||'גרף')+' (עותק)';b.widgets.splice(idx+1,0,copy);save();render();A.toast('הגרף שוכפל',()=>{const i=b.widgets.indexOf(copy);if(i>=0)b.widgets.splice(i,1);save();render();});}
       else if((act==='svg'||act==='png')&&w)exportWidget(w,act);
       else if(act==='range'){b.range=el.dataset.val;save();render();}
       else if(act==='new'){const name=prompt('שם הלוח החדש','לוח '+(store.boards.length+1));if(!name)return;const nb={id:'b'+uid(),name:name.slice(0,40),range:'all',widgets:[]};store.boards.push(nb);store.active=nb.id;save();render();}
@@ -12289,6 +12290,27 @@
       document.body.append(box);setTimeout(()=>box.remove(),380);
     },true);
 
+  })();
+
+  // Text on a coloured tile is black or white, whichever reads better on the colour the tile really has.
+  // The fill comes from many rules (palette, area, state), so the colour is read from the page, not guessed:
+  // each tile gets data-tile-ink="dark" or "light", and the stylesheet sets the caption colour from that.
+  // Only data attributes are written, so the observer below never reacts to its own work.
+  (()=>{
+    const TILE='.stat,.invest-kpi,.inv-ch-kpi,.inv-snap,.inv-cash,.inv-pos-card,.home-card,.bud-card,.inv-widget>header,.stat-detail';
+    const parse=s=>{const m=s&&s.match(/rgba?\(([^)]+)\)/);if(!m)return null;const p=m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);return p.length>=3&&p.slice(0,3).every(x=>Number.isFinite(x))?p:null;};
+    const lum=c=>{const v=c.slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4;});return .2126*v[0]+.7152*v[1]+.0722*v[2];};
+    // Same rule as onColor in 98-look.js: the ink with the higher contrast.
+    const tone=c=>{const L=lum(c);return (L+.05)/.0549>=1.05/(L+.05)?'dark':'light';};
+    // The colour behind an element: its own background if it is visible, else the first visible one above it.
+    const under=el=>{for(let n=el;n&&n.nodeType===1;n=n.parentElement){const cs=getComputedStyle(n);const c=parse(cs.backgroundColor);if(c&&(c.length<4||c[3]>.5))return c;}return [255,255,255];};
+    let queued=false;
+    const tag=()=>{queued=false;document.querySelectorAll(TILE).forEach(el=>{const t=tone(under(el));if(el.dataset.tileInk!==t)el.dataset.tileInk=t;});};
+    const later=()=>{if(!queued){queued=true;requestAnimationFrame(tag);}};
+    const start=()=>{later();new MutationObserver(later).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-area','data-theme','data-look']});};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+    window.addEventListener('load',later);
+    document.addEventListener('anav:finance-state-changed',later);
   })();
   // v111 · Settings for the whole app (⚙ in the header, on every screen and size). In one place:
   //  · the colour of each area (calculators, investments, budget): the frame and, in investments and the budget, the

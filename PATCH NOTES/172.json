@@ -1,0 +1,14 @@
+{
+  "version": 172,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Tile captions are black or white by the colour behind them; a chart can be duplicated in the investments charts page",
+  "changes": [
+    "New module scripts/src/98-tile-ink.js reads the real background of each tile (stat tiles, investment tiles, cards, widget headers) and marks it data-tile-ink=dark or light, using the same contrast rule as onColor in 98-look.js. It writes only data attributes, so it does not react to its own changes.",
+    "styles/src/99-brutal-spec.css: captions and figures on a tile take #111111 on a light tile and #ffffff on a dark one. Checked in the browser: a red tile gets white text, a cream tile gets black text.",
+    "Investments charts page (ביזור לוחות וגרפים): each chart has a שכפול button. The copy keeps the chart's settings, goes right after the original, and gets the title with (עותק); the toast offers undo.",
+    "Not changed: calculation code, storage keys (anav.dashboards.v1 is only extended by the new action), DOM ids that existed, the backup format.",
+    "Not checked in the browser: the duplicate button on a real chart (the test profile has no chart data). The build and the 349 tests pass."
+  ],
+  "backup": "backups/2026-12-22T08-45-48Z-tiles-dup"
+}
