@@ -1227,7 +1227,10 @@
     // (where it covers the range), every touch on a slider went nowhere. It is looked up in the slider's own box.
     const layer=slider.parentElement?.querySelector(':scope > .range-touch-layer');
     if(!layer)return;
-    let drag=null;
+    let drag=null,frame=0,lastX=0;
+    // v162: the moves of one frame are joined: one value change per frame, not one per pointer event (each change redraws the results).
+    function queueFromPoint(x){lastX=x;if(!frame)frame=requestAnimationFrame(()=>{frame=0;setFromPoint(lastX);});}
+    function flushFromPoint(){if(frame){cancelAnimationFrame(frame);frame=0;}}
     function setFromPoint(x){
       const r=slider.getBoundingClientRect();
       const min=Number(slider.min), max=Number(slider.max), step=Number(slider.dataset.slideStep)||1;
@@ -1251,11 +1254,12 @@
         if(Math.hypot(dx,dy)<10)return;
         drag.mode=Math.abs(dx)>Math.abs(dy)*1.3?'horizontal':'vertical';
       }
-      if(drag.mode==='horizontal')setFromPoint(event.clientX);
+      if(drag.mode==='horizontal')queueFromPoint(event.clientX);
     });
     layer.addEventListener('pointerup',event=>{
       if(!drag || drag.id!==event.pointerId)return;
       // A completed stationary tap is also an intentional value selection.
+      flushFromPoint();
       const tapped=!drag.mode && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<10;
       if(tapped){
         const now=Date.now();
@@ -1267,8 +1271,8 @@
       }else if(drag.mode==='horizontal')setFromPoint(event.clientX);
       drag=null;
     });
-    layer.addEventListener('pointercancel',()=>{drag=null;});
-    layer.addEventListener('lostpointercapture',()=>{drag=null;});
+    layer.addEventListener('pointercancel',()=>{flushFromPoint();drag=null;});
+    layer.addEventListener('lostpointercapture',()=>{flushFromPoint();drag=null;});
   }
   function fById(id){return configs[active].fields.find(f=>f[0]===id);}
   function paintSlider(el){
@@ -2313,6 +2317,7 @@
   function finishTabSort(cancel=false){
     if(!tabSort)return;
     const drag=tabSort;tabSort=null;
+    if(drag.frame){cancelAnimationFrame(drag.frame);drag.frame=0;if(drag.started)placeDraggedTab(drag);}   // v162: the last move is not lost
     document.body.classList.remove('sorting-active');
     drag.ghost?.remove();drag.slot.classList.remove('is-placeholder');
     try{if(tabList.hasPointerCapture(drag.pointerId))tabList.releasePointerCapture(drag.pointerId);}catch(e){}
@@ -2343,11 +2348,17 @@
       document.body.classList.add('sorting-active');
     }
     e.preventDefault();
+    // v162: the moves of one frame are joined; the ghost and the order are placed once per frame, not on every event.
+    drag.dx=dx;drag.dy=dy;
+    if(!drag.frame)drag.frame=requestAnimationFrame(()=>{drag.frame=0;if(tabSort===drag)placeDraggedTab(drag);});
+  });
+  function placeDraggedTab(drag){
+    const dx=drag.dx,dy=drag.dy;
     drag.ghost.style.transform=`translate3d(${dx}px,${dy}px,0) scale(1.025)`;
     const others=[...tabList.querySelectorAll(':scope > .tab-slot')].filter(el=>el!==drag.slot);
     const target=others.find(el=>{
       const r=el.getBoundingClientRect();
-      return e.clientX>r.left+r.width/2;
+      return drag.x+dx>r.left+r.width/2;
     })||null;
     // In RTL, appendChild puts the dragged tab at the far left end.
     if(drag.slot.nextElementSibling!==target){
@@ -2355,7 +2366,7 @@
       tabList.insertBefore(drag.slot,target);
       flipElements(before,others,'x');
     }
-  });
+  }
   tabList.addEventListener('pointerup',e=>{if(tabSort&&e.pointerId===tabSort.pointerId)finishTabSort();});
   tabList.addEventListener('pointercancel',e=>{if(tabSort&&e.pointerId===tabSort.pointerId)finishTabSort(true);});
   tabList.addEventListener('lostpointercapture',()=>{if(tabSort)finishTabSort();});
@@ -11183,7 +11194,8 @@
       }
       const eff=comp.rows[0]?(comp.rows[0].close-comp.rows[0].open-comp.rows[0].dep)/comp.rows[0].open*100:Q.perAccount;
       const k2=card('תשואה לתיק בכל עסקה',ltr(pc(eff)),pc(Q.perPos)+' מהפוזיציה × '+pc(s.size)+' מהתיק',{tone:eff>0?null:'loss'});
-      const k3=card('סיכון אם נמכר בסטופ',ltr(pc(s.risk))+' <small>'+ltr(usd(acct*s.risk/100))+'</small>','יחס סיכוי לסיכון '+ltr('1:'+nf1.format(Q.rr)));
+      const k3=card('סיכון אם נמכר בסטופ',ltr(pc(s.risk)),ltr(usd(acct*s.risk/100))+' · יחס סיכוי לסיכון '+ltr('1:'+nf1.format(Q.rr)));   // v162: one main value; the dollars go to the line below
+
       const endRun=x.mode==='solve'?comp:main.path;
       const k4=card(x.mode==='solve'?'יתרה ביעד':'רווח נטו',x.mode==='solve'?(comp.reached===null?'—':ltr(usd(comp.net))):ltr(usd(main.path.net-main.path.paidIn)),
         x.mode==='solve'?(comp.reached===null?'היעד לא מושג':'אחרי מס ועלויות'):'מעל הכסף שהושקע');

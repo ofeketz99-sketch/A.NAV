@@ -1,0 +1,15 @@
+{
+  "version": 162,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "The growth tab reads as one screen; calculator drags join their moves per frame; design rules recorded",
+  "changes": [
+    "Remote branches: ccr-45aadc34-joxqg0 and rescue/broker-import were deleted, as the user asked. Their last commits were e944b81 and 1efa851 (recoverable from the reflog for a while).",
+    "Growth tab: the fields sit in two columns with the label above each box (they were full-width rows with the label and the box at opposite ends). The risk card shows one main value (0.5%) and the dollars on the line below. The dashed 'עמלות ומס' card takes the ink colour, so it reads as an empty, clickable card. Segmented controls inside framed panels lose their own frame.",
+    "Tab row: between 900 and 1180px the tabs take their natural width (they were equal 157px columns, which pushed the growth tab onto a second line). Tabs get a tint and a 1px lift on hover, so a tab reads as pressable.",
+    "Calculator drags: the tab drag (80-tab-navigation.js) places the ghost and the new order once per animation frame, not on every pointer event; the last move is placed when the drag ends. The slider drag (45-touch-sliders.js) sends one value change per frame: each change redraws the results, which was the stutter. Pointer-up and cancel flush the pending move.",
+    "PROJECT_CONTEXT.md: the design rules from the review are recorded (contrast 4.5:1, one frame per container, one main value per card, right alignment with LTR numbers, one primary button per area, clear hover, smooth drags).",
+    "Not done in this version (backlog): the button hierarchy in the growth tab (share is the primary; the reset is still a bordered pill); the header clusters at 1024px; the budget's sub-tabs wrap; the drag smoothness has not been measured with a real device, only with the browser's pointer events."
+  ],
+  "backup": "backups/2026-12-22T08-00-00Z-162"
+}

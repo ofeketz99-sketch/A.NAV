@@ -250,7 +250,8 @@
       }
       const eff=comp.rows[0]?(comp.rows[0].close-comp.rows[0].open-comp.rows[0].dep)/comp.rows[0].open*100:Q.perAccount;
       const k2=card('תשואה לתיק בכל עסקה',ltr(pc(eff)),pc(Q.perPos)+' מהפוזיציה × '+pc(s.size)+' מהתיק',{tone:eff>0?null:'loss'});
-      const k3=card('סיכון אם נמכר בסטופ',ltr(pc(s.risk))+' <small>'+ltr(usd(acct*s.risk/100))+'</small>','יחס סיכוי לסיכון '+ltr('1:'+nf1.format(Q.rr)));
+      const k3=card('סיכון אם נמכר בסטופ',ltr(pc(s.risk)),ltr(usd(acct*s.risk/100))+' · יחס סיכוי לסיכון '+ltr('1:'+nf1.format(Q.rr)));   // v162: one main value; the dollars go to the line below
+
       const endRun=x.mode==='solve'?comp:main.path;
       const k4=card(x.mode==='solve'?'יתרה ביעד':'רווח נטו',x.mode==='solve'?(comp.reached===null?'—':ltr(usd(comp.net))):ltr(usd(main.path.net-main.path.paidIn)),
         x.mode==='solve'?(comp.reached===null?'היעד לא מושג':'אחרי מס ועלויות'):'מעל הכסף שהושקע');

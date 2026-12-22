@@ -44,6 +44,7 @@
   function finishTabSort(cancel=false){
     if(!tabSort)return;
     const drag=tabSort;tabSort=null;
+    if(drag.frame){cancelAnimationFrame(drag.frame);drag.frame=0;if(drag.started)placeDraggedTab(drag);}   // v162: the last move is not lost
     document.body.classList.remove('sorting-active');
     drag.ghost?.remove();drag.slot.classList.remove('is-placeholder');
     try{if(tabList.hasPointerCapture(drag.pointerId))tabList.releasePointerCapture(drag.pointerId);}catch(e){}
@@ -74,11 +75,17 @@
       document.body.classList.add('sorting-active');
     }
     e.preventDefault();
+    // v162: the moves of one frame are joined; the ghost and the order are placed once per frame, not on every event.
+    drag.dx=dx;drag.dy=dy;
+    if(!drag.frame)drag.frame=requestAnimationFrame(()=>{drag.frame=0;if(tabSort===drag)placeDraggedTab(drag);});
+  });
+  function placeDraggedTab(drag){
+    const dx=drag.dx,dy=drag.dy;
     drag.ghost.style.transform=`translate3d(${dx}px,${dy}px,0) scale(1.025)`;
     const others=[...tabList.querySelectorAll(':scope > .tab-slot')].filter(el=>el!==drag.slot);
     const target=others.find(el=>{
       const r=el.getBoundingClientRect();
-      return e.clientX>r.left+r.width/2;
+      return drag.x+dx>r.left+r.width/2;
     })||null;
     // In RTL, appendChild puts the dragged tab at the far left end.
     if(drag.slot.nextElementSibling!==target){
@@ -86,7 +93,7 @@
       tabList.insertBefore(drag.slot,target);
       flipElements(before,others,'x');
     }
-  });
+  }
   tabList.addEventListener('pointerup',e=>{if(tabSort&&e.pointerId===tabSort.pointerId)finishTabSort();});
   tabList.addEventListener('pointercancel',e=>{if(tabSort&&e.pointerId===tabSort.pointerId)finishTabSort(true);});
   tabList.addEventListener('lostpointercapture',()=>{if(tabSort)finishTabSort();});
