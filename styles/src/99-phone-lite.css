@@ -407,3 +407,6 @@ html.phone-lite #financeApp #controlsBody:has(>.pos-market)>.field:last-child{bo
 html.phone-lite #financeApp #controlsBody>.pos-market:has(>.pos-sym)>.pos-market-row{flex:1 1 0!important}
 /* The source of a price sits under the name of its row, so the name keeps its room. */
 html.phone-lite #financeApp #controlsBody .field-heading>.pos-quote{position:absolute;inset-inline-start:0;bottom:1px;max-width:calc(100% - 150px);font-size:10.5px;line-height:1.1}
+
+/* v173 · The floating calculator button no longer covers the last field row: the page keeps room under it on phones. */
+@media (max-width:760px){html.phone-lite #financeApp .panel.controls{padding-bottom:92px!important}}

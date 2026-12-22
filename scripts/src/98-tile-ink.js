@@ -17,5 +17,7 @@
     const start=()=>{later();new MutationObserver(later).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-area','data-theme','data-look']});};
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
     window.addEventListener('load',later);
+    // v173: a change of width (phone, tablet, rotation) can move a tile to another palette rule without any DOM change.
+    window.addEventListener('resize',later);
     document.addEventListener('anav:finance-state-changed',later);
   })();
