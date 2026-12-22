@@ -1,0 +1,14 @@
+{
+  "version": 170,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Chart tools stay in the title row; negative figures and captions on coloured tiles keep their contrast; page footers use the full ink",
+  "changes": [
+    "The chart tools (move, size, edit, SVG, PNG, remove) of a dashboard chart open inside its title row instead of over the plot (styles/src/99-brutal-spec.css). The title is shortened while they are open. Checked in the browser: the tools are hidden at rest, and on focus or hover they sit in the title row and the plot is not covered.",
+    "Negative figures on a coloured tile (invest-kpi, inv-snap) use the tile's ink, so a red minus no longer sits on orange.",
+    "Tile captions and numbers on the home stat tiles use the tile's ink, and their small captions are not faded.",
+    "The footers and the investments header note use the full ink of the palette instead of the muted mix, which disappeared on the dark sets.",
+    "Not changed: the palette values, calculation code, storage keys, DOM ids and backup format. The other tiles and the pie legend were not checked in the browser because the profile here has no investment data."
+  ],
+  "backup": "backups/2026-12-22T08-16-58Z-contrast-tools"
+}

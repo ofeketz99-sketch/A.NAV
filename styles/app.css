@@ -6406,11 +6406,28 @@ html.ui-young #financeApp .bud-bar.is-over b{color:var(--color-loss)}
 @media (hover:hover) and (pointer:fine){
   html.ui-young #financeApp .inv-widget>header{position:relative}
   html.ui-young #financeApp .inv-widget>header::after{content:"⋯";flex:none;padding-inline:var(--space-2);font-weight:800;color:var(--b-ink);opacity:.55;transition:opacity var(--motion-fast)}
-  html.ui-young #financeApp .inv-widget .inv-w-tools{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:5;opacity:0!important;pointer-events:none;
+  html.ui-young #financeApp .inv-widget .inv-w-tools{position:absolute;inset-inline-end:8px;top:50%;translate:0 -50%;z-index:5;opacity:0!important;pointer-events:none;
     padding:var(--space-1);border:var(--b-bw) solid var(--b-line);border-radius:var(--radius-md);background:var(--b-card);box-shadow:var(--shadow-hard);transition:opacity var(--motion-fast)}
   html.ui-young #financeApp .inv-widget:is(:hover,:focus-within) .inv-w-tools{opacity:1!important;pointer-events:auto}
   html.ui-young #financeApp .inv-widget:is(:hover,:focus-within)>header::after{opacity:0}
 }
+
+/* v170 · contrast and chart tools. The chart tools open inside the chart's title row, not over its plot.
+   Negative figures and small captions on a coloured tile take the tile's own ink, so they read on orange and beige.
+   Footers and captions on the page use the full ink instead of the muted mix that disappeared on dark sets. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp .inv-widget:is(:hover,:focus-within)>header h3{margin-inline-end:auto;max-width:calc(100% - 150px)}
+}
+html.ui-young #financeApp .stat-grid>.stat :is(.stat-label,.stat-label-text,.stat-mini,.stat-number,.stat-number *),
+html.ui-young #financeApp .stat-grid>.stat.is-neg :is(.stat-number,.stat-mini){color:var(--b-tile-ink,var(--b-t1-ink))!important}
+html.ui-young #financeApp .invest-kpi.is-neg :is(strong,span,small),
+html.ui-young #financeApp .inv-snap.is-neg :is(strong,span,small){color:var(--b-tile-ink,var(--b-t1-ink))!important}
+html.ui-young #financeApp .invest-app .inv-foot,
+html.ui-young #financeApp .invest-app .invest-head p,
+html.ui-young #financeApp .notebook-foot,
+html.ui-young #financeApp .app-foot{color:var(--b-ink)!important;opacity:1!important}
+html.ui-young #financeApp .invest-kpi small,
+html.ui-young #financeApp .inv-ch-kpi small{opacity:1!important}
 /* v149 · "צמיחת תיק" (98-growth.js): the stage beside the workspace of the calculators. Every value comes from the tokens
    at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-young) points
    them at its frames, shadows and selected fill (99-brutal-spec.css). Spacing on a 4px scale; controls 32 / 40px high. */
