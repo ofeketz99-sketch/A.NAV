@@ -1,0 +1,10 @@
+﻿{
+  "version": 183,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "The chart tools on a board show on hover only",
+  "changes": [
+    "styles/src/99-liquid-switch.css (end): the row of tools of each chart on a board (move, S/M/L, edit, copy, SVG, PNG, remove) is hidden until the chart is hovered or has focus. A later rule had set it always on. On touch screens without hover the row stays on.",
+    "Checked: npm test passes. Not checked in the browser in this change."
+  ]
+}

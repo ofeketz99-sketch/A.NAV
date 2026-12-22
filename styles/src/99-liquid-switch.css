@@ -242,3 +242,9 @@ html.calm-motion ::view-transition-group(*),html.calm-motion ::view-transition-o
 /* v181 · Big text: a thin, half-transparent outline (scripts/src/98-big-type.js picks the colour). */
 .big-ol-w{text-shadow:-1px 0 rgba(0,0,0,.5),1px 0 rgba(0,0,0,.5),0 -1px rgba(0,0,0,.5),0 1px rgba(0,0,0,.5),-1px -1px rgba(0,0,0,.5),1px 1px rgba(0,0,0,.5),1px -1px rgba(0,0,0,.5),-1px 1px rgba(0,0,0,.5)}
 .big-ol-b{text-shadow:-1px 0 rgba(255,255,255,.5),1px 0 rgba(255,255,255,.5),0 -1px rgba(255,255,255,.5),0 1px rgba(255,255,255,.5),-1px -1px rgba(255,255,255,.5),1px 1px rgba(255,255,255,.5),1px -1px rgba(255,255,255,.5),-1px 1px rgba(255,255,255,.5)}
+
+/* v183 · The tools of a chart on a board (move, S/M/L, edit, copy, SVG, PNG, remove) show on hover or focus, as the board was
+   built; a later rule had set them always on. Touch screens without hover keep them on. */
+html.ui-young #financeApp .inv-widget .inv-w-tools{opacity:0!important;pointer-events:none}
+html.ui-young #financeApp .inv-widget:is(:hover,:focus-within) .inv-w-tools{opacity:1!important;pointer-events:auto}
+@media (hover:none){html.ui-young #financeApp .inv-widget .inv-w-tools{opacity:1!important;pointer-events:auto}}
