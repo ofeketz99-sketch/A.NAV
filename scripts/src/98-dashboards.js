@@ -177,10 +177,15 @@
       for(const w of b.widgets){const el=box.querySelector('[data-w="'+w.id+'"] .inv-w-body');if(el)el.innerHTML=render1(w.cfg,Math.max(260,el.clientWidth-4));}
     }
     function widget(w,i,n,fresh){
+      // v184: one "⋯" button opens a small menu with the same actions (the same data-bd handlers below).
+      const item=(act,label,extra='',disabled=false)=>'<button type="button" role="menuitem" data-bd="'+act+'"'+extra+(disabled?' disabled':'')+'>'+label+'</button>';
       return '<section class="inv-widget inv-w-'+w.size+(w.id===fresh?' is-new':'')+'" data-w="'+w.id+'"><header><h3>'+F.esc(w.cfg.title||'גרף')+'</h3><div class="inv-w-tools">'+
-        '<button type="button" data-bd="move" data-dir="-1" title="הזזה אחורה"'+(i===0?' disabled':'')+'><i class="inv-tri is-start" aria-hidden="true"></i><span class="inv-sr">הזזה אחורה</span></button><button type="button" data-bd="move" data-dir="1" title="הזזה קדימה"'+(i===n-1?' disabled':'')+'><i class="inv-tri is-end" aria-hidden="true"></i><span class="inv-sr">הזזה קדימה</span></button>'+
-        '<button type="button" data-bd="size" title="שינוי גודל">'+({s:'S',m:'M',l:'L'}[w.size])+'</button><button type="button" data-bd="edit">עריכה</button>'+
-        '<button type="button" data-bd="dup" title="שכפול הגרף">שכפול</button><button type="button" data-bd="svg" title="ייצוא SVG">SVG</button><button type="button" data-bd="png" title="ייצוא PNG">PNG</button><button type="button" data-bd="remove" title="הסרה מהלוח">×</button></div></header>'+
+        '<button type="button" data-bd="menu" aria-haspopup="menu" aria-expanded="false" title="אפשרויות הגרף">⋯</button>'+
+        '<div class="bd-menu" role="menu" hidden>'+
+        item('move','הזזה אחורה',' data-dir="-1"',i===0)+item('move','הזזה קדימה',' data-dir="1"',i===n-1)+
+        item('size','שינוי גודל ('+({s:'S',m:'M',l:'L'}[w.size])+')')+item('edit','עריכה')+item('dup','שכפול הגרף')+
+        item('svg','ייצוא SVG')+item('png','ייצוא PNG')+item('remove','הסרה מהלוח')+
+        '</div></div></header>'+
         '<div class="inv-w-body"></div></section>';
     }
     // ---------- drill-down ----------
@@ -300,6 +305,8 @@
       const hit=e.target.closest('.inv-ch-hit[data-ids],.inv-ch-kpi[data-ids]');
       if(hit){const w=board().widgets.find(x=>x.id===hit.closest('[data-w]')?.dataset.w);if(w)drill(w.cfg,hit.dataset.ids.split(','));return;}
       const el=e.target.closest('[data-bd]');if(!el)return;
+      if(el.dataset.bd==='menu'){const m=el.parentElement.querySelector('.bd-menu'),open=m.hidden;closeBoardMenus();m.hidden=!open;el.setAttribute('aria-expanded',String(open));return;}
+      closeBoardMenus();
       const b=board(),act=el.dataset.bd,wid=el.closest('[data-w]')?.dataset.w,idx=b.widgets.findIndex(x=>x.id===wid),w=b.widgets[idx];
       if(act==='add')openBuilder(null);
       else if(act==='edit'&&w)openBuilder(w);
@@ -314,6 +321,9 @@
       else if(act==='delete-board'){if(!confirm('למחוק את הלוח "'+b.name+'"? הגרפים שבו יימחקו.'))return;const i=store.boards.indexOf(b),rm=b;store.boards.splice(i,1);store.active=store.boards[0].id;save();render();A.toast('הלוח נמחק',()=>{store.boards.splice(i,0,rm);store.active=rm.id;save();render();});}
     });
     box.addEventListener('change',e=>{if(e.target.dataset.bd==='pick'){store.active=e.target.value;save();render();}});
+    // v184: the menu of a chart closes on a press outside it, on Escape, and after an action.
+    function closeBoardMenus(){box.querySelectorAll('.bd-menu').forEach(m=>{m.hidden=true;m.parentElement.querySelector('[data-bd="menu"]')?.setAttribute('aria-expanded','false');});}
+    if(!window.__bdMenuWired){window.__bdMenuWired=true;document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.inv-w-tools'))document.querySelectorAll('.bd-menu').forEach(m=>{m.hidden=true;});});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.bd-menu').forEach(m=>{m.hidden=true;});});}
     box.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.inv-ch-hit')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
     // v074: another tab saved the boards. Take its copy, so this tab never writes an older one over it.
     // This tab keeps showing its own board while that board still exists; an open "undo" was made for the older copy.

@@ -1,0 +1,11 @@
+﻿{
+  "version": 184,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Board charts: one ⋯ button opens a small menu with the chart actions",
+  "changes": [
+    "scripts/src/98-dashboards.js: the row of small buttons on each board chart (move back and forward, S/M/L, edit, copy, SVG, PNG, remove) is replaced by one ⋯ button. It opens a small menu under it with the same actions, using the same data-bd handlers. The menu closes on a press outside it, on Escape, and after an action.",
+    "styles/src/99-liquid-switch.css (end): the look of the ⋯ menu.",
+    "Checked: npm test passes. Not checked in the browser in this change."
+  ]
+}

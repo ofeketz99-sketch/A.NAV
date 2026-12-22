@@ -1,0 +1,250 @@
+
+/* v128 · The calm layer: one small set of tokens and flat surfaces, last in the cascade so it settles what the earlier files
+   left behind (glass, lit gradients, accent rims, glows). The file keeps its old name and its place (the tests pin the end of
+   the CSS list); the glass switches and their sliding drop (v067–v121) are gone, and so is 98-liquid-switch.js.
+   Sizes and layout stay where the other files set them: this file changes surfaces, switches, buttons and a few tags. */
+:root{
+  --c-page:#eeeae4;        /* behind the panels */
+  --c-surface:#fdfcfa;     /* panels, cards, buttons */
+  --c-sunken:#f2eee8;      /* tracks, value boxes, the selected tab */
+  --c-line:#e2dbd1;        /* every border */
+  --c-line-2:#cfc5b8;      /* a border that has to be seen (inputs) */
+  --c-ink:#211d19;
+  --c-ink-2:#4a423a;
+  --c-muted:#776c61;
+  --r-s:6px;--r-m:10px;--r-l:14px;
+  --sh-1:0 1px 2px rgba(33,29,25,.08);
+  --sh-2:0 6px 20px rgba(33,29,25,.10);
+}
+
+/* 1 · No glass anywhere; the field behind the panels is one quiet tone, with only a trace of the area's colour. */
+#financeApp *,#financeApp,.tool-overlay,.schedule-overlay,.inv-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#financeApp.shell:is([data-area],:not([data-area])){
+  --edge:color-mix(in srgb,var(--ambient,var(--accent)) 6%,var(--c-page))!important;
+  --edge-prev:color-mix(in srgb,var(--ambient-prev,var(--ambient,var(--accent))) 6%,var(--c-page))!important;
+  background:var(--c-page)!important;box-shadow:none!important;border-color:var(--c-line)!important;
+}
+#financeApp>footer,#financeApp>footer span,#financeApp .frame-brand-copy small{color:var(--c-muted)!important}
+
+/* 2 · Panels and cards: one surface, one border, no lit gradient, no accent rim, no lift. */
+#financeApp.shell[data-area] :is(.controls,.panel,.chart-panel,.notes-panel,.stat,.controls:hover,.panel:hover,.chart-panel:hover,.notes-panel:hover,.stat:hover),
+#financeApp.shell .invest-app :is(.invest-stage,.invest-kpi:not(.is-high,.is-mid,.is-low),.bud-card,.bud-kat,.home-card,.inv-snap,.inv-pricebar,.inv-details,.inv-chart){
+  background:var(--c-surface)!important;border:1px solid var(--c-line)!important;box-shadow:none!important;transform:none!important;
+}
+#financeApp.shell[data-area] :is(.controls,.chart-panel,.panel){border-top-width:1px!important}
+#financeApp.shell[data-area] .stat::before,
+#financeApp.shell .invest-app .invest-kpi:not(.is-high,.is-mid,.is-low)::before,
+#financeApp.shell .invest-app:not(.home-app) .invest-head::before{display:none!important}
+#financeApp.shell .invest-app:not(.home-app) .invest-head{padding-inline-start:0!important}
+#financeApp.shell[data-area] .stat-number{color:var(--c-ink)!important}
+#financeApp.shell .invest-app .invest-kpi strong{color:var(--c-ink)!important}
+#financeApp.shell[data-area] .frame-state{background:var(--c-surface)!important;border-color:var(--c-line)!important;box-shadow:none!important}
+
+/* The main result: one flat colour of the sheet, no glow, no sheen. */
+#financeApp.shell[data-area] .results .hero-result,#financeApp.shell[data-area] .results .hero-result:hover{
+  background:color-mix(in srgb,var(--accent) 88%,#16130f)!important;border:0!important;box-shadow:none!important;transform:none!important;filter:none!important;
+}
+#financeApp.shell[data-area] .results .hero-result::before{display:none!important}
+
+/* 3 · Switches: a plain segmented control. A sunken track, the items flat, the chosen one a white tile with a hairline;
+   nothing slides, nothing shines. The same for the main switch, the calculator's views, the chips, the notebook's mode,
+   the phone's top view and the ways a position field is set. */
+#financeApp :is(.area-switch,.screen-views,.inv-chips:not(.inv-chips-soft),.notes-mode,.pos-target-switch,.lite-view-switch){
+  background:var(--c-sunken)!important;border:1px solid var(--c-line)!important;box-shadow:none!important;border-radius:var(--r-m)!important;
+}
+#financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button,
+#financeApp .inv-chips:not(.inv-chips-soft) .inv-chip{
+  background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:calc(var(--r-m) - 3px)!important;
+  color:var(--c-muted)!important;transform:none!important;transition:background-color .15s ease,color .15s ease!important;
+}
+#financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button:is([aria-selected="true"],[aria-pressed="true"]),
+#financeApp .inv-chips:not(.inv-chips-soft) .inv-chip[aria-pressed="true"]{
+  background:var(--c-surface)!important;border-color:var(--c-line)!important;box-shadow:var(--sh-1)!important;
+  color:color-mix(in srgb,var(--accent) 70%,var(--c-ink))!important;
+}
+@media (hover:hover) and (pointer:fine){
+  #financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button:not([aria-selected="true"],[aria-pressed="true"]):hover,
+  #financeApp .inv-chips:not(.inv-chips-soft) .inv-chip:not([aria-pressed="true"]):hover{color:var(--c-ink)!important;background:#ffffff80!important}
+}
+.notes-mode::before{display:none!important}
+.pos-target-switch{display:inline-flex;align-items:center;gap:0;padding:2px;margin-inline-start:6px;flex:none}
+.pos-target-switch button{min-width:28px;height:24px;padding:0 7px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
+#financeApp .field.is-target-off{display:none!important}
+
+/* The two bars that hold tabs (calculators; investments and budget): a panel like the others; the chosen tab is a sunken
+   tile with a hairline, in the sheet's colour. */
+#financeApp :is(.tabs-bar,.invest-bar){background:var(--c-surface)!important;border:1px solid var(--c-line)!important;box-shadow:none!important;border-radius:var(--r-l)!important}
+#financeApp .tabs-bar .tab,#financeApp :is(#investTabs,#budgetTabs)>button{background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:var(--r-m)!important;transform:none!important}
+#financeApp .tabs-bar .tab[aria-selected="true"],#financeApp .tabs-bar .tab[aria-selected="true"]:hover,#financeApp :is(#investTabs,#budgetTabs)>button[aria-selected="true"]{
+  background:var(--c-sunken)!important;border-color:var(--c-line)!important;box-shadow:none!important;
+}
+#financeApp .tabs-bar .tab[aria-selected="true"]{color:var(--ta,var(--accent))!important}
+#financeApp :is(#investTabs,#budgetTabs)>button[aria-selected="true"]{color:color-mix(in srgb,var(--accent) 75%,var(--c-ink))!important}
+#financeApp .tab[aria-selected="true"]::before{box-shadow:none!important;transform:none!important}
+@media (hover:hover) and (pointer:fine){
+  #financeApp .tabs-bar .tab:not([aria-selected="true"]):hover,#financeApp :is(#investTabs,#budgetTabs)>button:not([aria-selected="true"]):hover{background:var(--c-sunken)!important}
+}
+/* The data menu of the investments and budget bar opens over the cards that follow it (072). */
+.invest-bar{position:relative;z-index:20}
+
+/* 4 · Buttons and selects: a surface, a hairline, a darker tone on hover; the main action a flat fill of the area. */
+:is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary)),
+:is(.select-field select,select.bud-month,#riskVolatility){
+  border:1px solid var(--c-line-2)!important;border-radius:var(--r-m)!important;background:var(--c-surface)!important;box-shadow:none!important;
+  color:var(--c-ink-2);transition:background-color .15s ease,border-color .15s ease;
+}
+.invest-app .invest-btn:not(.invest-primary){color:var(--c-ink-2)!important}
+:is(.select-field select,select.bud-month,#riskVolatility){color:var(--c-ink)}
+@media (hover:hover) and (pointer:fine){
+  :is(.reset,.notes-toggle,.order-toggle,.subtle-tool,.mini-tool,.chart-mode,.schedule-toggle,.schedule-cancel,.schedule-add,.quick-calc-trigger,.invest-btn:not(.invest-primary),.tool-close,.schedule-close,.inv-btn:not(.inv-primary)):hover{
+    background:var(--c-sunken)!important;border-color:var(--c-line-2)!important;box-shadow:none!important}
+}
+:is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done){
+  border:1px solid transparent!important;border-radius:var(--r-m)!important;
+  background:color-mix(in srgb,var(--accent) 90%,#16130f)!important;box-shadow:none!important;color:#fff!important;
+}
+@media (hover:hover) and (pointer:fine){:is(.invest-primary,.tool-primary,.inv-primary,.lite-show-done):hover{background:color-mix(in srgb,var(--accent) 75%,#16130f)!important}}
+.transfer-button.pos-log-button{box-shadow:none!important}
+
+/* 5 · Fields: a value box like the selects; the "?" a quiet letter; the rule-of-thumb tag plain text, coloured only when it
+   warns; the bands under a slider faint. */
+#financeApp #controlsBody .value-box{background:var(--c-surface)!important;border:1px solid var(--c-line-2)!important;box-shadow:none!important;border-radius:var(--r-s)!important}
+#financeApp #controlsBody .value-box:focus-within{border-color:color-mix(in srgb,var(--accent) 65%,var(--c-line-2))!important}
+#financeApp .field-help{border:0!important;background:transparent!important;color:var(--c-muted)!important;font-weight:600!important;box-shadow:none!important}
+#financeApp .field-help:hover,#financeApp .field-help:focus-visible{color:var(--c-ink)!important;background:var(--c-sunken)!important}
+#financeApp .limits .band-tag{background:transparent!important;color:var(--c-muted)!important;padding:0!important;font-size:10px!important;font-weight:600!important}
+#financeApp .limits .band-tag[data-tone="warn"]{color:#a5402f!important}
+#financeApp .range-control .slider-band{opacity:.3}
+/* On the phone a row is a line in a list: its separator runs straight to both ends (the rounded corners bent it up). */
+html.phone-lite #financeApp #controlsBody>.field:not(.lite-open){border-radius:0!important}
+
+/* 6 · Motion: only what explains a change. The app does not come into focus from a blur any more; menus and windows appear. */
+@media (prefers-reduced-motion:reduce){#financeApp *{transition-duration:0s!important}}
+@media (forced-colors:active){
+  #financeApp :is(.area-switch,.screen-views,.notes-mode,.pos-target-switch,.lite-view-switch)>button:is([aria-selected="true"],[aria-pressed="true"]),
+  #financeApp .tabs-bar .tab[aria-selected="true"],#financeApp .view-mode>button[aria-checked="true"]{border:2px solid Highlight!important}
+}
+
+/* 7 · v129 · The clean look (html.ui-clean; the switch at the left end of the header, or ⚙ → מראה; 98-settings.js).
+   The same tools with fewer things on show at once: a row's slider is a quiet line that shows where the value sits, and
+   its knob, range, marks, way switch and '?' appear on the row under the pointer or with the focus; a '?' of the results on the card under the pointer; cards and the indices
+   lose their frames; the small print comes in a few sizes and one grey. Computer and tablet only: the phone already has
+   its own short version (99-phone-lite.css). Hidden things fade (opacity), so they keep their place, take the focus and
+   nothing in a row moves when they appear. */
+#financeApp .view-mode{display:inline-flex;align-items:center;gap:0;padding:2px;flex:none;background:var(--c-sunken);border:1px solid var(--c-line);border-radius:var(--r-m)}
+#financeApp .view-mode>button{appearance:none;font:inherit;font-size:13px;font-weight:600;line-height:1;padding:6px 11px;margin:0;border:1px solid transparent;border-radius:calc(var(--r-m) - 3px);background:transparent;color:var(--c-muted);cursor:pointer;transition:background-color .15s ease,color .15s ease}
+#financeApp .view-mode>button[aria-checked="true"]{background:var(--c-surface);border-color:var(--c-line);box-shadow:var(--sh-1);color:var(--c-ink)}
+#financeApp .view-mode>button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,var(--c-ink));outline-offset:1px}
+@media (hover:hover) and (pointer:fine){#financeApp .view-mode>button:not([aria-checked="true"]):hover{color:var(--c-ink);background:#ffffff80}}
+@media (max-width:760px){#financeApp .view-mode{display:none!important}}
+/* v150 · the ₪ / $ switch of a calculator and of the investments (98-currency-switch.js): the same switch, also on a phone */
+@media (max-width:760px){#financeApp .view-mode.cur-switch{display:inline-flex!important}}
+#financeApp .cur-switch>button{min-width:30px;font-variant-numeric:tabular-nums}
+#financeApp .cur-switch>button:disabled{opacity:.45;cursor:not-allowed}
+@media (min-width:761px){
+  /* the header: the switch alone at the left end (the footer already says where the data is kept); indices as plain text */
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .frame-state{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .frame-state>:is(.frame-state-dot,.frame-state-copy){opacity:0!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .market-strip .mk{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .market-strip :is(.mk-bar,.mk-fng>svg){opacity:0!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .market-strip .mk-rate{background:none!important;border-color:transparent!important;color:var(--c-muted)!important}
+  /* a field row: the name, the box, what it stands for and a line for where it sits; the rest on the row in use */
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field :is(.limits,.field-help,.pos-target-switch,.range-control .default-tick,.range-control .slider-band),
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field .pos-echo:not([data-alt]){opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field .range-control{opacity:.5!important;transition:opacity .12s ease!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field .range-control input[type=range]::-webkit-slider-thumb{opacity:0!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field .range-control input[type=range]::-moz-range-thumb{opacity:0!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) :is(.range-control,.limits,.field-help,.pos-target-switch,.pos-echo,.range-control .default-tick){opacity:1!important;filter:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) .range-control .slider-band{opacity:.3!important;filter:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) .range-control input[type=range]::-webkit-slider-thumb{opacity:1!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within) .range-control input[type=range]::-moz-range-thumb{opacity:1!important}
+  /* the results: the four figures without their cards (each in its own place, a hairline between them), a '?' on the card
+     in use, the reason as plain text */
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .stat-grid>.stat{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .stat-grid>.stat+.stat{box-shadow:inset -1px 0 0 var(--c-line)!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .results .formula-help{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .results :is(.hero-result,.stat,.chart-panel):is(:hover,:focus-within) .formula-help,
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .results .formula-help:focus-visible{opacity:1!important;filter:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .hero-status{background:none!important;border-color:transparent!important;box-shadow:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .pos-rr{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  /* the small buttons of the panels are words until the pointer is on them */
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.mini-tool,.subtle-tool,.panel-actions .reset){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+  /* the small print in one grey (v133: the sizes of the full look; a size that changed with the look moved what came after it) */
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.limits span,.market-strip .mk>b,.frame-brand-copy small,.hero-baseline-label,.chart-caption,.composition-labels span,.chart-bottom,.transfer-prefix,.stat-label-text,.pos-echo,.pos-size small,.pos-rr-note,.pos-amt small){color:var(--c-muted)!important}
+}
+@media (min-width:761px) and (hover:hover) and (pointer:fine){
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.mini-tool,.subtle-tool,.panel-actions .reset):hover{background:var(--c-sunken)!important}
+}
+
+/* 8 · v131 · The clean look, a second pass: what was still on show twice or all the time.
+   - Field rows lose their tinted boxes: a hairline between rows, the box under the pointer or with the focus.
+   - Tools that are used now and then appear where the pointer is: the tab bar's colour / undo / export, the data panel's
+     scenarios / advanced / reset (a button that is open stays), the chart's mode buttons (one that is on stays), the line
+     under the chart, the transfer prefix and the explanation under the reward to risk. The notes rail is quiet until used.
+   - "No change from the base" says nothing, so it shows only on the card under the pointer.
+   - Position, with the ladder on show: the four figures under the hero, the line of prices in the hero and the
+     composition bar are the ladder's own numbers a second and third time, so they fade, and come back under the pointer
+     (the full look keeps them; with "מדדים" on, the ladder is gone and they are back).
+   v133: everything here fades (opacity, with a blur) and keeps its place; nothing leaves the layout, so switching the look
+   moves nothing. */
+@media (min-width:761px){
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field{background:transparent!important;border-color:transparent!important;box-shadow:inset 0 -1px 0 var(--c-line)!important;border-radius:0!important;transition:background-color .12s ease!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) #controlsBody .field:is(:hover,:focus-within){background:var(--c-sunken)!important;box-shadow:none!important;border-radius:var(--r-m)!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.tabs-bar .workspace-tools,.controls .panel-actions>:is(#scenarioToggle,#advancedToggle,#resetBtn,#resetAllBtn):not([aria-pressed="true"]):not([aria-expanded="true"]),.chart-panel .chart-mode:not([aria-pressed="true"]),.chart-panel .risk-vol-control,.chart-panel .chart-caption,.chart-panel .chart-bottom,.transfer-actions .transfer-prefix,.hero-secondary-description,.hero-baseline:has(.is-equal)){opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) :is(.tabs-bar:is(:hover,:focus-within) .workspace-tools,.controls .panel-head:is(:hover,:focus-within) .panel-actions>:is(#scenarioToggle,#advancedToggle,#resetBtn,#resetAllBtn),.chart-panel:is(:hover,:focus-within) :is(.chart-mode,.risk-vol-control,.chart-caption,.chart-bottom),.transfer-actions:is(:hover,:focus-within) .transfer-prefix,.hero-result:is(:hover,:focus-within) :is(.hero-secondary-description,.hero-baseline)){opacity:1!important;filter:none!important}
+  html.ui-clean #financeApp.shell:is([data-area],:not([data-area])) .side-rail:not(:hover):not(:focus-within){opacity:.5;transition:opacity .15s ease}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .results:has(#chart .pos-ladder)>.stat-grid,
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .chart-panel:has(#chart .pos-ladder) #composition{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .results:has(#chart .pos-ladder)>.stat-grid:is(:hover,:focus-within),
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .chart-panel:has(#chart .pos-ladder) #composition:is(:hover,:focus-within){opacity:1!important;filter:none!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #heroDesc{transition:opacity .2s ease,filter .2s ease}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .hero-result:not(:hover):not(:focus-within) #heroDesc{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+}
+/* 9 · v132 · The clean look, a third pass, position with the ladder on show (the full look and the phone keep all of it).
+   - Beside the ladder (v134: risk : reward in place of the four cells), the ratio and its scale stay; how many of ten must
+     reach the target and the small print come back with the pointer on it.
+   - The line under the exposure bar keeps the value and the share of the account; the part at risk is the dial's figure
+     (back with the pointer on the bar).
+   - "גודל תיק מההשקעות" is used once in a while, so it appears with the pointer on the row; "נכנסתי · לרשום בלוג" stays.
+   v133: all of it fades (opacity, with a blur) and keeps its place, so switching the look moves nothing. */
+@media (min-width:761px){
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-rr>:is(.pos-rr-wins,.pos-rr-note),
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-size .pos-size-rq{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-rr:is(:hover,:focus-within)>:is(.pos-rr-wins,.pos-rr-note),
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) #chart .pos-size:is(:hover,:focus-within) .pos-size-rq{opacity:1!important;filter:none!important}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .transfer-actions [data-pos-act="fill"]{transition:opacity .2s ease,filter .2s ease}
+  html.ui-clean #financeApp.shell[data-theme="position"]:is([data-area],:not([data-area])) .transfer-actions:not(:hover):not(:focus-within) [data-pos-act="fill"]{opacity:0!important;filter:blur(4px)!important;transition:opacity .2s ease,filter .2s ease!important}
+}
+/* 10 · v133 · Still, and into focus.
+   - The two looks have one geometry: the clean look only fades (opacity, with a 4px blur) and takes away frames and fills;
+     no size of type, padding, gap, grid or display changes with it (sections 7–9), so the switch moves nothing.
+   - A change of look is one cross-fade of the page through a soft blur (lookShift, 98-settings.js); what the clean look
+     hides comes into focus under the pointer; fades of screens and areas sharpen from a blur again (75-motion-helpers.js,
+     98-area-shell.js, 99-ambient-motion.css). Reduced motion, here or in the settings, turns all of it off.
+   - A switch of two choices takes a press anywhere on it to the other choice (98-two-way.js), so all of it is a target.
+   - Fix: the rule of section 8 that brings the tools back under the pointer was weaker than the rule that hides them (the
+     hidden list names the reset buttons by id), so they never came back; its list names them by id too. */
+html.look-vt::view-transition-old(root){display:block;mix-blend-mode:normal;animation:look-out .3s ease both}
+html.look-vt::view-transition-new(root){mix-blend-mode:normal;animation:look-in .3s ease both}
+@keyframes look-out{from{opacity:1;filter:blur(0)}to{opacity:0;filter:blur(5px)}}
+@keyframes look-in{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
+@media (prefers-reduced-motion:reduce){html.look-vt::view-transition-old(root),html.look-vt::view-transition-new(root){animation:none!important}}
+#financeApp :is(.view-mode,.lite-view-switch,.pos-target-switch,.notes-mode,.inv-chips,.schedule-type){cursor:pointer}
+
+/* v180 · The tick of a checked box is a tick, not a chevron: the page is right-to-left, so the arm sits on the right and the box turns the other way. */
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox]:checked::after{content:"";width:5px;height:9px;border-inline-start:0;border-inline-end:2px solid var(--b-sel-ink);border-bottom:2px solid var(--b-sel-ink);rotate:45deg;translate:0 -1px}
+/* v182 · Calm motion (settings: תנועה מופחתת): no opening or closing of windows, no change of sheet, no sliding, no
+   appearing figures, no spring, no smooth scroll, no press sparks, no view transition. The page is simply there. */
+html.calm-motion *,html.calm-motion *::before,html.calm-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.calm-motion .b-sparks{opacity:0!important}
+html.calm-motion ::view-transition-group(*),html.calm-motion ::view-transition-old(*),html.calm-motion ::view-transition-new(*){animation:none!important}
+
+/* v181 · Big text: a thin, half-transparent outline (scripts/src/98-big-type.js picks the colour). */
+.big-ol-w{text-shadow:-1px 0 rgba(0,0,0,.5),1px 0 rgba(0,0,0,.5),0 -1px rgba(0,0,0,.5),0 1px rgba(0,0,0,.5),-1px -1px rgba(0,0,0,.5),1px 1px rgba(0,0,0,.5),1px -1px rgba(0,0,0,.5),-1px 1px rgba(0,0,0,.5)}
+.big-ol-b{text-shadow:-1px 0 rgba(255,255,255,.5),1px 0 rgba(255,255,255,.5),0 -1px rgba(255,255,255,.5),0 1px rgba(255,255,255,.5),-1px -1px rgba(255,255,255,.5),1px 1px rgba(255,255,255,.5),1px -1px rgba(255,255,255,.5),-1px 1px rgba(255,255,255,.5)}
+
+/* v183 · The tools of a chart on a board (move, S/M/L, edit, copy, SVG, PNG, remove) show on hover or focus, as the board was
+   built; a later rule had set them always on. Touch screens without hover keep them on. */
+html.ui-young #financeApp .inv-widget .inv-w-tools{opacity:0!important;pointer-events:none}
+html.ui-young #financeApp .inv-widget:is(:hover,:focus-within) .inv-w-tools{opacity:1!important;pointer-events:auto}
+@media (hover:none){html.ui-young #financeApp .inv-widget .inv-w-tools{opacity:1!important;pointer-events:auto}}

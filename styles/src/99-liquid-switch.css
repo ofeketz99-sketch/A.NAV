@@ -248,3 +248,11 @@ html.calm-motion ::view-transition-group(*),html.calm-motion ::view-transition-o
 html.ui-young #financeApp .inv-widget .inv-w-tools{opacity:0!important;pointer-events:none}
 html.ui-young #financeApp .inv-widget:is(:hover,:focus-within) .inv-w-tools{opacity:1!important;pointer-events:auto}
 @media (hover:none){html.ui-young #financeApp .inv-widget .inv-w-tools{opacity:1!important;pointer-events:auto}}
+
+/* v184 · The chart tools on a board: one "⋯" button opens a small menu under it (scripts/src/98-dashboards.js). */
+.inv-w-tools{position:absolute}
+.inv-w-tools>.bd-menu{position:absolute;top:calc(100% + 6px);inset-inline-end:0;z-index:40;display:grid;gap:2px;min-width:150px;padding:6px;background:var(--b-card,#fff);border:var(--b-ctl-frame,2px solid #111);border-radius:10px;box-shadow:3px 3px 0 var(--b-shc,#111)}
+.inv-w-tools>.bd-menu[hidden]{opacity:0;visibility:hidden;pointer-events:none}
+.inv-w-tools .bd-menu button{display:block;width:100%;text-align:start;padding:6px 10px;border:0;border-radius:6px;background:transparent;color:var(--b-ink,#111);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:none}
+.inv-w-tools .bd-menu button:hover:not(:disabled){background:var(--b-row,#f1ebe3)}
+.inv-w-tools .bd-menu button:disabled{opacity:.35;cursor:default}
