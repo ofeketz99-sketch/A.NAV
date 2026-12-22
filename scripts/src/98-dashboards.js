@@ -174,7 +174,7 @@
       return '<section class="inv-widget inv-w-'+w.size+'" data-w="'+w.id+'"><header><h3>'+F.esc(w.cfg.title||'גרף')+'</h3><div class="inv-w-tools">'+
         '<button type="button" data-bd="move" data-dir="-1" title="הזזה אחורה"'+(i===0?' disabled':'')+'><i class="inv-tri is-start" aria-hidden="true"></i><span class="inv-sr">הזזה אחורה</span></button><button type="button" data-bd="move" data-dir="1" title="הזזה קדימה"'+(i===n-1?' disabled':'')+'><i class="inv-tri is-end" aria-hidden="true"></i><span class="inv-sr">הזזה קדימה</span></button>'+
         '<button type="button" data-bd="size" title="שינוי גודל">'+({s:'S',m:'M',l:'L'}[w.size])+'</button><button type="button" data-bd="edit">עריכה</button>'+
-        '<button type="button" data-bd="svg" title="ייצוא SVG">SVG</button><button type="button" data-bd="png" title="ייצוא PNG">PNG</button><button type="button" data-bd="remove" title="הסרה מהלוח">×</button></div></header>'+
+        '<button type="button" data-bd="dup" title="שכפול הגרף">שכפול</button><button type="button" data-bd="svg" title="ייצוא SVG">SVG</button><button type="button" data-bd="png" title="ייצוא PNG">PNG</button><button type="button" data-bd="remove" title="הסרה מהלוח">×</button></div></header>'+
         '<div class="inv-w-body"></div></section>';
     }
     // ---------- drill-down ----------
@@ -300,6 +300,7 @@
       else if(act==='remove'&&w){b.widgets.splice(idx,1);save();render();A.toast('הגרף הוסר',()=>{b.widgets.splice(idx,0,w);save();render();});}
       else if(act==='move'&&w){const j=idx+Number(el.dataset.dir);if(j>=0&&j<b.widgets.length){b.widgets.splice(idx,1);b.widgets.splice(j,0,w);save();render();}}
       else if(act==='size'&&w){w.size={s:'m',m:'l',l:'s'}[w.size]||'m';save();render();}
+      else if(act==='dup'&&w){const copy={id:uid(),size:w.size,cfg:JSON.parse(JSON.stringify(w.cfg))};copy.cfg.title=(w.cfg.title||'גרף')+' (עותק)';b.widgets.splice(idx+1,0,copy);save();render();A.toast('הגרף שוכפל',()=>{const i=b.widgets.indexOf(copy);if(i>=0)b.widgets.splice(i,1);save();render();});}
       else if((act==='svg'||act==='png')&&w)exportWidget(w,act);
       else if(act==='range'){b.range=el.dataset.val;save();render();}
       else if(act==='new'){const name=prompt('שם הלוח החדש','לוח '+(store.boards.length+1));if(!name)return;const nb={id:'b'+uid(),name:name.slice(0,40),range:'all',widgets:[]};store.boards.push(nb);store.active=nb.id;save();render();}

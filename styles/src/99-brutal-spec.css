@@ -463,3 +463,9 @@ html.ui-young #financeApp .notebook-foot,
 html.ui-young #financeApp .app-foot{color:var(--b-ink)!important;opacity:1!important}
 html.ui-young #financeApp .invest-kpi small,
 html.ui-young #financeApp .inv-ch-kpi small{opacity:1!important}
+
+/* v170 · captions on a coloured tile are black or white, by the colour behind them (scripts/src/98-tile-ink.js sets data-tile-ink) */
+html.ui-young #financeApp [data-tile-ink="dark"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value,.inv-w-tools button),
+html.ui-young #financeApp.shell [data-tile-ink="dark"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value){color:#111111!important;opacity:1!important}
+html.ui-young #financeApp [data-tile-ink="light"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value,.inv-w-tools button),
+html.ui-young #financeApp.shell [data-tile-ink="light"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value){color:#ffffff!important;opacity:1!important}
