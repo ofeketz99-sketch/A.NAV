@@ -6679,6 +6679,14 @@ html.ui-young #financeApp#financeApp .bud-side .inv-table :is(th,td){padding-inl
   html.ui-young #financeApp#financeApp .hero-id:not([hidden]) .hero-id-text{flex-direction:row!important;align-items:baseline;gap:6px;white-space:nowrap}
   html.ui-young #financeApp#financeApp .hero-id:not([hidden])~.hero-number{font-size:23px!important;line-height:1.1!important}
 }
+/* The "?" of a result tile sits in the tile's top-left corner, out of the label's line (158).
+   Covers the calculators' stat tiles and the investment KPI tiles that carry a formula "?". */
+#financeApp .stat-grid>.stat,
+#financeApp .invest-kpi:has(>span>.formula-help){position:relative}
+#financeApp .stat-grid>.stat .stat-label>.formula-help,
+#financeApp .invest-kpi>span>.formula-help{position:absolute!important;top:8px;left:8px;right:auto;margin:0!important;vertical-align:top;z-index:2}
+#financeApp .stat-grid>.stat .stat-label:has(>.formula-help),
+#financeApp .invest-kpi>span:has(>.formula-help){padding-inline-end:18px}
 /* v109–v111 · The light phone version (html.phone-lite, set by 98-phone-lite.js on phones unless "גרסה מלאה" was chosen).
    One grid for the whole screen: every row (the header with the area switch, the calculator tabs, the view switch, the
    results, the data) runs from the same left edge to the same right edge. A calculator is one screen: the results or the
