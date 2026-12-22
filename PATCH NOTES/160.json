@@ -1,0 +1,17 @@
+{
+  "version": 160,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Tabs and number tiles: one header style, room for the hover, and a tilt on the figures",
+  "changes": [
+    "From the user: the headers were not uniform (the growth tab \"צמיחת תיק\" looked different from the calculator tabs); on hover the lift and shadow of a tab were cut at the top and bottom; the grip and the pencil covered the label on hover; the number tiles did not react to the pointer.",
+    "The cause of the cut: the row of tabs (#tabList) clips at its own box and had only 2px of padding, so the hover lift (translateY -2px) and the shadow were outside it.",
+    "Fix, in styles/src/99-polish-160.css: #tabList gets 8px padding inside and the same negative margin outside, so the layout does not move and the hover has room. Horizontal room of 6px for the same reason.",
+    "Uniform headers: the growth tab takes the same inline padding as the calculator tabs (36px each side), so the widths and the label position match. The grip and the pencil are 22px wide, with the 36px inset leaving a clear gap before the label.",
+    "Number tiles (.stat): new scripts/src/98-stat-tilt.js sets --tilt-x and --tilt-y from the pointer position over a tile (mouse only, not on touch, not with reduced motion). The CSS turns those values into a small 3D lean and a deeper shadow on hover.",
+    "Cascade: the new CSS part is 99-polish-160, placed after 99-young-controls (the young look's controls are the last to decide these tiles and tabs). tests/area-shell.test.cjs now counts one more file after the investments styles (v160).",
+    "Tests: tests/polish-160.test.cjs checks the tab room, the growth tab padding, and the tilt. npm test passes (347 tests).",
+    "Browser (local preview, 1024 px wide): the growth tab width now matches the others; a hovered tab keeps its label clear of the icons; a number tile leans toward the pointer (matrix3d in the computed style). Not checked on a phone width in this pass."
+  ],
+  "backup": "backups/2026-12-22T06-10-00Z-160"
+}

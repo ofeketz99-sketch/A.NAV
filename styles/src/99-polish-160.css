@@ -1,0 +1,22 @@
+/* v160 · polish of the tab row and the number tiles.
+   1. Room for the hover: the row of tabs clips at its own box (overflow hidden), so the lift and the shadow of a
+      tab were cut at the top and bottom. The row gets 8px of padding inside, and the same negative margin outside,
+      so the layout does not move.
+   2. One header for all: the growth tab ("צמיחת תיק") has no grip and no edit button, so it takes the same padding
+      as the others (same width rhythm, same label position), and the same inner space for the grip and the pencil.
+   3. Space between the label and the icons: the grip (start) and the pencil (end) sit inside a 36px inset, so a
+      label never lies under them when the tab is hovered.
+   4. Number tiles (.stat): they lean toward the pointer while it is over them (the values come from
+      98-stat-tilt.js). Only with a mouse and without reduced motion. */
+#tabList{padding-block:8px!important;margin-block:-8px!important;padding-inline:6px!important;margin-inline:-6px!important}
+html #financeApp .tabs-bar .tab-slot .tab,
+html #financeApp #growthTab{padding-inline-start:36px!important;padding-inline-end:36px!important}
+html #financeApp .tab-grip{width:22px!important}
+html #financeApp .tab-rename{width:22px!important}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #financeApp#financeApp .stat,#financeApp#financeApp .stat:hover{transform-style:preserve-3d;
+    transform:perspective(700px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))!important;
+    transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s,border-color .28s}
+  #financeApp#financeApp .stat:hover{box-shadow:0 14px 28px #3b2c1626!important}
+  #financeApp#financeApp .stat:not(:hover){--tilt-x:0deg;--tilt-y:0deg}
+}
