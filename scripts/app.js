@@ -12109,7 +12109,7 @@
       if(!phone.matches||!nav)return;
       const on=nav.querySelector('[aria-selected="true"]');if(!on)return;
       const n=nav.getBoundingClientRect(),b=on.getBoundingClientRect();
-      if(b.left<n.left+20||b.right>n.right-20)nav.scrollBy({left:(b.left+b.width/2)-(n.left+n.width/2),behavior:'smooth'});
+      if(b.left<n.left+20||b.right>n.right-20)nav.scrollBy({left:(b.left+b.width/2)-(n.left+n.width/2),behavior:document.documentElement.classList.contains('calm-motion')?'auto':'smooth'});
     }
     for(const ev of ['anav:budget-view','anav:invest-view','anav:home-view'])window.addEventListener(ev,()=>{show();requestAnimationFrame(()=>{keepTab(q('budgetTabs'));keepTab(q('investTabs'));});});
     phone.addEventListener?.('change',()=>{show();measure();});
@@ -12521,7 +12521,7 @@
           +inline('פס המדדים בכותרת','',choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר'))
           +'</section><section class="set-sec"><h3>גיבוי אוטומטי לקובץ ANAV</h3>'+autosaveBlock()+'</section>'
           +'<section class="set-sec"><h3>תנועה</h3>'
-          +inline('תנועה ואנימציות','מופחתת: בלי מעברים וקפיצות',choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת'))
+          +inline('תנועה ואנימציות','מופחתת: בלי הופעה והיעלמות של חלונות, מעבר בין גליונות, תנועת בוררים וסליידרים, הופעת נתונים וקפיצות גלילה',choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת'))
           +'</section><section class="set-sec"><h3>איפוס</h3><p class="set-note">מחזיר את המראה, הצבעים והתצוגה לברירת המחדל. הנתונים עצמם לא נמחקים.</p>'
           +'<button type="button" class="set-reset" data-settings-reset>החזרת כל ההגדרות לברירת המחדל</button></section>'
       };

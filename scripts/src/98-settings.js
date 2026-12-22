@@ -106,7 +106,7 @@
           +inline('פס המדדים בכותרת','',choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר'))
           +'</section><section class="set-sec"><h3>גיבוי אוטומטי לקובץ ANAV</h3>'+autosaveBlock()+'</section>'
           +'<section class="set-sec"><h3>תנועה</h3>'
-          +inline('תנועה ואנימציות','מופחתת: בלי מעברים וקפיצות',choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת'))
+          +inline('תנועה ואנימציות','מופחתת: בלי הופעה והיעלמות של חלונות, מעבר בין גליונות, תנועת בוררים וסליידרים, הופעת נתונים וקפיצות גלילה',choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת'))
           +'</section><section class="set-sec"><h3>איפוס</h3><p class="set-note">מחזיר את המראה, הצבעים והתצוגה לברירת המחדל. הנתונים עצמם לא נמחקים.</p>'
           +'<button type="button" class="set-reset" data-settings-reset>החזרת כל ההגדרות לברירת המחדל</button></section>'
       };

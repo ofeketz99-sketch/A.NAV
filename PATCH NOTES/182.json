@@ -1,0 +1,13 @@
+﻿{
+  "version": 182,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Calm motion switches off every movement; the tick of a checked box is a tick",
+  "changes": [
+    "styles/src/99-liquid-switch.css: the tick of a checked box is a real tick (right and bottom arms, turned 45 degrees), not a chevron.",
+    "styles/src/99-liquid-switch.css (end): with תנועה מופחתת on (html.calm-motion), every animation and transition stops, smooth scrolling is off, the press sparks are hidden and the view transition is off. Before, the settings only shortened some of these.",
+    "scripts/src/98-mobile.js: the scroll of the tab row follows the setting (no smooth scroll in calm motion).",
+    "scripts/src/98-settings.js: the note of תנועה ואנימציות lists what the setting stops: opening and closing of windows, sheet changes, sliders and selectors, appearing figures and scroll jumps.",
+    "Checked: npm test passes. Not checked in the browser in this change."
+  ]
+}

@@ -7668,7 +7668,12 @@ html.look-vt::view-transition-new(root){mix-blend-mode:normal;animation:look-in 
 #financeApp :is(.view-mode,.lite-view-switch,.pos-target-switch,.notes-mode,.inv-chips,.schedule-type){cursor:pointer}
 
 /* v180 · The tick of a checked box is a tick, not a chevron: the page is right-to-left, so the arm sits on the right and the box turns the other way. */
-html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox]:checked::after{rotate:45deg;translate:0 -1px}
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox]:checked::after{content:"";width:5px;height:9px;border-inline-start:0;border-inline-end:2px solid var(--b-sel-ink);border-bottom:2px solid var(--b-sel-ink);rotate:45deg;translate:0 -1px}
+/* v182 · Calm motion (settings: תנועה מופחתת): no opening or closing of windows, no change of sheet, no sliding, no
+   appearing figures, no spring, no smooth scroll, no press sparks, no view transition. The page is simply there. */
+html.calm-motion *,html.calm-motion *::before,html.calm-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.calm-motion .b-sparks{opacity:0!important}
+html.calm-motion ::view-transition-group(*),html.calm-motion ::view-transition-old(*),html.calm-motion ::view-transition-new(*){animation:none!important}
 
 /* v181 · Big text: a thin, half-transparent outline (scripts/src/98-big-type.js picks the colour). */
 .big-ol-w{text-shadow:-1px 0 rgba(0,0,0,.5),1px 0 rgba(0,0,0,.5),0 -1px rgba(0,0,0,.5),0 1px rgba(0,0,0,.5),-1px -1px rgba(0,0,0,.5),1px 1px rgba(0,0,0,.5),1px -1px rgba(0,0,0,.5),-1px 1px rgba(0,0,0,.5)}

@@ -28,7 +28,7 @@
       if(!phone.matches||!nav)return;
       const on=nav.querySelector('[aria-selected="true"]');if(!on)return;
       const n=nav.getBoundingClientRect(),b=on.getBoundingClientRect();
-      if(b.left<n.left+20||b.right>n.right-20)nav.scrollBy({left:(b.left+b.width/2)-(n.left+n.width/2),behavior:'smooth'});
+      if(b.left<n.left+20||b.right>n.right-20)nav.scrollBy({left:(b.left+b.width/2)-(n.left+n.width/2),behavior:document.documentElement.classList.contains('calm-motion')?'auto':'smooth'});
     }
     for(const ev of ['anav:budget-view','anav:invest-view','anav:home-view'])window.addEventListener(ev,()=>{show();requestAnimationFrame(()=>{keepTab(q('budgetTabs'));keepTab(q('investTabs'));});});
     phone.addEventListener?.('change',()=>{show();measure();});
