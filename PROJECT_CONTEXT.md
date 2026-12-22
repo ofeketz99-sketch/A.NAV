@@ -1048,3 +1048,10 @@
 - styles/src/99-stat-semantics.css sets --b-tile and --b-tile-ink from the tone, so colour is no longer chosen by slot position (nth-child). The palette colours remain for the rest of the app.
 - Header market strip: tiles shrink to the strip; the rating word is hidden between 1051 and 1479px.
 - The audit report is UI_AUDIT_REPORT.md at the project root; screenshots in audit_screenshots/.
+## מראה שלישי "מודרני" (Minimal Sharp) — 186 (2026-12-22; code comments say v177)
+- נוסף מפתח הגדרות `theme:'modern'` לצד `look` (ערך `calm` = רגוע, ללא מפתח = צעיר). בחירה בצעיר או ברגוע מוחקת את `theme`, כך שהערכים הקיימים נקראים כמו קודם.
+- `98-look.js`: `resolve` מחשב `modern`, ו־`on` הוא `!modern && look!=='calm'`. המחלקה `html.ui-modern` נכתבת על `<html>`, ו־`ui-young` נשארת כבויה במראה המודרני, כך שכל כללי הצעיר לא פועלים.
+- עיצוב: `styles/src/99-modern.css` (אחרון ב-cascade), כל הכללים תחת `html.ui-modern`; אסימונים בלוק `html.ui-modern{…}` (`--m-*` וגם `--paper/--ink/--muted/--stroke/--accent` כדי שכללים ישנים יתאימו).
+- ריחוף מגנטי רק בכרטיסי המדדים (`.stat`, `.hero-result`): `scripts/src/98-modern-kpi.js`, רק עם עכבר מדויק ובלי reduced-motion. אין אפקט על תרשימים, תפריטים, טבלאות וטפסים.
+- גבולות נשארים 1px גם במעבר עכבר (רק צבע משתנה), כך שאין קפיצת פריסה.
+- גיבוי לפני השינוי: `backups/2026-12-22T11-03-15Z-modern-theme/`.

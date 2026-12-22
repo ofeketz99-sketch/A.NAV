@@ -1,0 +1,15 @@
+{
+  "version": 186,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Third look 'מודרני' (Minimal Sharp) beside 'צעיר' and 'רגוע'",
+  "changes": [
+    "A third choice in ⚙ → סגנון → מראה: 'מודרני' (settings key theme:'modern'). 'צעיר' and 'רגוע' keep their stored values: without theme nothing changes, and choosing them clears theme.",
+    "Calm-based: html.ui-young stays off, so every young rule is inert; html.ui-modern (styles/src/99-modern.css) carries the new tokens: canvas #F9FBFF with three faint washes, white cards, 1px hairlines, 4px corners on cards and 3px on controls, frosted tabs and top bar (blur 16px), tabular figures, and a cold two-layer shadow.",
+    "Magnetic hover only on the stat cards and the hero result (scripts/src/98-modern-kpi.js): a 3D tilt with perspective(900px) and a soft light that follows the pointer (--mx, --my). Only with a fine pointer and without reduced motion; it eases back on leave. No magnetic effect on charts, menus, tables or forms.",
+    "Borders keep their 1px width on hover (colour only), so nothing shifts. Settings, pop-ups and tables get hairline and 4px corners.",
+    "Not changed: the calculations, the storage key, the backup format (the settings value is just one more key), the young and calm CSS, and the DOM ids. Area colours in charts are not recoloured yet; the notes and layout of the paged dialogs are the same as before.",
+    "Brand: assets/anav-logo-a-modern.svg is a new A mark in indigo, for the modern look; the existing icons are untouched."
+  ],
+  "backup": "backups/2026-12-22T11-03-15Z-modern-theme"
+}

@@ -12266,7 +12266,10 @@
       const base={bg:p.bg,card:p.card,row:p.row||null,line:p.line,muted:p.muted||null,hero:p.hero,pop:p.pop,accent:p.accent,shadow:p.shadow||p.line,t1:p.tiles[0],t2:p.tiles[1],t3:p.tiles[2],t4:p.tiles[3]};
       const c={};for(const [k] of COLOR_KEYS)c[k]=hex(own[k])||base[k];
       const num=(k,list)=>{const v=Number(s[k]);return list.some(x=>x[0]===v)?v:DEF[k];};
-      return {on:s.look!=='calm',p,c,   // v150: anything but 'calm' is the young look ('bold' of v143–v149 included)
+      // v177: s.theme==='modern' is the third look (Minimal Sharp, 99-modern.css). It is calm-based: html.ui-young stays off,
+      // so every young rule is inert, and html.ui-modern switches on its own rules. Without s.theme nothing changes.
+      const modern=s.theme==='modern';
+      return {on:!modern&&s.look!=='calm',modern,p,c,   // v150: anything but 'calm' is the young look ('bold' of v143–v149 included)
 
         fText:font(s.fText,DEF.fText),fNum:font(s.fNum,DEF.fNum),
         bw:num('bw',KNOBS[0][2]),off:num('off',KNOBS[1][2]),rad:num('rad',KNOBS[2][2]),
@@ -12283,6 +12286,7 @@
     function apply(root,s){
       const r=resolve(s);
       root.classList.toggle('ui-young',r.on);
+      root.classList.toggle('ui-modern',!!r.modern);   // v177
       root.classList.toggle('b-tilt',r.on&&r.tilt);
       const names=['--b-bg','--b-card','--b-line','--b-ink','--b-hero','--b-hero-ink','--b-pop','--b-pop-ink','--b-accent','--b-on-accent','--b-shc','--b-bw','--b-off','--b-r','--b-font','--b-num-font','--b-on-bg','--b-row','--b-muted-own','--b-area-own','--b-on-area-own'];
       if(!r.on){names.concat([1,2,3,4].flatMap(i=>['--b-t'+i,'--b-t'+i+'-ink'])).forEach(n=>root.style.removeProperty(n));delete root.dataset.bPattern;return r;}
@@ -12314,7 +12318,8 @@
         const card=(mode,on,title,text)=>'<button type="button" class="look-mode look-mode-'+mode+(on?' is-on':'')+'" data-look-mode="'+mode+'" aria-pressed="'+on+'">'
           +'<span class="look-mode-art" aria-hidden="true"><i></i><i></i><i></i></span><b>'+title+'</b><span>'+text+'</span></button>';
         return '<section class="set-sec look-sec"><h3>מראה</h3><p class="set-note">אפשר לחזור בכל רגע למראה הרגוע, כמו שהיה עד גרסה 142. הנתונים לא משתנים.</p>'
-          +'<div class="look-modes">'+card('young',r.on,'צעיר','מסגרות חומות, צללים קשים וצבע לכל אזור')+card('calm',!r.on,'רגוע (הקודם)','משטחים שקטים, קווים דקים ובלי צללים')+'</div></section>';
+          +'<div class="look-modes">'+card('young',r.on,'צעיר','מסגרות חומות, צללים קשים וצבע לכל אזור')+card('calm',!r.on&&!r.modern,'רגוע (הקודם)','משטחים שקטים, קווים דקים ובלי צללים')
+          +card('modern',!!r.modern,'מודרני','משטח לבן נקי, קווים דקים, פינות חדות ושקיפות עדינה')+'</div></section>';
       }
       if(!r.on)return '<section class="set-sec look-sec"><p class="set-note look-only">'+({palette:'ערכות הצבעים',type:'הגופנים',shape:'הצורה'}[part]||'')+' שייכים למראה הצעיר.</p>'
         +'<button type="button" class="set-reset" data-look-mode="young">מעבר למראה הצעיר</button></section>';
@@ -12346,7 +12351,8 @@
     // A press in the section: changes s and says what kind of change it was ('look' for the switch of looks), or null.
     function handle(b,s){
       const d=b.dataset;
-      if(d.lookMode){if(d.lookMode==='calm')s.look='calm';else delete s.look;return 'look';}   // 'young' (or the 'bold' of v143–v149): no key
+      // v177: 'modern' sets theme; the other two clear it, so the stored look of v142–v176 is read as before.
+      if(d.lookMode){delete s.theme;if(d.lookMode==='modern')s.theme='modern';else if(d.lookMode==='calm')s.look='calm';else delete s.look;return 'look';}   // 'young' (or the 'bold' of v143–v149): no key
       if(d.lookPal){s.pal=d.lookPal;delete s.colors;delete s.tilt;delete s.pat;return 'style';}
       if(d.lookFont&&FONTS.some(f=>f.id===d.v)){s[d.lookFont==='fNum'?'fNum':'fText']=d.v;return 'style';}
       if(d.lookK&&KNOBS.some(k=>k[0]===d.lookK)){s[d.lookK]=Number(d.v);return 'style';}
@@ -12935,6 +12941,43 @@
     window.addEventListener('storage',e=>{if(e.key===KEY)apply();});
     apply();
   })();
+  // v177 · Minimal Sharp (the third look, s.theme==='modern', styles/src/99-modern.css). Only the main KPI boxes
+  // (the stat cards and the hero result) get the magnetic hover: the pointer's place inside the card (-1…1) turns the
+  // card a little in 3D and moves a soft light (--mx, --my) that follows it. Charts, menus, tables and forms do not.
+  // Only html.ui-modern; reduced motion keeps the cards still. Transforms do not change layout, so nothing shifts.
+  (function(){
+    const root=document.documentElement;
+    const SEL='.stat-grid>.stat,#financeApp .hero-result';
+    // Only with a mouse or pen that hovers: a finger scrolling over a card does not tilt it.
+    const live=()=>root.classList.contains('ui-modern')&&!!(window.matchMedia&&matchMedia('(hover: hover) and (pointer: fine)').matches)
+      &&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const kpiOf=t=>t&&t.closest?t.closest(SEL):null;
+    function reset(el){
+      el.classList.remove('is-magnet');
+      el.style.removeProperty('transform');
+      el.style.removeProperty('--mx');el.style.removeProperty('--my');
+    }
+    document.addEventListener('pointermove',e=>{
+      const el=kpiOf(e.target);
+      if(!el||!live()){return;}
+      const r=el.getBoundingClientRect();
+      if(!r.width||!r.height)return;
+      const nx=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width)*2-1));
+      const ny=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height)*2-1));
+      el.classList.add('is-magnet');
+      el.style.setProperty('--mx',((nx+1)*50).toFixed(1)+'%');
+      el.style.setProperty('--my',((ny+1)*50).toFixed(1)+'%');
+      el.style.transform='perspective(900px) translate3d('+(nx*3).toFixed(2)+'px,'+(ny*3).toFixed(2)+'px,0) rotateX('+(-ny*2.2).toFixed(2)+'deg) rotateY('+(nx*2.6).toFixed(2)+'deg)';
+    },{passive:true});
+    // Leaving a card (to anything outside it) eases back to rest: the CSS transition runs the way back.
+    document.addEventListener('pointerout',e=>{
+      const el=kpiOf(e.target);
+      if(!el)return;
+      if(e.relatedTarget&&el.contains(e.relatedTarget))return;
+      reset(el);
+    },{passive:true});
+  })();
+
   // v133 · A switch of two choices answers a press anywhere on it. On the choice that is not on: that choice, as before. On the
   // one that is on, or on the switch between them: the other one, so there is no need to aim at the other half.
   // A switch is any element whose own children are exactly two choices (a button or a tab / radio with aria-selected,

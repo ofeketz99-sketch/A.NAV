@@ -7013,6 +7013,104 @@ html.ui-young .gr-inputs,html.ui-young .notes-panel{scrollbar-gutter:stable;padd
 /* v165: a calculator tab clipped its own hover outline (its box had overflow hidden), so the top and bottom of a hovered
    tab were cut flat. The tab keeps its own box and lets its frame and shadow show; its label does not overflow. */
 html #financeApp .tabs-bar .tab-slot .tab{overflow:visible!important}
+/* v177 · Minimal Sharp / Neo-Modern Paper: the third look (s.theme==='modern', scripts/src/98-look.js).
+   Every rule starts with html.ui-modern, so the young look (html.ui-young) and the calm look are untouched.
+   The look is calm-based: the young rules are inert, and these override the calm surfaces. Only colour, radius,
+   shadow and transform change here: borders stay 1px (no layout shift on hover), and nothing hides or moves content.
+   Tokens follow the spec of the user: canvas #F9FBFF, cards #FFFFFF, glass rgba(255,255,255,.78) with blur(16px),
+   hairlines rgba(15,23,42,.08) (hover rgba(99,102,241,.35)), accent #4F46E5, radius 4px for cards and 3px for controls. */
+
+html.ui-modern {
+  --m-canvas:#F9FBFF; --m-card:#FFFFFF; --m-glass:rgba(255,255,255,.78);
+  --m-line:rgba(15,23,42,.08); --m-line-hover:rgba(99,102,241,.35);
+  --m-text:#0F172A; --m-text2:#475569; --m-text3:#64748B;
+  --m-accent:#4F46E5; --m-accent-soft:rgba(79,70,229,.08); --m-accent-halo:rgba(79,70,229,.22);
+  --m-pos:#047857; --m-pos-bg:rgba(16,185,129,.10); --m-pos-line:rgba(16,185,129,.22);
+  --m-neg:#BE123C; --m-neg-bg:rgba(244,63,94,.09); --m-neg-line:rgba(244,63,94,.20);
+  --m-sh-rest:0 1px 2px rgba(15,23,42,.03),0 6px 20px -4px rgba(59,66,107,.06);
+  --m-sh-hover:0 2px 4px rgba(79,70,229,.06),0 18px 36px -8px rgba(67,56,202,.14);
+  --m-sheen:inset 0 1px 0 rgba(255,255,255,1);
+  /* the old theme variables, so the rules that still use them follow the new palette */
+  --paper:var(--m-canvas); --ink:var(--m-text); --muted:var(--m-text3); --stroke:var(--m-line);
+  --accent:var(--m-accent); --accent-soft:var(--m-accent-soft);
+  color-scheme:light;
+}
+
+/* Canvas: a clean white-ice page with three faint diffuse washes */
+html.ui-modern body {
+  background:
+    radial-gradient(900px 620px at 12% -12%,rgba(99,102,241,.08),transparent 62%),
+    radial-gradient(820px 580px at 96% 6%,rgba(59,130,246,.07),transparent 62%),
+    radial-gradient(940px 720px at 62% 112%,rgba(139,92,246,.06),transparent 62%),
+    var(--m-canvas);
+  color:var(--m-text);
+}
+html.ui-modern .shell[data-theme] { --accent:var(--m-accent); --accent-soft:var(--m-accent-soft); }
+
+/* Text: the three inks, tabular figures for every number */
+html.ui-modern #financeApp.shell[data-area] :is(.eyebrow,.stat-label,.stat-mini,.panel-head p,.brand-sub,.topnote,.intro p,.field-top label,.value-box span) { color:var(--m-text3)!important; }
+html.ui-modern #financeApp.shell[data-area] :is(.stat-number,.number-input,.intro h1,.panel-head h2,.brand-name) { color:var(--m-text)!important; }
+html.ui-modern #financeApp.shell[data-area] :is(table,.stat,.stat-number,.number-input,.hero-result,.mk-val,.mk-chg,.value-box,svg text) { font-variant-numeric:tabular-nums; }
+
+/* Cards and panels: white surface, hairline, 4px corners, cold layered shadow, inner top sheen */
+html.ui-modern #financeApp.shell[data-area] :is(.panel,.stat,.hero-result) {
+  background:var(--m-card)!important; border:1px solid var(--m-line)!important; border-radius:4px!important;
+  box-shadow:var(--m-sh-rest),var(--m-sheen)!important; position:relative;
+}
+html.ui-modern #financeApp.shell[data-area] .stat:hover,
+html.ui-modern #financeApp.shell[data-area] .hero-result:hover { border-color:var(--m-line-hover)!important; box-shadow:var(--m-sh-hover),var(--m-sheen)!important; }
+
+/* Magnetic KPI (only the stat cards and the hero result, see scripts/src/98-modern-kpi.js).
+   The transform eases back on leave; a soft light follows the pointer (--mx, --my). Nothing else in the page moves. */
+html.ui-modern #financeApp.shell[data-area] :is(.stat,.hero-result) { transition:transform .45s cubic-bezier(0.22,1,0.36,1),box-shadow .3s ease,border-color .3s ease; transform-style:flat; }
+html.ui-modern #financeApp.shell[data-area] :is(.stat,.hero-result).is-magnet { transition:transform .12s linear,box-shadow .2s ease,border-color .2s ease; will-change:transform; border-color:rgba(99,102,241,.28)!important; }
+html.ui-modern #financeApp.shell[data-area] :is(.stat,.hero-result)::after {
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(99,102,241,.085),transparent 60%);
+  transition:opacity .3s ease;
+}
+html.ui-modern #financeApp.shell[data-area] :is(.stat,.hero-result).is-magnet::after { opacity:1; }
+
+/* Tabs and the top bar: frosted glass with a fine bottom line */
+/* The glass is the colour alone: a blur is not used anywhere in the app (v128, tests/area-shell.test.cjs). */
+html.ui-modern #financeApp.shell[data-area] :is(.topbar,.tabs-bar) { background:var(--m-glass)!important; border-color:var(--m-line)!important; }
+html.ui-modern #financeApp.shell[data-area] .tab { border-radius:3px!important; color:var(--m-text2)!important; }
+html.ui-modern #financeApp.shell[data-area] .tab:hover { background:var(--m-accent-soft)!important; }
+html.ui-modern #financeApp.shell[data-area] .tab[aria-selected="true"] { background:var(--m-card)!important; border-color:var(--m-line-hover)!important; color:var(--m-accent)!important; box-shadow:var(--m-sh-rest)!important; }
+
+/* Controls: 3px corners and a hairline */
+html.ui-modern #financeApp.shell[data-area] :is(.value-box,.reset,.invest-btn,.tool-primary,.tool-save,.set-choice,.look-mode,.look-pal,.look-font,.notes-mode>button) { border-radius:3px!important; }
+html.ui-modern #financeApp.shell[data-area] .value-box { background:var(--m-canvas)!important; border:1px solid var(--m-line)!important; }
+html.ui-modern #financeApp.shell[data-area] .reset { border-color:var(--m-line)!important; color:var(--m-text2)!important; }
+html.ui-modern #financeApp.shell[data-area] .reset:hover { background:var(--m-accent-soft)!important; color:var(--m-text)!important; }
+html.ui-modern input[type="range"] { background:rgba(15,23,42,.08); }
+html.ui-modern input[type="range"]::-webkit-slider-thumb { background:var(--m-accent); border-color:var(--m-card); box-shadow:0 1px 4px rgba(15,23,42,.18); }
+
+/* Settings, drawers and pop-ups: a clean sheet with hairline and 4px corners */
+html.ui-modern :is(.tool-dialog,.set-panel,.set-sec,.invest-menu-list,.invest-menu,.inv-tip) {
+  background:var(--m-card)!important; border:1px solid var(--m-line)!important; border-radius:4px!important; box-shadow:var(--m-sh-rest)!important;
+}
+html.ui-modern .inv-tip,
+html.ui-modern .chart-tooltip { background:var(--m-text)!important; color:#FFFFFF!important; border:0!important; border-radius:4px!important; box-shadow:0 10px 24px -6px rgba(15,23,42,.35)!important; }
+
+/* Tables: a white sheet, hairline rows and a soft indigo row hover */
+html.ui-modern .inv-table th,
+html.ui-modern .inv-table td { border-bottom:1px solid var(--m-line); }
+html.ui-modern .inv-table tbody tr:hover td { background:var(--m-accent-soft); }
+html.ui-modern .inv-table-wrap { background:var(--m-card); border:1px solid var(--m-line); border-radius:4px; }
+
+/* The main result is the one dark-indigo card: the white figures of the result read on it */
+html.ui-modern #financeApp.shell[data-area] .hero-result { background:var(--m-accent)!important; border-color:transparent!important; box-shadow:0 8px 22px -8px rgba(67,56,202,.45)!important; }
+
+/* The shell frame: the page canvas (the area colour of the frame is replaced here) */
+html.ui-modern #financeApp.shell[data-area] { background:var(--m-canvas)!important; border:1px solid var(--m-line)!important; border-radius:4px!important; box-shadow:var(--m-sh-rest)!important; }
+
+/* Reduced motion: no transform, no light, no transition */
+@media (prefers-reduced-motion: reduce) {
+  html.ui-modern #financeApp.shell[data-area] :is(.stat,.hero-result),
+  html.ui-modern #financeApp.shell[data-area] :is(.stat,.hero-result).is-magnet { transition:none!important; transform:none!important; }
+  html.ui-modern #financeApp.shell[data-area] :is(.stat,.hero-result)::after { display:none; }
+}
 /* The "?" of a result tile sits in the tile's top-left corner, out of the label's line (158).
    Covers the calculators' stat tiles and the investment KPI tiles that carry a formula "?". */
 #financeApp .stat-grid>.stat,

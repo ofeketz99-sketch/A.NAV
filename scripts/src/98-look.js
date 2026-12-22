@@ -59,7 +59,10 @@
       const base={bg:p.bg,card:p.card,row:p.row||null,line:p.line,muted:p.muted||null,hero:p.hero,pop:p.pop,accent:p.accent,shadow:p.shadow||p.line,t1:p.tiles[0],t2:p.tiles[1],t3:p.tiles[2],t4:p.tiles[3]};
       const c={};for(const [k] of COLOR_KEYS)c[k]=hex(own[k])||base[k];
       const num=(k,list)=>{const v=Number(s[k]);return list.some(x=>x[0]===v)?v:DEF[k];};
-      return {on:s.look!=='calm',p,c,   // v150: anything but 'calm' is the young look ('bold' of v143–v149 included)
+      // v177: s.theme==='modern' is the third look (Minimal Sharp, 99-modern.css). It is calm-based: html.ui-young stays off,
+      // so every young rule is inert, and html.ui-modern switches on its own rules. Without s.theme nothing changes.
+      const modern=s.theme==='modern';
+      return {on:!modern&&s.look!=='calm',modern,p,c,   // v150: anything but 'calm' is the young look ('bold' of v143–v149 included)
 
         fText:font(s.fText,DEF.fText),fNum:font(s.fNum,DEF.fNum),
         bw:num('bw',KNOBS[0][2]),off:num('off',KNOBS[1][2]),rad:num('rad',KNOBS[2][2]),
@@ -76,6 +79,7 @@
     function apply(root,s){
       const r=resolve(s);
       root.classList.toggle('ui-young',r.on);
+      root.classList.toggle('ui-modern',!!r.modern);   // v177
       root.classList.toggle('b-tilt',r.on&&r.tilt);
       const names=['--b-bg','--b-card','--b-line','--b-ink','--b-hero','--b-hero-ink','--b-pop','--b-pop-ink','--b-accent','--b-on-accent','--b-shc','--b-bw','--b-off','--b-r','--b-font','--b-num-font','--b-on-bg','--b-row','--b-muted-own','--b-area-own','--b-on-area-own'];
       if(!r.on){names.concat([1,2,3,4].flatMap(i=>['--b-t'+i,'--b-t'+i+'-ink'])).forEach(n=>root.style.removeProperty(n));delete root.dataset.bPattern;return r;}
@@ -107,7 +111,8 @@
         const card=(mode,on,title,text)=>'<button type="button" class="look-mode look-mode-'+mode+(on?' is-on':'')+'" data-look-mode="'+mode+'" aria-pressed="'+on+'">'
           +'<span class="look-mode-art" aria-hidden="true"><i></i><i></i><i></i></span><b>'+title+'</b><span>'+text+'</span></button>';
         return '<section class="set-sec look-sec"><h3>מראה</h3><p class="set-note">אפשר לחזור בכל רגע למראה הרגוע, כמו שהיה עד גרסה 142. הנתונים לא משתנים.</p>'
-          +'<div class="look-modes">'+card('young',r.on,'צעיר','מסגרות חומות, צללים קשים וצבע לכל אזור')+card('calm',!r.on,'רגוע (הקודם)','משטחים שקטים, קווים דקים ובלי צללים')+'</div></section>';
+          +'<div class="look-modes">'+card('young',r.on,'צעיר','מסגרות חומות, צללים קשים וצבע לכל אזור')+card('calm',!r.on&&!r.modern,'רגוע (הקודם)','משטחים שקטים, קווים דקים ובלי צללים')
+          +card('modern',!!r.modern,'מודרני','משטח לבן נקי, קווים דקים, פינות חדות ושקיפות עדינה')+'</div></section>';
       }
       if(!r.on)return '<section class="set-sec look-sec"><p class="set-note look-only">'+({palette:'ערכות הצבעים',type:'הגופנים',shape:'הצורה'}[part]||'')+' שייכים למראה הצעיר.</p>'
         +'<button type="button" class="set-reset" data-look-mode="young">מעבר למראה הצעיר</button></section>';
@@ -139,7 +144,8 @@
     // A press in the section: changes s and says what kind of change it was ('look' for the switch of looks), or null.
     function handle(b,s){
       const d=b.dataset;
-      if(d.lookMode){if(d.lookMode==='calm')s.look='calm';else delete s.look;return 'look';}   // 'young' (or the 'bold' of v143–v149): no key
+      // v177: 'modern' sets theme; the other two clear it, so the stored look of v142–v176 is read as before.
+      if(d.lookMode){delete s.theme;if(d.lookMode==='modern')s.theme='modern';else if(d.lookMode==='calm')s.look='calm';else delete s.look;return 'look';}   // 'young' (or the 'bold' of v143–v149): no key
       if(d.lookPal){s.pal=d.lookPal;delete s.colors;delete s.tilt;delete s.pat;return 'style';}
       if(d.lookFont&&FONTS.some(f=>f.id===d.v)){s[d.lookFont==='fNum'?'fNum':'fText']=d.v;return 'style';}
       if(d.lookK&&KNOBS.some(k=>k[0]===d.lookK)){s[d.lookK]=Number(d.v);return 'style';}
