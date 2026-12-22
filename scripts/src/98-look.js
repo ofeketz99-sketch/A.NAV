@@ -8,16 +8,15 @@
   // A colour the person picks gets its text colour worked out here (black or white, whichever reads better), so a light
   // hero gets dark words and a dark button white ones.
   const Look=(()=>{
+    // v167: six palettes from the table of the user (roles: background, card, ink = the darkest tone, accent = button,
+    // pop = highlight, hero = the big result figure). Text colours are not set here: onColor picks ink or white for each fill.
     const PALETTES=[
-      {id:'classic',name:'קלאסי',bg:'#ffe14d',card:'#ffffff',line:'#111111',hero:'#5b46e0',pop:'#ffe14d',accent:'#e8451e',tiles:['#ffffff','#b8f2d6','#ffc2dd','#c9e4ff'],pat:'none'},
-      {id:'mint',name:'נענע',bg:'#cfe6d9',card:'#fffdf8',line:'#1d2b26',hero:'#2f6f5e',pop:'#f2c46d',accent:'#b5432a',tiles:['#f2c46d','#fffdf8','#a9d6c4','#f6dcc9'],pat:'dots'},
-      {id:'mono',name:'שחור, לבן ואדום',bg:'#ededed',card:'#ffffff',line:'#111111',hero:'#111111',pop:'#e4002b',accent:'#e4002b',tiles:['#ffffff','#ffffff','#ffffff','#e4e4e4'],pat:'none'},
-      {id:'electric',name:'ים עמוק',bg:'#2c4a7a',card:'#fffdf8',line:'#101a2e',hero:'#e8c77a',pop:'#e8c77a',accent:'#c4522a',tiles:['#fffdf8','#e8c77a','#a9c4e6','#f2b8a0'],pat:'none'},
-      {id:'soft',name:'פסטל רך',bg:'#e4dbff',card:'#fffdf7',line:'#2a2340',hero:'#ffd6a5',pop:'#cdefd9',accent:'#7a5cfa',tiles:['#cdefd9','#ffe3ee','#d9ecff','#fff2b3'],pat:'none'},
-      {id:'night',name:'ערב',bg:'#26221e',card:'#fff6e2',line:'#15110c',hero:'#2b2620',pop:'#e8b04a',accent:'#c2261e',tiles:['#e8b04a','#7fb7a4','#e59ab6','#f0a46b'],pat:'lines'},
-      // v146: the house palette and the default. Its values are the design spec's: card #fff6e2, rows #fffdf8, ink #2b1d0e,
-      // secondary text #6b5a43 (on cream) and #3f3122 (on brown); gold only to highlight.
-      {id:'kraft',name:'קרטון',bg:'#c9a46b',card:'#fff6e2',row:'#fffdf8',line:'#2b1d0e',muted:'#6b5a43',hero:'#2b1d0e',pop:'#f3d28b',accent:'#c2261e',tiles:['#fff6e2','#fff6e2','#fff6e2','#fff6e2'],pat:'diag'}
+      {id:'white',name:'שחור לבן',bg:'#ffffff',card:'#ffffff',line:'#000000',hero:'#000000',pop:'#1a7f3c',accent:'#e4002b',tiles:['#e4002b','#1a7f3c','#8b0000','#ffffff'],pat:'none'},
+      {id:'chocolate',name:'שוקולד',bg:'#5c3a24',card:'#f3e6d0',line:'#111111',hero:'#111111',pop:'#ffffff',accent:'#e8862a',tiles:['#e8862a','#f3e6d0','#ffffff','#5c3a24'],pat:'none'},
+      {id:'mint',name:'מנטה',bg:'#ffffff',card:'#ffffff',line:'#111111',hero:'#8fe3a8',pop:'#9ccbe8',accent:'#1e5b3a',tiles:['#1e5b3a','#111111','#9ccbe8','#ffffff'],pat:'none'},
+      {id:'cool',name:'קריר',bg:'#ffffff',card:'#ffffff',line:'#111111',hero:'#1f4fa3',pop:'#2ab7b0',accent:'#7fd3f2',tiles:['#7fd3f2','#2ab7b0','#111111','#ffffff'],pat:'none'},
+      {id:'pastel',name:'פסטל',bg:'#f2f7fb',card:'#ffffff',line:'#2a2340',hero:'#bfe8c8',pop:'#ffc89a',accent:'#a9cdf2',tiles:['#a9cdf2','#ffc89a','#cdb8ea','#f2f7fb'],pat:'none'},
+      {id:'kraft',name:'קרטון',bg:'#c9a46b',card:'#fff6e2',row:'#fffdf8',line:'#4a3018',muted:'#6b5a43',hero:'#4a3018',pop:'#2e7d4f',accent:'#c2261e',tiles:['#fff6e2','#c2261e','#2e7d4f','#c9a46b'],pat:'diag'}
     ];
     // v146: the kraft palette comes first in the dialog, being the default
     PALETTES.unshift(PALETTES.pop());
