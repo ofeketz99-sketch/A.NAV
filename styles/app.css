@@ -5592,9 +5592,11 @@ html:not(.ui-young) #financeApp .market-strip .mk-fng b{letter-spacing:.03em}
 :root{--grid-inset:14px}
 html.ui-young #financeApp.shell[data-area] .workspace.workspace{padding-inline:0!important}
 #financeApp.shell .tabs-bar{margin-inline:0!important;padding-inline:var(--grid-inset)!important}
-html.ui-young #financeApp.shell[data-area] .panel.controls.controls,#financeApp.shell .panel.controls.controls{padding-inline:var(--grid-inset)!important}
-html.ui-young #financeApp.shell[data-area] .panel.controls #controlsBody.controlsBody,#financeApp.shell .panel.controls #controlsBody.controlsBody{padding-inline:0!important;padding-left:0!important;padding-right:0!important}
+html.ui-young #financeApp.shell[data-area] .panel.controls.controls,#financeApp.shell .panel.controls.controls{padding-inline:calc(var(--grid-inset) - 2px)!important}
+html.ui-young #financeApp.shell[data-area] .panel.controls #controlsBody,#financeApp.shell .panel.controls #controlsBody{padding-inline:0!important;padding-left:0!important;padding-right:0!important}
 #financeApp .invest-view{padding-inline:var(--grid-inset)!important}
+/* v171 · the results card: its content takes the same inset as the controls card (the right side had a 5px gutter) */
+html.ui-young #financeApp.shell[data-area] .workspace .results.results,#financeApp.shell .workspace .results.results{padding-inline:var(--grid-inset)!important;padding-right:var(--grid-inset)!important}
 /* v150 · The tokens of the young look (formerly "bold", v143–v149). One place for every value the young sheets use:
    99-brutal.css, 99-brutal-spec.css and 99-growth.css read these; nothing here applies without html.ui-young, so the
    calm look and its density switch (full / clean) are untouched.
