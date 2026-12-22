@@ -6461,6 +6461,24 @@ html.ui-young #financeApp .tab-rename{color:var(--b-ink,#111)!important;opacity:
 html.ui-young #financeApp .field-help{background:var(--b-card,#fff)!important;border:1.5px solid var(--b-ink,#111)!important;border-radius:999px}
 html.ui-young #financeApp .field-help:hover,html.ui-young #financeApp .field-help:focus-visible{background:var(--b-ink,#111)!important;color:var(--b-card,#fff)!important}
 html.ui-young #financeApp .field .range-ends span,html.ui-young #financeApp .field span.range-end,html.ui-young #financeApp .field .slider-ends span{color:var(--b-ink,#111)!important;opacity:1!important}
+
+/* v174 · notebook: the header row spans the card, the hide button sits at its end, the shared / by-tab switch has one outline, and text stays horizontal in every width */
+html.ui-young #financeApp .content-layout:not(.notes-collapsed) .notes-top{width:100%;box-sizing:border-box}
+html.ui-young #financeApp .notes-mode>button[aria-pressed="true"]{box-shadow:none!important;border-color:transparent!important;background:var(--b-area)!important}
+html.ui-young #financeApp .notes-mode>button{justify-content:center;text-align:center;writing-mode:horizontal-tb!important}
+html.ui-young #financeApp .content-layout.notes-collapsed .notes-toggle,
+html.ui-young #financeApp .content-layout.notes-collapsed .notes-panel,
+html.ui-young #financeApp .content-layout.notes-collapsed .notes-panel *{writing-mode:horizontal-tb!important;text-orientation:mixed}
+html.ui-young #financeApp .content-layout:not(.notes-collapsed) .notes-top{display:flex!important;justify-content:space-between!important}
+html.ui-young #financeApp .content-layout:not(.notes-collapsed) .notes-top .notes-toggle{margin-inline:0!important}
+
+/* v174 · KPI widgets: red for a loss, green for a gain, neutral for a size (holdings); a duplicated chart fades in once */
+html.ui-young #financeApp .inv-widget.inv-widget:has(.inv-ch-kpi.is-gain){--b-tile:var(--b-pos);--b-tile-ink:#ffffff}
+html.ui-young #financeApp .inv-widget.inv-widget:has(.inv-ch-kpi.is-loss){--b-tile:var(--b-neg);--b-tile-ink:#ffffff}
+html.ui-young #financeApp .inv-widget.inv-widget:has(.inv-ch-kpi:not(.is-gain):not(.is-loss)){--b-tile:var(--b-card);--b-tile-ink:var(--b-ink)}
+html.ui-young #financeApp .inv-widget.is-new{animation:inv-w-in .4s ease both}
+@keyframes inv-w-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html.ui-young #financeApp .inv-widget.is-new{animation:none}}
 /* v149 · "צמיחת תיק" (98-growth.js): the stage beside the workspace of the calculators. Every value comes from the tokens
    at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-young) points
    them at its frames, shadows and selected fill (99-brutal-spec.css). Spacing on a 4px scale; controls 32 / 40px high. */

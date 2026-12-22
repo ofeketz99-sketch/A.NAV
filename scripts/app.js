@@ -9045,11 +9045,14 @@
     const tipOf=(head,rows)=>ChartTip.attr(ChartTip.card(F.esc(head),rows.map(([k,v])=>[F.esc(k),'<bdi class="inv-num">'+F.esc(v)+'</bdi>'])));
     const tipG=(p,tip,hit,mark)=>'<g class="inv-ch-hit inv-tip-target"'+ids(p)+tip+'>'+hit+mark+'</g>';
     // ---------- renderers (SVG with inline colours) ----------
+    // A KPI is red for a loss, green for a gain; a size (holdings) or zero stays neutral.
+    const kpiSign=(cfg,v)=>cfg.dataset==='holdings'||!(v>0||v<0)?'':(v>0?' is-gain':' is-loss');
+    let flashId=null; // the chart just duplicated: it fades in once
     function render1(cfg,w){
       const d=datasets(),r=C.compute(cfg,d,rangeOf());
       if(r.errors)return '<div class="inv-ch-err">'+r.errors.map(F.esc).join('<br>')+'</div>';
       const t=cfg.type;
-      if(t==='kpi'){const s=r.series[0],v=s.points[0].y;return '<div class="inv-ch-kpi" data-ids="'+F.esc(s.points[0].ids.join(','))+'"><strong>'+fmt(v,s.unit)+'</strong><small>'+F.esc(s.name)+' · '+r.count+' רשומות</small></div>';}
+      if(t==='kpi'){const s=r.series[0],v=s.points[0].y;return '<div class="inv-ch-kpi'+kpiSign(cfg,v)+'" data-ids="'+F.esc(s.points[0].ids.join(','))+'"><strong>'+fmt(v,s.unit)+'</strong><small>'+F.esc(s.name)+' · '+r.count+' רשומות</small></div>';}
       if(t==='table')return table(r);
       // v156 (C5): many categories are read as a sorted list of bars with their names, not as thin slices or crowded columns
       if(manyCats(r,t))return hbars(r,cfg,w);
@@ -9163,20 +9166,23 @@
     function rangeOf(){const p=A.periodOf('boards');if(!p.all)return {from:p.from,to:p.to};const b=board(),t=A.E.todayIso(),days={'1m':30,'3m':91,'6m':182,'1y':365}[b.range];return days?{from:new Date(Date.parse(t+'T00:00:00Z')-days*864e5).toISOString().slice(0,10),to:t}:{};}
     // ---------- board view ----------
     function render(){
+      const fresh=flashId;flashId=null;
+      const keep=[];for(let n=box;n;n=n.parentElement){if(n.scrollTop)keep.push([n,n.scrollTop]);}
       const b=board(),RANGES=[['1m','חודש'],['3m','3 חודשים'],['6m','חצי שנה'],['1y','שנה'],['all','הכול']];
       let h='<div class="inv-toolbar inv-boards-bar"><label class="inv-board-pick"><span class="inv-sr">לוח</span><select data-bd="pick">'+store.boards.map(x=>'<option value="'+x.id+'"'+(x.id===b.id?' selected':'')+'>'+F.esc(x.name)+'</option>').join('')+'</select></label>'+
         '<button type="button" class="invest-btn" data-bd="new">לוח חדש</button><button type="button" class="invest-btn" data-bd="rename">שינוי שם</button>'+(store.boards.length>1?'<button type="button" class="invest-btn" data-bd="delete-board">מחיקת לוח</button>':'')+
         (!A.periodOf('boards').all?'':'<div class="inv-chips" role="group" aria-label="תקופה לכל הלוח">'+RANGES.map(([k,l])=>'<button type="button" class="inv-chip" data-bd="range" data-val="'+k+'" aria-pressed="'+(b.range===k)+'">'+l+'</button>').join('')+'</div>')+
         '<button type="button" class="invest-btn invest-primary" data-bd="add">+ גרף</button></div>';
       if(!A.pf.transactions.length){box.innerHTML=h+F.empty(A.ICON.line,'אין עדיין נתונים לגרפים','הגרפים נבנים מהפעולות, מהאחזקות ומהביצועים. אחרי רישום או ייבוא הם יתמלאו לבד.');return;}
-      h+='<div class="inv-board">'+b.widgets.map((w,i)=>widget(w,i,b.widgets.length)).join('')+'</div>';
+      h+='<div class="inv-board">'+b.widgets.map((w,i)=>widget(w,i,b.widgets.length,fresh)).join('')+'</div>';
       h+='<p class="inv-foot">כל גרף שמור מתעדכן כשהנתונים משתנים. לחיצה על עמודה, נקודה או פרוסה מציגה את הרשומות שמאחוריה. התקופה למעלה חלה על כל הגרפים שיש להם תאריך. ייצוא SVG/PNG שומר תמונת מצב עם תאריך.</p>';
       box.innerHTML=h;
+      keep.forEach(([n,top])=>{n.scrollTop=top;}); // a re-draw keeps the reader where they were
       // Draw each chart at the real width of its card, so text keeps its size.
       for(const w of b.widgets){const el=box.querySelector('[data-w="'+w.id+'"] .inv-w-body');if(el)el.innerHTML=render1(w.cfg,Math.max(260,el.clientWidth-4));}
     }
-    function widget(w,i,n){
-      return '<section class="inv-widget inv-w-'+w.size+'" data-w="'+w.id+'"><header><h3>'+F.esc(w.cfg.title||'גרף')+'</h3><div class="inv-w-tools">'+
+    function widget(w,i,n,fresh){
+      return '<section class="inv-widget inv-w-'+w.size+(w.id===fresh?' is-new':'')+'" data-w="'+w.id+'"><header><h3>'+F.esc(w.cfg.title||'גרף')+'</h3><div class="inv-w-tools">'+
         '<button type="button" data-bd="move" data-dir="-1" title="הזזה אחורה"'+(i===0?' disabled':'')+'><i class="inv-tri is-start" aria-hidden="true"></i><span class="inv-sr">הזזה אחורה</span></button><button type="button" data-bd="move" data-dir="1" title="הזזה קדימה"'+(i===n-1?' disabled':'')+'><i class="inv-tri is-end" aria-hidden="true"></i><span class="inv-sr">הזזה קדימה</span></button>'+
         '<button type="button" data-bd="size" title="שינוי גודל">'+({s:'S',m:'M',l:'L'}[w.size])+'</button><button type="button" data-bd="edit">עריכה</button>'+
         '<button type="button" data-bd="dup" title="שכפול הגרף">שכפול</button><button type="button" data-bd="svg" title="ייצוא SVG">SVG</button><button type="button" data-bd="png" title="ייצוא PNG">PNG</button><button type="button" data-bd="remove" title="הסרה מהלוח">×</button></div></header>'+
@@ -9305,7 +9311,7 @@
       else if(act==='remove'&&w){b.widgets.splice(idx,1);save();render();A.toast('הגרף הוסר',()=>{b.widgets.splice(idx,0,w);save();render();});}
       else if(act==='move'&&w){const j=idx+Number(el.dataset.dir);if(j>=0&&j<b.widgets.length){b.widgets.splice(idx,1);b.widgets.splice(j,0,w);save();render();}}
       else if(act==='size'&&w){w.size={s:'m',m:'l',l:'s'}[w.size]||'m';save();render();}
-      else if(act==='dup'&&w){const copy={id:uid(),size:w.size,cfg:JSON.parse(JSON.stringify(w.cfg))};copy.cfg.title=(w.cfg.title||'גרף')+' (עותק)';b.widgets.splice(idx+1,0,copy);save();render();A.toast('הגרף שוכפל',()=>{const i=b.widgets.indexOf(copy);if(i>=0)b.widgets.splice(i,1);save();render();});}
+      else if(act==='dup'&&w){const copy={id:uid(),size:w.size,cfg:JSON.parse(JSON.stringify(w.cfg))};copy.cfg.title=(w.cfg.title||'גרף')+' (עותק)';flashId=copy.id;b.widgets.splice(idx+1,0,copy);save();render();A.toast('הגרף שוכפל',()=>{const i=b.widgets.indexOf(copy);if(i>=0)b.widgets.splice(i,1);save();render();});}
       else if((act==='svg'||act==='png')&&w)exportWidget(w,act);
       else if(act==='range'){b.range=el.dataset.val;save();render();}
       else if(act==='new'){const name=prompt('שם הלוח החדש','לוח '+(store.boards.length+1));if(!name)return;const nb={id:'b'+uid(),name:name.slice(0,40),range:'all',widgets:[]};store.boards.push(nb);store.active=nb.id;save();render();}

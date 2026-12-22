@@ -1,0 +1,13 @@
+{
+  "version": 175,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Notebook header and switch; KPI charts red for a loss and green for a gain; duplicating a chart keeps the scroll and fades in",
+  "changes": [
+    "Notebook (פנקס): the title sits on one side and the hide button on the other, on one row. The shared / by-tab switch has one outline and its labels are centred. Text stays horizontal in the collapsed strip.",
+    "Investments charts page: a KPI chart is red when its figure is a loss, green when a gain, and neutral (card colour) when it is a holdings size or zero. Before, the colour came from the position of the chart, so a loss could be green.",
+    "Duplicating a chart keeps the scroll position of the page and its scrolling parents; the new chart fades in once (respects reduced motion).",
+    "Not verified in the browser for the KPI colours and the duplicate's scroll: the test profile has no chart data. Build and the 349 tests pass."
+  ],
+  "backup": "backups/2026-12-22T08-50-17Z-main-workflow"
+}
