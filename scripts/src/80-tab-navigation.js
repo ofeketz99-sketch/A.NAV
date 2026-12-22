@@ -1,6 +1,19 @@
   function compactTabName(value){
     return value==='השקעה ב־S&P 500'?'S&P 500':value==='תקציב חודשי'?'תקציב':value==='כניסה לפוזיציה'?'פוזיציה':value;
   }
+  // The growth tab (98-growth.js) moves in the same row; its place is kept as the number of the six tabs before it.
+  let tabGrowthAt=6,tabGrowthSet=null;
+  function placeGrowthSlot(){
+    const g=tabList.querySelector(':scope > .growth-slot');if(!g)return;
+    const six=[...tabList.querySelectorAll(':scope > .tab-slot')];
+    tabList.insertBefore(g,six[Math.max(0,Math.min(six.length,tabGrowthAt))]||null);
+  }
+  function rememberGrowthIndex(){
+    const kids=[...tabList.children],g=kids.find(k=>k.classList.contains('growth-slot'));
+    if(!g)return;
+    tabGrowthAt=kids.slice(0,kids.indexOf(g)).filter(k=>k.classList.contains('tab-slot')).length;
+    if(tabGrowthSet)tabGrowthSet(tabGrowthAt);
+  }
   // Direct manipulation: each tab has its own grip and inline edit control.
   // No extra arrangement menu or nested editable input inside a button.
   const tabList=q('tabList');
@@ -31,6 +44,7 @@
     const before=animate?rectMap(slots):null;
     const existing=Object.fromEntries(slots.map(el=>[el.dataset.tab,el]));
     tabOrder.forEach(tab=>tabList.appendChild(existing[tab]));
+    placeGrowthSlot();
     if(before)flipElements(before,slots,'x');
   }
   // Browser RTL layouts visually proceed right-to-left, so ArrowLeft advances to the next tab.
@@ -48,13 +62,13 @@
     document.body.classList.remove('sorting-active');
     drag.ghost?.remove();drag.slot.classList.remove('is-placeholder');
     try{if(tabList.hasPointerCapture(drag.pointerId))tabList.releasePointerCapture(drag.pointerId);}catch(e){}
-    if(cancel){tabOrder=[...drag.oldOrder];applyTabOrder(true);}
-    else if(drag.started){tabOrder=[...tabList.querySelectorAll(':scope > .tab-slot')].map(x=>x.dataset.tab);saveState();}
+    if(cancel){tabOrder=[...drag.oldOrder];applyTabOrder(true);placeGrowthSlot();}
+    else if(drag.started){tabOrder=[...tabList.querySelectorAll(':scope > .tab-slot')].map(x=>x.dataset.tab);rememberGrowthIndex();saveState();}
   }
   tabList.addEventListener('pointerdown',e=>{
     const grip=e.target.closest('.tab-grip');
     if(!grip||e.button!==0||tabSort)return;
-    const slot=grip.closest('.tab-slot');
+    const slot=grip.closest('.tab-slot,.growth-slot');
     tabSort={slot,pointerId:e.pointerId,x:e.clientX,y:e.clientY,
       box:slot.getBoundingClientRect(),oldOrder:[...tabOrder],started:false,ghost:null};
     tabList.setPointerCapture(e.pointerId);
@@ -68,6 +82,7 @@
       drag.started=true;
       const ghost=drag.slot.cloneNode(true);
       ghost.classList.add('tab-sort-ghost');ghost.setAttribute('aria-hidden','true');
+      ghost.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
       ghost.style.left=drag.box.left+'px';ghost.style.top=drag.box.top+'px';
       ghost.style.width=drag.box.width+'px';ghost.style.height=drag.box.height+'px';
       document.body.appendChild(ghost);drag.ghost=ghost;
@@ -82,7 +97,7 @@
   function placeDraggedTab(drag){
     const dx=drag.dx,dy=drag.dy;
     drag.ghost.style.transform=`translate3d(${dx}px,${dy}px,0) scale(1.025)`;
-    const others=[...tabList.querySelectorAll(':scope > .tab-slot')].filter(el=>el!==drag.slot);
+    const others=[...tabList.querySelectorAll(':scope > .tab-slot,:scope > .growth-slot')].filter(el=>el!==drag.slot);
     const target=others.find(el=>{
       const r=el.getBoundingClientRect();
       return drag.x+dx>r.left+r.width/2;
@@ -102,6 +117,12 @@
     if(!e.target.matches('.tab-grip'))return;
     if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
     e.preventDefault();
+    if(e.target.closest('.growth-slot')){
+      const g=e.target.closest('.growth-slot');
+      if(e.key==='ArrowLeft'&&g.nextElementSibling)tabList.insertBefore(g,g.nextElementSibling.nextElementSibling);
+      else if(e.key==='ArrowRight'&&g.previousElementSibling)tabList.insertBefore(g,g.previousElementSibling);
+      rememberGrowthIndex();e.target.focus({preventScroll:true});return;
+    }
     moveDirectTab(e.target.closest('.tab-slot').dataset.tab,e.key==='ArrowLeft'?1:-1);
     e.target.focus({preventScroll:true});
   });

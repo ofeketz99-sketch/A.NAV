@@ -16,10 +16,10 @@
         if(v&&typeof v==='object'){
           const favs=Array.isArray(v.favs)?v.favs.filter(f=>f&&typeof f.name==='string'&&f.p).slice(0,12).map(f=>({name:f.name.slice(0,40),p:G.clean(f.p)})):[];
           const layers=Object.fromEntries(LAYERS.map(k=>[k,!!(v.layers&&v.layers[k])]));
-          return {p:G.clean(v.p),open:!!v.open,layers,mc:!!v.mc,table:!!v.table,favs};
+          return {p:G.clean(v.p),open:!!v.open,layers,mc:!!v.mc,table:!!v.table,favs,at:Number.isInteger(v.at)?Math.max(0,Math.min(6,v.at)):6};
         }
       }catch(_){}
-      return {p:G.clean({}),open:false,layers:{risk:false,costs:false,flow:false},mc:false,table:false,favs:[]};
+      return {p:G.clean({}),open:false,layers:{risk:false,costs:false,flow:false},mc:false,table:false,favs:[],at:6};
     }
     let st=load();
     const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({version:G.VERSION,...st}));}catch(_){}};
@@ -67,8 +67,8 @@
     // the pencil renames this tab only, and the name is kept in the growth storage (st.label).
     const tabName=()=>String(st.label||'צמיחת תיק');
     tab.innerHTML='<span class="tab-label"></span>';tab.querySelector('.tab-label').textContent=tabName();
-    const grip=document.createElement('button');grip.type='button';grip.className='tab-grip growth-grip';grip.textContent='⠿';grip.disabled=true;
-    grip.title='צמיחת תיק נשארת בסוף השורה';grip.setAttribute('aria-hidden','true');
+    const grip=document.createElement('button');grip.type='button';grip.className='tab-grip growth-grip';grip.textContent='⠿';
+    grip.title='גרור כדי לשנות סדר · חצים במקלדת';grip.setAttribute('aria-label','גרור לסידור צמיחת תיק או השתמש בחצים');
     const pencil=document.createElement('button');pencil.type='button';pencil.className='tab-rename growth-rename';pencil.textContent='✎';
     pencil.title='שנה שם לשונית';pencil.setAttribute('aria-label','שנה שם לשונית צמיחת תיק');
     pencil.addEventListener('click',e=>{e.stopPropagation();renameTab();});
@@ -83,8 +83,8 @@
     }
     function save_(){save();}
     slot.append(tab,grip,pencil);list.append(slot);
-    // the six can be dragged around it; it stays the last in the row (and in the order of the keyboard)
-    new MutationObserver(()=>{if(list.lastElementChild!==slot)list.append(slot);}).observe(list,{childList:true});
+    // v166: the growth tab moves in the row with the six (80-tab-navigation.js); its place is kept in this storage as st.at
+    tabGrowthAt=st.at;tabGrowthSet=i=>{st.at=i;save();};placeGrowthSlot();
     function setOpen(on,user){
       st.open=!!on;save();
       app.classList.toggle('growth-open',st.open);

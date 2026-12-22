@@ -2274,6 +2274,19 @@
   function compactTabName(value){
     return value==='השקעה ב־S&P 500'?'S&P 500':value==='תקציב חודשי'?'תקציב':value==='כניסה לפוזיציה'?'פוזיציה':value;
   }
+  // The growth tab (98-growth.js) moves in the same row; its place is kept as the number of the six tabs before it.
+  let tabGrowthAt=6,tabGrowthSet=null;
+  function placeGrowthSlot(){
+    const g=tabList.querySelector(':scope > .growth-slot');if(!g)return;
+    const six=[...tabList.querySelectorAll(':scope > .tab-slot')];
+    tabList.insertBefore(g,six[Math.max(0,Math.min(six.length,tabGrowthAt))]||null);
+  }
+  function rememberGrowthIndex(){
+    const kids=[...tabList.children],g=kids.find(k=>k.classList.contains('growth-slot'));
+    if(!g)return;
+    tabGrowthAt=kids.slice(0,kids.indexOf(g)).filter(k=>k.classList.contains('tab-slot')).length;
+    if(tabGrowthSet)tabGrowthSet(tabGrowthAt);
+  }
   // Direct manipulation: each tab has its own grip and inline edit control.
   // No extra arrangement menu or nested editable input inside a button.
   const tabList=q('tabList');
@@ -2304,6 +2317,7 @@
     const before=animate?rectMap(slots):null;
     const existing=Object.fromEntries(slots.map(el=>[el.dataset.tab,el]));
     tabOrder.forEach(tab=>tabList.appendChild(existing[tab]));
+    placeGrowthSlot();
     if(before)flipElements(before,slots,'x');
   }
   // Browser RTL layouts visually proceed right-to-left, so ArrowLeft advances to the next tab.
@@ -2321,13 +2335,13 @@
     document.body.classList.remove('sorting-active');
     drag.ghost?.remove();drag.slot.classList.remove('is-placeholder');
     try{if(tabList.hasPointerCapture(drag.pointerId))tabList.releasePointerCapture(drag.pointerId);}catch(e){}
-    if(cancel){tabOrder=[...drag.oldOrder];applyTabOrder(true);}
-    else if(drag.started){tabOrder=[...tabList.querySelectorAll(':scope > .tab-slot')].map(x=>x.dataset.tab);saveState();}
+    if(cancel){tabOrder=[...drag.oldOrder];applyTabOrder(true);placeGrowthSlot();}
+    else if(drag.started){tabOrder=[...tabList.querySelectorAll(':scope > .tab-slot')].map(x=>x.dataset.tab);rememberGrowthIndex();saveState();}
   }
   tabList.addEventListener('pointerdown',e=>{
     const grip=e.target.closest('.tab-grip');
     if(!grip||e.button!==0||tabSort)return;
-    const slot=grip.closest('.tab-slot');
+    const slot=grip.closest('.tab-slot,.growth-slot');
     tabSort={slot,pointerId:e.pointerId,x:e.clientX,y:e.clientY,
       box:slot.getBoundingClientRect(),oldOrder:[...tabOrder],started:false,ghost:null};
     tabList.setPointerCapture(e.pointerId);
@@ -2341,6 +2355,7 @@
       drag.started=true;
       const ghost=drag.slot.cloneNode(true);
       ghost.classList.add('tab-sort-ghost');ghost.setAttribute('aria-hidden','true');
+      ghost.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
       ghost.style.left=drag.box.left+'px';ghost.style.top=drag.box.top+'px';
       ghost.style.width=drag.box.width+'px';ghost.style.height=drag.box.height+'px';
       document.body.appendChild(ghost);drag.ghost=ghost;
@@ -2355,7 +2370,7 @@
   function placeDraggedTab(drag){
     const dx=drag.dx,dy=drag.dy;
     drag.ghost.style.transform=`translate3d(${dx}px,${dy}px,0) scale(1.025)`;
-    const others=[...tabList.querySelectorAll(':scope > .tab-slot')].filter(el=>el!==drag.slot);
+    const others=[...tabList.querySelectorAll(':scope > .tab-slot,:scope > .growth-slot')].filter(el=>el!==drag.slot);
     const target=others.find(el=>{
       const r=el.getBoundingClientRect();
       return drag.x+dx>r.left+r.width/2;
@@ -2375,6 +2390,12 @@
     if(!e.target.matches('.tab-grip'))return;
     if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
     e.preventDefault();
+    if(e.target.closest('.growth-slot')){
+      const g=e.target.closest('.growth-slot');
+      if(e.key==='ArrowLeft'&&g.nextElementSibling)tabList.insertBefore(g,g.nextElementSibling.nextElementSibling);
+      else if(e.key==='ArrowRight'&&g.previousElementSibling)tabList.insertBefore(g,g.previousElementSibling);
+      rememberGrowthIndex();e.target.focus({preventScroll:true});return;
+    }
     moveDirectTab(e.target.closest('.tab-slot').dataset.tab,e.key==='ArrowLeft'?1:-1);
     e.target.focus({preventScroll:true});
   });
@@ -10960,10 +10981,10 @@
         if(v&&typeof v==='object'){
           const favs=Array.isArray(v.favs)?v.favs.filter(f=>f&&typeof f.name==='string'&&f.p).slice(0,12).map(f=>({name:f.name.slice(0,40),p:G.clean(f.p)})):[];
           const layers=Object.fromEntries(LAYERS.map(k=>[k,!!(v.layers&&v.layers[k])]));
-          return {p:G.clean(v.p),open:!!v.open,layers,mc:!!v.mc,table:!!v.table,favs};
+          return {p:G.clean(v.p),open:!!v.open,layers,mc:!!v.mc,table:!!v.table,favs,at:Number.isInteger(v.at)?Math.max(0,Math.min(6,v.at)):6};
         }
       }catch(_){}
-      return {p:G.clean({}),open:false,layers:{risk:false,costs:false,flow:false},mc:false,table:false,favs:[]};
+      return {p:G.clean({}),open:false,layers:{risk:false,costs:false,flow:false},mc:false,table:false,favs:[],at:6};
     }
     let st=load();
     const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({version:G.VERSION,...st}));}catch(_){}};
@@ -11011,8 +11032,8 @@
     // the pencil renames this tab only, and the name is kept in the growth storage (st.label).
     const tabName=()=>String(st.label||'צמיחת תיק');
     tab.innerHTML='<span class="tab-label"></span>';tab.querySelector('.tab-label').textContent=tabName();
-    const grip=document.createElement('button');grip.type='button';grip.className='tab-grip growth-grip';grip.textContent='⠿';grip.disabled=true;
-    grip.title='צמיחת תיק נשארת בסוף השורה';grip.setAttribute('aria-hidden','true');
+    const grip=document.createElement('button');grip.type='button';grip.className='tab-grip growth-grip';grip.textContent='⠿';
+    grip.title='גרור כדי לשנות סדר · חצים במקלדת';grip.setAttribute('aria-label','גרור לסידור צמיחת תיק או השתמש בחצים');
     const pencil=document.createElement('button');pencil.type='button';pencil.className='tab-rename growth-rename';pencil.textContent='✎';
     pencil.title='שנה שם לשונית';pencil.setAttribute('aria-label','שנה שם לשונית צמיחת תיק');
     pencil.addEventListener('click',e=>{e.stopPropagation();renameTab();});
@@ -11027,8 +11048,8 @@
     }
     function save_(){save();}
     slot.append(tab,grip,pencil);list.append(slot);
-    // the six can be dragged around it; it stays the last in the row (and in the order of the keyboard)
-    new MutationObserver(()=>{if(list.lastElementChild!==slot)list.append(slot);}).observe(list,{childList:true});
+    // v166: the growth tab moves in the row with the six (80-tab-navigation.js); its place is kept in this storage as st.at
+    tabGrowthAt=st.at;tabGrowthSet=i=>{st.at=i;save();};placeGrowthSlot();
     function setOpen(on,user){
       st.open=!!on;save();
       app.classList.toggle('growth-open',st.open);
