@@ -6749,6 +6749,20 @@ html.ui-young .gr .gr-seg{border:0;background:var(--gr-sunken)}
 @media (min-width:900px) and (max-width:1180px){
   html #financeApp .tabs-bar #tabList{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:max-content!important}
 }
+
+/* v163 · the hover moves up and down only. Many controls of the young look moved diagonally on hover (translate -1px -2px and
+   the like); a sideways shift on a hover reads as the whole page sliding. Every hover lift is now a straight lift. */
+@media (hover:hover) and (pointer:fine){
+  html.ui-young #financeApp :is(button,.tab,.stat,.gr-kpi,.field,.mk,.set-swatch,.look-pal,.look-font,.content-btn,.cq-opt,.set-nav button):not(:disabled):hover{translate:0 -2px!important}
+}
+/* v163: the growth tab's grip and pencil, shown as the six show theirs. */
+html #financeApp .growth-slot .tab-grip{opacity:.63}
+html #financeApp .growth-slot .tab-rename{display:grid!important;opacity:.85!important}
+html #financeApp .growth-slot:hover .tab-rename,html #financeApp .growth-slot:focus-within .tab-rename,html #financeApp .growth-slot .tab-rename:focus-visible{opacity:1!important}
+/* v163: the four market tiles in the header are one size (they were 151px and 236px), and the last tile's hard shadow has room. */
+html.ui-young #financeApp .market-strip{padding-inline-end:6px!important}
+html.ui-young #financeApp .market-strip .mk{flex:1 1 0!important;min-width:0!important;max-width:none!important;width:auto!important}
+html.ui-young #financeApp .market-strip .mk-fng{flex:1 1 0!important;min-width:0!important}
 /* The "?" of a result tile sits in the tile's top-left corner, out of the label's line (158).
    Covers the calculators' stat tiles and the investment KPI tiles that carry a formula "?". */
 #financeApp .stat-grid>.stat,

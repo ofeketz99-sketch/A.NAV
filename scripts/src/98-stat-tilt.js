@@ -7,8 +7,8 @@
       const t=e.target.closest?.('.stat');if(!t)return;
       const r=t.getBoundingClientRect();if(!r.width||!r.height)return;
       const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-      t.style.setProperty('--tilt-x',(-y*8).toFixed(2)+'deg');
-      t.style.setProperty('--tilt-y',(x*10).toFixed(2)+'deg');
+      t.style.setProperty('--tilt-x',(-y*4).toFixed(2)+'deg');
+      t.style.setProperty('--tilt-y',(x*5).toFixed(2)+'deg');
     },{passive:true});
     document.addEventListener('pointerout',e=>{
       const t=e.target.closest?.('.stat');

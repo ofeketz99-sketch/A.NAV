@@ -63,8 +63,26 @@
     const tab=document.createElement('button');tab.type='button';tab.className='tab growth-tab';tab.id='growthTab';
     tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.setAttribute('aria-controls','growthStage');
     tab.title='כמה עסקאות עד היעד, ואיך הפוזיציה והסיכון משנים את הדרך';
-    tab.innerHTML='<span class="tab-label">צמיחת תיק</span>';
-    slot.append(tab);list.append(slot);
+    // v163: the same grip and pencil as the six. The grip is shown but the tab stays last (the order of the six is theirs);
+    // the pencil renames this tab only, and the name is kept in the growth storage (st.label).
+    const tabName=()=>String(st.label||'צמיחת תיק');
+    tab.innerHTML='<span class="tab-label"></span>';tab.querySelector('.tab-label').textContent=tabName();
+    const grip=document.createElement('button');grip.type='button';grip.className='tab-grip growth-grip';grip.textContent='⠿';grip.disabled=true;
+    grip.title='צמיחת תיק נשארת בסוף השורה';grip.setAttribute('aria-hidden','true');
+    const pencil=document.createElement('button');pencil.type='button';pencil.className='tab-rename growth-rename';pencil.textContent='✎';
+    pencil.title='שנה שם לשונית';pencil.setAttribute('aria-label','שנה שם לשונית צמיחת תיק');
+    pencil.addEventListener('click',e=>{e.stopPropagation();renameTab();});
+    function renameTab(){
+      const label=tab.querySelector('.tab-label');const input=document.createElement('input');
+      input.type='text';input.maxLength=40;input.value=tabName();input.className='field-inline-edit growth-rename-input';input.setAttribute('aria-label','שם הלשונית');
+      label.replaceWith(input);input.focus();input.select();let done=false;
+      const finish=save=>{if(done)return;done=true;if(save){const v=input.value.trim();st.label=v&&v!=='צמיחת תיק'?v:'';save_();}input.replaceWith(label);label.textContent=tabName();};
+      input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish(true);}if(e.key==='Escape'){e.preventDefault();finish(false);}});
+      input.addEventListener('blur',()=>finish(true));
+      input.addEventListener('click',e=>e.stopPropagation());
+    }
+    function save_(){save();}
+    slot.append(tab,grip,pencil);list.append(slot);
     // the six can be dragged around it; it stays the last in the row (and in the order of the keyboard)
     new MutationObserver(()=>{if(list.lastElementChild!==slot)list.append(slot);}).observe(list,{childList:true});
     function setOpen(on,user){

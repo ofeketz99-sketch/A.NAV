@@ -1,0 +1,14 @@
+{
+  "version": 163,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Hover moves straight up only; the growth tab has a grip and a pencil; the market tiles are one size",
+  "changes": [
+    "Hover: many controls of the young look moved diagonally on hover (translate -1px -1px, -2px -2px, -1px -2px). The whole page seemed to slide. Now every hover lift is straight up (translate 0 -2px) in 99-polish-160.css.",
+    "The number tiles' tilt (98-stat-tilt.js) is halved: at most about 4 degrees on X and 5 on Y, so it reads as a lean, not a swing.",
+    "Growth tab: the grip and the pencil appear as on the six tabs. The grip is shown but disabled: the tab stays last in the row (the order of the six is theirs). The pencil renames this tab; the name is stored in the growth storage (st.label). Enter or blur saves, Escape cancels.",
+    "Header market strip: the four tiles are one flex size (they were 151px and 236px); the strip has 6px room at its end so the last tile's hard shadow is not cut.",
+    "Not verified here: the user's screen recording (mp4) could not be opened from this session (no video tool). The fixes follow the description in the message and the browser at 1920px."
+  ],
+  "backup": "backups/2026-12-22T09-00-00Z-163"
+}
