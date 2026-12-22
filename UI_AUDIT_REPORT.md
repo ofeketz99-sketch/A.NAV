@@ -197,3 +197,11 @@ Fixed and checked in the browser (before/after shots in audit_screenshots/after/
 - Caption ink on re-coloured tiles follows the tile (styles/src/99-stat-semantics.css, scripts/src/98-tile-ink.js on resize).
 
 Not done (still open): S6 (the profit-target tile is now green when positive; the breakeven tile stays neutral), C3 (ticker caption spacing), C5 (mobile tab strip), C6–C9, K1–K5, P1–P7, and the tab-grip that intercepts clicks on a neighbouring tab (found while testing; not in the original report).
+
+## 8. Fix status (v174)
+
+- C5 mobile tab strip: fixed. The tab row takes a full line and scrolls with its fade.
+- Tab grip overlap (found in testing): a press on the grip without a drag now selects its tab; drag still reorders.
+- C6 (hero label on phones) and C7/C8/K5 (subtitles and tile padding): fixed.
+- K3 notes placeholder: darker, about 4.9:1.
+- Not done: K1 chart axis text, K2 palette disabled options, C9 help bubble, P3/P4 wrapping, C3 ticker spacing (not verifiable offline).

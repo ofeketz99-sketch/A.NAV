@@ -4204,6 +4204,20 @@ html.ui-young #financeApp.shell[data-area] .results .hero-result .hero-status[da
 @media (min-width:1051px) and (max-width:1479px){
   .mk-fng .mk-rate{display:none}
 }
+/* v174 · Small fixes from the UI audit (UI_AUDIT_REPORT.md, sections 2.2 and 2.3).
+   Each rule repeats its selectors to win over the older rules it replaces, without relying on file order. */
+
+/* C7: a result subtitle wraps onto a second line instead of being cut with an ellipsis. */
+html body #financeApp .results .stat .stat-mini.stat-mini{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.3!important}
+
+/* C8, K5: the second line of a result tile keeps some room above the bottom edge. */
+html body #financeApp .results .stat.stat{padding-bottom:14px!important}
+
+/* K3: the notes placeholder reads on cream (about 4.9:1; it was about 2.9:1). */
+html body #financeApp .notes-input::placeholder,html body .notes-input::placeholder{color:#776a5a!important;opacity:1}
+
+/* C6: on phones the hero label wraps instead of ending with an ellipsis. */
+html.phone-lite #financeApp .hero-top .hero-label{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 
 /* A.NAV 048 — investments screens: log, holdings, performance, cash, dialogs. Same surfaces as the calculators. */
 .invest-app{--inv-pos:#2e7a4f;--inv-neg:#b24a3c;--inv-line:#e4dacd;--inv-ink:#2b2621;--inv-muted:#776c60}
@@ -7001,11 +7015,12 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
 
   /* 2 · The calculator tabs with undo (↶) and the menu (☰) at the end of the same row. */
   html.phone-lite #financeApp .tabs-bar{
-    display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:4px!important;
+    display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px!important;
     padding:3px!important;margin:0 0 6px!important;min-height:0!important;
   }
+  /* v174: the tab row gets a full line; the tools (undo, currency, colour) sit on the line below, so the tabs are not squeezed into 140px. */
   html.phone-lite #financeApp .tabs-bar #tabList{
-    flex:1 1 auto!important;min-width:0!important;padding:0!important;margin:0!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;
+    flex:1 1 100%!important;min-width:0!important;padding:0!important;margin:0!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;
     -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22px);mask-image:linear-gradient(to right,transparent 0,#000 22px);
   }
   /* v112: the row fades on the side where tabs are hidden, and only there (data-fade, set by 98-phone-lite.js). */

@@ -35,11 +35,12 @@ html:not(.phone-lite) #financeApp .lite-view-switch{display:none!important}
 
   /* 2 · The calculator tabs with undo (↶) and the menu (☰) at the end of the same row. */
   html.phone-lite #financeApp .tabs-bar{
-    display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:4px!important;
+    display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px!important;
     padding:3px!important;margin:0 0 6px!important;min-height:0!important;
   }
+  /* v174: the tab row gets a full line; the tools (undo, currency, colour) sit on the line below, so the tabs are not squeezed into 140px. */
   html.phone-lite #financeApp .tabs-bar #tabList{
-    flex:1 1 auto!important;min-width:0!important;padding:0!important;margin:0!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;
+    flex:1 1 100%!important;min-width:0!important;padding:0!important;margin:0!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;
     -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22px);mask-image:linear-gradient(to right,transparent 0,#000 22px);
   }
   /* v112: the row fades on the side where tabs are hidden, and only there (data-fade, set by 98-phone-lite.js). */

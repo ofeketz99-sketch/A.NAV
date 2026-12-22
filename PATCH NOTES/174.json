@@ -1,0 +1,15 @@
+{
+  "version": 174,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "Tabs answer a press on their grip; the phone tab row has a full line; results and hero labels wrap instead of cutting; the notes placeholder is readable",
+  "changes": [
+    "Tab grip (scripts/src/80-tab-navigation.js): a press on the grip without a drag now selects its tab. The grip takes the pointer, so the tab never got the click. Drag-to-reorder is unchanged (checked in the browser).",
+    "Phone tab row (styles/src/99-phone-lite.css): the tab list takes a full line and scrolls with its fade; the tools (undo, currency, colour) go to the line below. Before, the tabs were squeezed into about 140px.",
+    "styles/src/99-audit-polish.css (new, before 99-investments): a result subtitle wraps instead of an ellipsis; each result tile keeps room under its last line; the notes placeholder is darker (about 4.9:1); on phones the hero label wraps.",
+    "Build, npm test (349 pass) and browser checks: grip click selects its tab; drag reorders; the phone tab row is 326px wide with fade; the mobile field panel shows the last field above the floating button.",
+    "Not verified: the header Fear & Greed value. It is offline in this static setup (the market API returns 404), so the tile shows a dash.",
+    "Not changed (listed in UI_AUDIT_REPORT.md): chart axis text size (K1), palette disabled-option contrast (K2), help bubble placement (C9), wrapping of the investment and budget tab rows (P3, P4)."
+  ],
+  "backup": "backups/2026-12-22T09-37-09Z-tabs-and-audit"
+}
