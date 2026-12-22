@@ -1,0 +1,14 @@
+{
+  "version": 171,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "One inset for the cards: calculators and investments line up on the same edges (partial)",
+  "changes": [
+    "Measured in the browser at 1024 wide: the frame and the cards sit at 16px and 1008px on every tab. The tab rows of the calculators and the investments sat at 30px and 994px, but the investments view had 12px and the calculator panel ended 5px short on the right.",
+    "styles/src/99-alignment.css now defines --grid-inset: 14px and applies it to the calculator work area (the 5px right padding of .workspace is removed in the bold look), to the calculator tab row, to the controls panel, and to the investments view. Checked: the calculator panel spans 16 to 1008, the calculator tab row and the investments tabs and empty state span 30 to 994.",
+    "Not finished: the controls body in the calculator still has a 4px left padding from a rule not yet found, and its fields sit at 36px instead of 30px. The rest of the grid (results column, budget tab, the other calculator tabs) was not measured.",
+    "The rules are in 99-alignment.css, not in a new file at the end of the cascade, because tests/alignment.test.cjs and tests/area-shell.test.cjs require the last cascade entries to stay 99-help-corner, 99-phone-lite and 99-liquid-switch.",
+    "Not changed: calculation code, storage keys, DOM ids and the backup format."
+  ],
+  "backup": "backups/2026-12-22T08-26-17Z-grid"
+}
