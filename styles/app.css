@@ -6763,6 +6763,16 @@ html #financeApp .growth-slot:hover .tab-rename,html #financeApp .growth-slot:fo
 html.ui-young #financeApp .market-strip{padding-inline-end:6px!important}
 html.ui-young #financeApp .market-strip .mk{flex:1 1 0!important;min-width:0!important;max-width:none!important;width:auto!important}
 html.ui-young #financeApp .market-strip .mk-fng{flex:1 1 0!important;min-width:0!important}
+
+/* v164 · buttons with an icon: the icon and its label keep their own room. A button with an icon took the width of
+   its frame and let the label run under the icon (the link and copy buttons of the growth tab, and the header's
+   tool buttons). Such a button is as wide as its content, and its icon does not shrink. */
+button:has(> svg),.gr-btn:has(> svg),.gr-link:has(> svg){min-width:max-content}
+button>svg,.gr-btn>svg,.gr-link>svg,.gr-btn>.gr-ico{flex:none}
+/* v164: a panel that scrolls on its own clips what touches its inner edge, so the hard shadow and the chevron of its
+   last row were cut at the right and bottom (the growth inputs, the notes panel). The scroll area keeps a few pixels
+   of room at its end edges, and its scrollbar takes space of its own, so the content does not jump when it appears. */
+html.ui-young .gr-inputs,html.ui-young .notes-panel{scrollbar-gutter:stable;padding-inline-end:calc(var(--sp4,12px) + 6px)!important;padding-bottom:calc(var(--sp4,12px) + 6px)!important}
 /* The "?" of a result tile sits in the tile's top-left corner, out of the label's line (158).
    Covers the calculators' stat tiles and the investment KPI tiles that carry a formula "?". */
 #financeApp .stat-grid>.stat,
