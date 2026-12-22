@@ -1,0 +1,12 @@
+{
+  "version": 173,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Work moves to main; dev is kept as an archive",
+  "changes": [
+    "AGENTS.md rules 1 and 2 now name main as the working branch. The standing approval for pushes applies to main: after npm test passes, commit and push to main without asking. Merges, pushes to another remote or branch, and branch deletion still need explicit approval.",
+    "PROJECT_CONTEXT.md, 'ניהול עבודה': main is the working and publishing branch from 2026-12-22; dev stays as a historical archive and gets no new changes.",
+    "The branch dev was not deleted. Only the documents changed; no code or build output changed."
+  ],
+  "backup": "backups/2026-12-22T08-50-17Z-main-workflow"
+}
