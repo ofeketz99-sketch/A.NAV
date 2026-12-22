@@ -230,3 +230,6 @@ html.look-vt::view-transition-new(root){mix-blend-mode:normal;animation:look-in 
 @keyframes look-in{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
 @media (prefers-reduced-motion:reduce){html.look-vt::view-transition-old(root),html.look-vt::view-transition-new(root){animation:none!important}}
 #financeApp :is(.view-mode,.lite-view-switch,.pos-target-switch,.notes-mode,.inv-chips,.schedule-type){cursor:pointer}
+
+/* v180 · The tick of a checked box is a tick, not a chevron: the page is right-to-left, so the arm sits on the right and the box turns the other way. */
+html.ui-young :is(#financeApp,.tool-overlay,.inv-overlay,.schedule-overlay) input[type=checkbox]:checked::after{rotate:45deg;translate:0 -1px}

@@ -51,7 +51,7 @@ test('v143: the controls change the settings, and a new palette starts clean',()
  Look.handle({dataset:{lookFont:'fNum',v:'karantina'}},s);assert.equal(s.fNum,'karantina');
  assert.equal(Look.handle({dataset:{lookFont:'fNum',v:'comic'}},s),null);
  assert.equal(Look.input({dataset:{lookColor:'hero'},value:'#FF0000'},s),true);assert.equal(s.colors.hero,'#ff0000');
- assert.equal(Look.input({dataset:{lookColor:'card'},value:'#ff0000'},s),false);
+ assert.equal(Look.input({dataset:{lookColor:'evil'},value:'#ff0000'},s),false);assert.equal(Look.input({dataset:{lookColor:'t3'},value:'#E8862A'},s),true);assert.equal(s.colors.t3,'#e8862a');
  Look.handle({dataset:{lookColorsReset:''}},s);assert.equal(s.colors,undefined);
 });
 

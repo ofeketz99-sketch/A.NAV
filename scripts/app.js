@@ -11613,6 +11613,68 @@
     });
     return {collect,check,FORMAT};
   })();
+
+  // v180 · Automatic backup of the ANAV file to a folder the person chose once (on this computer, for example inside the
+  // Drive folder). The file is the ordinary ANAV file (98-site-backup.js, format anav-site-backup version 1), so it opens
+  // with "פתיחת קובץ ANAV". Written about 2 seconds after a change, checked every 4 seconds. The previous copy is kept as
+  // ANAV-auto-prev.anav. Browsers without the folder picker (File System Access) get a message, not a broken button.
+  // Only the folder handle is kept (IndexedDB anav-site-file); nothing of the data is kept outside the file and localStorage.
+  const SiteAutosave=(()=>{
+    const NAME='ANAV-auto.anav',PREV='ANAV-auto-prev.anav',DB='anav-site-file',DELAY=2000,EVERY=4000;
+    let dir=null,timer=null,lastText=null,status={state:'off',folder:'',savedAt:null};
+    const supported=()=>typeof window.showDirectoryPicker==='function';
+    const tell=p=>{Object.assign(status,p);window.dispatchEvent(new CustomEvent('anav:autosave-status',{detail:{...status}}));};
+    // The part that matters for "did anything change": the times differ on every read, so they are left out.
+    const plain=(k,v)=>k==='exportedAt'||k==='createdAt'?undefined:v;
+    const content=()=>JSON.stringify(SiteBackup.collect(),plain);
+    const strip=text=>JSON.stringify(JSON.parse(text),plain);
+    function db(){
+      let p=null;
+      const open=()=>p||(p=new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>{p=null;no(r.error);};}));
+      const run=async(mode,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction('kv',mode),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error);});};
+      return {get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k))};
+    }
+    const store=db();
+    async function allowed(ask){
+      try{const o={mode:'readwrite'};let p=await dir.queryPermission(o);if(p!=='granted'&&ask)p=await dir.requestPermission(o);return p==='granted';}catch(_){return false;}
+    }
+    async function put(name,text){
+      const h=await dir.getFileHandle(name,{create:true}),w=await h.createWritable();
+      try{await w.write(text);await w.close();}catch(e){try{await w.abort();}catch(_){}throw e;}
+    }
+    async function write(){
+      if(!dir)return;
+      if(!await allowed(false)){tell({state:'ask'});return;}
+      const now=content(),text=JSON.stringify(SiteBackup.collect(),null,1);
+      try{
+        const old=await (await dir.getFileHandle(NAME)).getFile();
+        if(old.size>0){
+          const prev=await old.text();
+          if(strip(prev)===now){lastText=now;tell({state:'ok',savedAt:new Date().toISOString()});return;}   // same data: nothing to write
+          await put(PREV,prev);
+        }
+      }catch(_){}   // no file yet: the first write
+      await put(NAME,text);
+      lastText=now;tell({state:'ok',savedAt:new Date().toISOString()});
+    }
+    function soon(){if(!dir)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;write().catch(()=>tell({state:'error'}));},DELAY);}
+    // Every few seconds: a change of any setting, the calculators, the investments or the budget is caught here.
+    setInterval(()=>{if(!dir||timer)return;const now=content();if(now!==lastText&&status.state!=='ask')soon();},EVERY);
+    // A folder chosen before stays: its permission is asked for again with a press (browsers need one).
+    async function start(){
+      if(!supported())return tell({state:'unsupported'});
+      try{const h=await store.get('folder');if(!h)return;dir=h;tell({state:'ask',folder:h.name});}catch(_){}
+    }
+    async function choose(){
+      if(!supported())return tell({state:'unsupported'});
+      try{const h=await window.showDirectoryPicker({mode:'readwrite'});dir=h;lastText=null;await store.set('folder',h);tell({state:'ok',folder:h.name});await write();}
+      catch(e){if(e&&e.name==='AbortError')return;tell({state:'error'});}
+    }
+    async function allow(){if(dir&&await allowed(true)){tell({state:'ok'});await write();}}
+    async function stop(){if(timer){clearTimeout(timer);timer=null;}dir=null;lastText=null;try{await store.del('folder');}catch(_){}tell({state:'off',folder:'',savedAt:null});}
+    start();
+    return {choose,allow,stop,status:()=>({...status}),supported};
+  })();
   // ── Formula explainers ────────────────────────────────────────────────
   // Every computed result has a "?" that opens a typeset formula in plain
   // Hebrew, followed by the current values that were plugged into it.
@@ -12160,7 +12222,8 @@
       ['off','צל',[[0,'בלי'],[4,'רגיל']]],   // v150: one hard shadow (99-young-tokens.css)
       ['rad','פינות',[[0,'ישרות'],[6,'קטנות'],[10,'בינוניות'],[20,'עגולות']]]
     ];
-    const COLOR_KEYS=[['bg','רקע'],['hero','תוצאה ראשית'],['pop','הדגשה'],['accent','כפתור ראשי'],['shadow','צל']];
+    // v180: every colour of the palette can be chosen, not only five. Each key is one CSS role (see apply).
+    const COLOR_KEYS=[['bg','רקע'],['card','כרטיסים'],['row','שורות בטבלה'],['line','מסגרת וטקסט כהה'],['muted','טקסט משני'],['hero','תוצאה ראשית'],['pop','הדגשה'],['accent','כפתור ראשי'],['shadow','צל'],['t1','אריח 1'],['t2','אריח 2'],['t3','אריח 3'],['t4','אריח 4']];
     const DEF={pal:'kraft',fText:'rubik',fNum:'rubik',bw:2,off:4,rad:20};   // v150: a 2px frame and a 4px shadow
     const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null;
     const pick=(v,list,d)=>list.some(x=>x[0]===v)?v:d;
@@ -12173,7 +12236,10 @@
     // The settings as they are used: every value checked, so a hand-edited or old file cannot break the page.
     function resolve(s){
       const p=pal(s),own=s.colors&&typeof s.colors==='object'?s.colors:{};
-      const c={bg:hex(own.bg)||p.bg,hero:hex(own.hero)||p.hero,pop:hex(own.pop)||p.pop,accent:hex(own.accent)||p.accent,shadow:hex(own.shadow)||p.shadow||p.line};
+      // v180: the palette's own value for each role; a colour the person chose (s.colors) wins. row and muted exist only
+      // in some palettes: without a value there, nothing is set and the page keeps its own rule.
+      const base={bg:p.bg,card:p.card,row:p.row||null,line:p.line,muted:p.muted||null,hero:p.hero,pop:p.pop,accent:p.accent,shadow:p.shadow||p.line,t1:p.tiles[0],t2:p.tiles[1],t3:p.tiles[2],t4:p.tiles[3]};
+      const c={};for(const [k] of COLOR_KEYS)c[k]=hex(own[k])||base[k];
       const num=(k,list)=>{const v=Number(s[k]);return list.some(x=>x[0]===v)?v:DEF[k];};
       return {on:s.look!=='calm',p,c,   // v150: anything but 'calm' is the young look ('bold' of v143–v149 included)
 
@@ -12195,13 +12261,13 @@
       root.classList.toggle('b-tilt',r.on&&r.tilt);
       const names=['--b-bg','--b-card','--b-line','--b-ink','--b-hero','--b-hero-ink','--b-pop','--b-pop-ink','--b-accent','--b-on-accent','--b-shc','--b-bw','--b-off','--b-r','--b-font','--b-num-font','--b-on-bg','--b-row','--b-muted-own','--b-area-own','--b-on-area-own'];
       if(!r.on){names.concat([1,2,3,4].flatMap(i=>['--b-t'+i,'--b-t'+i+'-ink'])).forEach(n=>root.style.removeProperty(n));delete root.dataset.bPattern;return r;}
-      const v={'--b-bg':r.c.bg,'--b-on-bg':onColor(r.c.bg),'--b-card':r.p.card,'--b-line':r.p.line,'--b-ink':r.p.line,'--b-hero':r.c.hero,'--b-hero-ink':onColor(r.c.hero),
+      const v={'--b-bg':r.c.bg,'--b-on-bg':onColor(r.c.bg),'--b-card':r.c.card,'--b-line':r.c.line,'--b-ink':r.c.line,'--b-hero':r.c.hero,'--b-hero-ink':onColor(r.c.hero),
         '--b-pop':r.c.pop,'--b-pop-ink':onColor(r.c.pop),'--b-accent':r.c.accent,'--b-on-accent':onColor(r.c.accent),'--b-shc':r.c.shadow,
         '--b-bw':r.bw+'px','--b-off':r.off+'px','--b-r':r.rad+'px','--b-font':stack(r.fText),'--b-num-font':stack(r.fNum)};
-      r.p.tiles.forEach((t,i)=>{v['--b-t'+(i+1)]=t;v['--b-t'+(i+1)+'-ink']=onColor(t);});
+      for(let i=1;i<=4;i++){const t=r.c['t'+i];v['--b-t'+i]=t;v['--b-t'+i+'-ink']=onColor(t);}
       // v146: rows of tables, secondary text, and the primary button (the area's colour, unless the person chose one)
-      if(r.p.row)v['--b-row']=r.p.row;
-      if(r.p.muted)v['--b-muted-own']=r.p.muted;
+      if(r.c.row)v['--b-row']=r.c.row;
+      if(r.c.muted)v['--b-muted-own']=r.c.muted;
       if(r.ownAccent){v['--b-area-own']=r.c.accent;v['--b-on-area-own']=onColor(r.c.accent);}
       for(const n of ['--b-row','--b-muted-own','--b-area-own','--b-on-area-own'])if(!(n in v))root.style.removeProperty(n);
       for(const [k,val] of Object.entries(v))root.style.setProperty(k,val);
@@ -12245,8 +12311,10 @@
         +PALETTES.map(p=>{const on=p.id===r.p.id;
           return '<button type="button" class="look-pal'+(on?' is-on':'')+'" data-look-pal="'+p.id+'" aria-pressed="'+on+'" style="--lp-bg:'+p.bg+';--lp-card:'+p.card+';--lp-line:'+p.line+';--lp-hero:'+p.hero+';--lp-pop:'+p.pop+';--lp-accent:'+p.accent+';--lp-shadow:'+(p.shadow||p.line)+'">'
             +'<span class="look-pal-art" aria-hidden="true"><i class="lp-hero"></i><i class="lp-tile"></i><i class="lp-tile lp-pop"></i><i class="lp-btn"></i></span><span class="look-pal-name">'+esc(p.name)+'</span></button>';}).join('')+'</div></div>';
-      h+='<div class="set-row"><div class="set-label">צבעים משלך<small>הכפתור הראשי בצבע משלך מחליף את צבע האזור</small></div><div class="look-colors">'
-        +COLOR_KEYS.map(([k,l])=>'<label class="look-color"><input type="color" data-look-color="'+k+'" value="'+r.c[k]+'"><span>'+l+'</span></label>').join('')
+      // v180: every colour of the palette, one picker each. Saved in this browser (anav.settings.v1) and in the ANAV file.
+      const shown=k=>r.c[k]||(k==='row'?r.c.card:k==='muted'?r.c.line:'#000000');
+      h+='<div class="set-row"><div class="set-label">צבעים משלך<small>כל צבע בערכה. הכפתור הראשי בצבע משלך מחליף את צבע האזור. נשמר בדפדפן הזה ובקובץ ANAV</small></div><div class="look-colors">'
+        +COLOR_KEYS.map(([k,l])=>'<label class="look-color"><input type="color" data-look-color="'+k+'" value="'+shown(k)+'"><span>'+l+'</span></label>').join('')
         +'<button type="button" class="set-reset look-colors-reset" data-look-colors-reset'+(s.colors&&Object.keys(s.colors).length?'':' disabled')+'>חזרה לצבעי הערכה</button></div></div>';
       return h+'</section>';
     }
@@ -12389,6 +12457,21 @@
     document.body.append(overlay);
     const body=overlay.querySelector('#settingsBody');
     let opener=null;
+    // v180 · The automatic backup block: its text follows the state of SiteAutosave; the buttons say what the next press does.
+    function autosaveBlock(){
+      const a=SiteAutosave.status(),ok=SiteAutosave.supported(),folder=esc(a.folder||'');
+      const when=a.savedAt?' נשמר לאחרונה ב־'+new Date(a.savedAt).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'.':'';
+      const text={off:'כבוי. בוחרים תיקייה פעם אחת, והקובץ ANAV-auto.anav נכתב בה אחרי כל שינוי.',
+        ok:'פעיל בתיקייה "'+folder+'".'+when,ask:'הדפדפן מבקש אישור לכתיבה בתיקייה "'+folder+'". לחצו על אישור גישה.',
+        error:'השמירה האוטומטית נכשלה. בדקו שהתיקייה זמינה, ונסו שוב.',
+        unsupported:'הדפדפן הזה לא תומך בבחירת תיקייה. אפשר להשתמש ב־Chrome או Edge במחשב.'}[a.state]||'';
+      let btns='';
+      if(ok&&(a.state==='off'||a.state==='error'))btns='<button type="button" class="set-reset" data-autosave="pick">בחירת תיקייה</button>';
+      else if(ok&&a.state==='ask')btns='<button type="button" class="set-reset" data-autosave="allow">אישור גישה</button> <button type="button" class="set-reset" data-autosave="pick">תיקייה אחרת</button>';
+      else if(ok)btns='<button type="button" class="set-reset" data-autosave="pick">תיקייה אחרת</button> <button type="button" class="set-reset" data-autosave="off">כיבוי</button>';
+      return '<p class="set-note">'+esc(text)+'</p><div class="set-autosave">'+btns+'</div>';
+    }
+    window.addEventListener('anav:autosave-status',()=>{if(!overlay.hidden&&topic==='display'){const pane=body.querySelector('.set-panel'),y=pane?.scrollTop||0;render();const p2=body.querySelector('.set-panel');if(p2)p2.scrollTop=y;}});
 
     function render(){
       const s=read(),areas=s.areas||{};
@@ -12415,7 +12498,8 @@
           +inline('מראה במחשב','נקי: אותם כלים, פחות פרטים בבת אחת',choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי'))
           +inline('גרסת הטלפון','רק במכשיר הזה',choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה'))
           +inline('פס המדדים בכותרת','',choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר'))
-          +'</section><section class="set-sec"><h3>תנועה</h3>'
+          +'</section><section class="set-sec"><h3>גיבוי אוטומטי לקובץ ANAV</h3>'+autosaveBlock()+'</section>'
+          +'<section class="set-sec"><h3>תנועה</h3>'
           +inline('תנועה ואנימציות','מופחתת: בלי מעברים וקפיצות',choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת'))
           +'</section><section class="set-sec"><h3>איפוס</h3><p class="set-note">מחזיר את המראה, הצבעים והתצוגה לברירת המחדל. הנתונים עצמם לא נמחקים.</p>'
           +'<button type="button" class="set-reset" data-settings-reset>החזרת כל ההגדרות לברירת המחדל</button></section>'
@@ -12465,6 +12549,9 @@
         try{localStorage.removeItem(PHONE_KEY);}catch(err){}
         window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));
         Object.assign(tabColors,defaultTabColors);applyTabAccent();renderResults();saveState();
+      }
+      else if(b.dataset.autosave){   // v180: the automatic backup to a folder (98-site-autosave.js)
+        if(b.dataset.autosave==='pick')SiteAutosave.choose();else if(b.dataset.autosave==='allow')SiteAutosave.allow();else SiteAutosave.stop();
       }
       else return;
       const pane=()=>body.querySelector('.set-panel'),y=pane()?.scrollTop||0;render();if(pane())pane().scrollTop=y;

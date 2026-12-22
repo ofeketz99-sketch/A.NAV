@@ -63,6 +63,21 @@
     document.body.append(overlay);
     const body=overlay.querySelector('#settingsBody');
     let opener=null;
+    // v180 · The automatic backup block: its text follows the state of SiteAutosave; the buttons say what the next press does.
+    function autosaveBlock(){
+      const a=SiteAutosave.status(),ok=SiteAutosave.supported(),folder=esc(a.folder||'');
+      const when=a.savedAt?' נשמר לאחרונה ב־'+new Date(a.savedAt).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'.':'';
+      const text={off:'כבוי. בוחרים תיקייה פעם אחת, והקובץ ANAV-auto.anav נכתב בה אחרי כל שינוי.',
+        ok:'פעיל בתיקייה "'+folder+'".'+when,ask:'הדפדפן מבקש אישור לכתיבה בתיקייה "'+folder+'". לחצו על אישור גישה.',
+        error:'השמירה האוטומטית נכשלה. בדקו שהתיקייה זמינה, ונסו שוב.',
+        unsupported:'הדפדפן הזה לא תומך בבחירת תיקייה. אפשר להשתמש ב־Chrome או Edge במחשב.'}[a.state]||'';
+      let btns='';
+      if(ok&&(a.state==='off'||a.state==='error'))btns='<button type="button" class="set-reset" data-autosave="pick">בחירת תיקייה</button>';
+      else if(ok&&a.state==='ask')btns='<button type="button" class="set-reset" data-autosave="allow">אישור גישה</button> <button type="button" class="set-reset" data-autosave="pick">תיקייה אחרת</button>';
+      else if(ok)btns='<button type="button" class="set-reset" data-autosave="pick">תיקייה אחרת</button> <button type="button" class="set-reset" data-autosave="off">כיבוי</button>';
+      return '<p class="set-note">'+esc(text)+'</p><div class="set-autosave">'+btns+'</div>';
+    }
+    window.addEventListener('anav:autosave-status',()=>{if(!overlay.hidden&&topic==='display'){const pane=body.querySelector('.set-panel'),y=pane?.scrollTop||0;render();const p2=body.querySelector('.set-panel');if(p2)p2.scrollTop=y;}});
 
     function render(){
       const s=read(),areas=s.areas||{};
@@ -89,7 +104,8 @@
           +inline('מראה במחשב','נקי: אותם כלים, פחות פרטים בבת אחת',choice('view','full',s.view!=='clean','מלא')+choice('view','clean',s.view==='clean','נקי'))
           +inline('גרסת הטלפון','רק במכשיר הזה',choice('phone','lite',!phoneFull(),'מקוצרת')+choice('phone','full',phoneFull(),'מלאה'))
           +inline('פס המדדים בכותרת','',choice('market','show',s.market!=='hide','מוצג')+choice('market','hide',s.market==='hide','מוסתר'))
-          +'</section><section class="set-sec"><h3>תנועה</h3>'
+          +'</section><section class="set-sec"><h3>גיבוי אוטומטי לקובץ ANAV</h3>'+autosaveBlock()+'</section>'
+          +'<section class="set-sec"><h3>תנועה</h3>'
           +inline('תנועה ואנימציות','מופחתת: בלי מעברים וקפיצות',choice('motion','on',s.motion!=='calm','רגילה')+choice('motion','calm',s.motion==='calm','מופחתת'))
           +'</section><section class="set-sec"><h3>איפוס</h3><p class="set-note">מחזיר את המראה, הצבעים והתצוגה לברירת המחדל. הנתונים עצמם לא נמחקים.</p>'
           +'<button type="button" class="set-reset" data-settings-reset>החזרת כל ההגדרות לברירת המחדל</button></section>'
@@ -139,6 +155,9 @@
         try{localStorage.removeItem(PHONE_KEY);}catch(err){}
         window.dispatchEvent(new StorageEvent('storage',{key:PHONE_KEY}));
         Object.assign(tabColors,defaultTabColors);applyTabAccent();renderResults();saveState();
+      }
+      else if(b.dataset.autosave){   // v180: the automatic backup to a folder (98-site-autosave.js)
+        if(b.dataset.autosave==='pick')SiteAutosave.choose();else if(b.dataset.autosave==='allow')SiteAutosave.allow();else SiteAutosave.stop();
       }
       else return;
       const pane=()=>body.querySelector('.set-panel'),y=pane()?.scrollTop||0;render();if(pane())pane().scrollTop=y;

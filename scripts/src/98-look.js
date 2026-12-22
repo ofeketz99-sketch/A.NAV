@@ -40,7 +40,8 @@
       ['off','צל',[[0,'בלי'],[4,'רגיל']]],   // v150: one hard shadow (99-young-tokens.css)
       ['rad','פינות',[[0,'ישרות'],[6,'קטנות'],[10,'בינוניות'],[20,'עגולות']]]
     ];
-    const COLOR_KEYS=[['bg','רקע'],['hero','תוצאה ראשית'],['pop','הדגשה'],['accent','כפתור ראשי'],['shadow','צל']];
+    // v180: every colour of the palette can be chosen, not only five. Each key is one CSS role (see apply).
+    const COLOR_KEYS=[['bg','רקע'],['card','כרטיסים'],['row','שורות בטבלה'],['line','מסגרת וטקסט כהה'],['muted','טקסט משני'],['hero','תוצאה ראשית'],['pop','הדגשה'],['accent','כפתור ראשי'],['shadow','צל'],['t1','אריח 1'],['t2','אריח 2'],['t3','אריח 3'],['t4','אריח 4']];
     const DEF={pal:'kraft',fText:'rubik',fNum:'rubik',bw:2,off:4,rad:20};   // v150: a 2px frame and a 4px shadow
     const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null;
     const pick=(v,list,d)=>list.some(x=>x[0]===v)?v:d;
@@ -53,7 +54,10 @@
     // The settings as they are used: every value checked, so a hand-edited or old file cannot break the page.
     function resolve(s){
       const p=pal(s),own=s.colors&&typeof s.colors==='object'?s.colors:{};
-      const c={bg:hex(own.bg)||p.bg,hero:hex(own.hero)||p.hero,pop:hex(own.pop)||p.pop,accent:hex(own.accent)||p.accent,shadow:hex(own.shadow)||p.shadow||p.line};
+      // v180: the palette's own value for each role; a colour the person chose (s.colors) wins. row and muted exist only
+      // in some palettes: without a value there, nothing is set and the page keeps its own rule.
+      const base={bg:p.bg,card:p.card,row:p.row||null,line:p.line,muted:p.muted||null,hero:p.hero,pop:p.pop,accent:p.accent,shadow:p.shadow||p.line,t1:p.tiles[0],t2:p.tiles[1],t3:p.tiles[2],t4:p.tiles[3]};
+      const c={};for(const [k] of COLOR_KEYS)c[k]=hex(own[k])||base[k];
       const num=(k,list)=>{const v=Number(s[k]);return list.some(x=>x[0]===v)?v:DEF[k];};
       return {on:s.look!=='calm',p,c,   // v150: anything but 'calm' is the young look ('bold' of v143–v149 included)
 
@@ -75,13 +79,13 @@
       root.classList.toggle('b-tilt',r.on&&r.tilt);
       const names=['--b-bg','--b-card','--b-line','--b-ink','--b-hero','--b-hero-ink','--b-pop','--b-pop-ink','--b-accent','--b-on-accent','--b-shc','--b-bw','--b-off','--b-r','--b-font','--b-num-font','--b-on-bg','--b-row','--b-muted-own','--b-area-own','--b-on-area-own'];
       if(!r.on){names.concat([1,2,3,4].flatMap(i=>['--b-t'+i,'--b-t'+i+'-ink'])).forEach(n=>root.style.removeProperty(n));delete root.dataset.bPattern;return r;}
-      const v={'--b-bg':r.c.bg,'--b-on-bg':onColor(r.c.bg),'--b-card':r.p.card,'--b-line':r.p.line,'--b-ink':r.p.line,'--b-hero':r.c.hero,'--b-hero-ink':onColor(r.c.hero),
+      const v={'--b-bg':r.c.bg,'--b-on-bg':onColor(r.c.bg),'--b-card':r.c.card,'--b-line':r.c.line,'--b-ink':r.c.line,'--b-hero':r.c.hero,'--b-hero-ink':onColor(r.c.hero),
         '--b-pop':r.c.pop,'--b-pop-ink':onColor(r.c.pop),'--b-accent':r.c.accent,'--b-on-accent':onColor(r.c.accent),'--b-shc':r.c.shadow,
         '--b-bw':r.bw+'px','--b-off':r.off+'px','--b-r':r.rad+'px','--b-font':stack(r.fText),'--b-num-font':stack(r.fNum)};
-      r.p.tiles.forEach((t,i)=>{v['--b-t'+(i+1)]=t;v['--b-t'+(i+1)+'-ink']=onColor(t);});
+      for(let i=1;i<=4;i++){const t=r.c['t'+i];v['--b-t'+i]=t;v['--b-t'+i+'-ink']=onColor(t);}
       // v146: rows of tables, secondary text, and the primary button (the area's colour, unless the person chose one)
-      if(r.p.row)v['--b-row']=r.p.row;
-      if(r.p.muted)v['--b-muted-own']=r.p.muted;
+      if(r.c.row)v['--b-row']=r.c.row;
+      if(r.c.muted)v['--b-muted-own']=r.c.muted;
       if(r.ownAccent){v['--b-area-own']=r.c.accent;v['--b-on-area-own']=onColor(r.c.accent);}
       for(const n of ['--b-row','--b-muted-own','--b-area-own','--b-on-area-own'])if(!(n in v))root.style.removeProperty(n);
       for(const [k,val] of Object.entries(v))root.style.setProperty(k,val);
@@ -125,8 +129,10 @@
         +PALETTES.map(p=>{const on=p.id===r.p.id;
           return '<button type="button" class="look-pal'+(on?' is-on':'')+'" data-look-pal="'+p.id+'" aria-pressed="'+on+'" style="--lp-bg:'+p.bg+';--lp-card:'+p.card+';--lp-line:'+p.line+';--lp-hero:'+p.hero+';--lp-pop:'+p.pop+';--lp-accent:'+p.accent+';--lp-shadow:'+(p.shadow||p.line)+'">'
             +'<span class="look-pal-art" aria-hidden="true"><i class="lp-hero"></i><i class="lp-tile"></i><i class="lp-tile lp-pop"></i><i class="lp-btn"></i></span><span class="look-pal-name">'+esc(p.name)+'</span></button>';}).join('')+'</div></div>';
-      h+='<div class="set-row"><div class="set-label">צבעים משלך<small>הכפתור הראשי בצבע משלך מחליף את צבע האזור</small></div><div class="look-colors">'
-        +COLOR_KEYS.map(([k,l])=>'<label class="look-color"><input type="color" data-look-color="'+k+'" value="'+r.c[k]+'"><span>'+l+'</span></label>').join('')
+      // v180: every colour of the palette, one picker each. Saved in this browser (anav.settings.v1) and in the ANAV file.
+      const shown=k=>r.c[k]||(k==='row'?r.c.card:k==='muted'?r.c.line:'#000000');
+      h+='<div class="set-row"><div class="set-label">צבעים משלך<small>כל צבע בערכה. הכפתור הראשי בצבע משלך מחליף את צבע האזור. נשמר בדפדפן הזה ובקובץ ANAV</small></div><div class="look-colors">'
+        +COLOR_KEYS.map(([k,l])=>'<label class="look-color"><input type="color" data-look-color="'+k+'" value="'+shown(k)+'"><span>'+l+'</span></label>').join('')
         +'<button type="button" class="set-reset look-colors-reset" data-look-colors-reset'+(s.colors&&Object.keys(s.colors).length?'':' disabled')+'>חזרה לצבעי הערכה</button></div></div>';
       return h+'</section>';
     }

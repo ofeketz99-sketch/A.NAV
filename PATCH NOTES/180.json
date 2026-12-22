@@ -1,0 +1,14 @@
+﻿{
+  "version": 180,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Every palette colour can be chosen; automatic backup of the ANAV file to a folder; the tick of a checked box",
+  "changes": [
+    "scripts/src/98-look.js: the 'צבעים משלך' section now has one picker for every colour of the palette (background, card, rows, frame and dark text, secondary text, result figure, highlight, main button, shadow, and the four tiles). Before, only five could be chosen, so the orange tile of the chocolate palette could not be changed. The colours are saved in anav.settings.v1 (this browser) and in the ANAV file.",
+    "scripts/src/98-site-autosave.js (new, after 98-site-backup): with a folder chosen once (File System Access, Chrome or Edge), the file ANAV-auto.anav is written there about 2 seconds after a change, and checked every 4 seconds. The previous copy is kept as ANAV-auto-prev.anav. The folder handle is kept in IndexedDB anav-site-file. Browsers without the folder picker show a message.",
+    "scripts/src/98-settings.js: the display topic has a section 'גיבוי אוטומטי לקובץ ANAV' with buttons to choose a folder, allow access again, and turn it off.",
+    "styles/src/99-liquid-switch.css (end): the tick of a checked checkbox is rotated the other way, so it reads as a tick in the right-to-left page and not as a chevron beside the label.",
+    "tests/brutal.test.cjs: the test that forbade choosing the card colour now checks that an unknown key is refused and that a tile colour is accepted.",
+    "Checked: npm test passes; the settings dialog shows 13 colour pickers and the autosave section; the page loads with no console errors. Not checked: writing the file (this browser has no folder picker), and the other pages for overlaps."
+  ]
+}
