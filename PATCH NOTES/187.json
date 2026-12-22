@@ -1,0 +1,13 @@
+{
+  "version": 187,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Modern look, first overhaul pass: a right-hand rail, one white KPI sheet, calculator tabs that wrap",
+  "changes": [
+    "On desktop (1051px and wider) the 'מודרני' look puts the existing header (brand, area switch, market strip, settings) in a right-hand rail; the content sits in the column beside it. No id or handler moved.",
+    "The KPI boxes of the results take the one white card with the hairline and the cold shadow, also where the other looks tint them by sign.",
+    "The calculator tabs wrap instead of running off the page.",
+    "Not done yet: the preview's chart styling (gradient, white points, dark tooltip), the holdings table in the preview's style, the drawer for filters, and the mobile layout check."
+  ],
+  "backup": "backups/2026-12-22T11-16-33Z-modern-overhaul"
+}

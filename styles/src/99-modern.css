@@ -96,3 +96,42 @@ html.ui-modern #financeApp.shell[data-area] { background:var(--m-canvas)!importa
   html.ui-modern #financeApp.shell[data-area] :is(.stat,.hero-result).is-magnet { transition:none!important; transform:none!important; }
   html.ui-modern #financeApp.shell[data-area] :is(.stat,.hero-result)::after { display:none; }
 }
+
+/* ── v186 · Overhaul: a side rail on the right, a content column, one sheet of cards ──
+   Desktop only (1051px and wider). Narrow screens keep their own layout. The rail is the existing header
+   (brand, area switch, market strip, settings), so no id or handler moves. */
+@media (min-width:1051px) {
+  html.ui-modern #financeApp.shell[data-area] {
+    display:grid!important; grid-template-columns:252px minmax(0,1fr)!important; column-gap:20px!important; row-gap:16px;
+    align-items:start; max-width:1440px; margin:0 auto; padding:20px!important;
+    background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important;
+  }
+  html.ui-modern #financeApp.shell[data-area] > header.frame-chrome {
+    grid-column:1; grid-row:1 / span 30; position:sticky; top:20px; align-self:start;
+    display:flex!important; flex-direction:column; align-items:stretch; gap:16px; height:auto!important; width:auto!important;
+    padding:18px!important; background:var(--m-card)!important; border:1px solid var(--m-line)!important; border-radius:4px!important;
+    box-shadow:var(--m-sh-rest),var(--m-sheen)!important;
+  }
+  html.ui-modern #financeApp.shell[data-area] > header.frame-chrome .frame-identity { display:flex; flex-direction:column; align-items:stretch; gap:14px; width:100%; }
+  html.ui-modern #financeApp.shell[data-area] > header.frame-chrome .frame-home { justify-content:flex-start; }
+  html.ui-modern #financeApp.shell[data-area] > header.frame-chrome .area-switch { display:flex; flex-direction:column; width:100%; gap:4px; }
+  html.ui-modern #financeApp.shell[data-area] > header.frame-chrome .area-switch > button { width:100%; justify-content:flex-start; border-radius:3px!important; }
+  html.ui-modern #financeApp.shell[data-area] > header.frame-chrome .content-btn,
+  html.ui-modern #financeApp.shell[data-area] > header.frame-chrome .settings-btn { border-radius:3px!important; }
+  html.ui-modern #financeApp.shell[data-area] > header.frame-chrome .frame-state,
+  html.ui-modern #financeApp.shell[data-area] > header.frame-chrome .market-strip { width:100%; }
+  html.ui-modern #financeApp.shell[data-area] > :not(header) { grid-column:2; min-width:0; }
+  html.ui-modern #financeApp.shell[data-area] #screenViews { display:none!important; }
+  html.ui-modern #financeApp.shell[data-area] #contentLayout { background:transparent; }
+  html.ui-modern #financeApp.shell[data-area] .tabs-bar { background:transparent!important; border:0!important; box-shadow:none!important; }
+  html.ui-modern #financeApp.shell[data-area] .workspace { gap:20px; }
+}
+
+/* v186 · the KPI boxes take the one white card (the tone tints of the other looks stay in them) */
+@media (min-width:1051px) {
+  html.ui-modern #financeApp.shell[data-area] .stat-grid > .stat[data-stat-tone][data-stat-tone] {
+    background:var(--m-card)!important; border:1px solid var(--m-line)!important; border-radius:4px!important;
+    box-shadow:var(--m-sh-rest),var(--m-sheen)!important;
+  }
+  html.ui-modern #financeApp.shell[data-area] .tabs { flex-wrap:wrap!important; overflow:visible!important; }
+}
