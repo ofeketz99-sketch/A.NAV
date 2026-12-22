@@ -1,0 +1,11 @@
+﻿{
+  "version": 185,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "The ⋯ menu of a board chart opens over the page, not inside the chart",
+  "changes": [
+    "scripts/src/98-dashboards.js: the menu is moved out of the chart box when it opens and placed under its ⋯ button, so it is not cut by the box. A second press closes it; a press outside, Escape or an action closes it and returns it to the chart. Clicks on its items are handled by the page-level listener, which finds the chart the menu belongs to.",
+    "styles/src/99-liquid-switch.css: the menu styles apply to the menu wherever it is; the z-index is 400.",
+    "Checked: npm test passes. Not checked in the browser in this change."
+  ]
+}

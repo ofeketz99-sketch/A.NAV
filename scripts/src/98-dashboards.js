@@ -301,13 +301,23 @@
       img.onerror=()=>{URL.revokeObjectURL(url);A.toast('ייצוא PNG נכשל; אפשר לייצא SVG');};img.src=url;
     }
     // ---------- board events ----------
-    box.addEventListener('click',e=>{
+    function boardClick(e){
       const hit=e.target.closest('.inv-ch-hit[data-ids],.inv-ch-kpi[data-ids]');
       if(hit){const w=board().widgets.find(x=>x.id===hit.closest('[data-w]')?.dataset.w);if(w)drill(w.cfg,hit.dataset.ids.split(','));return;}
       const el=e.target.closest('[data-bd]');if(!el)return;
-      if(el.dataset.bd==='menu'){const m=el.parentElement.querySelector('.bd-menu'),open=m.hidden;closeBoardMenus();m.hidden=!open;el.setAttribute('aria-expanded',String(open));return;}
+      if(el.dataset.bd==='menu'){
+        // v184b: the menu is moved out of the chart (its box clips it) and placed under the ⋯ button; a second press closes it.
+        const was=el.getAttribute('aria-expanded')==='true';closeBoardMenus();if(was)return;
+        const m=el.parentElement.querySelector('.bd-menu');if(!m)return;
+        m._owner=el.parentElement;document.body.append(m);
+        const r=el.getBoundingClientRect();
+        Object.assign(m.style,{position:'fixed',top:(r.bottom+6)+'px',right:(innerWidth-r.right)+'px',left:'auto',zIndex:'400'});
+        m.hidden=false;el.setAttribute('aria-expanded','true');return;
+      }
       closeBoardMenus();
-      const b=board(),act=el.dataset.bd,wid=el.closest('[data-w]')?.dataset.w,idx=b.widgets.findIndex(x=>x.id===wid),w=b.widgets[idx];
+      // an item of a menu belongs to the chart whose ⋯ button opened it
+      const host=el.closest('.bd-menu')?._owner||el;
+      const b=board(),act=el.dataset.bd,wid=host.closest('[data-w]')?.dataset.w,idx=b.widgets.findIndex(x=>x.id===wid),w=b.widgets[idx];
       if(act==='add')openBuilder(null);
       else if(act==='edit'&&w)openBuilder(w);
       else if(act==='remove'&&w){b.widgets.splice(idx,1);save();render();A.toast('הגרף הוסר',()=>{b.widgets.splice(idx,0,w);save();render();});}
@@ -319,11 +329,16 @@
       else if(act==='new'){const name=prompt('שם הלוח החדש','לוח '+(store.boards.length+1));if(!name)return;const nb={id:'b'+uid(),name:name.slice(0,40),range:'all',widgets:[]};store.boards.push(nb);store.active=nb.id;save();render();}
       else if(act==='rename'){const name=prompt('שם הלוח',b.name);if(name){b.name=name.slice(0,40);save();render();}}
       else if(act==='delete-board'){if(!confirm('למחוק את הלוח "'+b.name+'"? הגרפים שבו יימחקו.'))return;const i=store.boards.indexOf(b),rm=b;store.boards.splice(i,1);store.active=store.boards[0].id;save();render();A.toast('הלוח נמחק',()=>{store.boards.splice(i,0,rm);store.active=rm.id;save();render();});}
-    });
+    }
+    box.addEventListener('click',boardClick);
     box.addEventListener('change',e=>{if(e.target.dataset.bd==='pick'){store.active=e.target.value;save();render();}});
-    // v184: the menu of a chart closes on a press outside it, on Escape, and after an action.
-    function closeBoardMenus(){box.querySelectorAll('.bd-menu').forEach(m=>{m.hidden=true;m.parentElement.querySelector('[data-bd="menu"]')?.setAttribute('aria-expanded','false');});}
-    if(!window.__bdMenuWired){window.__bdMenuWired=true;document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.inv-w-tools'))document.querySelectorAll('.bd-menu').forEach(m=>{m.hidden=true;});});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.bd-menu').forEach(m=>{m.hidden=true;});});}
+    // v184: the menu of a chart closes on a press outside it, on Escape, and after an action. An open menu is in the page
+    // (not in the chart), so its clicks reach the page here, not the chart box.
+    function closeBoardMenus(){document.querySelectorAll('.bd-menu').forEach(m=>{m.hidden=true;m.removeAttribute('style');if(m._owner&&m.parentElement!==m._owner)m._owner.append(m);m._owner?.querySelector('[data-bd="menu"]')?.setAttribute('aria-expanded','false');});}
+    if(!window.__bdMenuWired){window.__bdMenuWired=true;
+      document.addEventListener('click',e=>{if(e.target.closest?.('.bd-menu'))boardClick(e);});
+      document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.inv-w-tools,.bd-menu'))closeBoardMenus();});
+      document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBoardMenus();});}
     box.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.inv-ch-hit')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
     // v074: another tab saved the boards. Take its copy, so this tab never writes an older one over it.
     // This tab keeps showing its own board while that board still exists; an open "undo" was made for the older copy.
