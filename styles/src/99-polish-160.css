@@ -20,3 +20,18 @@ html #financeApp .tab-rename{width:22px!important}
   #financeApp#financeApp .stat:hover{box-shadow:0 14px 28px #3b2c1626!important}
   #financeApp#financeApp .stat:not(:hover){--tilt-x:0deg;--tilt-y:0deg}
 }
+
+/* v161 · settings and tabs.
+   1. The close × of the dialogs sat off its centre in the young look: a grid centres the glyph.
+   2. The tab labels were 10px on a cream ground, the lowest text of the page; 11.5px reads without growing the tabs.
+   3. "צבע לכל מחשבון" is an advanced section, closed by default (98-settings.js): one dashed frame, the same arrow
+      as the rest of the page, and the note in the summary line. */
+html.ui-young .tool-close{display:grid;place-items:center;padding:0;line-height:1;font-size:22px}
+html #financeApp .tabs-bar .tab-label{font-size:11.5px!important}
+.set-more{margin-top:18px;border:1.5px dashed #b9a78f;border-radius:14px;padding:0 16px;background:#fffdf8}
+.set-more>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:13px 0;font-weight:700;color:#2b1d0e}
+.set-more>summary::-webkit-details-marker{display:none}
+.set-more>summary::before{content:'◂';display:inline-block;transition:transform .2s;color:#6b5a43}
+.set-more[open]>summary::before{transform:rotate(-90deg)}
+.set-more>summary small{font-weight:400;color:#6b5a43;font-size:12px}
+.set-more-body{padding:0 0 14px}

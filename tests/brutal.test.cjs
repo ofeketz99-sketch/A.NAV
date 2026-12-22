@@ -37,7 +37,7 @@ test('v143: stored values are checked, so an old or hand-edited file cannot brea
  assert.equal(r.c.bg,'#c9a46b');assert.equal(r.c.hero,'#abcdef');assert.equal(r.c.pop,'#f3d28b');
  assert.equal(Look.resolve({pal:'grid'}).tilt,false);assert.equal(Look.resolve({pal:'grid',tilt:true}).tilt,true);
  assert.ok(!Look.PALETTES.some(p=>'tilt' in p));
- assert.equal(Look.resolve({pal:'night'}).c.shadow,'#c6ff3d');
+ assert.equal(Look.resolve({pal:'night'}).c.shadow,'#15110c');   // v161: the night palette takes its ink for the shadow
 });
 
 test('v143: the controls change the settings, and a new palette starts clean',()=>{
@@ -59,8 +59,8 @@ test('v143: applying sets the class and the colours on <html>; the calm look tak
  const r=fakeRoot();
  Look.apply(r,{pal:'electric',tilt:true});
  assert.ok(r.cls.has('ui-young')&&r.cls.has('b-tilt'));
- assert.equal(r.props['--b-bg'],'#2e5bff');assert.equal(r.props['--b-on-bg'],'#ffffff');assert.equal(r.props['--b-hero-ink'],'#111111');
- assert.equal(r.props['--b-bw'],'2px');assert.match(r.props['--b-font'],/^'Rubik'/);assert.equal(r.props['--b-t2'],'#c6ff3d');
+ assert.equal(r.props['--b-bg'],'#2c4a7a');assert.equal(r.props['--b-on-bg'],'#ffffff');assert.equal(r.props['--b-hero-ink'],'#111111');
+ assert.equal(r.props['--b-bw'],'2px');assert.match(r.props['--b-font'],/^'Rubik'/);assert.equal(r.props['--b-t2'],'#e8c77a');
  assert.equal(r.dataset.bPattern,'none');
  Look.apply(r,{look:'calm'});
  assert.ok(!r.cls.has('ui-young')&&!r.cls.has('b-tilt'));

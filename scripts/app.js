@@ -249,24 +249,19 @@
   const goalManuals={savings:null,index:null};
   const goalSolveChoices=[['monthly','הפקדה חודשית'],['years','משך ההשקעה'],['initial','השקעה התחלתית'],['rate','תשואה שנתית']];
   const goalPinned={savings:[],index:[]};
-  // Original five accents are preserved exactly; ten extra tones share the same quiet palette.
+  // v161: nine tones, all earthy or deep, chosen to sit together. Six of the older ones were dropped; a saved choice of one
+  // of them moves to a free tone (15-snapshots-and-storage.js). IDs of the defaults and of the old palettes are kept.
   const accentBank=[
     // Ordered around the color wheel, from warm earth to green, blue, violet;
     // the achromatic charcoal is deliberately last. IDs remain stable for saved palettes.
     {id:'clay',name:'חמרה כהה',dark:'#744f4d',soft:'#ecddda'},
-    {id:'terracotta',name:'טרקוטה',dark:'#935d47',soft:'#f2e3d9'},
     {id:'cognac',name:'קוניאק',dark:'#7a5136',soft:'#eee0d3'},
-    {id:'sand',name:'חול עמוק',dark:'#806b58',soft:'#ece3d9'},
     {id:'bronze',name:'ענבר',dark:'#9b6623',soft:'#f1e3cc'},
-    {id:'moss',name:'טחב',dark:'#626a42',soft:'#e9eadc'},
     {id:'olive',name:'ירוק עלה',dark:'#4f7a45',soft:'#dfead9'},
-    {id:'forest',name:'יער',dark:'#3c6152',soft:'#e1ece5'},
     {id:'teal',name:'טורקיז מעושן',dark:'#396c68',soft:'#dfedeb'},
     {id:'ocean',name:'אוקיינוס',dark:'#2f6f7a',soft:'#d6eaed'},
-    {id:'slate',name:'צפחה',dark:'#505e6f',soft:'#e2e7ec'},
     {id:'indigo',name:'אינדיגו',dark:'#3f4f8f',soft:'#dde3f4'},
     {id:'plum',name:'שזיף',dark:'#7d4a6b',soft:'#efdde8'},
-    {id:'wine',name:'בורדו',dark:'#76495b',soft:'#efdee5'},
     {id:'charcoal',name:'פחם',dark:'#1f2528',soft:'#e6e0d6'}
   ];
   const legacyTabColors={mortgage:'charcoal',savings:'cognac',index:'olive',loan:'clay',budget:'ocean'};
@@ -12077,12 +12072,11 @@
   const Look=(()=>{
     const PALETTES=[
       {id:'classic',name:'קלאסי',bg:'#ffe14d',card:'#ffffff',line:'#111111',hero:'#5b46e0',pop:'#ffe14d',accent:'#e8451e',tiles:['#ffffff','#b8f2d6','#ffc2dd','#c9e4ff'],pat:'none'},
-      {id:'mint',name:'מנטה ופוקסיה',bg:'#b8f2d6',card:'#ffffff',line:'#111111',hero:'#ff5fa2',pop:'#ffe14d',accent:'#ff3d8b',tiles:['#ffe14d','#ffffff','#9dd8ff','#ffb13b'],pat:'dots'},
+      {id:'mint',name:'נענע',bg:'#cfe6d9',card:'#fffdf8',line:'#1d2b26',hero:'#2f6f5e',pop:'#f2c46d',accent:'#b5432a',tiles:['#f2c46d','#fffdf8','#a9d6c4','#f6dcc9'],pat:'dots'},
       {id:'mono',name:'שחור, לבן ואדום',bg:'#ededed',card:'#ffffff',line:'#111111',hero:'#111111',pop:'#e4002b',accent:'#e4002b',tiles:['#ffffff','#ffffff','#ffffff','#e4e4e4'],pat:'none'},
-      {id:'electric',name:'כחול חשמלי',bg:'#2e5bff',card:'#ffffff',line:'#111111',hero:'#c6ff3d',pop:'#c6ff3d',accent:'#ff4d2e',tiles:['#ffffff','#c6ff3d','#ffffff','#ffb8e0'],pat:'none'},
+      {id:'electric',name:'ים עמוק',bg:'#2c4a7a',card:'#fffdf8',line:'#101a2e',hero:'#e8c77a',pop:'#e8c77a',accent:'#c4522a',tiles:['#fffdf8','#e8c77a','#a9c4e6','#f2b8a0'],pat:'none'},
       {id:'soft',name:'פסטל רך',bg:'#e4dbff',card:'#fffdf7',line:'#2a2340',hero:'#ffd6a5',pop:'#cdefd9',accent:'#7a5cfa',tiles:['#cdefd9','#ffe3ee','#d9ecff','#fff2b3'],pat:'none'},
-      {id:'night',name:'לילה',bg:'#161616',card:'#fff8e7',line:'#111111',shadow:'#c6ff3d',hero:'#2b2b2b',pop:'#c6ff3d',accent:'#ff5fa2',tiles:['#c6ff3d','#5ce1e6','#ff8cc0','#ffb13b'],pat:'grid'},
-      {id:'grid',name:'דף משבצות',bg:'#fbfbf6',card:'#ffffff',line:'#111111',hero:'#ff7a00',pop:'#fff06a',accent:'#2e5bff',tiles:['#fff06a','#9df0c4','#ffb4c8','#a9d1ff'],pat:'grid'},
+      {id:'night',name:'ערב',bg:'#26221e',card:'#fff6e2',line:'#15110c',hero:'#2b2620',pop:'#e8b04a',accent:'#c2261e',tiles:['#e8b04a','#7fb7a4','#e59ab6','#f0a46b'],pat:'lines'},
       // v146: the house palette and the default. Its values are the design spec's: card #fff6e2, rows #fffdf8, ink #2b1d0e,
       // secondary text #6b5a43 (on cream) and #3f3122 (on brown); gold only to highlight.
       {id:'kraft',name:'קרטון',bg:'#c9a46b',card:'#fff6e2',row:'#fffdf8',line:'#2b1d0e',muted:'#6b5a43',hero:'#2b1d0e',pop:'#f3d28b',accent:'#c2261e',tiles:['#fff6e2','#fff6e2','#fff6e2','#fff6e2'],pat:'diag'}
@@ -12333,7 +12327,7 @@
         look:Look.controls(s,esc,'mode'),
         colors:Look.controls(s,esc,'palette')
           +'<section class="set-sec"><h3>צבע לכל אזור</h3><p class="set-note">צבע המסגרת והסרגלים של הטלפון. בהשקעות ובתקציב גם צבע הכפתורים במראה הרגוע.</p>'+areaRows+'</section>'
-          +'<section class="set-sec"><h3>צבע לכל מחשבון</h3><p class="set-note">צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה.</p>'+sheetRows+'</section>',
+          +'<details class="set-more"><summary><span>צבע לכל מחשבון</span><small>מתקדם · צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה</small></summary><div class="set-more-body">'+sheetRows+'</div></details>',
         type:Look.controls(s,esc,'type'),
         shape:Look.controls(s,esc,'shape'),
         display:'<section class="set-sec"><h3>תצוגה</h3>'
