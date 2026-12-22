@@ -6542,6 +6542,8 @@ html.ui-young .gr .gr-table-wrap{border:var(--gr-ctl-frame)}
 
 /* the tab: the same row, the same shape as the six */
 .growth-slot{display:flex;align-items:stretch;flex:0 0 auto;min-width:0;position:relative}
+/* v159: from 1051px the row of tabs takes no pointer (96-tabs-and-spacing.css) and gives it back only to .tab-slot; the growth tab needs it too, or a click falls through */
+.tabs-bar .growth-slot,.tabs-bar .growth-slot *{pointer-events:auto}
 
 /* narrower screens: the inputs above the results */
 @media (max-width:1100px){
@@ -6679,6 +6681,51 @@ html.ui-young #financeApp#financeApp .bud-side .inv-table :is(th,td){padding-inl
   html.ui-young #financeApp#financeApp .hero-id:not([hidden]) .hero-id-text{flex-direction:row!important;align-items:baseline;gap:6px;white-space:nowrap}
   html.ui-young #financeApp#financeApp .hero-id:not([hidden])~.hero-number{font-size:23px!important;line-height:1.1!important}
 }
+/* v160 · polish of the tab row and the number tiles.
+   1. Room for the hover: the row of tabs clips at its own box (overflow hidden), so the lift and the shadow of a
+      tab were cut at the top and bottom. The row gets 8px of padding inside, and the same negative margin outside,
+      so the layout does not move.
+   2. One header for all: the growth tab ("צמיחת תיק") has no grip and no edit button, so it takes the same padding
+      as the others (same width rhythm, same label position), and the same inner space for the grip and the pencil.
+   3. Space between the label and the icons: the grip (start) and the pencil (end) sit inside a 36px inset, so a
+      label never lies under them when the tab is hovered.
+   4. Number tiles (.stat): they lean toward the pointer while it is over them (the values come from
+      98-stat-tilt.js). Only with a mouse and without reduced motion. */
+#tabList{padding-block:8px!important;margin-block:-8px!important;padding-inline:6px!important;margin-inline:-6px!important}
+html #financeApp .tabs-bar .tab-slot .tab,
+html #financeApp #growthTab{padding-inline-start:36px!important;padding-inline-end:36px!important}
+html #financeApp .tab-grip{width:22px!important}
+html #financeApp .tab-rename{width:22px!important}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #financeApp#financeApp .stat,#financeApp#financeApp .stat:hover{transform-style:preserve-3d;
+    transform:perspective(700px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))!important;
+    transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s,border-color .28s}
+  #financeApp#financeApp .stat:hover{box-shadow:0 14px 28px #3b2c1626!important}
+  #financeApp#financeApp .stat:not(:hover){--tilt-x:0deg;--tilt-y:0deg}
+}
+
+/* v161 · settings and tabs.
+   1. The close × of the dialogs sat off its centre in the young look: a grid centres the glyph.
+   2. The tab labels were 10px on a cream ground, the lowest text of the page; 11.5px reads without growing the tabs.
+   3. "צבע לכל מחשבון" is an advanced section, closed by default (98-settings.js): one dashed frame, the same arrow
+      as the rest of the page, and the note in the summary line. */
+html.ui-young .tool-close{display:grid;place-items:center;padding:0;line-height:1;font-size:22px}
+html #financeApp .tabs-bar .tab-label{font-size:11.5px!important}
+.set-more{margin-top:18px;border:1.5px dashed #b9a78f;border-radius:14px;padding:0 16px;background:#fffdf8}
+.set-more>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:13px 0;font-weight:700;color:#2b1d0e}
+.set-more>summary::-webkit-details-marker{display:none}
+.set-more>summary::before{content:'◂';display:inline-block;transition:transform .2s;color:#6b5a43}
+.set-more[open]>summary::before{transform:rotate(-90deg)}
+.set-more>summary small{font-weight:400;color:#6b5a43;font-size:12px}
+.set-more-body{padding:0 0 14px}
+/* The "?" of a result tile sits in the tile's top-left corner, out of the label's line (158).
+   Covers the calculators' stat tiles and the investment KPI tiles that carry a formula "?". */
+#financeApp .stat-grid>.stat,
+#financeApp .invest-kpi:has(>span>.formula-help){position:relative}
+#financeApp .stat-grid>.stat .stat-label>.formula-help,
+#financeApp .invest-kpi>span>.formula-help{position:absolute!important;top:8px;left:8px;right:auto;margin:0!important;vertical-align:top;z-index:2}
+#financeApp .stat-grid>.stat .stat-label:has(>.formula-help),
+#financeApp .invest-kpi>span:has(>.formula-help){padding-inline-end:18px}
 /* v109–v111 · The light phone version (html.phone-lite, set by 98-phone-lite.js on phones unless "גרסה מלאה" was chosen).
    One grid for the whole screen: every row (the header with the area switch, the calculator tabs, the view switch, the
    results, the data) runs from the same left edge to the same right edge. A calculator is one screen: the results or the

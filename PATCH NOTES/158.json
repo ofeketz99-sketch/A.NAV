@@ -1,0 +1,12 @@
+{
+  "version": 158,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "The \"?\" of a result tile moves to the tile's top-left corner",
+  "changes": [
+    "From the user: the \"?\" beside the label of a result tile (for example 'רווח ביעד') should sit in the top-left corner of the tile, in every tile of this kind.",
+    "styles/src/99-help-corner.css (right before 99-phone-lite and 99-liquid-switch, which stay last): in the calculators' stat tiles and in the investment KPI tiles that carry a formula \"?\", the \"?\" is placed 8px from the tile's top and left edges, outside the label's line. The label keeps 18px free on its left so a long label never runs under it. Each look and the phone keep their own size, hover and hiding of the \"?\".",
+    "Tests: tests/help-corner.test.cjs; tests/area-shell.test.cjs counts one more file after the investments styles. Browser (local preview, young look, 1024×768): in the position calculator the four tiles have the \"?\" 10px from the outer corner, none touches its label."
+  ],
+  "backup": "backups/2026-12-22T05-36-32Z-158"
+}

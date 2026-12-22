@@ -1,21 +1,16 @@
-  // Original five accents are preserved exactly; ten extra tones share the same quiet palette.
+  // v161: nine tones, all earthy or deep, chosen to sit together. Six of the older ones were dropped; a saved choice of one
+  // of them moves to a free tone (15-snapshots-and-storage.js). IDs of the defaults and of the old palettes are kept.
   const accentBank=[
     // Ordered around the color wheel, from warm earth to green, blue, violet;
     // the achromatic charcoal is deliberately last. IDs remain stable for saved palettes.
     {id:'clay',name:'חמרה כהה',dark:'#744f4d',soft:'#ecddda'},
-    {id:'terracotta',name:'טרקוטה',dark:'#935d47',soft:'#f2e3d9'},
     {id:'cognac',name:'קוניאק',dark:'#7a5136',soft:'#eee0d3'},
-    {id:'sand',name:'חול עמוק',dark:'#806b58',soft:'#ece3d9'},
     {id:'bronze',name:'ענבר',dark:'#9b6623',soft:'#f1e3cc'},
-    {id:'moss',name:'טחב',dark:'#626a42',soft:'#e9eadc'},
     {id:'olive',name:'ירוק עלה',dark:'#4f7a45',soft:'#dfead9'},
-    {id:'forest',name:'יער',dark:'#3c6152',soft:'#e1ece5'},
     {id:'teal',name:'טורקיז מעושן',dark:'#396c68',soft:'#dfedeb'},
     {id:'ocean',name:'אוקיינוס',dark:'#2f6f7a',soft:'#d6eaed'},
-    {id:'slate',name:'צפחה',dark:'#505e6f',soft:'#e2e7ec'},
     {id:'indigo',name:'אינדיגו',dark:'#3f4f8f',soft:'#dde3f4'},
     {id:'plum',name:'שזיף',dark:'#7d4a6b',soft:'#efdde8'},
-    {id:'wine',name:'בורדו',dark:'#76495b',soft:'#efdee5'},
     {id:'charcoal',name:'פחם',dark:'#1f2528',soft:'#e6e0d6'}
   ];
   const legacyTabColors={mortgage:'charcoal',savings:'cognac',index:'olive',loan:'clay',budget:'ocean'};

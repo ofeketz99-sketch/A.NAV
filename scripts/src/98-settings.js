@@ -81,7 +81,7 @@
         look:Look.controls(s,esc,'mode'),
         colors:Look.controls(s,esc,'palette')
           +'<section class="set-sec"><h3>צבע לכל אזור</h3><p class="set-note">צבע המסגרת והסרגלים של הטלפון. בהשקעות ובתקציב גם צבע הכפתורים במראה הרגוע.</p>'+areaRows+'</section>'
-          +'<section class="set-sec"><h3>צבע לכל מחשבון</h3><p class="set-note">צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה.</p>'+sheetRows+'</section>',
+          +'<details class="set-more"><summary><span>צבע לכל מחשבון</span><small>מתקדם · צבע שכבר שייך למחשבון אחר עובר אליו בהחלפה</small></summary><div class="set-more-body">'+sheetRows+'</div></details>',
         type:Look.controls(s,esc,'type'),
         shape:Look.controls(s,esc,'shape'),
         display:'<section class="set-sec"><h3>תצוגה</h3>'

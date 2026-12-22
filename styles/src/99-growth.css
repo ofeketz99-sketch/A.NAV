@@ -235,6 +235,8 @@ html.ui-young .gr .gr-table-wrap{border:var(--gr-ctl-frame)}
 
 /* the tab: the same row, the same shape as the six */
 .growth-slot{display:flex;align-items:stretch;flex:0 0 auto;min-width:0;position:relative}
+/* v159: from 1051px the row of tabs takes no pointer (96-tabs-and-spacing.css) and gives it back only to .tab-slot; the growth tab needs it too, or a click falls through */
+.tabs-bar .growth-slot,.tabs-bar .growth-slot *{pointer-events:auto}
 
 /* narrower screens: the inputs above the results */
 @media (max-width:1100px){

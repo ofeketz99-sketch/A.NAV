@@ -1,0 +1,17 @@
+{
+  "version": 161,
+  "date": "2026-12-22",
+  "branch": "dev",
+  "title": "A UX pass: fewer colours to choose from, ugly palettes fixed, the advanced colours tucked away",
+  "changes": [
+    "UX audit (Playwright on the local preview, Edge; screenshots in the session scratchpad): calculators, budget, settings (look, colours, display), and a 375px phone. Findings below.",
+    "Colours: the area and calculator swatch bank went from 15 tones to 9 (earthy and deep, all in one family). Dropped: terracotta, sand, moss, forest, slate, wine. The IDs of the defaults and of the old palettes are kept; a saved choice of a dropped tone moves to a free one (15-snapshots-and-storage.js already does this).",
+    "Palettes: 'mint' (pink on mint, yellow) is now 'נענע' (deep green, mustard, rust); 'electric' (lime on blue) is now 'ים עמוק' (cream and sand on deep blue); 'night' (lime shadow) is now 'ערב' (warm ink, ochre and rust, no lime). 'grid' was removed: its grid already exists as the pattern 'משבצות' on the kraft palette. A saved 'grid' falls back to the house palette.",
+    "Settings, colours: the per-calculator colours (\"צבע לכל מחשבון\", six rows) are an advanced section, closed by default (<details>), with the note in its summary.",
+    "Settings, dialog: the close × of the young look is centred (it sat off its centre).",
+    "Tabs: the labels of the calculator row go from 10px to 11.5px, the lowest text on the cream ground.",
+    "Tests: brutal.test.cjs had the old values of the night and electric palettes; updated. tests/polish-160.test.cjs gets two v161 checks (nine tones, the advanced section closed, the palettes fixed). npm test passes (349 tests).",
+    "Audit findings not fixed in this version (backlog): the budget's seven sub-tabs wrap into two rows with an uneven last row; the 'ייבוא קובץ' button is in the budget's blue while the rest of the page is brown; the header carries four clusters (area tabs, the content button, the view switch, the gear) and is busy at 1024px; the 'צמיחת תיק' tab wraps to a second row at 1024px; the small grey 'נשמר בדפדפן / ללא ענן' text at the top is hard to read."
+  ],
+  "backup": "backups/2026-12-22T07-00-00Z-161"
+}
