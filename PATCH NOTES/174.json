@@ -1,0 +1,13 @@
+{
+  "version": 174,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Chart tools read on their white card; help marks, tab icons and slider labels have visible ink (partial)",
+  "changes": [
+    "The chart tools card (עריכה, שכפול, SVG, PNG, ×) is always white with dark buttons. Before, on a coloured tile the buttons took the tile's white ink and disappeared.",
+    "The '?' help marks next to fields are a white disc with a dark ring and a dark mark; they fill with ink on hover or keyboard focus. Tab grip and rename icons, field handles and reset marks use the card ink.",
+    "Slider end labels (min and max) use the card ink, not a faint mix.",
+    "Not done yet: the full contrast audit over every palette and every area; the notebook (פנקס) layout on narrow screens; the centring of the shared/by-tab switch in the notebook; a menu that opens without scrolling to it. These need their own pass."
+  ],
+  "backup": "backups/2026-12-22T08-50-17Z-main-workflow"
+}

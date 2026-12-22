@@ -465,7 +465,22 @@ html.ui-young #financeApp .invest-kpi small,
 html.ui-young #financeApp .inv-ch-kpi small{opacity:1!important}
 
 /* v170 · captions on a coloured tile are black or white, by the colour behind them (scripts/src/98-tile-ink.js sets data-tile-ink) */
-html.ui-young #financeApp [data-tile-ink="dark"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value,.inv-w-tools button),
+html.ui-young #financeApp [data-tile-ink="dark"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value),
 html.ui-young #financeApp.shell [data-tile-ink="dark"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value){color:#111111!important;opacity:1!important}
-html.ui-young #financeApp [data-tile-ink="light"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value,.inv-w-tools button),
+html.ui-young #financeApp [data-tile-ink="light"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value),
 html.ui-young #financeApp.shell [data-tile-ink="light"] :is(strong,span,small,b,p,h3,label,.stat-number,.stat-mini,.stat-label,.stat-label-text,.stat-sub,.stat-value,.stat-detail-value){color:#ffffff!important;opacity:1!important}
+
+/* the chart tools card is always on its own white card: its buttons use the card ink, never the tile ink */
+html.ui-young #financeApp .inv-widget .inv-w-tools,html.ui-young #financeApp .inv-widget .inv-w-tools button{color:var(--b-ink,#111)!important;opacity:1!important}
+html.ui-young #financeApp .inv-widget .inv-w-tools{background:var(--b-card,#fff)!important}
+
+/* v174 · readability on the bold look: small icons and help marks sit on a visible ink, slider end labels are not faint */
+html.ui-young #financeApp .field-help,
+html.ui-young #financeApp .field-handle,
+html.ui-young #financeApp .field-reset-point,
+html.ui-young #financeApp .field-rename,
+html.ui-young #financeApp .tab-grip,
+html.ui-young #financeApp .tab-rename{color:var(--b-ink,#111)!important;opacity:1!important}
+html.ui-young #financeApp .field-help{background:var(--b-card,#fff)!important;border:1.5px solid var(--b-ink,#111)!important;border-radius:999px}
+html.ui-young #financeApp .field-help:hover,html.ui-young #financeApp .field-help:focus-visible{background:var(--b-ink,#111)!important;color:var(--b-card,#fff)!important}
+html.ui-young #financeApp .field .range-ends span,html.ui-young #financeApp .field span.range-end,html.ui-young #financeApp .field .slider-ends span{color:var(--b-ink,#111)!important;opacity:1!important}
