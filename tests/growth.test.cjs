@@ -119,3 +119,10 @@ test('v149: wired in: build order, the stage, its own storage key in the site ba
  assert.match(ui,/slot\.className='growth-slot'/);
  assert.doesNotMatch(read('scripts/src/05-config.js'),/growth/);
 });
+
+test('v159: the growth tab takes clicks on wide screens, where the row of tabs gives the pointer back only to its slots',()=>{
+ const rows=read('styles/src/96-tabs-and-spacing.css');
+ assert.match(rows,/\.tabs-bar \.tabs \{[^}]*pointer-events:none/);
+ const css=read('styles/app.css'),at=css.indexOf('.tabs-bar .growth-slot,.tabs-bar .growth-slot *{pointer-events:auto}');
+ assert.ok(at>css.indexOf('.tabs-bar .tab-slot *'),'the growth slot gets the pointer back after the row takes it');
+});
