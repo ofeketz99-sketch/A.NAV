@@ -1,0 +1,13 @@
+{
+  "version": 176,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Explanatory paragraphs of the investments cards and the help marks read at full ink",
+  "changes": [
+    "Paragraphs in the investments views use the card's ink (styles/src/99-brutal-spec.css), not the muted mix that read at 2.8:1. Buttons, tabs and tiles keep their own colours.",
+    "The '?' help marks next to investment figures are near-black on their card (about 3.8:1 before, now about 17:1).",
+    "Measured in the browser: no text under 4.5:1 left in the investments views (the portfolio and log views) and in the budget area, outside the tab row and the tile captions, which keep their tile rules.",
+    "Not measured: the other palettes (white, chocolate, mint, cool, pastel, kraft), and the calculators' secondary notes. A broad rule was tried first and reverted, because it made text on dark surfaces unreadable."
+  ],
+  "backup": "backups/2026-12-22T08-50-17Z-main-workflow"
+}

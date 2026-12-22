@@ -6479,6 +6479,10 @@ html.ui-young #financeApp .inv-widget.inv-widget:has(.inv-ch-kpi:not(.is-gain):n
 html.ui-young #financeApp .inv-widget.is-new{animation:inv-w-in .4s ease both}
 @keyframes inv-w-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html.ui-young #financeApp .inv-widget.is-new{animation:none}}
+
+/* v174 · explanatory paragraphs on the investments cards use the card's full ink (the muted mix read at 2.8:1). Buttons and tiles keep their own colours. */
+html.ui-young #financeApp .invest-app .invest-view p:not(button *):not([data-tile-ink] *):not([role=tab] *){color:var(--b-ink)!important;opacity:1!important}
+html.ui-young #financeApp .formula-help,html.ui-young #financeApp .inv-help{color:#111111!important;font-weight:800!important}
 /* v149 · "צמיחת תיק" (98-growth.js): the stage beside the workspace of the calculators. Every value comes from the tokens
    at the top of .gr: the calm look takes them from its own layer (--c-*, --r-*), and the bold look (html.ui-young) points
    them at its frames, shadows and selected fill (99-brutal-spec.css). Spacing on a 4px scale; controls 32 / 40px high. */
