@@ -1,0 +1,10 @@
+﻿{
+  "version": 179,
+  "date": "2026-12-22",
+  "branch": "main",
+  "title": "Result cards: the value no longer runs into its second currency",
+  "changes": [
+    "styles/src/99-fit-and-tips.css (end of file): .invest-kpi>strong is a column; each currency and the small converted amount sit on their own line. Before, a narrow card put the converted amount over the big value, and the second currency over the first one. Colours, sizes and markup are unchanged; the budget cards use the same class and get the same layout.",
+    "Checked in the browser with a narrow row of two cards built from the two reported values: no overlap. npm test passes. Not checked: the rest of the pages; a full overlap audit was not done in this change."
+  ]
+}

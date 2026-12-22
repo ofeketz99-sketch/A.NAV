@@ -5269,6 +5269,12 @@ button.bud-kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 
 @media (max-width:640px){.palette-dialog .tool-content{overflow-y:auto!important}.inv-period .inv-chip{padding-inline:8px}}
 @media (min-width:1181px){.invest-head{grid-template-columns:max-content minmax(0,1fr)}.invest-head p{white-space:nowrap}}
 
+/* v179 · The result cards (investments, budget): the value sits on its own lines, so two currencies or a second
+   currency beside the big number never run into each other. Only the layout of the value; colours and sizes stay. */
+.invest-kpi>strong{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:normal;min-width:0}
+.invest-kpi>strong>.money,.invest-kpi>strong>bdi{display:block;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.invest-kpi>strong .currency-alt{display:block;margin:0;font-size:12.5px;font-weight:600;line-height:1.25;white-space:nowrap;direction:ltr;opacity:.8}
+
 /* A.NAV 068 — home page, opened from the logo. */
 #financeApp.shell[data-area="home"]{--accent:#8a5a2b!important;--accent-soft:#f1e4d3!important;--ambient:#8a5a2b!important}
 #financeApp[data-area="home"]>.screen-views,#financeApp[data-area="home"]>.content-layout,#financeApp[data-area="home"]>.mobile-summary{display:none!important}
